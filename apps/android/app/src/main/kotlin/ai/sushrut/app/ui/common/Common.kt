@@ -45,48 +45,61 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import ai.sushrut.designsystem.rise
 
-/** Standard screen: safe-area padding, optional back row and heading, scrolling column. */
+/**
+ * Standard screen over the shared Midnight backdrop: safe-area padding, a back control (hidden on bottom-bar
+ * tabs), a kicker + display heading that can morph from the tile that opened it ([heroKey]), and a scrolling column
+ * whose children rise in one after another. Tab screens leave room for the floating bar.
+ */
 @Composable
 fun ScreenScaffold(
     title: String?,
     onBack: (() -> Unit)?,
     actions: @Composable () -> Unit = {},
     scroll: Boolean = true,
+    kicker: String? = null,
+    heroKey: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val inTab = LocalInTab.current
     Column(
         Modifier
             .fillMaxSize()
-            .background(Sushrut.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+            .padding(horizontal = Spacing.xl, vertical = Spacing.lg)
+            .padding(bottom = if (inTab) ai.sushrut.app.navigation.BottomBarSpace else 0.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        if (onBack != null) {
+        val showBack = onBack != null && !inTab
+        if (showBack) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onBack)
+                BackButton(onBack!!)
                 Spacer(Modifier.weight(1f))
                 actions()
             }
         }
         if (title != null) {
-            Text(title, style = Sushrut.type.headlineMedium, color = Sushrut.colors.text, modifier = Modifier.semantics { heading() })
+            Row(verticalAlignment = Alignment.Bottom) {
+                ai.sushrut.designsystem.ScreenHeading(title, kicker,
+                    Modifier.weight(1f).then(if (heroKey != null) Modifier.sharedHero(heroKey) else Modifier).rise(0, "h-$title"))
+                if (!showBack) actions()
+            }
         }
         content()
     }
 }
 
+/** Round glass back button (labelled for screen readers). */
 @Composable
 fun BackButton(onBack: () -> Unit) {
-    Row(
-        Modifier.clickable(role = Role.Button, onClick = onBack).padding(vertical = Spacing.sm, horizontal = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Sushrut.colors.text)
-        Spacer(Modifier.width(Spacing.sm))
-        Text(stringResource(R.string.back), style = Sushrut.type.labelLarge, color = Sushrut.colors.text)
+    val label = stringResource(R.string.back)
+    ai.sushrut.designsystem.GlassIconButton(onBack, Modifier.semantics { contentDescription = label }) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Sushrut.colors.text, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -103,7 +116,8 @@ fun SwitchRow(title: String, body: String?, checked: Boolean, onChange: (Boolean
             if (body != null) Text(body, style = Sushrut.type.bodyMedium, color = c.textMuted)
         }
         Spacer(Modifier.width(Spacing.md))
-        Switch(checked, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent))
+        Switch(checked, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent,
+            uncheckedTrackColor = c.surfaceSunken, uncheckedBorderColor = c.outline, uncheckedThumbColor = c.textMuted))
     }
 }
 
@@ -140,7 +154,7 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () ->
     val cancel = stringResource(R.string.cancel)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.surface,
+        containerColor = c.surfaceRaised, shape = RoundedCornerShape(Radius.xl),
         title = { Text(title, style = Sushrut.type.titleLarge, color = c.text) },
         text = { Text(body, style = Sushrut.type.bodyMedium, color = c.textMuted) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = c.danger, style = Sushrut.type.labelLarge) } },

@@ -74,6 +74,44 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import ai.sushrut.app.navigation.BottomBarSpace
+import ai.sushrut.app.ui.common.sharedHero
+import ai.sushrut.app.ui.common.sharedOrb
+import ai.sushrut.designsystem.Haptic
+import ai.sushrut.designsystem.IconMedallion
+import ai.sushrut.designsystem.Radius
+import ai.sushrut.designsystem.accentGlow
+import ai.sushrut.designsystem.glass
+import ai.sushrut.designsystem.pressable
+import ai.sushrut.designsystem.rise
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import java.time.LocalTime
 
 data class HomeState(val settings: AppSettings = AppSettings(), val profile: Profile = Profile(),
                      val last: ConsultationListItem? = null, val pendingSuggestions: Int = 0, val firebaseReady: Boolean = false,
@@ -109,85 +147,195 @@ fun HomeScreen(
 ) {
     val st by vm.state.collectAsStateWithLifecycle()
     val c = Sushrut.colors
-    ScreenScaffold(title = null, onBack = null) {
-        // Greet the account holder, even while a family member is selected
+    var i = 0   // stagger index for the entrance
+    Column(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
+            .padding(bottom = BottomBarSpace),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+        // Top bar: wordmark + SOS (one tap to emergency help, from anywhere on Home)
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl).padding(top = Spacing.sm).rise(i++, "home-top"),
+            verticalAlignment = Alignment.CenterVertically) {
+            Wordmark(Modifier.weight(1f))
+            SosPill(onEmergency)
+        }
+        if (st.members.size > 1) MemberSwitcher(st.members, st.activeId, vm::switchTo, Modifier.padding(horizontal = Spacing.xl).rise(i++, "home-members"))
+        // Greeting
         val first = (st.members.firstOrNull { it.isSelf }?.profile ?: st.profile).name.trim().substringBefore(' ')
-        Text(if (first.isNotEmpty()) stringResource(R.string.greeting_name, first) else stringResource(R.string.greeting),
-            style = Sushrut.type.titleMedium, color = c.textMuted)
-        MemberSwitcher(st.members, st.activeId, vm::switchTo)
-        Text(stringResource(R.string.home_prompt), style = Sushrut.type.displayMedium, color = c.text, modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.height(Spacing.sm))
-        Box(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTalk), contentAlignment = Alignment.Center) {
-            VoiceOrb(OrbState.IDLE, amplitude = 0f, size = 200.dp, label = stringResource(R.string.talk_cta))
+        val part = stringResource(when (LocalTime.now().hour) { in 5..11 -> R.string.greeting_morning; in 12..16 -> R.string.greeting_afternoon; else -> R.string.greeting_evening })
+        Column(Modifier.padding(horizontal = Spacing.xl).rise(i++, "home-greet"), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text((if (first.isNotEmpty()) "$part, $first" else part).uppercase(), style = Sushrut.type.labelSmall, color = c.textMuted)
+            Text(stringResource(R.string.home_prompt), style = Sushrut.type.displayMedium, color = c.text, modifier = Modifier.semantics { heading() })
         }
-        SushrutButton(stringResource(R.string.talk_cta), onTalk, Modifier.fillMaxWidth(), icon = Icons.Filled.Mic)
-        Text(stringResource(R.string.talk_hint), style = Sushrut.type.bodyMedium, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(when {
-                !st.settings.cloudAiConsent -> R.string.engine_badge_off
-                st.settings.engine == AiEngine.FIREBASE && !st.firebaseReady -> R.string.engine_badge_not_setup
-                st.settings.engine == AiEngine.FIREBASE -> R.string.engine_badge_firebase
-                else -> R.string.engine_badge_server
-            }),
-            style = Sushrut.type.labelSmall, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        // Hero: the living orb, breathing — tap to talk. It flies into the consultation (shared element).
+        Box(Modifier.fillMaxWidth().height(250.dp).rise(i++, "home-hero"), contentAlignment = Alignment.Center) {
+            VoiceOrb(OrbState.IDLE, 0f, size = 290.dp, label = stringResource(R.string.talk_cta), halo = true,
+                modifier = Modifier.sharedOrb().pressable(pressedScale = 0.94f, haptic = Haptic.CONFIRM, onClick = onTalk))
+            EngineBadge(st, Modifier.align(Alignment.TopStart).padding(start = Spacing.xl, top = Spacing.lg))
+            if (st.pendingSuggestions > 0) FloatPill(stringResource(R.string.chip_profile).uppercase(), "${st.pendingSuggestions}", c.info, onProfile,
+                Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = Spacing.xl))
+        }
+        AskBar(onTalk, onScan, Modifier.padding(horizontal = Spacing.lg).rise(i++, "home-ask"))
+        Text(stringResource(R.string.talk_hint), style = Sushrut.type.bodySmall, color = c.textMuted, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl))
 
-        if (st.pendingSuggestions > 0) {
-            SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft, onClick = onProfile) {
+        // Today: what needs you, as glanceable cards (only real items; an all-clear state otherwise)
+        HomeSection(stringResource(R.string.home_today), Modifier.rise(i++, "home-today-h"))
+        val glance = buildList<@Composable () -> Unit> {
+            st.nextDose?.let { (name, at) -> add { GlanceCard(stringResource(R.string.chip_next_dose), name,
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at), c.iris, Icons.Filled.Medication, onMedicines) } }
+            if (!st.checkedInToday) add { GlanceCard(stringResource(R.string.chip_checkin), stringResource(R.string.checkin_cta),
+                stringResource(R.string.checkin_sub), c.accent, Icons.Filled.Favorite, onHealth) }
+            if (st.careDue.isNotEmpty()) add { GlanceCard(stringResource(R.string.chip_due), st.careDue.first().item.title,
+                if (st.careDue.size > 1) "+${st.careDue.size - 1}" else stringResource(R.string.nav_care), c.warn, Icons.Filled.EventAvailable, onCare) }
+            if (st.pendingSuggestions > 0) add { GlanceCard(stringResource(R.string.chip_profile),
+                stringResource(R.string.suggestions_banner, st.pendingSuggestions), "", c.info, Icons.Filled.TaskAlt, onProfile) }
+        }
+        if (glance.isEmpty()) {
+            SushrutCard(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).rise(i++, "home-clear"), accent = c.ok) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Icon(Icons.Filled.TaskAlt, contentDescription = null, tint = c.info)
-                    Text(stringResource(R.string.suggestions_banner, st.pendingSuggestions), style = Sushrut.type.titleMedium, color = c.text)
+                    IconMedallion(Icons.Filled.TaskAlt, c.ok)
+                    Column {
+                        Text(stringResource(R.string.home_all_clear), style = Sushrut.type.titleMedium, color = c.text)
+                        Text(stringResource(R.string.home_all_clear_body), style = Sushrut.type.bodySmall, color = c.textMuted)
+                    }
                 }
             }
-        }
-        if (st.careDue.isNotEmpty()) {
-            SushrutCard(Modifier.fillMaxWidth(), tint = c.warnSoft, onClick = onCare) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Icon(Icons.Filled.EventAvailable, contentDescription = null, tint = c.warn)
-                    Text(stringResource(R.string.home_due, st.careDue.size, st.careDue.take(3).joinToString { it.item.title }),
-                        style = Sushrut.type.titleMedium, color = c.text)
-                }
+        } else {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                glance.forEachIndexed { n, card -> Box(Modifier.rise(i + n, "home-glance-$n")) { card() } }
             }
+            i += glance.size
         }
-        st.nextDose?.let { (name, at) ->
-            val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at)
-            SushrutCard(Modifier.fillMaxWidth(), onClick = onMedicines) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Icon(Icons.Filled.Medication, contentDescription = null, tint = c.accent)
-                    Text(stringResource(R.string.home_next_dose, name, time), style = Sushrut.type.titleMedium, color = c.text)
-                }
-            }
+
+        HomeSection(stringResource(R.string.home_quick), Modifier.rise(i++, "home-quick-h"))
+        Row(Modifier.padding(horizontal = Spacing.lg).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            ActionTile(Icons.Filled.DocumentScanner, stringResource(R.string.quick_scan), c.accent, onScan, Modifier.weight(1f).fillMaxHeight().rise(i++, "q1"), "hero-scan")
+            ActionTile(Icons.Filled.EventAvailable, stringResource(R.string.quick_care), c.warn, onCare, Modifier.weight(1f).fillMaxHeight().rise(i++, "q2"), "hero-care")
+            ActionTile(Icons.Filled.History, stringResource(R.string.quick_history), c.info, onHistory, Modifier.weight(1f).fillMaxHeight().rise(i++, "q3"), "hero-history")
+            ActionTile(Icons.Filled.Settings, stringResource(R.string.nav_settings), c.iris, onSettings, Modifier.weight(1f).fillMaxHeight().rise(i++, "q4"), "hero-settings")
         }
-        if (!st.checkedInToday) {
-            SushrutCard(Modifier.fillMaxWidth(), onClick = onHealth) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = c.accent)
-                    Text(stringResource(R.string.home_checkin), style = Sushrut.type.titleMedium, color = c.text)
-                }
-            }
-        }
+
         st.last?.let { last ->
-            SectionLabel(stringResource(R.string.last_consultation))
-            ConsultationRow(last) { onOpenConsultation(last.id) }
+            HomeSection(stringResource(R.string.last_consultation), Modifier.rise(i++, "home-last-h"))
+            Box(Modifier.padding(horizontal = Spacing.lg).rise(i++, "home-last")) { ConsultationRow(last) { onOpenConsultation(last.id) } }
         }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            QuickTile(Icons.Filled.Medication, stringResource(R.string.nav_medicines), onMedicines, Modifier.weight(1f).fillMaxHeight())
-            QuickTile(Icons.Filled.EventAvailable, stringResource(R.string.nav_care), onCare, Modifier.weight(1f).fillMaxHeight())
-            QuickTile(Icons.Filled.Favorite, stringResource(R.string.nav_health), onHealth, Modifier.weight(1f).fillMaxHeight())
-        }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            QuickTile(Icons.Filled.History, stringResource(R.string.nav_history), onHistory, Modifier.weight(1f).fillMaxHeight())
-            QuickTile(Icons.Filled.Person, stringResource(R.string.nav_profile), onProfile, Modifier.weight(1f).fillMaxHeight())
-            QuickTile(Icons.Filled.Settings, stringResource(R.string.nav_settings), onSettings, Modifier.weight(1f).fillMaxHeight())
-        }
-        SushrutButton(stringResource(R.string.nav_scan), onScan, Modifier.fillMaxWidth(), icon = Icons.Filled.DocumentScanner, tone = ButtonTone.SECONDARY)
-        SushrutButton(stringResource(R.string.nav_emergency), onEmergency, Modifier.fillMaxWidth(), icon = Icons.Filled.LocalHospital, tone = ButtonTone.DANGER)
-        Text(stringResource(R.string.disclaimer), style = Sushrut.type.labelMedium, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.disclaimer), style = Sushrut.type.bodySmall, color = c.textMuted, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl))
     }
 }
 
 @Composable
-private fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    SushrutCard(modifier, onClick = onClick) {
-        Icon(icon, contentDescription = null, tint = Sushrut.colors.accent)
-        Text(label, style = Sushrut.type.labelLarge, color = Sushrut.colors.text, maxLines = 2)
+private fun Wordmark(modifier: Modifier = Modifier) {
+    val c = Sushrut.colors
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Box(Modifier.size(28.dp).glass(RoundedCornerShape(9.dp), c.accent), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
+        }
+        Text(androidx.compose.ui.text.buildAnnotatedString {
+            append("sushrut ")
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("ai"); pop()
+        }, style = Sushrut.type.titleLarge, color = c.text)
+    }
+}
+
+/** Emergency pill with a slow warm pulse. */
+@Composable
+fun SosPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Sushrut.colors
+    val reduced = Sushrut.motion.reduced
+    val loop = rememberInfiniteTransition(label = "sos")
+    val p by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 1800, easing = LinearEasing)), label = "sosP")
+    val label = stringResource(R.string.nav_emergency)
+    Row(modifier.sharedHero("hero-sos").height(36.dp).pressable(haptic = Haptic.ALERT, onClick = onClick)
+        .accentGlow(c.danger, 0.8f, CircleShape).glass(CircleShape, c.danger).padding(horizontal = Spacing.md)
+        .semantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
+            if (!reduced) drawCircle(c.danger.copy(alpha = 0.5f * (1f - p)), radius = size.minDimension / 2 * (0.4f + 0.6f * p))
+            drawCircle(c.danger, radius = size.minDimension * 0.22f)
+        }
+        Text(stringResource(R.string.sos), style = Sushrut.type.labelSmall, color = c.text)
+    }
+}
+
+@Composable
+private fun EngineBadge(st: HomeState, modifier: Modifier = Modifier) {
+    val c = Sushrut.colors
+    val (label, on) = when {
+        !st.settings.cloudAiConsent -> "ON-DEVICE" to false
+        st.settings.engine == AiEngine.FIREBASE && !st.firebaseReady -> "ON-DEVICE" to false
+        st.settings.engine == AiEngine.FIREBASE -> "GEMINI" to true
+        else -> "SERVER" to true
+    }
+    Column(modifier.glass(RoundedCornerShape(16.dp)).padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+        Text("AI ENGINE", style = Sushrut.type.labelSmall, color = c.textMuted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ai.sushrut.designsystem.AccentDot(if (on) c.ok else c.warn)
+            Text(label, style = Sushrut.type.titleSmall, color = c.text)
+        }
+    }
+}
+
+@Composable
+private fun FloatPill(kicker: String, value: String, accent: androidx.compose.ui.graphics.Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.pressable(onClick = onClick).glass(RoundedCornerShape(16.dp), accent).padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+        Text(kicker, style = Sushrut.type.labelSmall, color = Sushrut.colors.textMuted)
+        Text(value, style = Sushrut.type.titleMedium, color = Sushrut.colors.text)
+    }
+}
+
+/** "Describe a symptom…" — a glass pill that opens the consultation; camera reads a prescription. */
+@Composable
+private fun AskBar(onTalk: () -> Unit, onScan: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Sushrut.colors
+    val scanLabel = stringResource(R.string.nav_scan)
+    Row(modifier.fillMaxWidth().height(60.dp).pressable(pressedScale = 0.98f, onClick = onTalk).glass(CircleShape)
+        .padding(start = Spacing.xl, end = 7.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(stringResource(R.string.home_ask_hint), style = Sushrut.type.bodyLarge, color = c.textMuted, modifier = Modifier.weight(1f))
+        Box(Modifier.size(42.dp).clip(CircleShape).pressable(onClick = onScan).semantics { contentDescription = scanLabel }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.PhotoCamera, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(21.dp))
+        }
+        Box(Modifier.size(46.dp).accentGlow(c.accent, 0.9f, CircleShape).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.7f).compositeOver(androidx.compose.ui.graphics.Color.White), c.accent))),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Mic, contentDescription = null, tint = c.onAccent, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+private fun HomeSection(title: String, modifier: Modifier = Modifier) {
+    Text(title.uppercase(), style = Sushrut.type.labelSmall, color = Sushrut.colors.textMuted,
+        modifier = modifier.padding(horizontal = Spacing.xl).padding(top = Spacing.sm))
+}
+
+@Composable
+private fun GlanceCard(kicker: String, title: String, sub: String, accent: androidx.compose.ui.graphics.Color, icon: ImageVector, onClick: () -> Unit) {
+    val c = Sushrut.colors
+    Column(Modifier.width(172.dp).height(132.dp).pressable(pressedScale = 0.96f, onClick = onClick)
+        .glass(RoundedCornerShape(Radius.xl), accent).padding(Spacing.lg)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ai.sushrut.designsystem.AccentDot(accent)
+            Text(kicker.uppercase(), style = Sushrut.type.labelSmall, color = accent, maxLines = 1, modifier = Modifier.weight(1f))
+            Icon(icon, contentDescription = null, tint = accent.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Text(title, style = Sushrut.type.titleMedium, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (sub.isNotEmpty()) Text(sub, style = Sushrut.type.bodySmall, color = c.textMuted, maxLines = 1)
+    }
+}
+
+/** A lit icon + label tile; [heroKey] lets it morph into the heading of the screen it opens. */
+@Composable
+fun ActionTile(icon: ImageVector, label: String, accent: androidx.compose.ui.graphics.Color, onClick: () -> Unit,
+               modifier: Modifier = Modifier, heroKey: String? = null) {
+    Column(modifier.then(if (heroKey != null) Modifier.sharedHero(heroKey) else Modifier).defaultMinSize(minHeight = 92.dp)
+        .pressable(pressedScale = 0.94f, onClick = onClick).glass(RoundedCornerShape(Radius.xl)).padding(vertical = Spacing.md, horizontal = Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)) {
+        IconMedallion(icon, accent, size = 40.dp)
+        Text(label, style = Sushrut.type.labelMedium, color = Sushrut.colors.text, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
