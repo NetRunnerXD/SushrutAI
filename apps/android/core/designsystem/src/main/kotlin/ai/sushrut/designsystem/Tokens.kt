@@ -11,7 +11,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Colour tokens — calm neutral base, one healthcare teal accent, semantic tones. */
+/** How surfaces are drawn: soft frosted cream with warm shadows, warm night glass, or flat high-contrast. */
+enum class SurfaceStyle { SOFT, GLASS, FLAT }
+
+/**
+ * Colour tokens. The signature look is **Soft Wellness**: warm cream and sand, sage as the calm primary, peach as
+ * the AI's own warm hue, soft lilac for depth, and gentle amber / coral for attention. Text-bearing tokens are
+ * deep enough for WCAG AA on cream; the pastel tokens ([blush], [sage], [lilac]) are for light, blobs and washes
+ * only, never for text.
+ */
 @Immutable
 data class SushrutColors(
     val background: Color,
@@ -29,31 +37,43 @@ data class SushrutColors(
     val danger: Color, val dangerSoft: Color,
     val info: Color, val infoSoft: Color,
     val isDark: Boolean,
+    /** The AI's own hue (secondary accent, readable on surfaces): thinking, possibilities, the orb. */
+    val iris: Color = Color(0xFFA4552A),
+    val irisSoft: Color = Color(0xFFFBE3D3),
+    /** Pastel light for blobs, gradients and washes (not for text). */
+    val blush: Color = Color(0xFFF3B58C),
+    val sage: Color = Color(0xFF9CC7A9),
+    val lilac: Color = Color(0xFFCDB8E6),
+    val surfaceStyle: SurfaceStyle = SurfaceStyle.SOFT,
 )
 
+/** Soft Wellness — the default (System and Light). */
 val LightColors = SushrutColors(
-    background = Color(0xFFF6F5F2), surface = Color(0xFFFFFFFF), surfaceRaised = Color(0xFFFCFBF9),
-    surfaceSunken = Color(0xFFEFEDE8), outline = Color(0xFFDDD9D1), text = Color(0xFF1B2226),
-    textMuted = Color(0xFF5D676C), accent = Color(0xFF0E7C7B), accentSoft = Color(0xFFD7EEEC),
-    onAccent = Color(0xFFFFFFFF), ok = Color(0xFF2E7D4F), okSoft = Color(0xFFDDEFE3),
-    warn = Color(0xFF8A5A00), warnSoft = Color(0xFFF6E7C6), danger = Color(0xFFB3261E),
-    dangerSoft = Color(0xFFF8DEDB), info = Color(0xFF2F5E8E), infoSoft = Color(0xFFDDE8F4), isDark = false,
+    background = Color(0xFFFBF4EA), surface = Color(0xFFFFFCF7), surfaceRaised = Color(0xFFFFFFFF),
+    surfaceSunken = Color(0xFFF4EADD), outline = Color(0xFFEADFD1), text = Color(0xFF3A2E25),
+    textMuted = Color(0xFF6E5E50), accent = Color(0xFF3D7556), accentSoft = Color(0xFFE2EFE5),
+    onAccent = Color(0xFFFFFFFF), ok = Color(0xFF2F7448), okSoft = Color(0xFFDDEEE1),
+    warn = Color(0xFF8F5200), warnSoft = Color(0xFFFBEBD2), danger = Color(0xFFB03A2E),
+    dangerSoft = Color(0xFFFADDD6), info = Color(0xFF3B6A8A), infoSoft = Color(0xFFDDE9F2), isDark = false,
 )
 
+/** Wellness Night — the same family after dark: warm umber, glowing sage and peach. */
 val DarkColors = SushrutColors(
-    background = Color(0xFF0F1416), surface = Color(0xFF161D20), surfaceRaised = Color(0xFF1C2427),
-    surfaceSunken = Color(0xFF0B1012), outline = Color(0xFF2B3539), text = Color(0xFFE8ECEC),
-    textMuted = Color(0xFF9BA7AA), accent = Color(0xFF5FC9C4), accentSoft = Color(0xFF173A3A),
-    onAccent = Color(0xFF052322), ok = Color(0xFF7FD19C), okSoft = Color(0xFF16301F),
-    warn = Color(0xFFF2C06A), warnSoft = Color(0xFF33270F), danger = Color(0xFFFF8F86),
-    dangerSoft = Color(0xFF3B1A18), info = Color(0xFF93BBEB), infoSoft = Color(0xFF1A2A3E), isDark = true,
+    background = Color(0xFF16120F), surface = Color(0xFF221C17), surfaceRaised = Color(0xFF2A231D),
+    surfaceSunken = Color(0xFF110E0B), outline = Color(0xFF3B3129), text = Color(0xFFF6EDE3),
+    textMuted = Color(0xFFC1B1A1), accent = Color(0xFF9CCFAD), accentSoft = Color(0xFF213329),
+    onAccent = Color(0xFF10241A), ok = Color(0xFF9CD3AE), okSoft = Color(0xFF1B2D21),
+    warn = Color(0xFFF2C27A), warnSoft = Color(0xFF392B15), danger = Color(0xFFF29C8E),
+    dangerSoft = Color(0xFF3D221D), info = Color(0xFFA9C8E0), infoSoft = Color(0xFF1D2A35), isDark = true,
+    iris = Color(0xFFF3B58C), irisSoft = Color(0xFF3A2A20),
+    blush = Color(0xFFE8A27A), sage = Color(0xFF8CBF9C), lilac = Color(0xFFB9A3D6), surfaceStyle = SurfaceStyle.GLASS,
 )
 
-/** High contrast for low vision: pure black/white text and strong outlines. */
+/** High contrast for low vision: pure black/white text and strong outlines, flat surfaces. */
 val HighContrastColors = LightColors.copy(
     background = Color.White, surface = Color.White, surfaceRaised = Color.White, surfaceSunken = Color(0xFFF0F0F0),
-    outline = Color.Black, text = Color.Black, textMuted = Color(0xFF222222), accent = Color(0xFF00504F),
-    danger = Color(0xFF8B0000),
+    outline = Color.Black, text = Color.Black, textMuted = Color(0xFF222222), accent = Color(0xFF00502F),
+    danger = Color(0xFF8B0000), iris = Color(0xFF7A3300), surfaceStyle = SurfaceStyle.FLAT,
 )
 
 /** 4-pt spacing scale. */
@@ -64,7 +84,8 @@ object Spacing {
     val touch: Dp = 56.dp
 }
 
-object Radius { val sm = 8.dp; val md = 12.dp; val lg = 16.dp; val xl = 24.dp; val xxl = 32.dp }
+/** Rounder, more organic corners for the Wellness look. */
+object Radius { val sm = 10.dp; val md = 14.dp; val lg = 20.dp; val xl = 28.dp; val xxl = 36.dp }
 
 object Elevation { val flat = 0.dp; val raised = 2.dp; val floating = 8.dp }
 
@@ -76,6 +97,8 @@ object MotionTokens {
     const val CARD = 280
     const val SCREEN = 320
     const val SHEET = 360
+    /** Per-item delay of a staggered entrance. */
+    const val STAGGER = 60
 }
 
 @Immutable
@@ -88,4 +111,8 @@ class Motion(val reduced: Boolean) {
 
     fun <T> pressSpring(): AnimationSpec<T> =
         if (reduced) snap() else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh)
+
+    /** Lively spring for state changes (cards blooming, colour/size shifts); a little overshoot, settles fast. */
+    fun <T> stateSpring(): AnimationSpec<T> =
+        if (reduced) snap() else spring(dampingRatio = 0.8f, stiffness = 260f)
 }
