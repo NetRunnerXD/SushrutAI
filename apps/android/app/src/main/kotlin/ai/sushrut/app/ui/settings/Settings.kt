@@ -148,7 +148,7 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
         if (uri != null) vm.exportFhir(uri) { u, text -> ctx.contentResolver.openOutputStream(u)?.use { it.write(text.toByteArray()) } }
     }
 
-    ScreenScaffold(stringResource(R.string.nav_settings), onBack) {
+    ScreenScaffold(stringResource(R.string.nav_settings), onBack, heroKey = "hero-settings") {
         SectionLabel(stringResource(R.string.settings_engine))
         EngineOption(stringResource(R.string.settings_engine_firebase), stringResource(R.string.settings_engine_firebase_body),
             s.engine == AiEngine.FIREBASE) { vm.update { it.copy(engine = AiEngine.FIREBASE) } }

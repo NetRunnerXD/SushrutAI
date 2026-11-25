@@ -52,7 +52,7 @@ fun EmergencyScreen(onBack: () -> Unit, vm: EmergencyViewModel = hiltViewModel()
     val ctx = LocalContext.current
     val profile by vm.profile.collectAsStateWithLifecycle()
     fun dial(n: String) = ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$n")))
-    ScreenScaffold(stringResource(R.string.emergency_title), onBack) {
+    ScreenScaffold(stringResource(R.string.emergency_title), onBack, heroKey = "hero-sos") {
         SushrutCard(tint = Sushrut.colors.dangerSoft) {
             Text(stringResource(R.string.emergency_body), style = Sushrut.type.bodyLarge, color = Sushrut.colors.text)
         }
