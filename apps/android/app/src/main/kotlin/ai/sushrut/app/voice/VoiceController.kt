@@ -42,12 +42,34 @@ data class LiveOptions(val native: Boolean = true, val voiceName: String? = null
 
 data class VoiceUi(
     val state: VoiceState = VoiceState.IDLE,
-    val level: Float = 0f,              // what the orb shows: the mic while listening, the reply's audio while speaking
-    val levels: List<Float> = emptyList(), // recent microphone levels for the waveform (newest last)
     val heard: String? = null,          // what was just transcribed
     val message: String? = null,        // why voice stopped / can't start (already localised)
     val noSpeech: Boolean = false,      // the last utterance had no words
+    /** Live: the person's words so far this turn, growing as Gemini transcribes them. */
+    val liveUser: String = "",
+    /** Live: what Gemini is saying, word by word as its speech is transcribed. */
+    val liveReply: String = "",
+    /** Live: the cards Gemini handed over for the answer it is speaking (shown before the exchange is saved). */
+    val liveCards: LiveCards? = null,
+    /** True while Gemini Live (not turn-by-turn voice) runs. */
+    val live: Boolean = false,
 )
+
+/**
+ * The audio meter, apart from [VoiceUi]: it changes 15–30 times a second, so only the orb and waveform (which read
+ * it in their draw phase) follow it — the conversation around them never recomposes for a level change.
+ */
+class VoiceMeter {
+    @Volatile var level: Float = 0f
+        internal set
+    private val ring = FloatArray(40)
+    private var n = 0
+    /** Recent microphone levels, oldest first (a fresh list, read once per frame by the waveform). */
+    val levels: List<Float> get() = synchronized(ring) { List(minOf(n, ring.size)) { i -> ring[(n - minOf(n, ring.size) + i) % ring.size] } }
+    internal fun push(mic: Float, shown: Float) { synchronized(ring) { ring[n % ring.size] = mic; n++ }; level = shown }
+    internal fun reset() { synchronized(ring) { n = 0 }; level = 0f }
+    val hasSamples: Boolean get() = n > 0
+}
 
 /**
  * A spoken consultation. The server engine is turn by turn: the phone listens (VAD), speech-to-text writes the
@@ -81,6 +103,7 @@ class VoiceController(
 ) {
     private val _ui = MutableStateFlow(VoiceUi())
     val ui: StateFlow<VoiceUi> = _ui.asStateFlow()
+    val meter = VoiceMeter()
 
     private var job: Job? = null
     private var turnJob: Job? = null
@@ -130,7 +153,7 @@ class VoiceController(
                     val ev = vad.process(frame, replying)
                     if (++tick % 3 == 0) {
                         val mic = Pcm.level(vad.lastRms)
-                        _ui.update { it.copy(level = if (player.playing) player.level else mic, levels = (it.levels + mic).takeLast(40)) }
+                        meter.push(mic, if (player.playing) player.level else mic)
                     }
                     when (ev) {
                         VadEvent.SpeechStarted -> { on(VoiceEvent.SpeechStarted); _ui.update { it.copy(noSpeech = false) } }
@@ -217,7 +240,8 @@ class VoiceController(
         val heldMic = ArrayDeque<ShortArray>()
         ConversationAudio.start(context)
         VoiceService.start(context)
-        _ui.value = VoiceUi()
+        _ui.value = VoiceUi(live = true)
+        meter.reset()
         on(VoiceEvent.Start)
         var tick = 0
         var recentSpoken = ""
@@ -238,9 +262,13 @@ class VoiceController(
                     is LiveTalkEvent.Heard -> {
                         val echo = native && android.os.SystemClock.elapsedRealtime() - spokeAt <= 2_500 && LiveTalk.isSelfEcho(ev.text, recentSpoken)
                         if (!echo) {
-                            _ui.update { it.copy(heard = ev.text, noSpeech = false) }
+                            // A new turn starts when the person speaks after the last answer was saved
+                            val words = joinTranscript(patientSaid, ev.text)
+                            _ui.update { it.copy(heard = words.trim(), liveUser = words.trim(), noSpeech = false,
+                                liveReply = if (patientSaid.isEmpty()) "" else it.liveReply,
+                                liveCards = if (patientSaid.isEmpty()) null else it.liveCards) }
                             if (native) {
-                                patientSaid = (patientSaid + " " + ev.text).trim()
+                                patientSaid = words
                                 acceptLiveAudio.set(true)            // a new turn: its answer may play
                                 // The phone's red-flag rules run on every sentence, whatever Gemini says
                                 if (!safetySent) emergencyFor(patientSaid, lang)?.let { msg ->
@@ -254,7 +282,9 @@ class VoiceController(
                     is LiveTalkEvent.Spoken -> {
                         recentSpoken = (recentSpoken + " " + ev.text).trim().takeLast(500)
                         spokeAt = android.os.SystemClock.elapsedRealtime()
-                        if (native) aiSaid = (aiSaid + " " + ev.text).trim()
+                        if (native) aiSaid = joinTranscript(aiSaid, ev.text)
+                        val shown = (if (native) aiSaid else joinTranscript(_ui.value.liveReply, ev.text)).trim()
+                        _ui.update { it.copy(liveReply = shown) }
                     }
                     is LiveTalkEvent.Audio -> if (acceptLiveAudio.get() && _ui.value.state != VoiceState.PAUSED && _ui.value.state != VoiceState.INTERRUPTED) {
                         // The model's own voice arrived, so the phone does not also read the reply.
@@ -281,6 +311,8 @@ class VoiceController(
                             LiveTalk.CARDS_TOOL -> {
                                 cards = LiveCards(ev.lists["possible_conditions"].orEmpty().take(5), ev.lists["self_care"].orEmpty().take(6),
                                     ev.lists["watch_for"].orEmpty().take(5))
+                                // The cards spawn now, while Gemini starts speaking — not after the exchange is saved
+                                _ui.update { it.copy(liveCards = cards) }
                                 scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Shown. Now speak your answer.") } }
                             }
                             else -> scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Not available; answer naturally.") } }
@@ -324,10 +356,15 @@ class VoiceController(
                             scope.launch { runCatching { session.say(LiveTalk.followUpTurn(q)) }.onFailure { android.util.Log.w("SushrutVoice", "follow-up failed", it) } }
                         }
                         nextQuestion = null
-                        val u = patientSaid; val a = aiSaid; val k = cards
+                        val u = patientSaid.trim(); val a = aiSaid.trim(); val k = cards
                         patientSaid = ""; aiSaid = ""; safetySent = false; cards = LiveCards()
                         android.util.Log.i("SushrutVoice", "live turn saved: ${k.conditions.size} conditions, ${k.selfCare.size} self-care; ends: …${a.takeLast(110)}")
-                        if (u.isNotBlank()) scope.launch { runCatching { recordLive(u, a, k) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) } }
+                        if (u.isNotBlank()) scope.launch {
+                            runCatching { recordLive(u, a, k) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
+                            // Saved: the exchange is in the conversation now, so the live captions hand over to it
+                            // (unless the person has already started the next turn)
+                            if (patientSaid.isEmpty()) _ui.update { it.copy(liveUser = "", liveReply = "", liveCards = null) }
+                        }
                         // (the spoken follow-up question has no patient words of its own; its question card is already shown)
                       }
                       if (audioStarted.get() && _ui.value.state == VoiceState.SPEAKING) {
@@ -366,7 +403,7 @@ class VoiceController(
                 val ev = vad.process(frame, replying, echoRms = player.rms, echoFactor = if (ConversationAudio.echoCancelled) 0.35f else 1.1f)
                 if (++tick % 3 == 0) {
                     val micLevel = Pcm.level(vad.lastRms)
-                    _ui.update { it.copy(level = if (player.playing) player.level else micLevel, levels = (it.levels + micLevel).takeLast(40)) }
+                    meter.push(micLevel, if (player.playing) player.level else micLevel)
                 }
                 if (ev == VadEvent.BargeIn) {
                     acceptLiveAudio.set(false); player.stop(); on(VoiceEvent.BargeIn)
@@ -460,6 +497,17 @@ class VoiceController(
     }
 
     fun release() { stop(); device.release() }
+
+    /** Live transcription arrives in pieces that carry their own spacing (" I have", " a head", "ache"). */
+    private fun joinTranscript(so: String, piece: String): String {
+        if (piece.isEmpty()) return so
+        if (so.isEmpty()) return piece.trimStart()
+        // Pieces normally bring their leading space; if neither side has one and both are words of a spaced script,
+        // a space is needed only when the piece starts a new word (capital, digit, or after sentence punctuation)
+        val needsSpace = !so.last().isWhitespace() && !piece.first().isWhitespace() &&
+            (so.last() in ".!?,;:।" || piece.first().isUpperCase() || piece.first().isDigit())
+        return so + (if (needsSpace) " " else "") + piece
+    }
 
     private companion object {
         /** How long a Live tool call waits for the AI engine's words before the phone's own checked text is used. */
