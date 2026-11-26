@@ -86,6 +86,8 @@ data class TurnCards(
     val aiNote: String? = null,
     /** Sources the AI cited for this reply. */
     val sources: List<SourceDto> = emptyList(),
+    /** The fuller explanation behind a short reply, shown under "Tell me more" (null: nothing more to say). */
+    val more: String? = null,
 )
 
 /** Per-consultation engine memory (persisted with the consultation). */

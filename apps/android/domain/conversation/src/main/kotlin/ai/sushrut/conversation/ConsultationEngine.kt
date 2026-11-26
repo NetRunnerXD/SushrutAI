@@ -138,7 +138,7 @@ object ConsultationEngine {
      * writes the reply from its own facts and [aiNote] says why). The device always adds the doctor/tests
      * sentence when they change and ends with exactly one question.
      */
-    fun compose(p: Prepared, model: ModelAnswer?, aiNote: String? = null): TurnOutput {
+    fun compose(p: Prepared, model: ModelAnswer?, aiNote: String? = null, concise: Boolean = false): TurnOutput {
         val input = p.input
         val lang = input.lang
         val text = p.text
@@ -156,7 +156,10 @@ object ConsultationEngine {
         var question: QuestionCard? = null
         var conditions: List<ConditionDto> = emptyList()
         var routingSaid = input.state.routingSaidDoctor?.let { RoutingSaid(it, input.state.routingSaidTests) }
-        val modelReply = model?.reply?.let { Prompts.guard(it).first }?.takeIf { it.isNotBlank() }
+        val guarded = model?.reply?.let { Prompts.guard(it).first }?.takeIf { it.isNotBlank() }
+        // Concise chat: a long reply (the server route, or a model that ignored the length rule) keeps its first
+        // sentences; the rest moves under "Tell me more"
+        val (modelReply, overflow) = if (concise && guarded != null) Prompts.shorten(guarded) else guarded to null
         if (saf.escalateNow) {
             reply = saf.messages.joinToString(" ").ifEmpty {
                 ai.sushrut.clinical.RedFlags.check(text, lang, input.profile.ageYears?.toDouble()).messages.joinToString(" ")
@@ -169,12 +172,13 @@ object ConsultationEngine {
                 val previous = input.history.lastOrNull { it.role == "assistant" && it.cards?.conditions?.isNotEmpty() == true }
                     ?.cards?.conditions?.filter { it.status == "active" }
                     ?.map { PossibleCondition(it.name, it.nameEn, it.likelihood, null, it.supporting) } ?: emptyList()
-                val current = model.conditions.map { PossibleCondition(it.name, it.nameEn, it.likelihood, null, it.supporting) }
+                val current = model!!.conditions.map { PossibleCondition(it.name, it.nameEn, it.likelihood, null, it.supporting) }
                 Differential.build(current, previous, patient.consultationStage)?.let { wd ->
                     conditions = wd.conditions.map {
                         ConditionDto(it.condition.name, it.condition.nameEn, it.condition.likelihood, it.trend, it.status, it.condition.supporting)
                     }
-                    Differential.differentialLine(wd, lang, modelReply)?.let { line -> parts[0] = Differential.weaveIntoReply(modelReply, line) }
+                    // Concise chat: the possibilities card shows the ranked list, so the reply doesn't repeat it
+                    if (!concise) Differential.differentialLine(wd, lang, modelReply)?.let { line -> parts[0] = Differential.weaveIntoReply(modelReply, line) }
                 }
             } else {
                 val newLabels = p.ext.symptoms.map { EngineText.symptom(it.name, lang) + (it.duration?.let { d -> " ($d)" } ?: "") }
@@ -205,7 +209,9 @@ object ConsultationEngine {
                 var body = parts.joinToString(" ")
                 val (line, said) = Differential.routingLine(routing, tests, lang, body, routingSaid)
                 routingSaid = said ?: routingSaid
-                body = Differential.weaveIntoReply(body, line).trim()
+                // Concise chat with an AI reply: the doctor and tests cards carry the routing, so it isn't woven
+                // into the words too (the device-written reply still says it, as it has nothing else to say)
+                body = (if (concise && modelReply != null) body else Differential.weaveIntoReply(body, line)).trim()
                 val priority = interview?.question?.question ?: interview?.continuationQuestion
                 val (final, asked) = QuestionLoop.ensureQuestionTurn(body, lang, patient.consultationStage, priority,
                     askedTexts = input.history.filter { it.role == "assistant" }.map { it.text })
@@ -255,10 +261,12 @@ object ConsultationEngine {
             watchFor = if (saf.escalateNow) emptyList() else model?.watchFor?.take(5) ?: emptyList(),
             stagesVisited = progress.visited,
             activeStage = progress.active,
-            answeredBy = if (modelReply != null) model.provider else "device",
+            answeredBy = if (modelReply != null) model!!.provider else "device",
             aiNote = aiNote,
             // Only http(s) links are kept; a source without a link is still listed by title
-            sources = if (modelReply != null) model.sources.map { s -> s.copy(url = s.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }) }.take(6) else emptyList(),
+            more = if (modelReply != null) (model!!.more?.let { Prompts.guard(it).first }?.takeIf { it.isNotBlank() }
+                ?.let { m -> overflow?.let { "$it\n\n$m" } ?: m } ?: overflow) else null,
+            sources = if (modelReply != null) model!!.sources.map { s -> s.copy(url = s.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }) }.take(6) else emptyList(),
         )
         return TurnOutput(
             reply = reply, cards = cards,
@@ -267,6 +275,27 @@ object ConsultationEngine {
                 routingSaidTests = routingSaid?.tests ?: emptyList()),
             suggestions = suggestions(p.ext, text, input.profile, input.history.lastOrNull { it.role == "assistant" }?.cards?.question),
             emergency = saf.escalateNow, routing = routing, investigations = tests,
+        )
+    }
+
+    /**
+     * The cards the device has decided before any reply is written (red flags, what you told us, the doctor, tests and
+     * plan). Shown at once while the AI writes, so cards arrive progressively instead of all at the end.
+     */
+    fun early(p: Prepared, previous: TurnCards? = null): TurnCards {
+        val saf = p.safety
+        val lang = p.input.lang
+        return TurnCards(
+            emergency = if (saf.escalateNow) EmergencyCard(saf.severity, saf.messages, saf.callNumbers.ifEmpty { listOf("108", "112") })
+            else if (saf.severity == "mental_health") EmergencyCard("mental_health", saf.messages, saf.callNumbers.ifEmpty { listOf("14416") })
+            else null,
+            symptoms = p.all.symptoms.distinctBy { it.name }.map {
+                SymptomChip(it.name, EngineText.symptom(it.name, lang), it.duration, it.severity.takeIf { s -> s != "unknown" })
+            },
+            doctor = p.routing?.let(::doctorCard),
+            tests = p.tests.map { TestDto(it.name, it.priority, it.whyRelevant, it.interpretedBy, it.safetyNote) },
+            carePlan = p.routing?.let { r -> listOf(r.consultTiming) + r.nextSteps } ?: emptyList(),
+            stagesVisited = previous?.stagesVisited.orEmpty(), activeStage = previous?.activeStage,
         )
     }
 
