@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -74,7 +75,7 @@ fun SushrutButton(
     }
     Row(
         modifier
-            .defaultMinSize(minHeight = Spacing.touch)
+            .defaultMinSize(minHeight = 52.dp)
             .pressable(enabled = enabled, pressedScale = 0.96f, onClick = onClick)
             .then(surface)
             .padding(horizontal = Spacing.xl, vertical = Spacing.md),
@@ -177,15 +178,17 @@ fun SushrutChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: 
     val sel by animateFloatAsState(if (selected) 1f else 0f, m.stateSpring(), label = "chipSel")
     Box(
         modifier
-            .defaultMinSize(minHeight = 44.dp)
+            // 40 dp pill, 48 dp touch target
+            .minimumInteractiveComponentSize()
+            .defaultMinSize(minHeight = 40.dp)
             .pressable(pressedScale = 0.93f, onClick = onClick)
             .then(if (sel > 0.01f) Modifier.accentGlow(c.accent, sel * 0.6f, CircleShape) else Modifier)
             .glass(CircleShape)
             .background(c.accent.copy(alpha = sel), CircleShape)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            .padding(horizontal = Spacing.lg, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Sushrut.type.labelMedium, color = fg)
+        Text(text, style = Sushrut.type.labelMedium, color = fg, maxLines = 1)
     }
 }
 
