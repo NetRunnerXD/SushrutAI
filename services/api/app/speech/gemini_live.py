@@ -121,6 +121,11 @@ def setup_message(
                 "If the patient speaks for a long time and diverges from their main symptom, gently acknowledge what they shared and ask ONE short, focused clarifying question before assessing. "
                 "Ask one short, easy-to-understand question at a time and gently confirm key details."
             )
+        else:
+            inst += (
+                "\n\nGENERAL MODE INTERRUPT HANDLING: If the user interrupts mid-sentence, "
+                "stop immediately, acknowledge briefly, and address their new point directly."
+            )
         if response_style == "direct":
             inst += (
                 "\n\nNATURAL DIRECT DOCTOR-PATIENT STYLE: Speak like a warm, caring family doctor talking directly to the patient. "

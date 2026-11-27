@@ -302,6 +302,40 @@ def _extract_max_days(extraction: ClinicalExtractionPayload, mem: MemoryContext,
     return max_days
 
 
+from dataclasses import dataclass, field
+
+
+@dataclass
+class RoutingDecision:
+    primary_department: str = "General Medicine"
+    primary_department_local: str = "General Medicine"
+    specialty_title: str = "General Physician"
+    qualification: str = "MBBS / MD"
+    routing_reason: str = "Initial primary care evaluation"
+    secondary_departments: list[str] = field(default_factory=list)
+    urgency_level: int = 3
+    urgency_code: str = "routine"
+    legacy_specialist: str = "General Physician"
+
+
+def classify_and_route(text: str, *, lang: str = "en", **kwargs) -> RoutingDecision:
+    """Compatibility wrapper for PR #1 12-layer pipeline & SpecialtyRecommendationService."""
+    clf = MedicalCategoryClassifier().classify(user_text=text, **kwargs)
+    rt = SpecialistRoutingEngine().route(classification=clf, user_text=text)
+    title = str(rt.get("recommended_title") or "General Physician")
+    dept = str(rt.get("primary_specialty") or title)
+    return RoutingDecision(
+        primary_department=dept,
+        primary_department_local=dept,
+        specialty_title=title,
+        routing_reason=str(rt.get("why_appropriate") or "Clinical symptom evaluation"),
+        secondary_departments=list(rt.get("secondary_specialties") or []),
+        urgency_level=1 if kwargs.get("emergency") else (2 if kwargs.get("urgent") else 3),
+        urgency_code="emergency" if kwargs.get("emergency") else ("priority" if kwargs.get("urgent") else "routine"),
+        legacy_specialist=title,
+    )
+
+
 class MedicalCategoryClassifier:
     """Phase 2: Multi-factor specialty classifier (symptom combos, duration, history, severity, differentials)."""
 

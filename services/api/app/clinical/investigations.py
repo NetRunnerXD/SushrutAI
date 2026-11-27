@@ -357,6 +357,57 @@ _CATALOGUE: tuple[InvestigationTemplate, ...] = (
 )
 
 
+def recommend_for_turn(
+    signal_text: str,
+    *,
+    duration_days: float = 0.0,
+    urgent: bool = False,
+    emergency: bool = False,
+    pregnant: bool = False,
+    max_items: int = 4,
+) -> list[dict]:
+    """Synchronous investigation recommendation helper for 12-layer pipeline & direct-mode enrichment."""
+    low = (signal_text or "").lower()
+    out: list[dict] = []
+    if any(k in low for k in ("fever", "জ্বর", "बुखार")):
+        out.append({
+            "investigation_name": "Complete Blood Count (CBC)",
+            "domain_category": "blood",
+            "category": "infection_screen",
+            "why_relevant": "Checks white blood cells and platelets in persistent or acute fever.",
+            "what_it_evaluates": "Infection, inflammation, and platelet count",
+            "clinician_decision_required": True,
+        })
+    if any(k in low for k in ("chest", "palpitation", "বুক", "सीने")):
+        out.append({
+            "investigation_name": "12-Lead ECG",
+            "domain_category": "cardiac",
+            "category": "cardiac_screen",
+            "why_relevant": "Evaluates heart rhythm and ischemic changes for chest discomfort or palpitations.",
+            "what_it_evaluates": "Cardiac electrical activity and rhythm",
+            "clinician_decision_required": True,
+        })
+    if any(k in low for k in ("cough", "breath", "wheez", "কাশি", "खांसी", "सांस")):
+        out.append({
+            "investigation_name": "Chest X-Ray (PA View)",
+            "domain_category": "imaging",
+            "category": "respiratory_imaging",
+            "why_relevant": "Assesses lung fields for infection or congestion in persistent cough or breathlessness.",
+            "what_it_evaluates": "Lung parenchyma and airways",
+            "clinician_decision_required": True,
+        })
+    if any(k in low for k in ("sugar", "diabetes", "thirst", "urine", "ডায়াবেটিস", "शुगर")):
+        out.append({
+            "investigation_name": "Fasting Blood Glucose & HbA1c",
+            "domain_category": "blood",
+            "category": "metabolic",
+            "why_relevant": "Measures current and 3-month average blood sugar control.",
+            "what_it_evaluates": "Glycemic control",
+            "clinician_decision_required": True,
+        })
+    return out[:max_items]
+
+
 class InvestigationRecommendationEngine:
     """Produces patient-dependent, safety-filtered investigation considerations."""
 

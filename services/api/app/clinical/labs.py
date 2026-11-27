@@ -340,6 +340,12 @@ LAB_EDUCATION: dict[str, dict[str, str]] = {
 }
 
 
+def parse_lab_report_structured(text: str, *, sex: str | None = None, age_years: float | None = None) -> dict:
+    """Compatibility wrapper for PR #1 twin router structured lab intelligence."""
+    edu = educate_lab_mentions(text, sex=sex, age_years=age_years)
+    return {"summary": edu or "", "items": [], "raw_text": (text or "")[:1000]}
+
+
 def educate_lab_mentions(text: str, *, sex: str | None = None, age_years: float | None = None) -> str:
     """Build educational reference-range context for any lab tests or values mentioned in user text."""
     t = (text or "").strip()

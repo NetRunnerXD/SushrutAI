@@ -1350,6 +1350,29 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         for k in ("possible_conditions", "suggested_tests", "specialist"):
             structured.pop(k, None)
         structured.setdefault("tips", structured.pop("self_care", None) or [])
+    elif eff_response_style == "direct":
+        try:
+            from app.clinical.investigations import recommend_for_turn
+            from app.clinical.routing import MedicalCategoryClassifier, SpecialistRoutingEngine
+            from app.clinical.extract import extract_deterministic
+            from app.memory.context import PatientContext
+            from app.safety.clinical_safety import evaluate_safety
+
+            sig_txt = f"{text} {english}".strip()
+            if not structured.get("suggested_tests"):
+                inv_items = recommend_for_turn(sig_txt, max_items=4)
+                if inv_items:
+                    structured["suggested_tests"] = [it["investigation_name"] for it in inv_items if it.get("investigation_name")][:4]
+            if not structured.get("specialist") or str(structured.get("specialist")).strip().lower() in ("doctor", "physician", "general physician"):
+                det_ex = extract_deterministic(sig_txt, patient_id=cu.id if cu else "anon", encounter_id=session_id, language=lang, raw_transcript=text)
+                mem_empty = PatientContext()
+                saf = evaluate_safety(sig_txt, lang=lang, extraction=det_ex)
+                clf = MedicalCategoryClassifier().classify(user_text=sig_txt, extraction=det_ex, mem=mem_empty, safety=saf)
+                rt = SpecialistRoutingEngine().route(classification=clf, user_text=sig_txt, safety=saf, mem=mem_empty)
+                if rt.get("recommended_title"):
+                    structured["specialist"] = rt["recommended_title"]
+        except Exception:  # noqa: BLE001
+            pass
     structured["kind"] = kind
     structured["suggest_check"] = symptomatic
     warnings = _sanitize(structured, len(hits))

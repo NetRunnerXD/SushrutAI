@@ -207,7 +207,7 @@ export const isNoServerSpeech = (e: unknown) => e instanceof ApiError && e.statu
  * speech starts -> record; ~0.9 s silence -> stop, transcribe on the server, call onUtterance.
  * If the user starts talking while the assistant is speaking, playback stops (barge-in).
  */
-export type HandsFree = { stop: () => void };
+export type HandsFree = { stop: () => void; finishNow?: () => void };
 
 /** How an utterance sounded (measured on this device; nothing leaves it): speaking time, loudness, words. */
 export type VoiceFeatures = { ms: number; rms: number; words: number };

@@ -83,10 +83,10 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
       const lvl = handleRef.current?.level?.() ?? 0;
       const aiSpeaking = handleRef.current?.isPlayingAudio?.() ?? false;
       if (aiSpeaking) {
-        // Require sustained loud speech (>0.22 for 2 ticks = 1s) so speaker echo never cuts off TTS
+        const requiredTicks = speechModeRef.current === "general" ? 1 : 2;
         if (lvl > 0.22) {
           loudStreak += 1;
-          if (loudStreak >= 2) {
+          if (loudStreak >= requiredTicks) {
             loudStreak = 0;
             lastActivityRef.current = Date.now();
             handleRef.current?.interruptAudio();
