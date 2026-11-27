@@ -220,7 +220,7 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                 } else {
                     SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
                         Text(stringResource(R.string.scan_check), style = Sushrut.type.bodyMedium, color = c.text)
-                        Text(stringResource(R.string.scan_by, if (s.record.source == "server") "SushrutAI server" else "Gemini"),
+                        Text(stringResource(R.string.scan_by, if (s.record.source == "server") "Sushrut AI server" else "Gemini"),
                             style = Sushrut.type.labelMedium, color = c.textMuted)
                     }
                     s.record.prescription?.let { PrescriptionReview(s.record, it, profile?.allergies.orEmpty(), s.savedId, vm) }

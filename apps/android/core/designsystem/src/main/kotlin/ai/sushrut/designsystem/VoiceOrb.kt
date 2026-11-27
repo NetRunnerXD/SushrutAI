@@ -144,7 +144,7 @@ fun VoiceOrb(state: OrbState, amplitude: () -> Float, modifier: Modifier = Modif
         val r = this.size.minDimension / 2f
         val ctr = Offset(r, r)
         val f = OrbMath.frame(state, level, breath, phase, kick.value, reduced)
-        val scale = if (halo) 0.56f else 0.8f
+        val scale = 0.8f   // halo rings sit between the blobs and the glow edge
         val coreR = r * f.core * scale
         val og = r * f.outerGlow.coerceAtMost(1f)
         drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.40f), c2.copy(alpha = 0.14f), Color.Transparent), ctr, og), radius = og, center = ctr)

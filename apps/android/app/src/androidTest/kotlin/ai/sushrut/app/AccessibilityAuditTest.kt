@@ -65,17 +65,17 @@ class AccessibilityAuditTest {
         rule.waitUntil(10_000) { exists("Get started") || exists("How are you feeling today?") }
         if (exists("Get started")) {
             audit(); click("Get started")
-            audit(); click("English"); click("Next")
-            audit(); click("Next")                     // comfort
-            audit(); click("Next")                     // microphone
-            audit(); click("Skip")                     // about you
+            audit(); click("Next")                     // what it does
+            audit(); click("English"); click("Next")   // language + comfort
+            audit(); click("Next")                     // about you
+            audit(); click("Next")                     // permissions
             audit(); click("I understand and want to continue"); click("Finish")
         }
         // Home
         rule.waitUntil(10_000) { exists("How are you feeling today?") }
         audit()
         // Consultation: one real turn on the on-device engine (cloud AI is off on a fresh install)
-        rule.onNode(hasText("Talk to SushrutAI")).performClick()
+        rule.onNode(hasText("Talk to Sushrut AI")).performClick()
         rule.waitUntil(10_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         audit()
         rule.onNode(hasSetTextAction()).performTextInput("I have had a headache for three days")
