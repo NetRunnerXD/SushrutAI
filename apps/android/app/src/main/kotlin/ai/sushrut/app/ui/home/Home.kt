@@ -168,8 +168,8 @@ fun HomeScreen(
             Text(stringResource(R.string.home_prompt), style = Sushrut.type.displayMedium, color = c.text, modifier = Modifier.semantics { heading() })
         }
         // Hero: the living orb, breathing — tap to talk. It flies into the consultation (shared element).
-        Box(Modifier.fillMaxWidth().height(250.dp).rise(i++, "home-hero"), contentAlignment = Alignment.Center) {
-            VoiceOrb(OrbState.IDLE, 0f, size = 290.dp, label = stringResource(R.string.talk_cta), halo = true,
+        Box(Modifier.fillMaxWidth().height(240.dp).rise(i++, "home-hero"), contentAlignment = Alignment.Center) {
+            VoiceOrb(OrbState.IDLE, 0f, size = 250.dp, label = stringResource(R.string.talk_cta), halo = true,
                 modifier = Modifier.sharedOrb().pressable(pressedScale = 0.94f, haptic = Haptic.CONFIRM, onClick = onTalk))
             EngineBadge(st, Modifier.align(Alignment.TopStart).padding(start = Spacing.xl, top = Spacing.lg))
             if (st.pendingSuggestions > 0) FloatPill(stringResource(R.string.chip_profile).uppercase(), "${st.pendingSuggestions}", c.info, onProfile,
