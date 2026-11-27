@@ -21878,3 +21878,15 @@ SPLkotlinx/serialization/modules/SerializersModuleBuildersKt;->EmptySerializersM
 Lkotlinx/serialization/modules/SerializersModuleKt;
 SPLkotlinx/serialization/modules/SerializersModuleKt;-><clinit>()V
 SPLkotlinx/serialization/modules/SerializersModuleKt;->getEmptySerializersModule()Lkotlinx/serialization/modules/SerializersModule;
+HSPLai/sushrut/app/ui/consultation/**->**(**)**
+Lai/sushrut/app/ui/consultation/**;
+HSPLai/sushrut/app/ui/home/**->**(**)**
+Lai/sushrut/app/ui/home/**;
+HSPLai/sushrut/app/ui/onboarding/**->**(**)**
+Lai/sushrut/app/ui/onboarding/**;
+HSPLai/sushrut/app/navigation/**->**(**)**
+Lai/sushrut/app/navigation/**;
+HSPLai/sushrut/designsystem/**->**(**)**
+Lai/sushrut/designsystem/**;
+HSPLandroidx/compose/foundation/pager/**->**(**)**
+HSPLandroidx/compose/foundation/lazy/**->**(**)**

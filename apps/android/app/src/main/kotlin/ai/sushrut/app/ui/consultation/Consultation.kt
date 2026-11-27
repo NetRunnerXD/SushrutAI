@@ -1,5 +1,6 @@
 package ai.sushrut.app.ui.consultation
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import ai.sushrut.app.R
 import ai.sushrut.app.ui.common.BackButton
 import ai.sushrut.app.ui.common.ConfirmDialog
@@ -103,6 +104,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -160,7 +168,7 @@ private const val CT_ANSWER = 2
 private const val CT_PAST = 3
 private const val CT_OTHER = 4
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: () -> Unit = {}, onHistory: () -> Unit = {},
                        onPhoto: () -> Unit = {}, vm: ConsultationViewModel = hiltViewModel()) {
@@ -230,7 +238,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
     val question = ui.turns.lastOrNull()?.takeIf { it.role == "assistant" }?.cards?.question
         ?.takeIf { ui.summary == null && !ui.busy && !voiceOn }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+    Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ai.sushrut.designsystem.ContentMaxWidth).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
         ChatHeader(status, headOrb, { meter.level }, showOrb = ui.turns.isNotEmpty() || ui.busy || voiceOn, onBack = onBack,
             onEmergency = onEmergency, onHistory = onHistory, onNewChat = onNewChat.takeIf { ui.turns.isNotEmpty() },
             onEnd = { confirmEnd = true }.takeIf { ui.turns.isNotEmpty() && ui.summary == null })
@@ -238,8 +246,26 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         if (boardCards != null) CareRail(boardCards, onOpen = { haptics.play(Haptic.TAP); board = true })
 
         val list = rememberLazyListState()
+        // Follow the conversation: stay pinned to the newest content while you are near it; once you scroll up to
+        // read, nothing moves and a "Latest" pill offers the way back.
+        var follow by remember { mutableStateOf(true) }
+        val nearBottom by remember { derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < 160 } }
+        LaunchedEffect(list) {
+            snapshotFlow { nearBottom to list.isScrollInProgress }.collect { (near, scrolling) ->
+                if (near) follow = true else if (scrolling && list.lastScrolledForward) follow = false   // reverse layout: forward = up, into older turns
+            }
+        }
+        // Anything new at the bottom (a sent message, the pending answer, live captions, the final turn, the summary)
+        val head = listOfNotNull(ui.summary?.let { "summary" }, "live".takeIf { voice.live && voice.liveUser.isNotBlank() },
+            ui.draftId.takeIf { ui.busy }, ui.turns.lastOrNull()?.id).joinToString()
+        val growth = (ui.draft?.length ?: 0) / 40 + (ui.draftCards?.let { cardKinds(it, null).size } ?: 0) + voice.liveReply.length / 40 + open.size
+        LaunchedEffect(head) { if (follow && ui.turns.isNotEmpty()) list.animateScrollToItem(0) }
+        LaunchedEffect(growth) { if (follow && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset > 0) list.animateScrollToItem(0) }
+        val imeShown = WindowInsets.isImeVisible
+        LaunchedEffect(imeShown) { if (imeShown && follow) list.animateScrollToItem(0) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
-            state = list, reverseLayout = true, modifier = Modifier.weight(1f).fillMaxWidth().fadingEdges(),
+            state = list, reverseLayout = true, modifier = Modifier.fillMaxSize().fadingEdges(),
             contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.Bottom),
         ) {
@@ -259,6 +285,18 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
             if (ui.turns.isEmpty() && !ui.loading && !ui.busy) item("empty", CT_OTHER) {
                 EmptyState(voiceOn = voiceOn, onTalk = startVoice, onSuggestion = send, modifier = Modifier.fillParentMaxHeight())
             }
+        }
+        val scope = rememberCoroutineScope()
+        androidx.compose.animation.AnimatedVisibility(!nearBottom && ui.turns.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+            enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f), initialScale = 0.7f),
+            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.8f)) {
+            Row(Modifier.heightIn(min = 40.dp).shadow(10.dp, CircleShape).clip(CircleShape).background(Sushrut.colors.surfaceRaised)
+                .pressable(haptic = Haptic.TAP) { follow = true; scope.launch { list.animateScrollToItem(0) } }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.KeyboardArrowDown, null, tint = Sushrut.colors.accent, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.chat_jump_latest), style = Sushrut.type.labelMedium, color = Sushrut.colors.text)
+            }
+        }
         }
 
         voice.message?.let { Text(it, style = Sushrut.type.bodySmall, color = Sushrut.colors.warn, modifier = Modifier.padding(horizontal = Spacing.xl, vertical = 4.dp)) }
@@ -450,8 +488,8 @@ private fun visibleText(text: String?, cards: TurnCards?): String {
 private fun UserBubble(text: String, modifier: Modifier = Modifier, live: Boolean = false) {
     val c = Sushrut.colors
     val shape = RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl, bottomStart = Radius.xl, bottomEnd = 8.dp)
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Box(Modifier.widthIn(max = 300.dp).clip(shape)
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.widthIn(max = (maxWidth * 0.82f).coerceAtMost(520.dp)).clip(shape)
             .background(Brush.linearGradient(listOf(c.accent.copy(alpha = if (live) 0.7f else 0.86f), c.accent)))
             .padding(horizontal = Spacing.lg, vertical = 11.dp)) {
             if (live) StreamingText(text, Sushrut.type.bodyLarge, c.onAccent, animate = true, nib = c.onAccent.copy(alpha = 0.8f))
@@ -468,8 +506,8 @@ private fun AnswerMark(writing: Boolean, provider: String?) {
         if (writing) VoiceOrb(OrbState.THINKING, 0f, size = 28.dp)
         else Box(Modifier.size(28.dp).padding(4.dp).clip(CircleShape)
             .background(Brush.radialGradient(listOf(c.blush, c.sage.copy(alpha = 0.8f), c.lilac.copy(alpha = 0.6f)))))
-        Text(stringResource(R.string.app_name).uppercase(), style = Sushrut.type.labelSmall, color = c.textMuted)
-        val engine = when (provider) { "firebase" -> "Gemini"; "live" -> "Gemini Live"; "server" -> "SushrutAI server"; else -> null }
+        Text(stringResource(R.string.app_name), style = Sushrut.type.labelMedium, color = c.text)
+        val engine = when (provider) { "firebase" -> "Gemini"; "live" -> "Gemini Live"; "server" -> "Sushrut AI server"; else -> null }
         engine?.let {
             Text(it, style = Sushrut.type.bodySmall, color = c.accent,
                 modifier = Modifier.clip(CircleShape).background(c.accentSoft).padding(horizontal = 8.dp, vertical = 1.dp))
@@ -530,8 +568,11 @@ private fun AnswerTools(id: String, text: String, more: String?) {
         AnimatedVisibility(expanded && more != null,
             enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 380f)) + fadeIn(tween(200, 80)),
             exit = shrinkVertically(spring(stiffness = 600f)) + fadeOut(tween(120))) {
-            more?.let { StreamingText(it, Sushrut.type.bodyMedium, c.text, Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.md))
-                .background(c.surfaceSunken.copy(alpha = 0.6f)).padding(Spacing.md), animate = true, boldColor = c.iris) }
+            more?.let { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.md)).background(c.surfaceSunken.copy(alpha = 0.6f)).padding(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StreamingText(it, Sushrut.type.bodyMedium, c.text, animate = true, boldColor = c.iris)
+                Text(stringResource(R.string.chat_more_note), style = Sushrut.type.bodySmall, color = c.textMuted)
+            } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (more != null) {
@@ -613,7 +654,7 @@ private fun kindColor(kind: String): Color {
 private fun kindLabel(kind: String, cards: TurnCards): String = when (kind) {
     Kinds.SYMPTOMS -> cards.symptoms.joinToString(", ") { it.label }
     Kinds.CONDITIONS -> cards.conditions.firstOrNull()?.name ?: stringResource(R.string.card_conditions)
-    Kinds.DOCTOR -> cards.doctor?.title ?: stringResource(R.string.card_doctor)
+    Kinds.DOCTOR -> cards.doctor?.let { doctorName(it) } ?: stringResource(R.string.card_doctor)
     Kinds.TESTS -> stringResource(R.string.card_n_tests, cards.tests.size)
     Kinds.EMERGENCY -> stringResource(R.string.card_emergency)
     Kinds.CARE -> stringResource(R.string.card_self_care)
@@ -743,7 +784,7 @@ private fun Composer(value: String, onChange: (String) -> Unit, enabled: Boolean
 }
 
 /**
- * Voice: a caption dock. Your words and SushrutAI's appear as they are spoken (Gemini Live transcribes both), the orb
+ * Voice: a caption dock. Your words and Sushrut AI's appear as they are spoken (Gemini Live transcribes both), the orb
  * and waveform follow the real audio (read in their draw phase), and pause / resume / end sit at thumb height.
  */
 @Composable
@@ -777,7 +818,7 @@ private fun VoiceDock(v: VoiceUi, controller: VoiceController, level: () -> Floa
             Text(you, style = Sushrut.type.bodyLarge, color = c.accent, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         if (v.liveReply.isNotBlank()) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.live_said).uppercase(), style = Sushrut.type.labelSmall, color = c.iris)
+            Text(stringResource(R.string.live_said), style = Sushrut.type.labelMedium, color = c.iris)
             // the newest words stay in view: a long reply shows its end
             val tail = v.liveReply.let { if (it.length > 200) "…" + it.takeLast(200).substringAfter(' ') else it }
             StreamingText(tail, Sushrut.type.titleMedium, c.text, animate = true, boldColor = c.iris)

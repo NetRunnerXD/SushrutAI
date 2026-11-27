@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
@@ -180,7 +181,7 @@ private fun summaryOf(kind: String, cards: TurnCards): Pair<String, String?> = w
     Kinds.SYMPTOMS -> cards.symptoms.firstOrNull()?.let { it.label + (it.detail?.let { d -> " · $d" } ?: "") }.orEmpty() to
         (if (cards.symptoms.size > 1) "+${cards.symptoms.size - 1}" else null)
     Kinds.CONDITIONS -> cards.conditions.firstOrNull()?.name.orEmpty() to cards.conditions.drop(1).firstOrNull()?.name
-    Kinds.DOCTOR -> cards.doctor?.title.orEmpty() to cards.doctor?.timing
+    Kinds.DOCTOR -> (cards.doctor?.let { doctorName(it) }.orEmpty()) to cards.doctor?.let { doctorWhen(it) }
     Kinds.TESTS -> stringResource(R.string.card_n_tests, cards.tests.size) to cards.tests.take(2).joinToString(", ") { it.name }
     Kinds.PLAN -> stringResource(R.string.card_n_steps, cards.carePlan.size) to cards.carePlan.firstOrNull()
     Kinds.CARE -> if (cards.selfCare.isNotEmpty()) stringResource(R.string.card_n_steps, cards.selfCare.size) to cards.selfCare.first()
@@ -373,32 +374,67 @@ private fun ConditionsBody(conditions: List<ConditionDto>, actions: CardActions)
     }
 }
 
-/** Who to see, how soon and why — with Remind me (calendar), Nearby (maps) and Share. */
+/** The doctor's plain title: "Neurologist", never "Neurologist — DM Neurology". */
+internal fun doctorName(d: DoctorCard) = d.doctorTitle.ifBlank { d.title.substringBefore(" — ") }
+
+/** How soon, short enough for a pill. */
+@Composable
+internal fun doctorWhen(d: DoctorCard) = stringResource(when (d.urgency) {
+    "emergency" -> R.string.when_emergency; "priority" -> R.string.when_priority; else -> R.string.when_routine })
+
+/** One short reason: the symptom pattern the rules matched (the engine's long sentence stays in Details / Share). */
+internal fun doctorReason(d: DoctorCard): String {
+    val cut = listOf(" — this fits", " points clearly to", ". A ").map { d.why.indexOf(it) }.filter { it > 0 }.minOrNull()
+    val r = (if (cut != null) d.why.substring(0, cut) else d.why.substringBefore(". ")).trim().trimEnd('.', ';')
+    return r.replace("; ", ", ").replaceFirstChar { it.uppercase() }
+}
+
+/** Who to see, how soon and why — the same four lines every time — with Remind me (calendar), Nearby (maps) and Share. */
 @Composable
 private fun DoctorBody(d: DoctorCard, tests: List<TestDto>) {
     val c = Sushrut.colors
     val ctx = LocalContext.current
     val accent = when (d.urgency) { "emergency" -> c.danger; "priority" -> c.warn; else -> c.info }
+    val name = doctorName(d)
+    val tier = when (d.tier) { "dm_mch" -> stringResource(R.string.tier_super); "md_ms_dnb" -> stringResource(R.string.tier_specialist); else -> stringResource(R.string.tier_gp) }
+    val qual = d.qualification.ifBlank { d.department }.replace(" / ", " or ")
+    val soon = doctorWhen(d)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(d.title, style = Sushrut.type.titleLarge, color = c.text)
-        Text(d.qualification.ifBlank { d.department } + " · " + d.tierLabel, style = Sushrut.type.bodySmall, color = c.textMuted)
+        Text(name, style = Sushrut.type.titleLarge, color = c.text)
+        Text("$qual · $tier", style = Sushrut.type.bodySmall, color = c.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
-    Text(d.timing, style = Sushrut.type.labelMedium, color = accent,
-        modifier = Modifier.clip(CircleShape).background(accent.copy(alpha = 0.12f)).padding(horizontal = Spacing.md, vertical = 6.dp))
-    Text(d.why, style = Sushrut.type.bodyMedium, color = c.text)
-    d.alternative?.let { Text(stringResource(R.string.card_alternative, it), style = Sushrut.type.bodySmall, color = c.textMuted) }
-    if (d.carry.isNotEmpty()) { SectionLabel(stringResource(R.string.card_carry)); d.carry.take(4).forEach { Bullet(it, accent) } }
-    val visit = stringResource(R.string.card_visit_title, d.doctorTitle.ifBlank { d.title })
+    Row(Modifier.clip(CircleShape).background(accent.copy(alpha = 0.12f)).padding(horizontal = Spacing.md, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(Icons.Filled.Schedule, null, tint = accent, modifier = Modifier.size(16.dp))
+        Text(soon, style = Sushrut.type.labelMedium, color = accent)
+    }
+    Text(stringResource(R.string.card_why_short, doctorReason(d)), style = Sushrut.type.bodyMedium, color = c.text, maxLines = 3,
+        overflow = TextOverflow.Ellipsis)
+    val visit = stringResource(R.string.card_visit_title, name)
     val subject = stringResource(R.string.card_share_subject)
     val share = buildString {
-        appendLine(visit); appendLine(d.qualification); appendLine(d.timing); appendLine(d.why)
+        appendLine(visit); appendLine("$qual · $tier"); appendLine(d.timing); appendLine(d.why)
         if (tests.isNotEmpty()) appendLine("Tests: " + tests.joinToString { it.name })
         if (d.carry.isNotEmpty()) appendLine("Carry: " + d.carry.joinToString())
     }
     Actions {
         Action(stringResource(R.string.card_remind), Icons.Filled.Event, primary = true) { remind(ctx, visit, share, d.urgency) }
-        Action(stringResource(R.string.card_nearby), Icons.Filled.Place) { nearby(ctx, d.doctorTitle.ifBlank { d.title }) }
+        Action(stringResource(R.string.card_nearby), Icons.Filled.Place) { nearby(ctx, name) }
         Action(stringResource(R.string.card_share), Icons.Filled.Share) { shareText(ctx, subject, share) }
+    }
+    // The rest (exact timing advice, an alternative, what to carry) folds away under Details
+    if (d.alternative != null || d.carry.isNotEmpty()) {
+        var more by rememberSaveable(d.title) { mutableStateOf(false) }
+        Text(stringResource(if (more) R.string.card_hide_details else R.string.card_details), style = Sushrut.type.labelMedium, color = c.textMuted,
+            modifier = Modifier.clip(CircleShape).pressable { more = !more }.padding(horizontal = 4.dp, vertical = 8.dp))
+        AnimatedVisibility(more, enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 380f)) + fadeIn(),
+            exit = shrinkVertically(spring(stiffness = 600f)) + fadeOut()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(d.timing, style = Sushrut.type.bodySmall, color = c.textMuted)
+                d.alternative?.let { Text(stringResource(R.string.card_alternative, it), style = Sushrut.type.bodySmall, color = c.textMuted) }
+                if (d.carry.isNotEmpty()) { SectionLabel(stringResource(R.string.card_carry)); d.carry.take(4).forEach { Bullet(it, accent) } }
+            }
+        }
     }
 }
 
