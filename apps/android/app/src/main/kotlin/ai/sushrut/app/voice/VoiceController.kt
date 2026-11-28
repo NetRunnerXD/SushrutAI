@@ -249,7 +249,7 @@ class VoiceController(
         }
         val (_, _, elderlyNow) = settings()
         val vad = Vad(if (elderlyNow) VadConfig.ELDERLY else VadConfig.GENERAL, elderlyNow)
-        val player = PcmStreamPlayer()
+        val player = PcmStreamPlayer(context)
         val heldMic = ArrayDeque<ShortArray>()
         ConversationAudio.start(context)
         VoiceService.start(context)
@@ -265,6 +265,7 @@ class VoiceController(
         liveAudioStarted = audioStarted
         toolJob = null; lastToolKey = ""; lastToolWords = null
         var drainJob: kotlinx.coroutines.Job? = null
+        var droppedAudio = 0
         // Native mode: Gemini answers by itself; its audio is always welcome and each exchange is saved
         if (native) acceptLiveAudio.set(true)
         var patientSaid = ""; var aiSaid = ""; var safetySent = false; var cards = LiveCards()
@@ -273,6 +274,19 @@ class VoiceController(
         var exchangeId: String? = null; var toolCards: LiveCards? = null
         var factsFor = ""; var facts: LiveFacts? = null; var factsToolAnswered = false; var factsJob: Job? = null
         val cancelledCalls = HashSet<String>()
+        // Silent context waits for the model to be idle. Client content sent while Gemini is generating interrupts that
+        // generation (Live API rule): the round-4 note, sent ~650 ms after the person paused, cut every answer off before
+        // its first audio, and the 'Interrupted' that followed closed the audio gate, so the re-generated answer arrived
+        // with captions but was dropped unheard. Notes now go out only after TurnComplete (or on a fresh socket).
+        var pendingNote: String? = null
+        fun flushNote() {
+            val n = pendingNote ?: return
+            pendingNote = null
+            scope.launch { runCatching { session.note(n) }.onFailure { android.util.Log.w("SushrutVoice", "live context note failed", it) } }
+            android.util.Log.i(AUDIO_TAG, "context note sent while the model is idle (${n.length} chars)")
+        }
+        // Our own text turns (safety message, follow-up) produce an answer that must be heard
+        fun sayTurn(text: String) { acceptLiveAudio.set(true); scope.launch { runCatching { session.say(text) }.onFailure { android.util.Log.w("SushrutVoice", "live say failed", it) } } }
         suspend fun factsNow(said: String): LiveFacts {
             val key = said.trim()
             facts?.takeIf { key == factsFor }?.let { return it }
@@ -290,8 +304,7 @@ class VoiceController(
                 if (wait > 0) delay(wait)
                 if (said.isBlank()) return@launch
                 val f = factsNow(said)
-                if (!factsToolAnswered && f.note.isNotBlank()) runCatching { session.note(f.note) }
-                    .onFailure { android.util.Log.w("SushrutVoice", "live context note failed", it) }
+                if (!factsToolAnswered && f.note.isNotBlank()) pendingNote = f.note
             }
         }
         val events = scope.launch {
@@ -315,7 +328,7 @@ class VoiceController(
                                 if (!safetySent) emergencyFor(patientSaid, lang)?.let { msg ->
                                     safetySent = true
                                     android.util.Log.w("SushrutVoice", "red flag in live speech; sending the safety message")
-                                    scope.launch { runCatching { session.say(LiveTalk.safetyTurn(msg)) } }
+                                    sayTurn(LiveTalk.safetyTurn(msg))
                                 }
                             }
                         }
@@ -332,7 +345,9 @@ class VoiceController(
                             LiveTriage.fromTranscript(aiSaid).takeIf { !it.isEmpty }?.toCards() else null
                         _ui.update { it.copy(liveReply = shown, liveCards = fromWords ?: it.liveCards) }
                     }
-                    is LiveTalkEvent.Audio -> if (acceptLiveAudio.get() && _ui.value.state != VoiceState.PAUSED && _ui.value.state != VoiceState.INTERRUPTED) {
+                    is LiveTalkEvent.Audio -> if (!acceptLiveAudio.get() || _ui.value.state == VoiceState.PAUSED || _ui.value.state == VoiceState.INTERRUPTED) {
+                        if (droppedAudio++ % 25 == 0) android.util.Log.w(AUDIO_TAG, "live audio dropped: gate=${acceptLiveAudio.get()} state=${_ui.value.state}")
+                    } else if (acceptLiveAudio.get() && _ui.value.state != VoiceState.PAUSED && _ui.value.state != VoiceState.INTERRUPTED) {
                         // The model's own voice arrived, so the phone does not also read the reply.
                         liveFallback?.cancel(); liveFallback = null
                         if (deviceSpeaking) device.stop()
@@ -340,8 +355,10 @@ class VoiceController(
                         if (native && _ui.value.state in setOf(VoiceState.LISTENING, VoiceState.SPEECH_DETECTED, VoiceState.INTERRUPTED)) {
                             on(VoiceEvent.UtteranceReady); on(VoiceEvent.Transcribed(patientSaid.ifBlank { "…" })); on(VoiceEvent.ReplyReady)
                         }
-                        audioStarted.set(true)
-                        focus.acquire()
+                        if (!audioStarted.getAndSet(true)) {
+                            val granted = focus.acquire()
+                            android.util.Log.i(AUDIO_TAG, "reply audio started: ${ev.pcm.size} B @ ${ev.sampleRate} Hz, focus=$granted, usage=${ConversationAudio.usage}")
+                        }
                         player.write(ev.pcm, ev.sampleRate)
                     }
                     is LiveTalkEvent.ToolCall -> if (native) {
@@ -403,11 +420,16 @@ class VoiceController(
                                 if (patientSaid.isNotBlank()) appendLine("Patient (just now): ${patientSaid.trim()}")
                                 facts?.note?.takeIf { it.isNotBlank() }?.let { appendLine(it) }
                             }
-                            runCatching { session.note(ctx) }
+                            runCatching { session.note(ctx) }   // a fresh socket is idle: safe to send now
                         }
                     }
                     LiveTalkEvent.Interrupted -> {
-                        acceptLiveAudio.set(false); player.stop()
+                        // The server has stopped that generation, so whatever audio follows belongs to a new answer:
+                        // native mode drops what was queued but keeps the gate open (closing it here silenced the
+                        // next answer until the person spoke again)
+                        android.util.Log.i(AUDIO_TAG, "server interrupted the reply; native=$native")
+                        player.stop(); audioStarted.set(false)
+                        acceptLiveAudio.set(native)
                         if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.BargeIn)
                     }
                     // The tool-call turn completes before any spoken audio exists. Ending playback there
@@ -421,7 +443,7 @@ class VoiceController(
                         if (q != null && !followUpSent && !aiSaid.contains('?') && !aiSaid.contains('?') && !safetySent) {
                             followUpSent = true
                             android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
-                            scope.launch { runCatching { session.say(LiveTalk.followUpTurn(q)) }.onFailure { android.util.Log.w("SushrutVoice", "follow-up failed", it) } }
+                            flushNote(); sayTurn(LiveTalk.followUpTurn(q))
                         }
                         val u = patientSaid.trim(); val a = aiSaid.trim()
                         // The model's cards where it gave them; what the spoken answer names where it didn't
@@ -429,6 +451,7 @@ class VoiceController(
                         val id = exchangeId ?: java.util.UUID.randomUUID().toString()
                         patientSaid = ""; aiSaid = ""; safetySent = false; cards = LiveCards(); toolCards = null
                         factsToolAnswered = false; factsJob?.cancel(); exchangeId = null; cancelledCalls.clear()
+                        flushNote()
                         android.util.Log.i("SushrutVoice", "live turn saved: ${k.conditions.size} conditions, ${k.selfCare.size} self-care; ends: …${a.takeLast(110)}")
                         if (u.isNotBlank()) scope.launch {
                             runCatching { recordLive(u, a, k, id) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
@@ -477,7 +500,8 @@ class VoiceController(
                     meter.push(micLevel, if (player.playing) player.level else micLevel)
                 }
                 if (ev == VadEvent.BargeIn) {
-                    acceptLiveAudio.set(false); player.stop(); on(VoiceEvent.BargeIn)
+                    android.util.Log.i(AUDIO_TAG, "barge-in: mic=${vad.lastRms} echo=${player.rms} aec=${ConversationAudio.echoCancelled}")
+                    acceptLiveAudio.set(false); player.stop(); audioStarted.set(false); on(VoiceEvent.BargeIn)
                     // The person really interrupted: give Gemini what they said while it was talking
                     while (heldMic.isNotEmpty()) session.sendMic(heldMic.removeFirst())
                 } else if (ev == VadEvent.SpeechStarted) {
@@ -597,5 +621,7 @@ class VoiceController(
     private companion object {
         /** How long a Live tool call waits for the AI engine's words before the phone's own checked text is used. */
         const val LIVE_AI_WAIT_MS = 20_000L
+        /** Logcat tag for the Live reply audio path: `adb logcat -s SushrutAudio`. */
+        const val AUDIO_TAG = "SushrutAudio"
     }
 }
