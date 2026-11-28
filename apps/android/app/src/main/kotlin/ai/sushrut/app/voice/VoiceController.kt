@@ -6,6 +6,7 @@ import ai.sushrut.ai.LiveTalkConfig
 import ai.sushrut.ai.LiveTalkEvent
 import ai.sushrut.ai.LiveTalkSession
 import ai.sushrut.conversation.ChatTurn
+import ai.sushrut.conversation.LiveTriage
 import ai.sushrut.voice.FRAME_MS
 import ai.sushrut.voice.ConversationAudio
 import ai.sushrut.voice.DeviceSpeaker
@@ -38,6 +39,12 @@ import kotlinx.coroutines.launch
 /** What Live handed over through the cards tool for the turn it is speaking. */
 data class LiveCards(val conditions: List<String> = emptyList(), val selfCare: List<String> = emptyList(), val watchFor: List<String> = emptyList())
 
+/** The phone's decisions for one live turn: the facts tool's answer, the one next question, the silent context note. */
+data class LiveFacts(val toolText: String = "", val question: String? = null, val note: String = "")
+
+private fun LiveCards.toLists() = LiveTriage.Lists(conditions, selfCare, watchFor)
+private fun LiveTriage.Lists.toCards() = LiveCards(conditions.take(5), selfCare.take(6), watchFor.take(5))
+
 data class LiveOptions(val native: Boolean = true, val voiceName: String? = null, val lockLanguage: Boolean = true, val style: String = "direct")
 
 data class VoiceUi(
@@ -53,6 +60,12 @@ data class VoiceUi(
     val liveCards: LiveCards? = null,
     /** True while Gemini Live (not turn-by-turn voice) runs. */
     val live: Boolean = false,
+    /** Live: the interview's next question (shown in the question dock while talking). */
+    val liveQuestion: String? = null,
+    /** Live: this exchange's id; the saved turns reuse it, so the captions turn into the saved turns in place. */
+    val liveId: String? = null,
+    /** Live: the connection is being renewed. */
+    val reconnecting: Boolean = false,
 )
 
 /**
@@ -95,9 +108,9 @@ class VoiceController(
     /** Native Live on/off (Settings) and the Gemini voice name. */
     private val liveNative: suspend () -> LiveOptions = { LiveOptions() },
     /** Native Live: saves one exchange (what the person said, what Gemini said, the cards it gave) with the phone's cards. */
-    private val recordLive: suspend (String, String, LiveCards) -> Unit = { _, _, _ -> },
+    private val recordLive: suspend (String, String, LiveCards, String) -> Unit = { _, _, _, _ -> },
     /** Native Live: the phone's checked facts for what the person said (the facts tool's answer; no AI model). */
-    private val liveFacts: suspend (String) -> Pair<String, String?> = { "" to null },
+    private val liveFacts: suspend (String) -> LiveFacts = { LiveFacts() },
     /** The phone's red-flag message for what the person said, or null. */
     private val emergencyFor: (String, String) -> String? = { _, _ -> null },
 ) {
@@ -256,6 +269,31 @@ class VoiceController(
         if (native) acceptLiveAudio.set(true)
         var patientSaid = ""; var aiSaid = ""; var safetySent = false; var cards = LiveCards()
         var nextQuestion: String? = null; var followUpSent = false
+        // This exchange: its id, the cards the model handed over (null: none yet), and the phone's facts for the words
+        var exchangeId: String? = null; var toolCards: LiveCards? = null
+        var factsFor = ""; var facts: LiveFacts? = null; var factsToolAnswered = false; var factsJob: Job? = null
+        val cancelledCalls = HashSet<String>()
+        suspend fun factsNow(said: String): LiveFacts {
+            val key = said.trim()
+            facts?.takeIf { key == factsFor }?.let { return it }
+            val f = runCatching { liveFacts(key) }.getOrDefault(LiveFacts())
+            factsFor = key; facts = f
+            if (f.question != null || nextQuestion == null) { nextQuestion = f.question; followUpSent = false }
+            _ui.update { it.copy(liveQuestion = f.question ?: it.liveQuestion) }
+            return f
+        }
+        // The phone's own pass over what the person said: the cards and next question appear even when the model
+        // doesn't call the facts tool, and the model gets them as silent context for its answer
+        fun proactive(said: String, wait: Long) {
+            factsJob?.cancel()
+            factsJob = scope.launch {
+                if (wait > 0) delay(wait)
+                if (said.isBlank()) return@launch
+                val f = factsNow(said)
+                if (!factsToolAnswered && f.note.isNotBlank()) runCatching { session.note(f.note) }
+                    .onFailure { android.util.Log.w("SushrutVoice", "live context note failed", it) }
+            }
+        }
         val events = scope.launch {
             session.events.collect { ev ->
                 when (ev) {
@@ -264,9 +302,12 @@ class VoiceController(
                         if (!echo) {
                             // A new turn starts when the person speaks after the last answer was saved
                             val words = joinTranscript(patientSaid, ev.text)
-                            _ui.update { it.copy(heard = words.trim(), liveUser = words.trim(), noSpeech = false,
+                            if (patientSaid.isEmpty()) exchangeId = java.util.UUID.randomUUID().toString()
+                            _ui.update { it.copy(heard = words.trim(), liveUser = words.trim(), noSpeech = false, liveId = exchangeId,
                                 liveReply = if (patientSaid.isEmpty()) "" else it.liveReply,
                                 liveCards = if (patientSaid.isEmpty()) null else it.liveCards) }
+                            // Once the person pauses, the phone works out this turn (cards, next question, context)
+                            if (native) proactive(words, 650)
                             if (native) {
                                 patientSaid = words
                                 acceptLiveAudio.set(true)            // a new turn: its answer may play
@@ -284,7 +325,12 @@ class VoiceController(
                         spokeAt = android.os.SystemClock.elapsedRealtime()
                         if (native) aiSaid = joinTranscript(aiSaid, ev.text)
                         val shown = (if (native) aiSaid else joinTranscript(_ui.value.liveReply, ev.text)).trim()
-                        _ui.update { it.copy(liveReply = shown) }
+                        // The reply has started: the phone's pass for the person's words runs now if it hasn't yet
+                        if (native && patientSaid.isNotBlank() && patientSaid.trim() != factsFor && factsJob?.isActive != true) proactive(patientSaid, 0)
+                        // No cards from the model: the spoken words give them, sentence by sentence
+                        val fromWords = if (native && toolCards == null && Regex("[.!?।]").containsMatchIn(ev.text))
+                            LiveTriage.fromTranscript(aiSaid).takeIf { !it.isEmpty }?.toCards() else null
+                        _ui.update { it.copy(liveReply = shown, liveCards = fromWords ?: it.liveCards) }
                     }
                     is LiveTalkEvent.Audio -> if (acceptLiveAudio.get() && _ui.value.state != VoiceState.PAUSED && _ui.value.state != VoiceState.INTERRUPTED) {
                         // The model's own voice arrived, so the phone does not also read the reply.
@@ -301,19 +347,25 @@ class VoiceController(
                     is LiveTalkEvent.ToolCall -> if (native) {
                         // Native mode's tools are answered on the phone at once — no text model, no quota
                         when (ev.name) {
-                            LiveTalk.FACTS_TOOL -> scope.launch {
-                                val said = patientSaid.ifBlank { ev.question }
-                                val (facts, q) = runCatching { liveFacts(said) }.getOrDefault("" to null)
-                                nextQuestion = q; followUpSent = false
-                                android.util.Log.i("SushrutVoice", "facts tool answered; next question: ${q != null}")
-                                runCatching { session.answerTool(ev.id, ev.name, facts.ifBlank { "No extra facts; answer naturally." }) }
+                            LiveTalk.FACTS_TOOL -> {
+                                factsJob?.cancel(); factsToolAnswered = true
+                                scope.launch {
+                                    val said = patientSaid.ifBlank { ev.question }
+                                    val f = factsNow(said)
+                                    android.util.Log.i("SushrutVoice", "facts tool answered; next question: ${f.question != null}")
+                                    // Every call gets an answer (Live waits on it), unless Live itself withdrew the call
+                                    if (ev.id !in cancelledCalls) runCatching { session.answerTool(ev.id, ev.name, f.toolText.ifBlank { "No extra facts; answer naturally." }) }
+                                }
                             }
                             LiveTalk.CARDS_TOOL -> {
-                                cards = LiveCards(ev.lists["possible_conditions"].orEmpty().take(5), ev.lists["self_care"].orEmpty().take(6),
+                                val given = LiveCards(ev.lists["possible_conditions"].orEmpty().take(5), ev.lists["self_care"].orEmpty().take(6),
                                     ev.lists["watch_for"].orEmpty().take(5))
+                                // A second call in the same turn adds to the first rather than wiping it
+                                toolCards = toolCards?.let { old -> LiveTriage.merge(given.toLists(), old.toLists()).toCards() } ?: given
+                                cards = toolCards!!
                                 // The cards spawn now, while Gemini starts speaking — not after the exchange is saved
                                 _ui.update { it.copy(liveCards = cards) }
-                                scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Shown. Now speak your answer.") } }
+                                if (ev.id !in cancelledCalls) scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Shown. Now speak your answer.") } }
                             }
                             else -> scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Not available; answer naturally.") } }
                         }
@@ -338,6 +390,22 @@ class VoiceController(
                         }
                         toolJob = scope.launch { liveTurn(session, ev, key, lang) }
                     }
+                    // A withdrawn tool call is not an interruption: stopping playback here dropped the answer's audio
+                    is LiveTalkEvent.ToolCancelled -> cancelledCalls += ev.ids
+                    LiveTalkEvent.Reconnecting -> _ui.update { it.copy(reconnecting = true) }
+                    is LiveTalkEvent.Reconnected -> {
+                        _ui.update { it.copy(reconnecting = false) }
+                        // A fresh (not resumed) socket knows nothing: give it the conversation so far, silently
+                        if (!ev.resumed) scope.launch {
+                            val ctx = buildString {
+                                appendLine("APP CONTEXT — the connection was renewed; continue this same consultation. Do not reply to this message.")
+                                appendLine(contextSummary())
+                                if (patientSaid.isNotBlank()) appendLine("Patient (just now): ${patientSaid.trim()}")
+                                facts?.note?.takeIf { it.isNotBlank() }?.let { appendLine(it) }
+                            }
+                            runCatching { session.note(ctx) }
+                        }
+                    }
                     LiveTalkEvent.Interrupted -> {
                         acceptLiveAudio.set(false); player.stop()
                         if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.BargeIn)
@@ -355,15 +423,18 @@ class VoiceController(
                             android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
                             scope.launch { runCatching { session.say(LiveTalk.followUpTurn(q)) }.onFailure { android.util.Log.w("SushrutVoice", "follow-up failed", it) } }
                         }
-                        nextQuestion = null
-                        val u = patientSaid.trim(); val a = aiSaid.trim(); val k = cards
-                        patientSaid = ""; aiSaid = ""; safetySent = false; cards = LiveCards()
+                        val u = patientSaid.trim(); val a = aiSaid.trim()
+                        // The model's cards where it gave them; what the spoken answer names where it didn't
+                        val k = LiveTriage.merge(toolCards?.toLists(), LiveTriage.fromTranscript(a)).toCards()
+                        val id = exchangeId ?: java.util.UUID.randomUUID().toString()
+                        patientSaid = ""; aiSaid = ""; safetySent = false; cards = LiveCards(); toolCards = null
+                        factsToolAnswered = false; factsJob?.cancel(); exchangeId = null; cancelledCalls.clear()
                         android.util.Log.i("SushrutVoice", "live turn saved: ${k.conditions.size} conditions, ${k.selfCare.size} self-care; ends: …${a.takeLast(110)}")
                         if (u.isNotBlank()) scope.launch {
-                            runCatching { recordLive(u, a, k) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
+                            runCatching { recordLive(u, a, k, id) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
                             // Saved: the exchange is in the conversation now, so the live captions hand over to it
                             // (unless the person has already started the next turn)
-                            if (patientSaid.isEmpty()) _ui.update { it.copy(liveUser = "", liveReply = "", liveCards = null) }
+                            if (patientSaid.isEmpty()) _ui.update { it.copy(liveUser = "", liveReply = "", liveCards = null, liveId = null) }
                         }
                         // (the spoken follow-up question has no patient words of its own; its question card is already shown)
                       }
@@ -427,7 +498,17 @@ class VoiceController(
                 _ui.update { it.copy(message = unavailable(e.message ?: "microphone")) }
             } else throw e
         } finally {
-            events.cancel(); drainJob?.cancel(); liveFallback?.cancel(); toolJob?.cancel(); acceptLiveAudio.set(false); livePlayer = null
+            events.cancel(); drainJob?.cancel(); liveFallback?.cancel(); toolJob?.cancel(); factsJob?.cancel(); acceptLiveAudio.set(false); livePlayer = null
+            // Ended mid-exchange (stop, or the call failed): what was said is still saved, not lost with the captions
+            val u = patientSaid.trim(); val a = aiSaid.trim()
+            if (native && u.isNotBlank() && a.isNotBlank()) {
+                val k = LiveTriage.merge(toolCards?.toLists(), LiveTriage.fromTranscript(a)).toCards()
+                val id = exchangeId ?: java.util.UUID.randomUUID().toString()
+                scope.launch(kotlinx.coroutines.NonCancellable) {
+                    runCatching { recordLive(u, a, k, id) }
+                    if (_ui.value.state == VoiceState.IDLE) _ui.value = VoiceUi(message = _ui.value.message)
+                }
+            } else if (_ui.value.state == VoiceState.IDLE && _ui.value.live) _ui.value = VoiceUi(message = _ui.value.message)
             session.close(); player.close(); focus.release(); ConversationAudio.stop(context); VoiceService.stop(context)
         }
         null
@@ -489,7 +570,11 @@ class VoiceController(
     fun stop() {
         turnJob?.cancel(); job?.cancel(); job = null
         stopSpeaking()
-        _ui.value = VoiceUi()
+        // A live exchange that is still being saved keeps its captions until it is, so it doesn't vanish and reappear
+        val cur = _ui.value
+        _ui.value = if (cur.live && cur.liveUser.isNotBlank() && cur.liveReply.isNotBlank())
+            VoiceUi(live = true, liveUser = cur.liveUser, liveReply = cur.liveReply, liveCards = cur.liveCards, liveId = cur.liveId)
+        else VoiceUi()
     }
 
     private fun stopSpeaking() {

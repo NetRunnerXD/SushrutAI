@@ -23,7 +23,8 @@ data class WorkingDifferential(
 )
 
 /** What doctor/tests were last spoken, stored with the assistant turn so they are only repeated on change. */
-data class RoutingSaid(val doctor: String, val tests: List<String>)
+/** What the consultation has already told the person about the doctor, tests and how soon ([urgency]). */
+data class RoutingSaid(val doctor: String, val tests: List<String>, val urgency: String? = null)
 
 object Differential {
     private fun key(c: PossibleCondition) = c.nameEn.ifEmpty { c.name }.trim().lowercase()
@@ -115,8 +116,9 @@ object Differential {
         if (doctor.isEmpty()) return null to null
         val qual = short(routing.recommendedQualification)
         val tests = investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
-        val said = RoutingSaid(doctor, tests)
-        if (previouslySaid != null && previouslySaid.doctor == doctor && previouslySaid.tests == tests) return null to previouslySaid
+        val said = RoutingSaid(doctor, tests, routing.urgency)
+        // Said once: repeated only when it materially changes (another specialist, other tests, or more urgent)
+        if (!changed(previouslySaid, said)) return null to previouslySaid
         val nameDoctor = short(doctor).split(" ")[0].lowercase() !in reply.lowercase()
         val urgent = routing.urgency == "priority"
         val parts = mutableListOf<String>()
@@ -139,6 +141,29 @@ object Differential {
             }
         }
         return parts.joinToString(" ").trim().ifEmpty { null } to said
+    }
+
+    /** The doctor, tests and urgency as the consultation would tell them for [routing] (null: nothing to tell). */
+    fun routingSaidFor(routing: Routing?, investigations: List<Investigation>): RoutingSaid? {
+        if (routing == null || routing.qualificationTier == "emergency") return null
+        val doctor = routing.doctorTitle.trim().ifEmpty { return null }
+        val tests = investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
+        return RoutingSaid(doctor, tests, routing.urgency)
+    }
+
+    private val URGENCY_RANK = mapOf("routine" to 0, "soon" to 1, "priority" to 2, "urgent" to 3, "emergency" to 4)
+
+    /**
+     * True when [now] is worth telling again after [before]: a different specialist, different tests, or a rise in
+     * urgency. Being less urgent, or the same, is not news (it was repeated every turn).
+     */
+    fun changed(before: RoutingSaid?, now: RoutingSaid?): Boolean {
+        if (now == null) return false
+        if (before == null) return true
+        if (before.doctor != now.doctor) return true
+        if (now.tests.toSet() != before.tests.toSet() && !before.tests.containsAll(now.tests)) return true
+        val b = URGENCY_RANK[before.urgency] ?: 0; val n = URGENCY_RANK[now.urgency] ?: 0
+        return before.urgency != null && n > b
     }
 
     /** Put the sentence before the reply's closing question, so the turn still ends by asking. */

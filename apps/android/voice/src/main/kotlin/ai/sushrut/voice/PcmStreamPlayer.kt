@@ -26,6 +26,7 @@ class PcmStreamPlayer {
     private var busy = false                   // the audio thread is inside a write; guarded by lock
     @Volatile private var gen = 0              // bumped by stop(): chunks from before it are dropped
     @Volatile private var closed = false
+    @Volatile private var lastWriteAt = 0L
     private var thread: Thread? = null
 
     @Volatile var playing = false
@@ -45,6 +46,7 @@ class PcmStreamPlayer {
         val samples = Pcm.fromPcm16le(pcmLe)
         rms = Pcm.rms(samples)
         level = Pcm.level(rms)
+        lastWriteAt = System.nanoTime()
         playing = true
         queue.offer(Chunk(samples, sampleRate, gen))
         startThread()
@@ -89,7 +91,16 @@ class PcmStreamPlayer {
     private fun run() {
         try {
             while (!closed) {
-                val c = queue.take()
+                val c = queue.poll(40, java.util.concurrent.TimeUnit.MILLISECONDS)
+                if (c == null) {
+                    // A reply that has played out is no longer "playing": the flag used to stay up, so the microphone
+                    // kept being held back from Live (the person's next words never reached it) and the orb froze
+                    // on the last level
+                    if (playing && System.nanoTime() - lastWriteAt > 150_000_000L && queue.isEmpty() && playedOut()) {
+                        playing = false; level = 0f; rms = 0f
+                    }
+                    continue
+                }
                 if (c.gen != gen) continue
                 val slice = maxOf(c.rate / 50, 1)       // 20 ms
                 var off = 0
@@ -111,6 +122,11 @@ class PcmStreamPlayer {
         } finally {
             synchronized(lock) { busy = false; releaseLocked() }
         }
+    }
+
+    private fun playedOut(): Boolean = synchronized(lock) {
+        val t = track ?: return@synchronized !busy
+        !busy && written - (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < maxOf(rate / 50, 1)
     }
 
     private fun releaseLocked() {

@@ -46,4 +46,28 @@ class LiveTalkTest {
         assertEquals("Gemini's usage limit is used up for now", LiveTalk.plainReason("Details: You exceeded your current quota"))
         assertEquals("something else", LiveTalk.plainReason("Channel was closed by the server. Details: something else"))
     }
+
+    @Test fun toolArgsAreRepairedNotDropped() {
+        val j = kotlinx.serialization.json.Json
+        fun args(raw: String) = j.parseToJsonElement(raw).let { it as kotlinx.serialization.json.JsonObject }
+        // Proper arrays
+        val ok = LiveTalk.toolArgs(args("""{"possible_conditions":["Migraine"," Tension headache "],"self_care":["Rest"],"watch_for":[]}"""))
+        assertEquals(listOf("Migraine", "Tension headache"), ok.lists["possible_conditions"])
+        assertEquals(emptyList<String>(), ok.lists["watch_for"])
+        // One string instead of an array, objects instead of strings, and alias keys
+        val messy = LiveTalk.toolArgs(args("""{"conditions":"Migraine, Sinusitis","tips":[{"name":"Rest"},{"text":"Drink water"}],"red_flags":"Stiff neck; Fainting"}"""))
+        assertEquals(listOf("Migraine", "Sinusitis"), messy.lists["possible_conditions"])
+        assertEquals(listOf("Rest", "Drink water"), messy.lists["self_care"])
+        assertEquals(listOf("Stiff neck", "Fainting"), messy.lists["watch_for"])
+        assertEquals("my head hurts", LiveTalk.toolArgs(args("""{"question":" my head hurts "}""")).question)
+    }
+
+    @Test fun nativeInstructionMakesToolsAndAppQuestionsMandatory() {
+        val t = LiveTalk.nativeInstruction("en", elderly = false, context = "")
+        assertTrue(t.contains("ALWAYS call ${LiveTalk.FACTS_TOOL}"))
+        assertTrue(t.contains("ALWAYS call ${LiveTalk.CARDS_TOOL}"))
+        assertTrue(t.contains("Never invent your own questions"))
+        assertTrue(t.contains("APP CONTEXT"))
+        assertTrue(t.contains("already told, do not mention them again"))
+    }
 }

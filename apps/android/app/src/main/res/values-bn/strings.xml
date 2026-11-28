@@ -471,4 +471,6 @@
     <string name="when_priority">২৪–৪৮ ঘণ্টার মধ্যে</string>
     <string name="when_routine">এক সপ্তাহের মধ্যে</string>
     <string name="chat_more_note">ডাক্তারের সাথে আলোচনার জন্য স্বাস্থ্য তথ্য — রোগ নির্ণয় নয়।</string>
+    <string name="chat_card_updated">আপডেট হয়েছে</string>
+    <string name="chat_answer_aloud">জোরে উত্তর দিন — Sushrut AI শুনছে</string>
 </resources>

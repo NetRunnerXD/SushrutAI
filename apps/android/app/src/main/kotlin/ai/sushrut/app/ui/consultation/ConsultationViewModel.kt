@@ -3,6 +3,8 @@ package ai.sushrut.app.ui.consultation
 import ai.sushrut.ai.LiveTalk
 import ai.sushrut.conversation.ConditionDto
 import ai.sushrut.app.voice.LiveCards
+import ai.sushrut.app.voice.LiveFacts
+import ai.sushrut.conversation.LiveTriage
 import ai.sushrut.app.voice.LiveOptions
 import ai.sushrut.conversation.Languages
 import ai.sushrut.conversation.TurnCards
@@ -116,7 +118,7 @@ class ConsultationViewModel @Inject constructor(
         liveModel = { settingsRepo.settings.first().liveModel },
         liveFallbackNote = { why -> localized(_ui.value.language).getString(R.string.voice_live_fallback, why) },
         liveNative = { settingsRepo.settings.first().let { s -> LiveOptions(s.liveNative, _ui.value.voiceName, _ui.value.locked, _ui.value.style) } },
-        recordLive = { user, spoken, cards -> recordLiveTurn(user, spoken, cards) },
+        recordLive = { user, spoken, cards, id -> recordLiveTurn(user, spoken, cards, id) },
         liveFacts = { said -> liveFacts(said) },
         emergencyFor = { text, lang ->
             RedFlags.check(text, lang, null).takeIf { it.triggered }?.messages?.joinToString(" ")?.ifBlank { null }
@@ -302,14 +304,14 @@ class ConsultationViewModel @Inject constructor(
      * the text model gets — so a spoken answer has the text mode's structure (explanation, the doctor and tests
      * exactly as decided, the one next question) and style. Nothing is saved here; the turn is saved when it ends.
      */
-    private suspend fun liveFacts(said: String): Pair<String, String?> = withContext(Dispatchers.Default) {
+    private suspend fun liveFacts(said: String): LiveFacts = withContext(Dispatchers.Default) {
         val cur = _ui.value
         val lang = Languages.forTurn(said, cur.language, cur.locked)
         val p = ConsultationEngine.prepare(TurnInput(said, lang, cur.turns, engineState, profiles.current().facts()))
-        // The device's cards for what is being said appear mid-conversation, before the exchange is saved
-        runCatching { ConsultationEngine.early(p, cur.turns.lastOrNull { it.cards != null }?.cards) }.getOrNull()
-            ?.let { early -> _ui.update { it.copy(livePreview = early) } }
-        val question = if (p.safety.escalateNow) null else p.aiRequest(cur.style).facts.nextQuestion
+        // The phone's decisions for these words: the cards appear mid-conversation, before the exchange is saved, and
+        // the one next question comes from the same interview as typed chat
+        val live = LiveTriage.turn(p, cur.turns.lastOrNull { it.cards != null }?.cards, cur.style)
+        _ui.update { it.copy(livePreview = live.cards) }
         val text = buildString {
             if (p.safety.escalateNow) {
                 appendLine("EMERGENCY — say only this to the person, then stop:")
@@ -317,26 +319,33 @@ class ConsultationViewModel @Inject constructor(
                 return@buildString
             }
             val req = p.aiRequest(cur.style)
-            append(Prompts.context(req.profile, req.facts))
+            val facts = req.facts.copy(nextQuestion = live.question)
+            append(Prompts.context(req.profile, facts))
             if (!req.symptomatic) appendLine("This is a general health question or conversation: answer it directly and ask nothing about symptoms.")
             appendLine("Speak in ${Languages.name(lang)}.")
             appendLine(Prompts.style(cur.style))
             // The steps, repeated here because a tool answer is what the model follows most closely
             appendLine("NOW: 1) call ${LiveTalk.CARDS_TOOL} with the possible conditions, self-care steps and warning signs you will mention" +
                 (if (req.symptomatic) "" else " (empty lists are fine for a general question)") + ".")
-            appendLine("2) Then speak your answer" + (req.facts.doctor?.let { ", say the doctor exactly as given ($it)" } ?: "") +
-                (if (req.facts.tests.isNotEmpty()) " and the tests exactly as given" else "") + ".")
-            req.facts.nextQuestion?.let { appendLine("3) You MUST finish by asking this question aloud, in natural words — it is the last thing you say: \"$it\"") }
+            val tell = !facts.routingAlreadySaid
+            appendLine("2) Then speak your answer" +
+                (if (tell) facts.doctor?.let { ", say the doctor exactly as given ($it)" } ?: "" else "") +
+                (if (tell && facts.tests.isNotEmpty()) " and the tests exactly as given" else "") +
+                (if (!tell && (facts.doctor != null || facts.tests.isNotEmpty())) " — the doctor and tests were already told: do NOT repeat them" else "") + ".")
+            val q = live.question
+            if (q != null) appendLine("3) You MUST finish by asking this question aloud, in natural words — it is the last thing you say, and the only question you ask: \"$q\"")
+            else if (req.symptomatic) appendLine("3) Ask no new symptom question this turn.")
             appendLine("Do not add a disclaimer such as 'this is not medical advice' — the app already shows one.")
         }
-        text to question
+        LiveFacts(text, live.question, live.note)
     }
 
-    private suspend fun recordLiveTurn(userText: String, spoken: String, cards: LiveCards = LiveCards()) {
+    private suspend fun recordLiveTurn(userText: String, spoken: String, cards: LiveCards = LiveCards(), exchangeId: String? = null) {
         turnLanguage(userText)
         val cur = _ui.value
         val id = cur.consultationId ?: repo.start(cur.language, "live").also { nid -> _ui.update { it.copy(consultationId = nid) } }
-        val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", userText, System.currentTimeMillis())
+        // The live captions' ids, so the exchange on screen becomes the saved turns in place (no flicker, no re-reveal)
+        val userTurn = ChatTurn(exchangeId?.let { liveUserId(it) } ?: UUID.randomUUID().toString(), "user", userText, System.currentTimeMillis())
         val out = runCatching {
             withContext(Dispatchers.Default) {
                 val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts()))
@@ -346,7 +355,7 @@ class ConsultationViewModel @Inject constructor(
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
-        val a = ChatTurn(UUID.randomUUID().toString(), "assistant", spoken, System.currentTimeMillis(),
+        val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", spoken, System.currentTimeMillis(),
             out?.cards?.copy(answeredBy = "live"), out?.assistantClassification)
         out?.let { engineState = it.state }
         repo.appendTurn(id, u); repo.appendTurn(id, a)
@@ -382,3 +391,7 @@ class ConsultationViewModel @Inject constructor(
         }
     }
 }
+
+/** The saved turns of a live exchange reuse its caption ids, so the stream keeps the same items. */
+internal fun liveUserId(exchange: String) = "$exchange:u"
+internal fun liveReplyId(exchange: String) = "$exchange:a"

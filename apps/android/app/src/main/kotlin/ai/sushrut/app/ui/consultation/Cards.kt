@@ -120,13 +120,23 @@ fun cardKinds(cards: TurnCards?, before: TurnCards?): List<String> {
     val out = ArrayList<String>(8)
     if (cards.emergency != null) out += Kinds.EMERGENCY
     if (cards.conditions.isNotEmpty() && cards.conditions.map { it.name } != before?.conditions?.map { it.name }) out += Kinds.CONDITIONS
-    cards.doctor?.takeIf { d -> before?.doctor?.let { b -> b.title != d.title || b.tier != d.tier || b.urgency != d.urgency } ?: true }?.let { out += Kinds.DOCTOR }
-    if (cards.tests.isNotEmpty() && cards.tests.map { it.name } != before?.tests?.map { it.name }) out += Kinds.TESTS
+    // [before] is everything already shown: the doctor and tests appear once, and again only when they materially change
+    if (ai.sushrut.conversation.CardDiff.doctorNews(cards.doctor, before?.doctor)) out += Kinds.DOCTOR
+    if (ai.sushrut.conversation.CardDiff.testsNews(cards.tests, before?.tests.orEmpty())) out += Kinds.TESTS
     if (cards.selfCare.isNotEmpty() || cards.watchFor.isNotEmpty()) out += Kinds.CARE
     if (cards.symptoms.isNotEmpty() && cards.symptoms.map { it.name } != before?.symptoms?.map { it.name }) out += Kinds.SYMPTOMS
-    if (cards.carePlan.isNotEmpty() && cards.carePlan != before?.carePlan && cards.doctor == null) out += Kinds.PLAN
+    if (cards.carePlan.isNotEmpty() && cards.carePlan != before?.carePlan && cards.doctor == null && before?.doctor == null) out += Kinds.PLAN
     if (cards.sources.isNotEmpty()) out += Kinds.SOURCES
     return out
+}
+
+/** The kinds in [kinds] that replace a card shown earlier (they carry a soft "Updated" mark). */
+fun updatedKinds(kinds: List<String>, cards: TurnCards?, before: TurnCards?): Set<String> {
+    if (cards == null || before == null) return emptySet()
+    return buildSet {
+        if (Kinds.DOCTOR in kinds && ai.sushrut.conversation.CardDiff.isUpdate(cards, before, doctor = true)) add(Kinds.DOCTOR)
+        if (Kinds.TESTS in kinds && ai.sushrut.conversation.CardDiff.isUpdate(cards, before, doctor = false)) add(Kinds.TESTS)
+    }
 }
 
 /** Everything the consultation has worked out so far: the latest of each card (the Care board). */
