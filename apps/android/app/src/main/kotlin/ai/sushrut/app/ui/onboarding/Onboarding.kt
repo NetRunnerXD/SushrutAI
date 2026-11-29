@@ -245,9 +245,12 @@ private fun Heading(title: String, body: String) {
 @Composable
 private fun Welcome() {
     val c = Sushrut.colors
-    Text(androidx.compose.ui.text.buildAnnotatedString {
-        append("Sushrut "); pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("AI"); pop()
-    }, style = Sushrut.type.titleLarge, color = c.text, modifier = Modifier.rise(0, "ob-brand"))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.rise(0, "ob-brand")) {
+        ai.sushrut.app.ui.common.BrandMark(36.dp)
+        Text(androidx.compose.ui.text.buildAnnotatedString {
+            append("Sushrut "); pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("AI"); pop()
+        }, style = Sushrut.type.titleLarge, color = c.text)
+    }
     Text(stringResource(R.string.ob_welcome_title), style = Sushrut.type.displayMedium, color = c.text,
         modifier = Modifier.semantics { heading() }.rise(1, "ob-title"))
     Text(stringResource(R.string.ob_welcome_body), style = Sushrut.type.bodyLarge, color = c.textMuted, modifier = Modifier.rise(2, "ob-body"))

@@ -106,6 +106,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     // Installs the baseline profile (src/main/baseline-prof.txt) on devices that don't get it from Play
     implementation(libs.profileinstaller)
+    // Android 12 splash screen (and its backport): the logo mark hands off to the app's orb
+    implementation(libs.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

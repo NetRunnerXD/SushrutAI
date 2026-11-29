@@ -240,9 +240,7 @@ fun HomeScreen(
 private fun Wordmark(modifier: Modifier = Modifier) {
     val c = Sushrut.colors
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Box(Modifier.size(28.dp).glass(RoundedCornerShape(9.dp), c.accent), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
-        }
+        ai.sushrut.app.ui.common.BrandMark(32.dp)
         Text(androidx.compose.ui.text.buildAnnotatedString {
             append("Sushrut ")
             pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("AI"); pop()

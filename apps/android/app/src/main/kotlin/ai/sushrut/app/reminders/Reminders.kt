@@ -132,7 +132,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val dose = listOf(r.details.dose, time).filter { it.isNotBlank() }.joinToString(" · ")
         val text = if (!forName.isNullOrBlank()) ctx.getString(R.string.med_notify_for, dose, forName) else dose
         val n = NotificationCompat.Builder(ctx, REMINDER_CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_stat_sushrut)
             .setContentTitle(ctx.getString(R.string.med_notify_title, r.details.medicine))
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
