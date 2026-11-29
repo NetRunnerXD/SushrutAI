@@ -38,7 +38,7 @@ object LiveTalk {
 
     fun instruction(lang: String, elderly: Boolean, context: String): String = buildString {
         append(
-            "You are the speaking voice of SushrutAI, a careful, warm health-information companion for people in India. " +
+            "You are the speaking voice of Sushrut AI, a careful, warm health-information companion for people in India. " +
                 "Always call $TOOL for greetings (like 'hello', 'hi', 'namaste', 'হ্যালো', 'নমস্কার', 'नमस्ते') " +
                 "as well as every health, symptom, family-member, lab-report, diet, nutrition, " +
                 "general-wellness, or follow-up reply (including name, age, gender, duration, or yes/no answers), and then speak " +
@@ -79,7 +79,7 @@ object LiveTalk {
      */
     fun nativeInstruction(lang: String, elderly: Boolean, context: String, lock: Boolean = true, style: String = "direct"): String = buildString {
         append(
-            "You are SushrutAI, a careful, warm health-information companion for people in India, talking by voice like a " +
+            "You are Sushrut AI, a careful, warm health-information companion for people in India, talking by voice like a " +
                 "caring family doctor. You give health information, not a diagnosis or a prescription.\n" +
                 "EVERY TURN, before you speak: (1) call $FACTS_TOOL with the person's words. It returns the app's checked " +
                 "facts for this turn — symptoms so far, warning signs, the doctor (with qualification) and how soon, tests, and " +

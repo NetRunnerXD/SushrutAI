@@ -81,7 +81,7 @@ internal class FirebaseLiveSession(
                     ), optionalParameters = listOf("possible_conditions", "self_care", "watch_for")),
             ))) else listOf(Tool.functionDeclarations(listOf(FunctionDeclaration(
                 LiveTalk.TOOL,
-                "Return SushrutAI's checked health answer. Speak only the result text.",
+                "Return Sushrut AI's checked health answer. Speak only the result text.",
                 mapOf("question" to Schema.string("The person's question, in their words.")),
             )))),
             systemInstruction = content {
