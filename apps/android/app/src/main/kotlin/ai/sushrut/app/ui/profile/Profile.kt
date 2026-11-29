@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +98,7 @@ class ProfileViewModel @Inject constructor(private val repo: ProfileRepository, 
 private fun digitsAndDashes(s: String) = s.filter { it.isDigit() || it == '-' }.take(10)
 
 @Composable
-fun ProfileScreen(onBack: () -> Unit, vm: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(onBack: () -> Unit, onSettings: () -> Unit = {}, vm: ProfileViewModel = hiltViewModel()) {
     val loaded by vm.profile.collectAsStateWithLifecycle()
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val saved by vm.saved.collectAsStateWithLifecycle()
@@ -123,7 +124,12 @@ fun ProfileScreen(onBack: () -> Unit, vm: ProfileViewModel = hiltViewModel()) {
     val shareTitle = stringResource(R.string.share_with)
     val c = Sushrut.colors
 
-    ScreenScaffold(stringResource(R.string.profile_title), onBack) {
+    val settingsLabel = stringResource(R.string.nav_settings)
+    ScreenScaffold(stringResource(R.string.profile_title), onBack, kicker = stringResource(R.string.tab_me), actions = {
+        ai.sushrut.designsystem.GlassIconButton(onSettings, Modifier.semantics { contentDescription = settingsLabel }) {
+            Icon(Icons.Filled.Settings, contentDescription = null, tint = c.text)
+        }
+    }) {
         Text(stringResource(R.string.profile_body), style = Sushrut.type.bodyMedium, color = c.textMuted)
 
         SectionLabel(stringResource(R.string.family_title))

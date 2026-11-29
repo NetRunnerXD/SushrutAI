@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SushrutAI icon background: the healthcare teal accent with a soft lighter centre -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Sushrut AI icon background: the Original Logo palette's surface (#F7F9F8) with a faint aqua wash behind the mark -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0E7C7B" android:pathData="M0,0h108v108h-108z" />
-    <path android:fillColor="#178F8D" android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0" />
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="0" android:endX="54" android:endY="108"
+                android:startColor="#FFFFFFFF" android:endColor="#FFEEF5F4" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="46" android:gradientRadius="56"
+                android:startColor="#1F5CB8BA" android:endColor="#005CB8BA" />
+        </aapt:attr>
+    </path>
 </vector>

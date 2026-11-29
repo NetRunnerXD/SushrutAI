@@ -40,6 +40,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ai.sushrut.app.ui.common.sharedHero
+import ai.sushrut.designsystem.rise
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -106,16 +110,21 @@ fun HistoryScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: HistoryViewM
     val items by vm.items.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
-    ScreenScaffold(stringResource(R.string.nav_history), onBack, actions = {
+    ScreenScaffold(stringResource(R.string.nav_history), onBack, heroKey = "hero-history", actions = {
         if (!items.isNullOrEmpty() && query.isBlank()) TextButton(onClick = { confirm = true }) {
             Text(stringResource(R.string.history_delete_all), color = Sushrut.colors.danger, style = Sushrut.type.labelLarge)
         }
     }) {
-        val list = items ?: return@ScreenScaffold
+        // Shimmer placeholders until the encrypted records are read
+        val list = items ?: run { repeat(3) { ai.sushrut.designsystem.SkeletonCard(lines = 2) }; return@ScreenScaffold }
         if (list.isNotEmpty() || query.isNotBlank()) Field(query, { vm.query.value = it }, stringResource(R.string.history_search))
-        if (list.isEmpty()) Text(if (query.isBlank()) stringResource(R.string.history_empty) else stringResource(R.string.history_no_match, query.trim()),
-            style = Sushrut.type.bodyLarge, color = Sushrut.colors.textMuted)
-        list.forEach { ConsultationRow(it) { onOpen(it.id) } }
+        if (list.isEmpty()) {
+            if (query.isBlank()) ai.sushrut.designsystem.StatusView(Icons.Filled.History, stringResource(R.string.history_empty_title),
+                stringResource(R.string.history_empty_body), accent = Sushrut.colors.info)
+            else ai.sushrut.designsystem.StatusView(Icons.Filled.SearchOff, stringResource(R.string.history_no_match, query.trim()), null,
+                accent = Sushrut.colors.textMuted)
+        }
+        list.forEachIndexed { n, it -> ConsultationRow(it, Modifier.rise(n, "hist-${it.id}")) { onOpen(it.id) } }
     }
     if (confirm) ConfirmDialog(stringResource(R.string.history_delete_all_title), stringResource(R.string.history_delete_all_body),
         stringResource(R.string.delete), { confirm = false; vm.deleteAll() }, { confirm = false })
@@ -123,10 +132,12 @@ fun HistoryScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: HistoryViewM
 
 /** One consultation in History / on Home: when, how long, what it was about, which doctor. */
 @Composable
-fun ConsultationRow(item: ConsultationListItem, onClick: () -> Unit) {
+fun ConsultationRow(item: ConsultationListItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Sushrut.colors
     val s = item.summary
-    SushrutCard(Modifier.fillMaxWidth(), tint = if (item.emergency) c.dangerSoft else null, onClick = onClick) {
+    // Same key on Home, History and the detail screen: the row morphs into the detail's header
+    SushrutCard(modifier.fillMaxWidth().sharedHero("consult-${item.id}"), tint = if (item.emergency) c.dangerSoft else null, onClick = onClick,
+        accent = if (item.emergency) c.danger else c.accent) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]   // the app's language, not the phone's
             Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(item.startedAt)),
@@ -152,7 +163,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onContinue: (String) -> Unit, vm: Hi
     val c = Sushrut.colors
     val ctx = LocalContext.current
     val shareTitle = stringResource(R.string.share_with)
-    Column(Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
             Spacer(Modifier.weight(1f))

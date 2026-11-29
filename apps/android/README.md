@@ -113,3 +113,25 @@ Setup: [Firebase / Gemini](../../docs/ANDROID_FIREBASE_SETUP.md) · [your Sushru
   registered (`ai.sushrut.app`), `google-services.json` placed in `app/` (git-ignored) and an App Check debug
   token for emulators. No Gemini key is ever stored in the APK.
 - **Optional:** the SushrutAI FastAPI server (`sushrutai/main.py`) reachable from the phone for "server" mode.
+
+## Soft Wellness redesign (branch `android-UI`)
+
+The UI was redesigned in Jetpack Compose; ViewModels, data, AI routing and APIs are unchanged.
+
+- **Theme** — `core/designsystem`: warm cream / sand with sage and peach (`Tokens.kt`), Fraunces display + Nunito body
+  variable fonts (`Theme.kt`), one `Modifier.glass()` surface rendered soft (light), glass (night) or flat (high contrast).
+  Contrast is unit-tested (AA light/night, AAA high contrast).
+- **Navigation** — floating bottom bar: Today · Health · [orb → consultation] · Meds · Me, with shared-element
+  transitions (Home tiles → screen headings, the orb → the chat, a consultation row → its detail).
+- **Motion** — breathing pastel orb hero, per-word blur-in for AI replies, staggered entrances, spring colour
+  transitions, haptic presses, shimmer skeletons, polished empty/error states. All of it honours reduced motion.
+- **Consultation** — AI cards in one accent family: symptoms, possibilities with likelihood bars, doctor, tests,
+  tap-to-tick care plan, self-care, sources, emergency (pulse + alert haptic), and the end-of-visit summary.
+
+### Chat v2 (round 2)
+
+- **Structure:** header (orb, live status, SOS, menu) → stage hairline → Care board rail → the conversation → next-question dock → composer. The rail and the Care board sheet always hold the latest of every card.
+- **Insight cards:** each answer's cards hang from a thread under its text, are born one by one with a spring as they become known (device cards right after triage, AI lists as each streamed JSON array completes, Live cards from tool calls), update in place, expand/collapse with a 3D press tilt and haptics, and carry real actions (call, calendar reminder, nearby on maps, share, ask about a possibility). Older answers fold their cards into chips that open in place.
+- **Short answers:** replies are 2–3 sentences with one bold key phrase; anything longer moves behind **Tell me more**; routing and possibilities live in the cards instead of the text.
+- **Live talk:** both sides are captioned word by word from Gemini Live's transcription; the orb and waveform read the real audio level in their draw phase.
+- **Smooth test build:** `./gradlew :app:assemblePreview` builds the release code (R8, not debuggable, baseline profile) signed with the debug key and using the debug App Check provider + pinned `appCheckDebugToken`. Judge scrolling and animation on this build — debug builds run Compose without R8 or ahead-of-time compilation and are several times slower.

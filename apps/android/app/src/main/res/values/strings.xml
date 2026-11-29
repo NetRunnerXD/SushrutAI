@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SushrutAI</string>
+    <string name="app_name">Sushrut AI</string>
     <string name="greeting">Hello</string>
     <string name="greeting_name">Hello, %1$s</string>
     <string name="home_prompt">How are you feeling today?</string>
-    <string name="talk_cta">Talk to SushrutAI</string>
+    <string name="talk_cta">Talk to Sushrut AI</string>
     <string name="talk_hint">Describe your problem in Bengali or English</string>
     <string name="nav_history">History</string>
     <string name="nav_profile">Profile</string>
@@ -38,7 +38,7 @@
 
     <!-- Onboarding -->
     <string name="ob_welcome_title">Your health companion</string>
-    <string name="ob_welcome_body">Tell SushrutAI what is bothering you — by voice or text. It checks for warning signs, asks the questions a doctor would, and tells you which doctor and tests fit.</string>
+    <string name="ob_welcome_body">Tell Sushrut AI what is bothering you — by voice or text. It checks for warning signs, asks the questions a doctor would, and tells you which doctor and tests fit.</string>
     <string name="ob_start">Get started</string>
     <string name="ob_language_title">Choose your language</string>
     <string name="ob_language_body">You can change this later in Settings.</string>
@@ -48,7 +48,7 @@
     <string name="ob_text_preview">This is how answers will look.</string>
     <string name="ob_speech_speed">Speaking speed</string>
     <string name="ob_mic_title">Talk instead of typing</string>
-    <string name="ob_mic_body">SushrutAI can listen when you tap the microphone. It only listens while a consultation is open, and never in the background.</string>
+    <string name="ob_mic_body">Sushrut AI can listen when you tap the microphone. It only listens while a consultation is open, and never in the background.</string>
     <string name="ob_mic_allow">Allow microphone</string>
     <string name="ob_mic_later">Not now</string>
     <string name="ob_mic_granted">Microphone allowed</string>
@@ -56,11 +56,11 @@
     <string name="ob_about_body">Optional — it helps tailor advice. Stored only on this phone, encrypted.</string>
     <string name="ob_privacy_title">Your privacy</string>
     <string name="ob_privacy_1">Your consultations and profile are stored only on this phone, encrypted.</string>
-    <string name="ob_privacy_2">SushrutAI gives health information and guidance — it does not diagnose or prescribe. A doctor confirms after examining you.</string>
+    <string name="ob_privacy_2">Sushrut AI gives health information and guidance — it does not diagnose or prescribe. A doctor confirms after examining you.</string>
     <string name="ob_privacy_3">In an emergency, always call 108 / 112 first.</string>
     <string name="ob_privacy_ack">I understand and want to continue</string>
     <string name="ob_cloud_consent">Allow cloud AI</string>
-    <string name="ob_cloud_consent_body">When an AI engine is connected, what you say is sent to Google Gemini (Firebase) or your SushrutAI server to write the answer. You can turn this off any time.</string>
+    <string name="ob_cloud_consent_body">When an AI engine is connected, what you say is sent to Google Gemini (Firebase) or your Sushrut AI server to write the answer. You can turn this off any time.</string>
     <string name="ob_finish">Finish</string>
     <string name="step_of">Step %1$d of %2$d</string>
 
@@ -85,7 +85,7 @@
     <string name="suggestions_banner">%1$d details from your conversations to confirm</string>
     <string name="engine_device">On-device clinical engine</string>
     <string name="engine_badge_firebase">AI engine: Gemini (Firebase)</string>
-    <string name="engine_badge_server">AI engine: SushrutAI server</string>
+    <string name="engine_badge_server">AI engine: Sushrut AI server</string>
 
     <!-- Consultation -->
     <string name="consult_title">Consultation</string>
@@ -100,7 +100,7 @@
     <string name="card_symptoms">What you have told me</string>
     <string name="card_question">Question for you</string>
     <string name="card_why_asking">Why I am asking: %1$s</string>
-    <string name="card_conditions">Possibilities so far — not a diagnosis</string>
+    <string name="card_conditions">Possibilities so far</string>
     <string name="card_doctor">Doctor to see</string>
     <string name="card_doctor_best_guess">Best match so far — it may change as you tell me more.</string>
     <string name="card_alternative">If not available: %1$s</string>
@@ -123,7 +123,7 @@
     <string name="end_confirm_body">You will see a summary. It is saved in History on this phone.</string>
 
     <!-- History -->
-    <string name="history_empty">No consultations yet. They appear here after you talk to SushrutAI.</string>
+    <string name="history_empty">No consultations yet. They appear here after you talk to Sushrut AI.</string>
     <string name="history_delete_all">Delete all</string>
     <string name="history_delete_all_title">Delete all consultations?</string>
     <string name="history_delete_all_body">This permanently removes every consultation from this phone. It cannot be undone.</string>
@@ -159,20 +159,35 @@
     <string name="settings_engine">AI engine</string>
     <string name="settings_engine_firebase">Gemini via Firebase (on this phone)</string>
     <string name="settings_engine_firebase_body">Talks to Google Gemini directly from your phone. Needs internet.</string>
-    <string name="settings_engine_server">SushrutAI server</string>
-    <string name="settings_engine_server_body">Uses the SushrutAI server running on your computer on the same Wi-Fi.</string>
+    <string name="settings_engine_server">Sushrut AI server</string>
+    <string name="settings_engine_server_body">Uses the Sushrut AI server running on your computer on the same Wi-Fi.</string>
     <string name="settings_server_url">Server address</string>
     <string name="settings_server_url_hint">https://192.168.1.10:3443</string>
     <string name="settings_test_connection">Test connection</string>
     <string name="settings_testing">Testing…</string>
     <string name="settings_connection_ok">Connected — server responded.</string>
     <string name="settings_connection_fail">Could not connect: %1$s</string>
-    <string name="settings_engine_note">The AI writes the explanation in plain words. Warning signs, the doctor, tests and the next question always come from SushrutAI\'s checked rules on this phone, and your record stays here.</string>
+    <string name="settings_engine_note">The AI writes the explanation in plain words. Warning signs, the doctor, tests and the next question always come from Sushrut AI\'s checked rules on this phone, and your record stays here.</string>
     <string name="settings_language">Language</string>
     <string name="settings_voice">Voice</string>
     <string name="settings_voice_name">Voice</string>
     <string name="settings_accessibility">Accessibility</string>
     <string name="settings_theme">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_mode">Light or dark</string>
+    <string name="appearance_orb">Assistant orb</string>
+    <string name="palette_original">Original Logo</string>
+    <string name="palette_original_line">Navy, teal and leaf green, straight from the logo</string>
+    <string name="palette_midnight">Midnight Clinic</string>
+    <string name="palette_midnight_line">Inky navy with an aqua glow, dark first</string>
+    <string name="palette_ocean">Ocean Mist</string>
+    <string name="palette_ocean_line">Cool blue-grey glass, quiet and airy</string>
+    <string name="palette_wellness">Soft Wellness</string>
+    <string name="palette_wellness_line">Warm cream, sage and peach</string>
+    <string name="orb_neural">Neural seed</string>
+    <string name="orb_neural_line">A turning constellation; signals run as it listens</string>
+    <string name="orb_classic">Living orb</string>
+    <string name="orb_classic_line">Soft blobs that breathe and swirl</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -202,7 +217,7 @@
     <string name="card_watch_for">See a doctor urgently if</string>
     <string name="settings_gemini_model">Gemini model for written answers and photos</string>
     <string name="settings_trust_title">Confirm this server</string>
-    <string name="settings_trust_body">Your server uses its own certificate. Check that this fingerprint matches the one your SushrutAI launcher prints, then trust it. The app will only talk to this exact server.</string>
+    <string name="settings_trust_body">Your server uses its own certificate. Check that this fingerprint matches the one your Sushrut AI launcher prints, then trust it. The app will only talk to this exact server.</string>
     <string name="settings_trust_button">Trust this server</string>
     <string name="settings_trusted">Server confirmed</string>
     <string name="settings_not_encrypted">Connected, but http:// is not encrypted — anyone on this Wi-Fi could read the conversation. Use the https:// address (port 3443) instead.</string>
@@ -224,7 +239,7 @@
     <string name="voice_stop">Type instead</string>
     <string name="voice_retry">Try again</string>
     <string name="voice_channel">Voice consultation</string>
-    <string name="voice_notification">SushrutAI is listening — microphone on</string>
+    <string name="voice_notification">Sushrut AI is listening — microphone on</string>
     <string name="family_title">Whose health?</string>
     <string name="family_body">Keep a separate profile, history and reminders for each person you look after.</string>
     <string name="family_add">Add family member</string>
@@ -281,7 +296,7 @@
     <string name="med_adherence">Last 2 days: %1$d of %2$d doses taken</string>
     <string name="med_delete_title">Delete this reminder?</string>
     <string name="med_delete_body">The reminder and its log are removed.</string>
-    <string name="med_notify_off">Notifications are off for SushrutAI, so reminders can\'t ring. Allow them to get reminders.</string>
+    <string name="med_notify_off">Notifications are off for Sushrut AI, so reminders can\'t ring. Allow them to get reminders.</string>
     <string name="med_notify_allow">Allow notifications</string>
     <string name="med_settings_off">Reminders are turned off in Settings → Notifications.</string>
     <string name="med_channel">Medicine reminders</string>
@@ -322,7 +337,7 @@
     <string name="checkin_note">Note (optional)</string>
     <string name="checkin_saved">Saved for today</string>
     <string name="checkin_done_today">Checked in today: %1$s</string>
-    <string name="checkin_bad_streak">You\'ve felt unwell for %1$d days in a row. Consider talking to SushrutAI or a doctor.</string>
+    <string name="checkin_bad_streak">You\'ve felt unwell for %1$d days in a row. Consider talking to Sushrut AI or a doctor.</string>
     <string name="timeline_title">Timeline</string>
     <string name="timeline_empty">Consultations, check-ins and vaccines will appear here.</string>
     <string name="timeline_consult">Consultation</string>
@@ -342,7 +357,7 @@
     <string name="pdf_blood">Blood group</string>
     <string name="pdf_none">None recorded</string>
     <string name="pdf_conversation">Conversation</string>
-    <string name="pdf_footer">Made by SushrutAI on the patient\'s phone. Not a diagnosis — for discussion with a doctor.</string>
+    <string name="pdf_footer">Made by Sushrut AI on the patient\'s phone. Not a diagnosis — for discussion with a doctor.</string>
     <string name="pdf_age_sex">Age / sex</string>
     <string name="pdf_recent">Recent consultations</string>
     <string name="share_with">Share with</string>
@@ -354,7 +369,7 @@
     <string name="med_exact_allow">Allow exact timing</string>
     <string name="nav_scan">Read a prescription or report</string>
     <string name="scan_title">Prescriptions &amp; reports</string>
-    <string name="scan_body">Take a clear photo of a prescription or lab report. SushrutAI reads it; you check every line against the paper before saving.</string>
+    <string name="scan_body">Take a clear photo of a prescription or lab report. Sushrut AI reads it; you check every line against the paper before saving.</string>
     <string name="scan_prescription">Prescription</string>
     <string name="scan_lab">Lab report</string>
     <string name="scan_take_photo">Take photo</string>
@@ -396,7 +411,7 @@
     <string name="cat_title">Medicine prices</string>
     <string name="cat_body">Search India\'s medicine list for prices, Jan Aushadhi generics and cheaper medicines with the same composition. Never switch without asking your doctor or pharmacist.</string>
     <string name="cat_search">Medicine name, e.g. Dolo 650</string>
-    <string name="cat_needs_server">This uses the SushrutAI server\'s medicine list. Add the server address in Settings to use it.</string>
+    <string name="cat_needs_server">This uses the Sushrut AI server\'s medicine list. Add the server address in Settings to use it.</string>
     <string name="cat_no_results">Nothing found for \"%1$s\".</string>
     <string name="cat_failed">Couldn\'t search: %1$s</string>
     <string name="cat_mrp">MRP ₹%1$s</string>
@@ -411,7 +426,7 @@
     <string name="refill_body">%1$s ends in %2$d days. If your doctor wants you to continue, get a refill in time.</string>
     <string name="refill_today">%1$s ends today. If your doctor wants you to continue, get a refill.</string>
     <string name="near_title">Hospitals near me</string>
-    <string name="near_body">Uses your approximate location (about 1 km) once, through your SushrutAI server and OpenStreetMap.</string>
+    <string name="near_body">Uses your approximate location (about 1 km) once, through your Sushrut AI server and OpenStreetMap.</string>
     <string name="near_find">Find hospitals near me</string>
     <string name="near_maps">Open hospitals in Maps</string>
     <string name="near_locating">Finding nearby hospitals…</string>
@@ -423,7 +438,7 @@
     <string name="near_call">Call</string>
     <string name="near_directions">Directions</string>
     <string name="search_action">Search</string>
-    <string name="settings_server_optional">Optional with Gemini: a SushrutAI server address also gives medicine prices and nearby hospitals.</string>
+    <string name="settings_server_optional">Optional with Gemini: a Sushrut AI server address also gives medicine prices and nearby hospitals.</string>
     <string name="near_unavailable">The map service couldn\'t be reached just now. Use Maps below, or call 108.</string>
     <string name="settings_live_model">Gemini Live model for voice</string>
     <string name="settings_model_is_live">That is a voice (Live) model — it can\'t write answers. Put it in the voice box below.</string>
@@ -454,4 +469,100 @@
     <string name="sugg_bp">How can I keep my blood pressure normal?</string>
     <string name="sugg_sleep">I can\'t sleep well</string>
     <string name="settings_language_note">Replies, spoken and written, always stay in this language. The app\'s screens are in English or Bengali; the conversation follows your choice.</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_health">Health</string>
+    <string name="tab_meds">Meds</string>
+    <string name="tab_me">Me</string>
+    <string name="home_ask_hint">Describe a symptom…</string>
+    <string name="home_today">Today</string>
+    <string name="home_quick">Quick actions</string>
+    <string name="home_all_clear">All clear for today</string>
+    <string name="home_all_clear_body">No doses or check-ups due. Tap the orb any time you feel unwell.</string>
+    <string name="home_continue">Continue</string>
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="chip_next_dose">Next dose</string>
+    <string name="chip_checkin">Check-in</string>
+    <string name="chip_due">Due</string>
+    <string name="chip_profile">To confirm</string>
+    <string name="checkin_cta">How are you today?</string>
+    <string name="checkin_sub">10-second check-in</string>
+    <string name="quick_scan">Read Rx</string>
+    <string name="quick_care">Vaccines</string>
+    <string name="quick_history">History</string>
+    <string name="quick_sos">Emergency</string>
+    <string name="sos">SOS</string>
+    <string name="chat_status_ready">Ready</string>
+    <string name="chat_status_thinking">Thinking</string>
+    <string name="chat_status_answering">Answering</string>
+    <string name="chat_more">More</string>
+    <string name="history_empty_title">No consultations yet</string>
+    <string name="history_empty_body">When you talk to Sushrut AI, each visit is saved here, encrypted on this phone.</string>
+    <!-- Chat v2 -->
+    <string name="chat_care_board">Care board</string>
+    <string name="chat_care_board_hint">Everything this consultation has worked out, kept up to date.</string>
+    <string name="chat_tell_more">Tell me more</string>
+    <string name="chat_show_less">Show less</string>
+    <string name="chat_copy">Copy</string>
+    <string name="chat_copied">Copied</string>
+    <string name="chat_next_question">Next question</string>
+    <string name="chat_type_answer">Type an answer</string>
+    <string name="chat_tune">Answer settings</string>
+    <string name="chat_tune_who">Who is it for</string>
+    <string name="chat_tune_style">How answers are written</string>
+    <string name="chat_tune_voice">Live voice</string>
+    <string name="chat_attach">Add a photo</string>
+    <string name="chat_attach_doc">Photo of a prescription or report</string>
+    <string name="chat_you">You</string>
+    <string name="chat_status_listening">Listening</string>
+    <string name="chat_status_speaking">Speaking</string>
+    <string name="chat_stage">Stage: %1$s</string>
+    <string name="card_remind">Remind me</string>
+    <string name="card_nearby">Nearby</string>
+    <string name="card_share">Share</string>
+    <string name="card_ask_about">Tell me more about %1$s</string>
+    <string name="card_ask">Ask</string>
+    <string name="card_steps_done">%1$d of %2$d done</string>
+    <string name="card_n_tests">%1$d tests</string>
+    <string name="card_n_steps">%1$d steps</string>
+    <string name="card_n_signs">%1$d warning signs</string>
+    <string name="card_visit_title">Visit a %1$s</string>
+    <string name="card_tests_title">Get tests done: %1$s</string>
+    <string name="card_share_subject">From my Sushrut AI consultation</string>
+    <string name="card_hospitals">Hospitals near me</string>
+    <string name="card_expand">Show details</string>
+    <string name="card_collapse">Hide details</string>
+    <string name="card_no_app">No app on this phone can do that</string>
+    <string name="live_end">End live talk</string>
+    <string name="live_keyboard">Type instead</string>
+    <string name="live_said">Sushrut AI</string>
+    <string name="home_prompt_named">How are you feeling today, %1$s?</string>
+    <string name="home_prompt_accent">feeling</string>
+    <string name="home_try">Try “%1$s”</string>
+    <string name="home_hint_private">Speak, type or snap a prescription · private on this phone</string>
+    <string name="ob_what_title">What Sushrut AI does</string>
+    <string name="ob_what_body">Like talking to a careful doctor friend — in your language.</string>
+    <string name="ob_what_1">Listens as you describe how you feel, and asks the questions a doctor would.</string>
+    <string name="ob_what_2">Spots warning signs, and tells you which doctor to see, how soon, and which tests fit.</string>
+    <string name="ob_what_3">Keeps your medicines, reminders and check-ins together for you and your family.</string>
+    <string name="ob_perms_title">Two quick permissions</string>
+    <string name="ob_perms_body">Allow only what you want — you can change these any time in Settings.</string>
+    <string name="ob_notif_title">Reminders</string>
+    <string name="ob_notif_body">So medicine reminders and check-ins can ring on time. Nothing else.</string>
+    <string name="ob_allow">Allow</string>
+    <string name="ob_allowed">Allowed</string>
+    <string name="chat_jump_latest">Latest</string>
+    <string name="card_details">Details</string>
+    <string name="card_hide_details">Hide details</string>
+    <string name="card_why_short">Why: %1$s</string>
+    <string name="tier_super">Super-specialist</string>
+    <string name="tier_specialist">Specialist</string>
+    <string name="tier_gp">General physician</string>
+    <string name="when_emergency">Now — emergency</string>
+    <string name="when_priority">Within 24–48 hours</string>
+    <string name="when_routine">Within a week</string>
+    <string name="chat_more_note">Health information to discuss with a doctor — not a diagnosis.</string>
+    <string name="chat_card_updated">Updated</string>
+    <string name="chat_answer_aloud">Answer aloud — Sushrut AI is listening</string>
 </resources>

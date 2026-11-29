@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">সুশ্রুতAI</string>
+    <string name="app_name">Sushrut AI</string>
     <string name="greeting">নমস্কার</string>
     <string name="greeting_name">নমস্কার, %1$s</string>
     <string name="home_prompt">আজ আপনি কেমন আছেন?</string>
-    <string name="talk_cta">সুশ্রুতAI-এর সাথে কথা বলুন</string>
+    <string name="talk_cta">Sushrut AI-এর সাথে কথা বলুন</string>
     <string name="talk_hint">বাংলা বা ইংরেজিতে আপনার সমস্যা বলুন</string>
     <string name="nav_history">ইতিহাস</string>
     <string name="nav_profile">প্রোফাইল</string>
@@ -36,7 +36,7 @@
     <string name="first_aid_5">নিজের ক্ষতি করার চিন্তা: আপনি একা নন — এখনই টেলি-মানস ১৪৪১৬-এ ফোন করুন, এটি বিনামূল্যে ও গোপনীয়।</string>
 
     <string name="ob_welcome_title">আপনার স্বাস্থ্য সঙ্গী</string>
-    <string name="ob_welcome_body">কী সমস্যা হচ্ছে সুশ্রুতAI-কে বলুন — কথা বলে বা লিখে। এটি বিপদের লক্ষণ দেখে, ডাক্তারের মতো প্রশ্ন করে, আর কোন ডাক্তার ও পরীক্ষা উপযুক্ত তা জানায়।</string>
+    <string name="ob_welcome_body">কী সমস্যা হচ্ছে Sushrut AI-কে বলুন — কথা বলে বা লিখে। এটি বিপদের লক্ষণ দেখে, ডাক্তারের মতো প্রশ্ন করে, আর কোন ডাক্তার ও পরীক্ষা উপযুক্ত তা জানায়।</string>
     <string name="ob_start">শুরু করুন</string>
     <string name="ob_language_title">আপনার ভাষা বেছে নিন</string>
     <string name="ob_language_body">পরে সেটিংসে বদলাতে পারবেন।</string>
@@ -46,7 +46,7 @@
     <string name="ob_text_preview">উত্তরগুলো এভাবে দেখাবে।</string>
     <string name="ob_speech_speed">কথা বলার গতি</string>
     <string name="ob_mic_title">লেখার বদলে কথা বলুন</string>
-    <string name="ob_mic_body">মাইক্রোফোনে ট্যাপ করলে সুশ্রুতAI শুনতে পারে। শুধু কনসালটেশন চলার সময় শোনে, কখনো পেছনে নয়।</string>
+    <string name="ob_mic_body">মাইক্রোফোনে ট্যাপ করলে Sushrut AI শুনতে পারে। শুধু কনসালটেশন চলার সময় শোনে, কখনো পেছনে নয়।</string>
     <string name="ob_mic_allow">মাইক্রোফোন চালু করুন</string>
     <string name="ob_mic_later">এখন নয়</string>
     <string name="ob_mic_granted">মাইক্রোফোন চালু আছে</string>
@@ -54,11 +54,11 @@
     <string name="ob_about_body">ঐচ্ছিক — এতে পরামর্শ আরও উপযুক্ত হয়। শুধু এই ফোনে, এনক্রিপ্ট করে রাখা হয়।</string>
     <string name="ob_privacy_title">আপনার গোপনীয়তা</string>
     <string name="ob_privacy_1">আপনার কনসালটেশন ও প্রোফাইল শুধু এই ফোনে এনক্রিপ্ট করে রাখা হয়।</string>
-    <string name="ob_privacy_2">সুশ্রুতAI স্বাস্থ্য তথ্য ও পরামর্শ দেয় — রোগ নির্ণয় বা ওষুধ লেখে না। ডাক্তার পরীক্ষা করে নিশ্চিত করবেন।</string>
+    <string name="ob_privacy_2">Sushrut AI স্বাস্থ্য তথ্য ও পরামর্শ দেয় — রোগ নির্ণয় বা ওষুধ লেখে না। ডাক্তার পরীক্ষা করে নিশ্চিত করবেন।</string>
     <string name="ob_privacy_3">জরুরি অবস্থায় সবসময় আগে ১০৮ / ১১২-এ ফোন করুন।</string>
     <string name="ob_privacy_ack">আমি বুঝেছি, এগিয়ে যেতে চাই</string>
     <string name="ob_cloud_consent">ক্লাউড AI-এর অনুমতি</string>
-    <string name="ob_cloud_consent_body">AI ইঞ্জিন যুক্ত হলে, আপনার কথা উত্তর তৈরির জন্য Google Gemini (Firebase) বা আপনার সুশ্রুতAI সার্ভারে পাঠানো হবে। যেকোনো সময় বন্ধ করতে পারেন।</string>
+    <string name="ob_cloud_consent_body">AI ইঞ্জিন যুক্ত হলে, আপনার কথা উত্তর তৈরির জন্য Google Gemini (Firebase) বা আপনার Sushrut AI সার্ভারে পাঠানো হবে। যেকোনো সময় বন্ধ করতে পারেন।</string>
     <string name="ob_finish">শেষ করুন</string>
     <string name="step_of">ধাপ %1$d / %2$d</string>
 
@@ -81,7 +81,7 @@
     <string name="suggestions_banner">আপনার কথোপকথন থেকে %1$dটি তথ্য নিশ্চিত করুন</string>
     <string name="engine_device">ফোনের ক্লিনিক্যাল ইঞ্জিন</string>
     <string name="engine_badge_firebase">AI ইঞ্জিন: Gemini (Firebase)</string>
-    <string name="engine_badge_server">AI ইঞ্জিন: সুশ্রুতAI সার্ভার</string>
+    <string name="engine_badge_server">AI ইঞ্জিন: Sushrut AI সার্ভার</string>
 
     <string name="consult_title">কনসালটেশন</string>
     <string name="consult_input_hint">কেমন লাগছে লিখুন…</string>
@@ -95,7 +95,7 @@
     <string name="card_symptoms">আপনি যা জানিয়েছেন</string>
     <string name="card_question">আপনার জন্য প্রশ্ন</string>
     <string name="card_why_asking">কেন জিজ্ঞেস করছি: %1$s</string>
-    <string name="card_conditions">এখন পর্যন্ত সম্ভাবনা — রোগ নির্ণয় নয়</string>
+    <string name="card_conditions">এখন পর্যন্ত সম্ভাবনা</string>
     <string name="card_doctor">কোন ডাক্তার দেখাবেন</string>
     <string name="card_doctor_best_guess">এখন পর্যন্ত সবচেয়ে উপযুক্ত — আরও জানালে বদলাতে পারে।</string>
     <string name="card_alternative">না পেলে: %1$s</string>
@@ -117,7 +117,7 @@
     <string name="end_confirm_title">কনসালটেশন শেষ করবেন?</string>
     <string name="end_confirm_body">একটি সারাংশ দেখাবে। এটি এই ফোনের ইতিহাসে সেভ থাকবে।</string>
 
-    <string name="history_empty">এখনো কোনো কনসালটেশন নেই। সুশ্রুতAI-এর সাথে কথা বললে এখানে দেখাবে।</string>
+    <string name="history_empty">এখনো কোনো কনসালটেশন নেই। Sushrut AI-এর সাথে কথা বললে এখানে দেখাবে।</string>
     <string name="history_delete_all">সব মুছুন</string>
     <string name="history_delete_all_title">সব কনসালটেশন মুছবেন?</string>
     <string name="history_delete_all_body">এই ফোন থেকে সব কনসালটেশন চিরতরে মুছে যাবে। ফেরানো যাবে না।</string>
@@ -151,15 +151,15 @@
     <string name="settings_engine">AI ইঞ্জিন</string>
     <string name="settings_engine_firebase">Firebase-এর মাধ্যমে Gemini (এই ফোনে)</string>
     <string name="settings_engine_firebase_body">ফোন থেকে সরাসরি Google Gemini-র সাথে কথা বলে। ইন্টারনেট লাগবে।</string>
-    <string name="settings_engine_server">সুশ্রুতAI সার্ভার</string>
-    <string name="settings_engine_server_body">একই Wi-Fi-তে আপনার কম্পিউটারে চলা সুশ্রুতAI সার্ভার ব্যবহার করে।</string>
+    <string name="settings_engine_server">Sushrut AI সার্ভার</string>
+    <string name="settings_engine_server_body">একই Wi-Fi-তে আপনার কম্পিউটারে চলা Sushrut AI সার্ভার ব্যবহার করে।</string>
     <string name="settings_server_url">সার্ভারের ঠিকানা</string>
     <string name="settings_server_url_hint">https://192.168.1.10:3443</string>
     <string name="settings_test_connection">সংযোগ পরীক্ষা করুন</string>
     <string name="settings_testing">পরীক্ষা হচ্ছে…</string>
     <string name="settings_connection_ok">সংযুক্ত — সার্ভার সাড়া দিয়েছে।</string>
     <string name="settings_connection_fail">সংযোগ হয়নি: %1$s</string>
-    <string name="settings_engine_note">AI সহজ ভাষায় ব্যাখ্যা লেখে। বিপদের লক্ষণ, ডাক্তার, পরীক্ষা আর পরের প্রশ্ন সবসময় এই ফোনে সুশ্রুতAI-এর যাচাই করা নিয়ম থেকে আসে, আর আপনার তথ্য এখানেই থাকে।</string>
+    <string name="settings_engine_note">AI সহজ ভাষায় ব্যাখ্যা লেখে। বিপদের লক্ষণ, ডাক্তার, পরীক্ষা আর পরের প্রশ্ন সবসময় এই ফোনে Sushrut AI-এর যাচাই করা নিয়ম থেকে আসে, আর আপনার তথ্য এখানেই থাকে।</string>
     <string name="settings_language">ভাষা</string>
     <string name="settings_voice">কণ্ঠ</string>
     <string name="settings_voice_name">কণ্ঠস্বর</string>
@@ -193,7 +193,7 @@
     <string name="card_watch_for">এগুলো হলে দ্রুত ডাক্তার দেখান</string>
     <string name="settings_gemini_model">লেখা উত্তর ও ছবির জন্য Gemini মডেল</string>
     <string name="settings_trust_title">এই সার্ভার নিশ্চিত করুন</string>
-    <string name="settings_trust_body">আপনার সার্ভার নিজস্ব সার্টিফিকেট ব্যবহার করে। এই ফিঙ্গারপ্রিন্ট সুশ্রুতAI লঞ্চারে দেখানো ফিঙ্গারপ্রিন্টের সাথে মিলিয়ে নিয়ে তবেই বিশ্বাস করুন। অ্যাপ শুধু এই সার্ভারের সাথেই কথা বলবে।</string>
+    <string name="settings_trust_body">আপনার সার্ভার নিজস্ব সার্টিফিকেট ব্যবহার করে। এই ফিঙ্গারপ্রিন্ট Sushrut AI লঞ্চারে দেখানো ফিঙ্গারপ্রিন্টের সাথে মিলিয়ে নিয়ে তবেই বিশ্বাস করুন। অ্যাপ শুধু এই সার্ভারের সাথেই কথা বলবে।</string>
     <string name="settings_trust_button">এই সার্ভার বিশ্বাস করুন</string>
     <string name="settings_trusted">সার্ভার নিশ্চিত হয়েছে</string>
     <string name="settings_not_encrypted">সংযুক্ত, কিন্তু http:// এনক্রিপ্টেড নয় — এই Wi-Fi-এর যে কেউ কথোপকথন পড়তে পারে। বরং https:// ঠিকানা (পোর্ট 3443) ব্যবহার করুন।</string>
@@ -215,7 +215,7 @@
     <string name="voice_stop">লিখে বলুন</string>
     <string name="voice_retry">আবার চেষ্টা করুন</string>
     <string name="voice_channel">ভয়েস কনসালটেশন</string>
-    <string name="voice_notification">সুশ্রুতAI শুনছে — মাইক্রোফোন চালু</string>
+    <string name="voice_notification">Sushrut AI শুনছে — মাইক্রোফোন চালু</string>
     <string name="family_title">কার স্বাস্থ্য?</string>
     <string name="family_body">আপনি যাঁদের দেখাশোনা করেন, প্রত্যেকের জন্য আলাদা প্রোফাইল, ইতিহাস আর রিমাইন্ডার রাখুন।</string>
     <string name="family_add">পরিবারের সদস্য যোগ করুন</string>
@@ -272,7 +272,7 @@
     <string name="med_adherence">গত ২ দিন: %2$dটির মধ্যে %1$dটি ডোজ খাওয়া হয়েছে</string>
     <string name="med_delete_title">এই রিমাইন্ডার মুছবেন?</string>
     <string name="med_delete_body">রিমাইন্ডার আর তার হিসাব মুছে যাবে।</string>
-    <string name="med_notify_off">সুশ্রুতAI-এর নোটিফিকেশন বন্ধ, তাই রিমাইন্ডার বাজবে না। রিমাইন্ডার পেতে চালু করুন।</string>
+    <string name="med_notify_off">Sushrut AI-এর নোটিফিকেশন বন্ধ, তাই রিমাইন্ডার বাজবে না। রিমাইন্ডার পেতে চালু করুন।</string>
     <string name="med_notify_allow">নোটিফিকেশন চালু করুন</string>
     <string name="med_settings_off">সেটিংস → নোটিফিকেশনে রিমাইন্ডার বন্ধ আছে।</string>
     <string name="med_channel">ওষুধের রিমাইন্ডার</string>
@@ -313,7 +313,7 @@
     <string name="checkin_note">নোট (ইচ্ছামতো)</string>
     <string name="checkin_saved">আজকের জন্য সেভ হয়েছে</string>
     <string name="checkin_done_today">আজ চেক-ইন হয়েছে: %1$s</string>
-    <string name="checkin_bad_streak">পরপর %1$d দিন শরীর খারাপ লাগছে। সুশ্রুতAI বা ডাক্তারের সঙ্গে কথা বলুন।</string>
+    <string name="checkin_bad_streak">পরপর %1$d দিন শরীর খারাপ লাগছে। Sushrut AI বা ডাক্তারের সঙ্গে কথা বলুন।</string>
     <string name="timeline_title">সময়রেখা</string>
     <string name="timeline_empty">কনসালটেশন, চেক-ইন আর টিকা এখানে দেখা যাবে।</string>
     <string name="timeline_consult">কনসালটেশন</string>
@@ -333,7 +333,7 @@
     <string name="pdf_blood">রক্তের গ্রুপ</string>
     <string name="pdf_none">কিছু লেখা নেই</string>
     <string name="pdf_conversation">কথোপকথন</string>
-    <string name="pdf_footer">রোগীর ফোনে সুশ্রুতAI তৈরি করেছে। এটি রোগনির্ণয় নয় — ডাক্তারের সঙ্গে আলোচনার জন্য।</string>
+    <string name="pdf_footer">রোগীর ফোনে Sushrut AI তৈরি করেছে। এটি রোগনির্ণয় নয় — ডাক্তারের সঙ্গে আলোচনার জন্য।</string>
     <string name="pdf_age_sex">বয়স / লিঙ্গ</string>
     <string name="pdf_recent">সাম্প্রতিক কনসালটেশন</string>
     <string name="share_with">শেয়ার করুন</string>
@@ -345,7 +345,7 @@
     <string name="med_exact_allow">সঠিক সময়ের অনুমতি দিন</string>
     <string name="nav_scan">প্রেসক্রিপশন বা রিপোর্ট পড়ান</string>
     <string name="scan_title">প্রেসক্রিপশন ও রিপোর্ট</string>
-    <string name="scan_body">প্রেসক্রিপশন বা ল্যাব রিপোর্টের পরিষ্কার ছবি তুলুন। সুশ্রুতAI পড়বে; সেভ করার আগে প্রতিটি লাইন কাগজের সঙ্গে মিলিয়ে নিন।</string>
+    <string name="scan_body">প্রেসক্রিপশন বা ল্যাব রিপোর্টের পরিষ্কার ছবি তুলুন। Sushrut AI পড়বে; সেভ করার আগে প্রতিটি লাইন কাগজের সঙ্গে মিলিয়ে নিন।</string>
     <string name="scan_prescription">প্রেসক্রিপশন</string>
     <string name="scan_lab">ল্যাব রিপোর্ট</string>
     <string name="scan_take_photo">ছবি তুলুন</string>
@@ -387,7 +387,7 @@
     <string name="cat_title">ওষুধের দাম</string>
     <string name="cat_body">দাম, জন ঔষধি জেনেরিক আর একই উপাদানের সস্তা ওষুধ খুঁজুন। ডাক্তার বা ফার্মাসিস্টকে না জিজ্ঞেস করে ওষুধ বদলাবেন না।</string>
     <string name="cat_search">ওষুধের নাম, যেমন Dolo 650</string>
-    <string name="cat_needs_server">এটি সুশ্রুতAI সার্ভারের ওষুধ তালিকা ব্যবহার করে। ব্যবহার করতে সেটিংসে সার্ভারের ঠিকানা দিন।</string>
+    <string name="cat_needs_server">এটি Sushrut AI সার্ভারের ওষুধ তালিকা ব্যবহার করে। ব্যবহার করতে সেটিংসে সার্ভারের ঠিকানা দিন।</string>
     <string name="cat_no_results">\"%1$s\" পাওয়া যায়নি।</string>
     <string name="cat_failed">খোঁজা গেল না: %1$s</string>
     <string name="cat_mrp">MRP ₹%1$s</string>
@@ -402,7 +402,7 @@
     <string name="refill_body">%1$s %2$d দিনে শেষ হবে। ডাক্তার চালিয়ে যেতে বললে সময়মতো আবার কিনে নিন।</string>
     <string name="refill_today">%1$s আজ শেষ হচ্ছে। ডাক্তার চালিয়ে যেতে বললে আবার কিনে নিন।</string>
     <string name="near_title">কাছের হাসপাতাল</string>
-    <string name="near_body">আপনার আনুমানিক অবস্থান (প্রায় ১ কিমি) একবার, সুশ্রুতAI সার্ভার ও OpenStreetMap-এর মাধ্যমে।</string>
+    <string name="near_body">আপনার আনুমানিক অবস্থান (প্রায় ১ কিমি) একবার, Sushrut AI সার্ভার ও OpenStreetMap-এর মাধ্যমে।</string>
     <string name="near_find">কাছের হাসপাতাল খুঁজুন</string>
     <string name="near_maps">ম্যাপে হাসপাতাল খুলুন</string>
     <string name="near_locating">কাছের হাসপাতাল খোঁজা হচ্ছে…</string>
@@ -414,7 +414,7 @@
     <string name="near_call">ফোন</string>
     <string name="near_directions">পথ</string>
     <string name="search_action">খুঁজুন</string>
-    <string name="settings_server_optional">Gemini-এর সঙ্গে ঐচ্ছিক: সুশ্রুতAI সার্ভারের ঠিকানা দিলে ওষুধের দাম আর কাছের হাসপাতালও পাবেন।</string>
+    <string name="settings_server_optional">Gemini-এর সঙ্গে ঐচ্ছিক: Sushrut AI সার্ভারের ঠিকানা দিলে ওষুধের দাম আর কাছের হাসপাতালও পাবেন।</string>
     <string name="near_unavailable">এই মুহূর্তে ম্যাপ পরিষেবায় পৌঁছানো গেল না। নিচের ম্যাপ ব্যবহার করুন, অথবা ১০৮-এ ফোন করুন।</string>
     <string name="settings_live_model">ভয়েসের জন্য Gemini Live মডেল</string>
     <string name="settings_model_is_live">এটি ভয়েস (Live) মডেল — এটি লেখা উত্তর দিতে পারে না। নিচের ভয়েসের ঘরে দিন।</string>
@@ -445,4 +445,32 @@
     <string name="sugg_bp">প্রেশার কীভাবে স্বাভাবিক রাখব?</string>
     <string name="sugg_sleep">আমার ঘুম ভালো হয় না</string>
     <string name="settings_language_note">কথোপকথনের উত্তর — বলা ও লেখা — সবসময় এই ভাষাতেই থাকবে। অ্যাপের পাতা ইংরেজি বা বাংলায়; কথোপকথন আপনার বেছে নেওয়া ভাষায়।</string>
+    <string name="home_prompt_named">%1$s, আজ আপনি কেমন আছেন?</string>
+    <string name="home_prompt_accent">কেমন</string>
+    <string name="home_try">বলে দেখুন “%1$s”</string>
+    <string name="home_hint_private">বলুন, লিখুন বা প্রেসক্রিপশনের ছবি তুলুন · এই ফোনেই সুরক্ষিত</string>
+    <string name="ob_what_title">Sushrut AI কী করে</string>
+    <string name="ob_what_body">যত্নশীল এক ডাক্তার বন্ধুর সাথে কথা বলার মতো — আপনার ভাষায়।</string>
+    <string name="ob_what_1">আপনি কেমন বোধ করছেন শোনে, আর ডাক্তারের মতো প্রশ্ন করে।</string>
+    <string name="ob_what_2">বিপদের লক্ষণ ধরে, আর কোন ডাক্তার, কত তাড়াতাড়ি ও কোন পরীক্ষা দরকার তা জানায়।</string>
+    <string name="ob_what_3">আপনার ও পরিবারের ওষুধ, রিমাইন্ডার আর চেক-ইন এক জায়গায় রাখে।</string>
+    <string name="ob_perms_title">দুটি ছোট অনুমতি</string>
+    <string name="ob_perms_body">যা চান শুধু সেটাই দিন — পরে সেটিংসে বদলাতে পারবেন।</string>
+    <string name="ob_notif_title">রিমাইন্ডার</string>
+    <string name="ob_notif_body">যাতে ওষুধের রিমাইন্ডার আর চেক-ইন ঠিক সময়ে বাজে। আর কিছু নয়।</string>
+    <string name="ob_allow">অনুমতি দিন</string>
+    <string name="ob_allowed">অনুমতি দেওয়া হয়েছে</string>
+    <string name="chat_jump_latest">সর্বশেষ</string>
+    <string name="card_details">বিস্তারিত</string>
+    <string name="card_hide_details">বিস্তারিত লুকান</string>
+    <string name="card_why_short">কারণ: %1$s</string>
+    <string name="tier_super">সুপার-স্পেশালিস্ট</string>
+    <string name="tier_specialist">স্পেশালিস্ট</string>
+    <string name="tier_gp">জেনারেল ফিজিশিয়ান</string>
+    <string name="when_emergency">এখনই — জরুরি</string>
+    <string name="when_priority">২৪–৪৮ ঘণ্টার মধ্যে</string>
+    <string name="when_routine">এক সপ্তাহের মধ্যে</string>
+    <string name="chat_more_note">ডাক্তারের সাথে আলোচনার জন্য স্বাস্থ্য তথ্য — রোগ নির্ণয় নয়।</string>
+    <string name="chat_card_updated">আপডেট হয়েছে</string>
+    <string name="chat_answer_aloud">জোরে উত্তর দিন — Sushrut AI শুনছে</string>
 </resources>

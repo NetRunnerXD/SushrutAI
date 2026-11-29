@@ -64,6 +64,16 @@ android {
                 isShrinkResources = false
             }
         }
+        // "Smooth" test build for a sideloaded phone: the release code (R8, no debuggable runtime, baseline profile
+        // installed) so scrolling and animation run at real speed, but debug-signed and with the debug App Check
+        // provider and pinned token so Gemini works without Play Integrity. Same applicationId as debug.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            buildConfigField("String", "APP_CHECK_DEBUG_TOKEN", "\"$appCheckDebugToken\"")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -74,6 +84,10 @@ android {
     sourceSets["androidTest"].resources.srcDir("../domain/clinical/src/test/resources")
     // The benchmark build runs the release code paths (real microphone, Play Integrity App Check)
     sourceSets["benchmark"].kotlin.srcDir("src/release/kotlin")
+    // The preview build uses the debug App Check provider (and the test mic hook, inert unless test_mic.wav exists)
+    sourceSets["preview"].kotlin.srcDir("src/debug/kotlin")
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+    sourceSets["preview"].manifest.srcFile("src/benchmark/AndroidManifest.xml")
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md") } }
 }
 
@@ -88,10 +102,13 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
+    "previewImplementation"(libs.firebase.appcheck.debug)
 
     implementation(libs.androidx.core.ktx)
     // Installs the baseline profile (src/main/baseline-prof.txt) on devices that don't get it from Play
     implementation(libs.profileinstaller)
+    // Android 12 splash screen (and its backport): the logo mark hands off to the app's orb
+    implementation(libs.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -104,6 +121,10 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     testImplementation(libs.junit)
+    // Preview screenshots (ScreenPreviewTest): Compose rendered on the JVM with Robolectric's native graphics
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

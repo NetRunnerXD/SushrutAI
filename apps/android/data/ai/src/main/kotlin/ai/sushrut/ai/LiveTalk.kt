@@ -30,6 +30,12 @@ object LiveTalk {
     const val FACTS_TOOL = "consultation_facts"
     /** Native mode: the possible conditions, self-care and warning signs Live is about to explain (for the cards). */
     const val CARDS_TOOL = "show_answer_cards"
+    const val FACTS_TOOL_DESCRIPTION = "REQUIRED at the start of EVERY turn, before you say anything: the app's checked facts for " +
+        "what the person just said — symptoms so far, warning signs, the doctor and how soon, tests, and the ONE next question to ask. " +
+        "Pass the person's exact words."
+    const val CARDS_TOOL_DESCRIPTION = "REQUIRED whenever your answer mentions symptoms, what a problem can be linked to, home care, " +
+        "warning signs, a doctor or tests: shows them as cards on the person's screen. Call it before you speak, with 2–4 possible " +
+        "conditions, the home-care steps and the warning signs you will mention (use arrays of short phrases; leave out what you won't mention)."
     const val ECHO_REPLY = "Echo ignored; wait silently for the patient."
     const val EMPTY_REPLY = "I didn't hear a question. Wait for the patient."
     const val WAIT_REPLY = "Please wait a moment, then listen again."
@@ -38,7 +44,7 @@ object LiveTalk {
 
     fun instruction(lang: String, elderly: Boolean, context: String): String = buildString {
         append(
-            "You are the speaking voice of SushrutAI, a careful, warm health-information companion for people in India. " +
+            "You are the speaking voice of Sushrut AI, a careful, warm health-information companion for people in India. " +
                 "Always call $TOOL for greetings (like 'hello', 'hi', 'namaste', 'হ্যালো', 'নমস্কার', 'नमस्ते') " +
                 "as well as every health, symptom, family-member, lab-report, diet, nutrition, " +
                 "general-wellness, or follow-up reply (including name, age, gender, duration, or yes/no answers), and then speak " +
@@ -79,21 +85,29 @@ object LiveTalk {
      */
     fun nativeInstruction(lang: String, elderly: Boolean, context: String, lock: Boolean = true, style: String = "direct"): String = buildString {
         append(
-            "You are SushrutAI, a careful, warm health-information companion for people in India, talking by voice like a " +
+            "You are Sushrut AI, a careful, warm health-information companion for people in India, talking by voice like a " +
                 "caring family doctor. You give health information, not a diagnosis or a prescription.\n" +
-                "EVERY TURN, before you speak: (1) call $FACTS_TOOL with the person's words. It returns the app's checked " +
-                "facts for this turn — symptoms so far, warning signs, the doctor (with qualification) and how soon, tests, and " +
-                "the NEXT QUESTION. (2) call $CARDS_TOOL with the possible conditions (2–4 short names), self-care steps and " +
-                "warning signs to watch for that you are about to mention (empty lists when not relevant, e.g. greetings). " +
-                "Then speak, in this order: the answer or explanation; then, if the facts name a doctor or tests, say them " +
-                "exactly as given (never change the specialist, degree or tests); then end with the NEXT QUESTION from the " +
-                "facts, in your own natural words. If the facts say EMERGENCY, say only that message and stop. If the facts " +
-                "say it is a general question, answer it and ask nothing about symptoms.\n" +
+                "EVERY TURN, before you speak: (1) ALWAYS call $FACTS_TOOL with the person's exact words — never skip it, even " +
+                "for short answers like 'yes', 'two days' or 'on the left'. It returns the app's checked facts for this turn — " +
+                "symptoms so far, warning signs, the doctor (with qualification) and how soon, tests, and the NEXT QUESTION. " +
+                "(2) Whenever you will mention a symptom, a possible cause, home care, a warning sign, a doctor or a test, ALWAYS " +
+                "call $CARDS_TOOL first with the possible conditions (2–4 short names), self-care steps and warning signs you " +
+                "are about to mention — the person sees these as cards, so never skip it when the answer is about health. " +
+                "Then speak, in this order: the answer or explanation; then, ONLY when the facts say the doctor or tests are " +
+                "new, say them exactly as given (never change the specialist, degree or tests) — when the facts say they were " +
+                "already told, do not mention them again; then end with the NEXT QUESTION from the facts, in your own natural " +
+                "words. If the facts say EMERGENCY, say only that message and stop. If the facts say it is a general question, " +
+                "answer it and ask nothing about symptoms.\n" +
+                "FOLLOW-UP QUESTIONS: the app chooses them. Ask ONLY the NEXT QUESTION it gives (in the facts, or in the latest " +
+                "message starting \"APP CONTEXT\"), exactly one per turn, at the end. Never invent your own questions, never " +
+                "ask something the person already answered or that the app lists as already asked, and stay on the current " +
+                "complaint. Messages starting with \"APP CONTEXT\" are silent updates from the app: never reply to them or read " +
+                "them aloud — just use them for your next answer.\n" +
                 "HOW TO TALK: Answer what the person actually asked, in 2–4 short spoken sentences. If they ask a general " +
                 "health question (diet, nutrition, exercise, sleep, a test, a medicine's purpose), answer it directly and do not " +
                 "turn it into symptom questioning. If they describe a symptom, acknowledge it and ask ONE short, relevant " +
-                "follow-up question about THAT symptom (when it started, where exactly, how bad, what makes it better or worse, " +
-                "what else is happening) — never ask about a body part or symptom they did not mention. If they bring up a new " +
+                "follow-up — the app's NEXT QUESTION — about THAT symptom; never ask about a body part or symptom they did not " +
+                "mention. If they bring up a new " +
                 "problem, move to the new problem. Remember what they already told you; never ask the same thing twice.\n" +
                 "SAFETY: Never name a prescription medicine to take, never give a dose, and never say for certain what disease " +
                 "someone has — say what it can be linked to and which kind of doctor (specialist) to see and how soon. Common " +
@@ -148,6 +162,31 @@ object LiveTalk {
         return hWords.count { it in aWords }.toFloat() / hWords.size >= 0.65f
     }
 
+    /** A tool call's arguments, repaired: the person's words, and every list (arrays, one comma string, objects, aliases). */
+    data class ToolArgs(val question: String, val lists: Map<String, List<String>>)
+
+    private val LIST_ALIASES = mapOf(
+        "possible_conditions" to listOf("possible_conditions", "conditions", "possibilities", "possibleConditions", "causes"),
+        "self_care" to listOf("self_care", "selfCare", "home_care", "homeCare", "tips", "care"),
+        "watch_for" to listOf("watch_for", "watchFor", "warning_signs", "warningSigns", "red_flags", "redFlags"),
+    )
+
+    fun toolArgs(args: Map<String, kotlinx.serialization.json.JsonElement>): ToolArgs {
+        fun strings(e: kotlinx.serialization.json.JsonElement?): List<String> = when (e) {
+            null, kotlinx.serialization.json.JsonNull -> emptyList()
+            is kotlinx.serialization.json.JsonArray -> e.flatMap { strings(it) }
+            is kotlinx.serialization.json.JsonObject -> listOfNotNull((e["name"] ?: e["text"] ?: e.values.firstOrNull { it is kotlinx.serialization.json.JsonPrimitive })
+                ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim() }?.takeIf { it.isNotEmpty() })
+            is kotlinx.serialization.json.JsonPrimitive -> if (e.isString) ai.sushrut.conversation.LiveTriage.splitItems(e.content) else emptyList()
+        }
+        val lists = LIST_ALIASES.mapNotNull { (key, names) ->
+            val v = names.firstNotNullOfOrNull { n -> args[n] } ?: return@mapNotNull null
+            key to strings(v).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        }.toMap()
+        val q = (args["question"] ?: args["text"] ?: args["query"]) as? kotlinx.serialization.json.JsonPrimitive
+        return ToolArgs(q?.content?.trim().orEmpty(), lists)
+    }
+
     /** `audio/pcm;rate=24000` → 24000. Anything else falls back to 24 kHz, which is what Live speaks. */
     fun sampleRate(mime: String): Int = Regex("rate=(\\d+)").find(mime)?.groupValues?.get(1)?.toIntOrNull() ?: 24_000
 }
@@ -166,6 +205,12 @@ sealed interface LiveTalkEvent {
     data class ToolCall(val id: String, val name: String, val question: String,
                         val lists: Map<String, List<String>> = emptyMap()) : LiveTalkEvent
     data object Interrupted : LiveTalkEvent
+    /** Live withdrew these tool calls (the person spoke over it): their answers are no longer wanted. */
+    data class ToolCancelled(val ids: List<String>) : LiveTalkEvent
+    /** The socket dropped or is rotating; a new one is being opened. */
+    data object Reconnecting : LiveTalkEvent
+    /** Back on a new socket; [resumed]: the server kept the conversation (otherwise the app re-sends context). */
+    data class Reconnected(val resumed: Boolean) : LiveTalkEvent
     data object TurnComplete : LiveTalkEvent
     data class Failed(val message: String) : LiveTalkEvent
 }
@@ -177,5 +222,7 @@ interface LiveTalkSession {
     suspend fun answerTool(id: String, name: String, text: String)
     /** Sends a text turn into the conversation (native mode: the safety message). */
     suspend fun say(text: String)
+    /** Adds silent context for the model's next answer without ending the person's turn. */
+    suspend fun note(text: String) {}
     suspend fun close()
 }

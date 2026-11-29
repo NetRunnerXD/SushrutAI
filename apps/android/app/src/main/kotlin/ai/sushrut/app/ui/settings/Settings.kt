@@ -148,7 +148,9 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
         if (uri != null) vm.exportFhir(uri) { u, text -> ctx.contentResolver.openOutputStream(u)?.use { it.write(text.toByteArray()) } }
     }
 
-    ScreenScaffold(stringResource(R.string.nav_settings), onBack) {
+    ScreenScaffold(stringResource(R.string.nav_settings), onBack, heroKey = "hero-settings") {
+        AppearanceSection(s) { f -> vm.update(f) }
+
         SectionLabel(stringResource(R.string.settings_engine))
         EngineOption(stringResource(R.string.settings_engine_firebase), stringResource(R.string.settings_engine_firebase_body),
             s.engine == AiEngine.FIREBASE) { vm.update { it.copy(engine = AiEngine.FIREBASE) } }
@@ -220,10 +222,6 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
             vm.update { it.copy(elderlyMode = v, speechRate = if (v) 0.9f else it.speechRate) }
         }
         TextSizeChoice(s.textScale) { v -> vm.update { it.copy(textScale = v) } }
-        Text(stringResource(R.string.settings_theme), style = Sushrut.type.titleMedium, color = c.text)
-        ChoiceChips(listOf(ThemeChoice.SYSTEM to stringResource(R.string.theme_system), ThemeChoice.LIGHT to stringResource(R.string.theme_light),
-            ThemeChoice.DARK to stringResource(R.string.theme_dark), ThemeChoice.HIGH_CONTRAST to stringResource(R.string.theme_contrast)),
-            s.theme, { t -> vm.update { it.copy(theme = t) } })
         SwitchRow(stringResource(R.string.settings_reduced_motion), stringResource(R.string.settings_reduced_motion_body), s.reducedMotion) { v ->
             vm.update { it.copy(reducedMotion = v) }
         }

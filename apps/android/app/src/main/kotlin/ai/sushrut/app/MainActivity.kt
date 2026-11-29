@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
 import javax.inject.Inject
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 @HiltViewModel
 class AppViewModel @Inject constructor(repo: SettingsRepository) : ViewModel() {
@@ -50,8 +51,25 @@ class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The logo mark shows until settings are read (first frame is the right screen in the right theme), then it
+        // hands off to the orb: the mark settles and dissolves into the glow while the splash fades onto the app,
+        // whose orb is already breathing underneath
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        splash.setKeepOnScreenCondition { vm.settings.value == null }
+        splash.setOnExitAnimationListener { view ->
+            val icon = view.iconView
+            val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+            icon.animate().scaleX(0.42f).scaleY(0.42f).alpha(0f).setDuration(460).setInterpolator(ease).start()
+            view.view.animate().alpha(0f).setStartDelay(140).setDuration(380).setInterpolator(ease)
+                .withEndAction { view.remove() }.start()
+        }
+        // Fully transparent system bars, also with 3-button navigation: the app draws its own scrim behind the tab bar
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
             val s by vm.settings.collectAsStateWithLifecycle()
             val settings = s
@@ -64,13 +82,36 @@ class MainActivity : ComponentActivity() {
                             ThemeChoice.SYSTEM -> ThemeMode.SYSTEM; ThemeChoice.LIGHT -> ThemeMode.LIGHT
                             ThemeChoice.DARK -> ThemeMode.DARK; ThemeChoice.HIGH_CONTRAST -> ThemeMode.HIGH_CONTRAST
                         },
+                        palette = settings.palette.toPalette(),
+                        orbStyle = if (settings.orb == ai.sushrut.data.OrbChoice.CLASSIC) ai.sushrut.designsystem.OrbStyle.CLASSIC else ai.sushrut.designsystem.OrbStyle.NEURAL,
                         textScale = settings.effectiveTextScale,
                         reducedMotion = settings.reducedMotion,
-                    ) { SushrutNavHost(startOnboarding = !settings.onboarded) }
+                    ) {
+                        // Light system-bar icons on Midnight, dark ones on the light themes
+                        val dark = Sushrut.colors.isDark
+                        val view = androidx.compose.ui.platform.LocalView.current
+                        androidx.compose.runtime.SideEffect {
+                            androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+                                isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
+                            }
+                        }
+                        ai.sushrut.designsystem.ThemeTransitionHost {
+                            Box(Modifier.fillMaxSize().background(Sushrut.colors.background)) {
+                                SushrutNavHost(startOnboarding = !settings.onboarded)
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+fun ai.sushrut.data.PaletteChoice.toPalette(): ai.sushrut.designsystem.AppPalette = when (this) {
+    ai.sushrut.data.PaletteChoice.ORIGINAL -> ai.sushrut.designsystem.AppPalette.ORIGINAL
+    ai.sushrut.data.PaletteChoice.MIDNIGHT -> ai.sushrut.designsystem.AppPalette.MIDNIGHT
+    ai.sushrut.data.PaletteChoice.OCEAN -> ai.sushrut.designsystem.AppPalette.OCEAN
+    ai.sushrut.data.PaletteChoice.WELLNESS -> ai.sushrut.designsystem.AppPalette.WELLNESS
 }
 
 /**

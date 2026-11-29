@@ -32,11 +32,19 @@ data class DeviceFacts(
     val timing: String?,
     val tests: List<String>,
     val nextQuestion: String?,           // the interview's prioritised question (added by the device)
+    /** The doctor and tests were already told in an earlier turn and haven't changed: don't say them again. */
+    val routingAlreadySaid: Boolean = false,
 )
 
 sealed interface AiEvent {
     /** The reply written so far (a draft; [Answer] replaces it). */
     data class Draft(val text: String) : AiEvent
+    /**
+     * Structured parts of the answer that finished streaming before the whole answer did (each list is complete
+     * when present), so their cards can appear while the reply is still being written.
+     */
+    data class Partial(val conditions: List<ConditionDto>? = null, val selfCare: List<String>? = null,
+                       val watchFor: List<String>? = null) : AiEvent
     data class Answer(val answer: ModelAnswer) : AiEvent
     data class Failed(val reason: AiFailure, val detail: String) : AiEvent
 }
@@ -53,6 +61,8 @@ data class ModelAnswer(
     val model: String? = null,
     /** Evidence the answer cites (server route: its medical library). */
     val sources: List<SourceDto> = emptyList(),
+    /** Optional fuller explanation for "Tell me more". */
+    val more: String? = null,
 )
 
 object Prompts {
@@ -69,9 +79,21 @@ object Prompts {
     }
 
     /** Extra instruction for the answer style chosen in the chat. */
-    fun style(style: String): String = if (style == "detailed")
-        "ANSWER STYLE: detailed — explain the likely causes, what each would mean, home care and warning signs more fully, in clear short paragraphs."
-    else "ANSWER STYLE: direct — like a warm family doctor: the takeaway first in 2–4 short sentences, then care, no long introductions."
+    fun style(style: String): String = (if (style == "detailed")
+        "ANSWER STYLE: detailed — `reply` is still short (at most 4 sentences, about 70 words); put the fuller explanation of the likely causes, " +
+            "what each would mean and how they are told apart in `more` (at most 120 words)."
+    else "ANSWER STYLE: direct — like a warm family doctor: the takeaway first.") + "\n" + BREVITY
+
+    /**
+     * Length override for the phone. The app shows the possible conditions, doctor, tests, self-care and warning signs
+     * as cards built from the structured fields, so repeating them in the reply only made it long. This sits after
+     * the system prompt and takes priority over any length rule in it.
+     */
+    const val BREVITY = "LENGTH (overrides any earlier length rule): `reply` is ONE short paragraph of 2–3 sentences, at most " +
+        "55 words: a brief acknowledgement, the single most useful takeaway (put the key phrase in **bold**), and one practical next step. " +
+        "Do NOT list conditions, tests, self-care steps or warning signs in `reply` — the app shows them as cards from " +
+        "`possible_conditions`, `suggested_tests`, `self_care` and `watch_for`, so fill those fields fully instead. " +
+        "Put any longer explanation in `more` (optional, at most 90 words, plain sentences). No headings, no bullet lists in `reply`."
 
     fun system(lang: String, symptomatic: Boolean): String =
         (if (symptomatic) PromptData.SYSTEM_PROMPT else PromptData.GENERAL_PROMPT).let { it[lang] ?: it.getValue("en") }
@@ -88,7 +110,36 @@ object Prompts {
         if (f.symptoms.isNotEmpty()) appendLine("- Symptoms so far: ${f.symptoms.joinToString()}")
         f.doctor?.let { appendLine("- Doctor the app recommends: $it${f.timing?.let { t -> " ($t)" } ?: ""}") }
         if (f.tests.isNotEmpty()) appendLine("- Tests the app suggests: ${f.tests.joinToString()}")
+        if (f.routingAlreadySaid && (f.doctor != null || f.tests.isNotEmpty())) appendLine(REPEAT_RULE)
         f.nextQuestion?.let { appendLine("- The app will ask this next, so do NOT end with a different question: \"$it\"") }
+    }
+
+    /** Told once: the cards keep showing the doctor and tests, so the words never restate them. */
+    const val REPEAT_RULE = "- The doctor and tests above were ALREADY TOLD to the person in an earlier turn and have not changed. " +
+        "Do NOT mention the doctor, the specialist or the tests again (the app's cards show them) unless the person asks about them."
+
+    /**
+     * Drops the sentences of [reply] that restate an already-told [doctor] or [tests] (a model that ignored
+     * [REPEAT_RULE]). Questions are kept; a reply that would be left empty is returned unchanged.
+     */
+    fun dropRepeatedRouting(reply: String, doctor: String?, tests: List<String>): String {
+        val names = buildList {
+            doctor?.substringBefore(" — ")?.trim()?.takeIf { it.length >= 4 }?.let { d ->
+                add(d.lowercase()); d.split(' ').firstOrNull { it.length >= 6 }?.let { add(it.lowercase()) }
+            }
+            tests.map { it.replace(Regex("\\s*\\([^()]*\\)"), "").trim().lowercase() }.filter { it.length >= 3 }.forEach(::add)
+        }
+        if (names.isEmpty()) return reply
+        var dropped = false
+        val out = reply.split("\n").joinToString("\n") { para ->
+            para.split(Regex("(?<=[.!?।])\\s+")).filter { s ->
+                val low = s.lowercase()
+                val repeat = !s.trimEnd().endsWith("?") && names.any { it in low }
+                if (repeat) dropped = true
+                !repeat
+            }.joinToString(" ")
+        }.replace(Regex("\n{3,}"), "\n\n").trim()
+        return if (!dropped || out.isBlank()) reply else out
     }
 
     /** Sentences with a banned phrase (certain diagnosis, dose changes) are removed before showing or speaking. */
@@ -102,6 +153,46 @@ object Prompts {
             }.joinToString(" ")
         }.replace(Regex("\n{3,}"), "\n\n").trim()
         return out to removed
+    }
+
+    /**
+     * The JSON array that follows "[key]": in partial streamed JSON, or null while it is still incomplete. Strings
+     * and nesting are tracked, so brackets inside text don't end it early.
+     */
+    fun completedArray(partialJson: String, key: String): String? {
+        val m = Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*\\[").find(partialJson) ?: return null
+        var i = m.range.last
+        var depth = 0; var inStr = false; var esc = false
+        while (i < partialJson.length) {
+            val ch = partialJson[i]
+            if (inStr) { if (esc) esc = false else if (ch == '\\') esc = true else if (ch == '"') inStr = false }
+            else when (ch) {
+                '"' -> inStr = true
+                '[', '{' -> depth++
+                ']', '}' -> { depth--; if (depth == 0) return partialJson.substring(m.range.last, i + 1) }
+            }
+            i++
+        }
+        return null
+    }
+
+    /**
+     * Keeps the first sentences of [reply] up to about [maxWords] words (at least one sentence); returns them and the
+     * rest (null when nothing was cut). Paragraph breaks in the kept part are flattened to one paragraph.
+     */
+    fun shorten(reply: String, maxWords: Int = 60): Pair<String, String?> {
+        val words = reply.trim().split(Regex("\\s+"))
+        if (words.size <= maxWords + 12) return reply to null
+        val sentences = reply.trim().split(Regex("(?<=[.!?।])\\s+"))
+        val kept = StringBuilder(); var n = 0; var i = 0
+        while (i < sentences.size) {
+            val w = sentences[i].split(Regex("\\s+")).size
+            if (i > 0 && n + w > maxWords) break
+            if (kept.isNotEmpty()) kept.append(' ')
+            kept.append(sentences[i].trim()); n += w; i++
+        }
+        val rest = sentences.drop(i).joinToString(" ").trim()
+        return kept.toString() to rest.ifBlank { null }
     }
 
     /** Best-effort "reply" value from partial streamed JSON, for live drafts. */

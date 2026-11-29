@@ -12,6 +12,9 @@ import ai.sushrut.data.RecordRepository
 import ai.sushrut.designsystem.ButtonTone
 import ai.sushrut.designsystem.SectionLabel
 import ai.sushrut.designsystem.Spacing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.EventAvailable
 import ai.sushrut.designsystem.Sushrut
 import ai.sushrut.designsystem.SushrutButton
 import ai.sushrut.designsystem.SushrutCard
@@ -112,13 +115,18 @@ private val FEELINGS = listOf(1 to R.string.feel_1, 2 to R.string.feel_2, 3 to R
 fun feelingLabel(f: Int) = stringResource(FEELINGS.firstOrNull { it.first == f }?.second ?: R.string.feel_3)
 
 @Composable
-fun HealthScreen(onBack: () -> Unit, onOpenConsultation: (String) -> Unit, onTalk: () -> Unit, vm: HealthViewModel = hiltViewModel()) {
+fun HealthScreen(onBack: () -> Unit, onOpenConsultation: (String) -> Unit, onTalk: () -> Unit, onHistory: () -> Unit = {},
+                 onCare: () -> Unit = {}, vm: HealthViewModel = hiltViewModel()) {
     val timeline by vm.timeline.collectAsStateWithLifecycle()
     val all by vm.all.collectAsStateWithLifecycle()
     val c = Sushrut.colors
     val fmt = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val today = LocalDate.now()
-    ScreenScaffold(stringResource(R.string.health_title), onBack) {
+    ScreenScaffold(stringResource(R.string.health_title), onBack, kicker = stringResource(R.string.tab_health)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            ai.sushrut.app.ui.home.ActionTile(Icons.Filled.History, stringResource(R.string.quick_history), c.info, onHistory, Modifier.weight(1f), heroKey = "hero-history")
+            ai.sushrut.app.ui.home.ActionTile(Icons.Filled.EventAvailable, stringResource(R.string.quick_care), c.warn, onCare, Modifier.weight(1f), heroKey = "hero-care")
+        }
         SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
             Text(stringResource(R.string.season_title), style = Sushrut.type.titleMedium, color = c.text)
             Text(stringResource(seasonTip(today.monthValue)), style = Sushrut.type.bodyMedium, color = c.text)

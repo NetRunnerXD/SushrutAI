@@ -17,6 +17,10 @@ import javax.inject.Singleton
 
 enum class AiEngine { FIREBASE, SERVER }
 enum class ThemeChoice { SYSTEM, LIGHT, DARK, HIGH_CONTRAST }
+/** App palette (Settings > Appearance): Original Logo (default), Midnight Clinic, Ocean Mist, Soft Wellness. */
+enum class PaletteChoice { ORIGINAL, MIDNIGHT, OCEAN, WELLNESS }
+/** The orb's look: Neural seed (default) or the classic living orb. */
+enum class OrbChoice { NEURAL, CLASSIC }
 
 /** Device settings (no health data — that lives encrypted in Room). */
 data class AppSettings(
@@ -45,6 +49,8 @@ data class AppSettings(
     val languageLock: Boolean = true,
     /** direct: a short doctor-like reply; detailed: fuller explanation of causes and care. */
     val responseStyle: String = "direct",
+    val palette: PaletteChoice = PaletteChoice.ORIGINAL,
+    val orb: OrbChoice = OrbChoice.NEURAL,
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
@@ -104,6 +110,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val responseStyle = stringPreferencesKey("response_style")
         val tokens = stringPreferencesKey("server_tokens_enc")
         val activeMember = stringPreferencesKey("active_member")
+        val palette = stringPreferencesKey("palette")
+        val orb = stringPreferencesKey("orb_style")
     }
 
     val settings: Flow<AppSettings> = ctx.store.data.map { p ->
@@ -127,6 +135,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             liveNative = p[K.liveNative] ?: true,
             speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
             responseStyle = p[K.responseStyle] ?: "direct",
+            palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: d.palette,
+            orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: d.orb,
         )
     }
 
@@ -145,6 +155,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 liveNative = p[K.liveNative] ?: true,
                 speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
                 responseStyle = p[K.responseStyle] ?: "direct",
+                palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: PaletteChoice.ORIGINAL,
+                orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: OrbChoice.NEURAL,
             )
             val n = f(cur)
             p[K.onboarded] = n.onboarded; p[K.language] = n.language; p[K.theme] = n.theme.name
@@ -160,6 +172,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             p[K.languageLock] = n.languageLock
             p[K.responseStyle] = if (n.responseStyle == "detailed") "detailed" else "direct"
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
+            p[K.palette] = n.palette.name; p[K.orb] = n.orb.name
         }
     }
 

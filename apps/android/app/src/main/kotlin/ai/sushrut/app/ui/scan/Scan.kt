@@ -185,7 +185,7 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     // Back from a reading returns to the start of this screen, not out of it
     BackHandler(enabled = st !is ScanState.Idle) { vm.reset() }
 
-    ScreenScaffold(stringResource(R.string.scan_title), onBack = { if (st is ScanState.Idle) onBack() else vm.reset() }) {
+    ScreenScaffold(stringResource(R.string.scan_title), heroKey = "hero-scan", onBack = { if (st is ScanState.Idle) onBack() else vm.reset() }) {
         when (val s = st) {
             ScanState.Idle -> {
                 Text(stringResource(R.string.scan_body), style = Sushrut.type.bodyMedium, color = c.textMuted)
@@ -220,7 +220,7 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                 } else {
                     SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
                         Text(stringResource(R.string.scan_check), style = Sushrut.type.bodyMedium, color = c.text)
-                        Text(stringResource(R.string.scan_by, if (s.record.source == "server") "SushrutAI server" else "Gemini"),
+                        Text(stringResource(R.string.scan_by, if (s.record.source == "server") "Sushrut AI server" else "Gemini"),
                             style = Sushrut.type.labelMedium, color = c.textMuted)
                     }
                     s.record.prescription?.let { PrescriptionReview(s.record, it, profile?.allergies.orEmpty(), s.savedId, vm) }
