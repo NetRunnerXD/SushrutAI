@@ -31,7 +31,7 @@ class VoiceService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(ai.sushrut.app.R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(ai.sushrut.app.R.drawable.ic_stat_sushrut)
             .setContentTitle(getString(R.string.voice_notification))
             .setContentIntent(open).setOngoing(true).setSilent(true).build()
         ServiceCompat.startForeground(this, 1, n,

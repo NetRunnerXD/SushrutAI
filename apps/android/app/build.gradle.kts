@@ -86,6 +86,7 @@ android {
     sourceSets["benchmark"].kotlin.srcDir("src/release/kotlin")
     // The preview build uses the debug App Check provider (and the test mic hook, inert unless test_mic.wav exists)
     sourceSets["preview"].kotlin.srcDir("src/debug/kotlin")
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     sourceSets["preview"].manifest.srcFile("src/benchmark/AndroidManifest.xml")
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md") } }
 }
@@ -106,6 +107,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     // Installs the baseline profile (src/main/baseline-prof.txt) on devices that don't get it from Play
     implementation(libs.profileinstaller)
+    // Android 12 splash screen (and its backport): the logo mark hands off to the app's orb
+    implementation(libs.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -118,6 +121,10 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     testImplementation(libs.junit)
+    // Preview screenshots (ScreenPreviewTest): Compose rendered on the JVM with Robolectric's native graphics
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

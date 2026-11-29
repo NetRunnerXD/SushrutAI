@@ -132,7 +132,7 @@ private fun ThemeCard(item: ThemeItem, p: SushrutColors, selected: Boolean, modi
         .pressable(role = Role.RadioButton) { onPick(if (center[0].isNaN()) Offset.Unspecified else Offset(center[0], center[1])) }
         .padding(Spacing.sm)) {
         Box {
-            ThemeSwatch(p, Modifier.fillMaxWidth().aspectRatio(1.18f).clip(RoundedCornerShape(Radius.md)))
+            ThemeSwatch(p, Modifier.fillMaxWidth().aspectRatio(1.05f).clip(RoundedCornerShape(Radius.md)))
             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp)
                 .graphicsLayer { scaleX = badge; scaleY = badge; alpha = badge }
                 .clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
@@ -190,7 +190,7 @@ private fun OrbCard(style: OrbStyle, title: String, line: String, selected: Bool
         .pressable(role = Role.RadioButton, onClick = onPick).padding(Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally) {
         // The selected one listens (alive); the other idles
-        VoiceOrb(if (selected) OrbState.LISTENING else OrbState.IDLE, if (selected) 0.3f else 0f, size = 92.dp, label = title, style = style)
+        VoiceOrb(if (selected) OrbState.LISTENING else OrbState.IDLE, if (selected) 0.3f else 0f, size = 112.dp, label = title, style = style)
         Text(title, style = Sushrut.type.titleSmall, color = c.text, modifier = Modifier.padding(top = Spacing.xs))
         Text(line, style = Sushrut.type.bodySmall, color = c.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

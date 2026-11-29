@@ -323,7 +323,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
                 (fadeIn(tween(220, 80)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 360f)) { it / 3 }) togetherWith
                     (fadeOut(tween(120)) + slideOutVertically(tween(180)) { it / 4 }) using SizeTransform(clip = false)
             }) { on ->
-                if (on) VoiceDock(voice, vm.voice, { meter.level }, { meter.levels })
+                if (on) VoiceDock(voice, { meter.level }, { meter.levels }, remember(vm.voice) { VoiceDockActions(vm.voice::interrupt, vm.voice::resume, { vm.voice.stop(); vm.voice.start() }, vm.voice::pause, vm.voice::stop) })
                 else Composer(input, { input = it }, enabled = !ui.loading, busy = ui.busy, focus = focus,
                     onSend = { send(input); input = "" }, onMic = startVoice, onStop = vm::stopAnswer,
                     onPhoto = onPhoto, onTune = { tune = true })
@@ -358,7 +358,7 @@ private fun Modifier.fadingEdges(): Modifier = this
 // ---------------------------------------------------------------- header
 
 @Composable
-private fun ChatHeader(status: Int, orb: OrbState, level: () -> Float, showOrb: Boolean, onBack: () -> Unit, onEmergency: () -> Unit,
+internal fun ChatHeader(status: Int, orb: OrbState, level: () -> Float, showOrb: Boolean, onBack: () -> Unit, onEmergency: () -> Unit,
                        onHistory: () -> Unit, onNewChat: (() -> Unit)?, onEnd: (() -> Unit)?) {
     val c = Sushrut.colors
     var menu by remember { mutableStateOf(false) }
@@ -727,7 +727,7 @@ private fun mergeLive(preview: TurnCards?, live: LiveCards?): TurnCards? {
 /** Voice first: an orb to talk, then things to tap or say. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EmptyState(voiceOn: Boolean, orb: OrbState, level: () -> Float, onTalk: () -> Unit, onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun EmptyState(voiceOn: Boolean, orb: OrbState, level: () -> Float, onTalk: () -> Unit, onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Sushrut.colors
     Column(modifier.fillMaxWidth().padding(vertical = Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterVertically)) {
@@ -830,8 +830,10 @@ private fun Composer(value: String, onChange: (String) -> Unit, enabled: Boolean
  * Voice: a caption dock. Your words and Sushrut AI's appear as they are spoken (Gemini Live transcribes both), the orb
  * and waveform follow the real audio (read in their draw phase), and pause / resume / end sit at thumb height.
  */
+internal class VoiceDockActions(val interrupt: () -> Unit, val resume: () -> Unit, val retry: () -> Unit, val pause: () -> Unit, val stop: () -> Unit)
+
 @Composable
-private fun VoiceDock(v: VoiceUi, controller: VoiceController, level: () -> Float, levels: () -> List<Float>) {
+internal fun VoiceDock(v: VoiceUi, level: () -> Float, levels: () -> List<Float>, controller: VoiceDockActions) {
     val c = Sushrut.colors
     val label = when (v.state) {
         VoiceState.LISTENING -> if (v.noSpeech) R.string.voice_no_speech else R.string.voice_listening
@@ -874,12 +876,12 @@ private fun VoiceDock(v: VoiceUi, controller: VoiceController, level: () -> Floa
                 if (orb == OrbState.LISTENING || orb == OrbState.SPEAKING) VoiceWaveform(levels, height = 26.dp, bars = 28)
             }
             when (v.state) {
-                VoiceState.SPEAKING -> DockButton(Icons.Filled.Stop, stringResource(R.string.voice_interrupt), c.surfaceSunken, c.text, controller::interrupt)
-                VoiceState.PAUSED -> DockButton(Icons.Filled.PlayArrow, stringResource(R.string.voice_resume), c.accentSoft, c.accent, controller::resume)
-                VoiceState.ERROR -> DockButton(Icons.Filled.Refresh, stringResource(R.string.voice_retry), c.accentSoft, c.accent) { controller.stop(); controller.start() }
-                else -> DockButton(Icons.Filled.Pause, stringResource(R.string.voice_pause), c.surfaceSunken, c.text, controller::pause)
+                VoiceState.SPEAKING -> DockButton(Icons.Filled.Stop, stringResource(R.string.voice_interrupt), c.surfaceSunken, c.text, controller.interrupt)
+                VoiceState.PAUSED -> DockButton(Icons.Filled.PlayArrow, stringResource(R.string.voice_resume), c.accentSoft, c.accent, controller.resume)
+                VoiceState.ERROR -> DockButton(Icons.Filled.Refresh, stringResource(R.string.voice_retry), c.accentSoft, c.accent, controller.retry)
+                else -> DockButton(Icons.Filled.Pause, stringResource(R.string.voice_pause), c.surfaceSunken, c.text, controller.pause)
             }
-            DockButton(Icons.Filled.Close, stringResource(R.string.live_end), c.dangerSoft, c.danger, controller::stop)
+            DockButton(Icons.Filled.Close, stringResource(R.string.live_end), c.dangerSoft, c.danger, controller.stop)
         }
     }
 }

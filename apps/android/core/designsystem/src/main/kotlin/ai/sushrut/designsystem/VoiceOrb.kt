@@ -45,8 +45,11 @@ import kotlin.math.max
 internal object OrbClock {
     private val origin = System.nanoTime()
     /** Seconds since the app started, wrapped every hour (a float keeps millisecond precision well past that). */
-    fun seconds(): Float = (((System.nanoTime() - origin) / 1_000_000L) % 3_600_000L) / 1000f
+    fun seconds(): Float = OrbTestClock.time ?: ((((System.nanoTime() - origin) / 1_000_000L) % 3_600_000L) / 1000f)
 }
+
+/** Preview/screenshot tests only: pins the orb clock to a given time (seconds) so frames are deterministic. */
+object OrbTestClock { @Volatile var time: Float? = null }
 
 /** Visual state of the orb, driven by the voice state machine. */
 enum class OrbState { IDLE, LISTENING, THINKING, SPEAKING, INTERRUPTED, ERROR }
