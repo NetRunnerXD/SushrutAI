@@ -37,6 +37,8 @@ data class AppSettings(
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
     /** The voice model (Gemini Live); it only works over a live audio connection, never for text. */
     val liveModel: String = DEFAULT_LIVE_MODEL,
+    /** Gemini Live answers by voice itself (true), or only reads the phone's checked text-model answer (false). */
+    val liveNative: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
@@ -90,6 +92,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val certPin = stringPreferencesKey("server_cert_pin")
         val geminiModel = stringPreferencesKey("gemini_model")
         val liveModel = stringPreferencesKey("live_model")
+        val liveNative = booleanPreferencesKey("live_native")
         val tokens = stringPreferencesKey("server_tokens_enc")
         val activeMember = stringPreferencesKey("active_member")
     }
@@ -112,6 +115,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             serverCertPin = p[K.certPin] ?: d.serverCertPin,
             geminiModel = AppSettings.usableModel(p[K.geminiModel]),
             liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
+            liveNative = p[K.liveNative] ?: true,
         )
     }
 
@@ -127,6 +131,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 cloudAiConsent = p[K.cloudConsent] ?: false, notifications = p[K.notifications] ?: true,
                 serverCertPin = p[K.certPin] ?: "", geminiModel = AppSettings.usableModel(p[K.geminiModel]),
                 liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
+                liveNative = p[K.liveNative] ?: true,
             )
             val n = f(cur)
             p[K.onboarded] = n.onboarded; p[K.language] = n.language; p[K.theme] = n.theme.name
@@ -137,6 +142,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             // A new server address means a new certificate to confirm and a new login there
             if (n.serverUrl.trim() != cur.serverUrl) { p.remove(K.certPin); p.remove(K.tokens) } else p[K.certPin] = n.serverCertPin
             p[K.liveModel] = AppSettings.usableLiveModel(n.liveModel, n.geminiModel)
+            p[K.liveNative] = n.liveNative
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
         }
     }

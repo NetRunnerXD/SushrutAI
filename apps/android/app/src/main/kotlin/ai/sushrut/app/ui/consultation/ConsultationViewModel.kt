@@ -1,5 +1,8 @@
 package ai.sushrut.app.ui.consultation
 
+import ai.sushrut.conversation.TurnCards
+import ai.sushrut.conversation.EmergencyCard
+import ai.sushrut.clinical.RedFlags
 import ai.sushrut.ai.AiRouter
 import ai.sushrut.app.R
 import ai.sushrut.app.voice.VoiceController
@@ -90,6 +93,11 @@ class ConsultationViewModel @Inject constructor(
         settings = { settingsRepo.settings.first().let { s -> Triple(_ui.value.language, s.speechRate, s.elderlyMode) } },
         liveModel = { settingsRepo.settings.first().liveModel },
         liveFallbackNote = { why -> localized(_ui.value.language).getString(R.string.voice_live_fallback, why) },
+        liveNative = { settingsRepo.settings.first().let { s -> s.liveNative to s.voiceName } },
+        recordLive = { user, spoken -> recordLiveTurn(user, spoken) },
+        emergencyFor = { text, lang ->
+            RedFlags.check(text, lang, null).takeIf { it.triggered }?.messages?.joinToString(" ")?.ifBlank { null }
+        },
         unavailable = { detail -> localized(_ui.value.language).getString(R.string.voice_unavailable, detail) },
         contextSummary = {
             _ui.value.turns.takeLast(6).joinToString("\n") { t ->
@@ -119,8 +127,13 @@ class ConsultationViewModel @Inject constructor(
             // A consultation row is created with the first message, so History never fills with empty visits
             val id = cur.consultationId ?: repo.start(cur.language, "device").also { nid -> _ui.update { it.copy(consultationId = nid) } }
             val profile = profiles.current()
-            val prepared = withContext(Dispatchers.Default) {
-                ConsultationEngine.prepare(TurnInput(text, cur.language, cur.turns, engineState, profile.facts()))
+            val prepared = try {
+                withContext(Dispatchers.Default) {
+                    ConsultationEngine.prepare(TurnInput(text, cur.language, cur.turns, engineState, profile.facts()))
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                return engineFailed(id, userTurn, text, cur.language, profile.ageYears, e)
             }
             var model: ModelAnswer? = null
             var note: String? = null
@@ -143,7 +156,12 @@ class ConsultationViewModel @Inject constructor(
                     }
                 }
             }
-            val out = withContext(Dispatchers.Default) { ConsultationEngine.compose(prepared, model, note) }
+            val out = try {
+                withContext(Dispatchers.Default) { ConsultationEngine.compose(prepared, model, note) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                return engineFailed(id, userTurn, text, cur.language, profile.ageYears, e)
+            }
             val u = userTurn.copy(classification = out.patientClassification)
             val a = ChatTurn(UUID.randomUUID().toString(), "assistant", out.reply, System.currentTimeMillis(), out.cards, out.assistantClassification)
             engineState = out.state
@@ -156,6 +174,51 @@ class ConsultationViewModel @Inject constructor(
             _ui.update { it.copy(turns = turns, busy = false, draft = null) }
             return a
         }
+    }
+
+    /**
+     * Safety net: if the rules engine throws on a message (a bug like Bengali digits once did), the consultation
+     * goes on instead of the app closing. Red flags are still checked on the message, and the person is told plainly.
+     */
+    private suspend fun engineFailed(id: String, userTurn: ChatTurn, text: String, lang: String, age: Int?, e: Exception): ChatTurn {
+        android.util.Log.e("SushrutEngine", "consultation engine failed on a message", e)
+        val flags = runCatching { RedFlags.check(text, lang, age?.toDouble()) }.getOrNull()
+        val res = localized(lang)
+        val emergency = flags?.takeIf { it.triggered }?.let {
+            EmergencyCard(it.kind ?: "emergency", it.messages, it.callNumbers.ifEmpty { listOf("108", "112") })
+        }
+        val reply = (emergency?.messages.orEmpty() + res.getString(R.string.engine_failed)).joinToString("\n\n")
+        val a = ChatTurn(UUID.randomUUID().toString(), "assistant", reply, System.currentTimeMillis(),
+            TurnCards(emergency = emergency))
+        runCatching { repo.appendTurn(id, userTurn); repo.appendTurn(id, a) }
+        _ui.update { it.copy(turns = it.turns + a, busy = false, draft = null) }
+        return a
+    }
+
+    /**
+     * Native Live: Gemini answered by voice. Save the exchange exactly as spoken, with the phone's own cards
+     * (symptoms, doctor, tests, red flags) worked out from what the person said.
+     */
+    private suspend fun recordLiveTurn(userText: String, spoken: String) {
+        val cur = _ui.value
+        val id = cur.consultationId ?: repo.start(cur.language, "live").also { nid -> _ui.update { it.copy(consultationId = nid) } }
+        val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", userText, System.currentTimeMillis())
+        val out = runCatching {
+            withContext(Dispatchers.Default) {
+                val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts()))
+                ConsultationEngine.compose(p, ModelAnswer(spoken, provider = "live"))
+            }
+        }.getOrNull()
+        val u = userTurn.copy(classification = out?.patientClassification)
+        // The card for the next question is dropped: Gemini asked its own question aloud
+        val a = ChatTurn(UUID.randomUUID().toString(), "assistant", spoken, System.currentTimeMillis(),
+            out?.cards?.copy(question = null, answeredBy = "live"), out?.assistantClassification)
+        out?.let { engineState = it.state }
+        repo.appendTurn(id, u); repo.appendTurn(id, a)
+        out?.let { repo.saveState(id, it.state, it.emergency); profiles.offer(it.suggestions, id) }
+        val turns = _ui.value.turns + u + a
+        repo.updateSummary(id, ConsultationEngine.summarize(turns, cur.language))
+        _ui.update { it.copy(turns = turns) }
     }
 
     private fun localized(lang: String) = appContext.createConfigurationContext(Configuration(appContext.resources.configuration)

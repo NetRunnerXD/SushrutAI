@@ -429,4 +429,8 @@
     <string name="settings_model_is_live">That is a voice (Live) model — it can\'t write answers. Put it in the voice box below.</string>
     <string name="settings_live_not_live">Only a Live model works for voice (its name contains \"live\"), e.g. gemini-3.8-live.</string>
     <string name="voice_live_fallback">Live voice isn\'t available (%1$s), so step-by-step voice is used: speak, pause, and the answer is read out.</string>
+    <string name="engine_failed">Sorry, I couldn\'t process that message. Please say it again in a different way. If this is urgent, call 108.</string>
+    <string name="settings_live_native">Live voice answers directly</string>
+    <string name="settings_live_native_on">Gemini Live talks with you itself. The phone still checks every sentence for warning signs and shows the doctor and tests.</string>
+    <string name="settings_live_native_off">Gemini Live only reads out the phone\'s checked answer, written by the text model.</string>
 </resources>

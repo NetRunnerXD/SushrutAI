@@ -190,6 +190,8 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
             if (modelIsLive) Text(stringResource(R.string.settings_model_is_live), style = Sushrut.type.bodyMedium, color = c.danger)
             if (model.trim() != s.geminiModel) SushrutButton(stringResource(R.string.save), { vm.update { it.copy(geminiModel = model.trim()) } },
                 Modifier.fillMaxWidth(), tone = ButtonTone.SECONDARY, enabled = AppSettings.normaliseModel(model) != null && !modelIsLive)
+            SwitchRow(stringResource(R.string.settings_live_native), stringResource(if (s.liveNative) R.string.settings_live_native_on else R.string.settings_live_native_off),
+                s.liveNative) { v -> vm.update { it.copy(liveNative = v) } }
             var live by remember(s.liveModel) { mutableStateOf(s.liveModel) }
             val liveOk = AppSettings.normaliseModel(live)?.let(AppSettings::isLiveModel) == true
             Field(live, { live = it }, stringResource(R.string.settings_live_model))

@@ -314,3 +314,13 @@ testing notes, list of integrations needing credentials (Firebase project — re
   Python and regenerate.
 - The subject-gap questions insert the English relation word into Bengali/Hindi text ("आपके mother के लिए …").
   Localise the relation names in both engines.
+- Phone fixes (2026-11-29, afternoon). Crash: Bengali/Devanagari digits ("১৫ দিন") crashed `SpecialistRouter.maxDays`
+  (Kotlin toDouble rejects them; Python's float accepts them) — all number reads in the clinical rules now go through
+  `asNumber()/asIntOrNull()`, and the consultation has a safety net (red flags still checked, plain message, no crash).
+  Live audio is queued on its own thread (the blocking AudioTrack write on the main thread caused the freezes).
+  Questions: natural pain phrasing ("pain in my knee", "হাঁটুতে ব্যথা") is normalised for the rules (`BodyPain`), a new
+  complaint takes over the interview, and general questions (nutrition …) get no symptom question.
+  Live: native mode (default) — Gemini Live answers by voice itself, no text model; the phone checks every heard sentence
+  for red flags and injects the 108/112 message, and saves each exchange with its cards. The checked-tool mode is a
+  Settings switch. App Check: debug builds pin a registered token (`appCheckDebugToken` in local.properties).
+  Model names are normalised; a failed Live start falls back to step-by-step voice with the reason. 159 JVM tests pass.

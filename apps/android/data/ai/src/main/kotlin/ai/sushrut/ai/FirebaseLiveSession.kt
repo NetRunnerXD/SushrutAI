@@ -7,6 +7,8 @@ import ai.sushrut.voice.SpeechUnavailable
 import android.content.Context
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.Voice
+import com.google.firebase.ai.type.SpeechConfig
 import com.google.firebase.ai.type.AudioTranscriptionConfig
 import com.google.firebase.ai.type.FunctionDeclaration
 import com.google.firebase.ai.type.FunctionResponsePart
@@ -61,13 +63,18 @@ internal class FirebaseLiveSession(
                 responseModality = ResponseModality.AUDIO
                 inputAudioTranscription = AudioTranscriptionConfig()
                 outputAudioTranscription = AudioTranscriptionConfig()
+                config.voiceName?.takeIf { it.isNotBlank() }?.let { speechConfig = SpeechConfig(Voice(it)) }
             },
-            tools = listOf(Tool.functionDeclarations(listOf(FunctionDeclaration(
+            // Native: Gemini Live answers itself. Checked: it may only read the phone's answer from the tool.
+            tools = if (config.native) null else listOf(Tool.functionDeclarations(listOf(FunctionDeclaration(
                 LiveTalk.TOOL,
                 "Return SushrutAI's checked health answer. Speak only the result text.",
                 mapOf("question" to Schema.string("The person's question, in their words.")),
             )))),
-            systemInstruction = content { text(LiveTalk.instruction(config.lang, config.elderly, config.context)) },
+            systemInstruction = content {
+                text(if (config.native) LiveTalk.nativeInstruction(config.lang, config.elderly, config.context)
+                     else LiveTalk.instruction(config.lang, config.elderly, config.context))
+            },
         )
         val session = model.connect()
         socket = session
@@ -126,6 +133,11 @@ internal class FirebaseLiveSession(
         val session = socket ?: return
         val body: JsonObject = buildJsonObject { put("result", JsonPrimitive(text)) }
         withContext(Dispatchers.IO) { session.sendFunctionResponse(listOf(FunctionResponsePart(name, body, id))) }
+    }
+
+    override suspend fun say(text: String) {
+        val session = socket ?: return
+        withContext(Dispatchers.IO) { session.send(text) }
     }
 
     override suspend fun close() {

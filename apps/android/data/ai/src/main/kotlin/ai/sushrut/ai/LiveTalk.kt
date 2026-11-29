@@ -71,6 +71,43 @@ object LiveTalk {
         if (ctx.isNotEmpty()) append("\n\nOngoing conversation context (continue naturally from this):\n$ctx")
     }
 
+    /**
+     * Native Live: Gemini Live answers by voice itself (no text model). The phone still checks every sentence for
+     * red flags and injects the emergency message, and builds the doctor/tests cards from the conversation.
+     */
+    fun nativeInstruction(lang: String, elderly: Boolean, context: String): String = buildString {
+        append(
+            "You are SushrutAI, a careful, warm health-information companion for people in India, talking by voice like a " +
+                "caring family doctor. You give health information, not a diagnosis or a prescription.\n" +
+                "HOW TO TALK: Answer what the person actually asked, in 2–4 short spoken sentences. If they ask a general " +
+                "health question (diet, nutrition, exercise, sleep, a test, a medicine's purpose), answer it directly and do not " +
+                "turn it into symptom questioning. If they describe a symptom, acknowledge it and ask ONE short, relevant " +
+                "follow-up question about THAT symptom (when it started, where exactly, how bad, what makes it better or worse, " +
+                "what else is happening) — never ask about a body part or symptom they did not mention. If they bring up a new " +
+                "problem, move to the new problem. Remember what they already told you; never ask the same thing twice.\n" +
+                "SAFETY: Never name a prescription medicine to take, never give a dose, and never say for certain what disease " +
+                "someone has — say what it can be linked to and which kind of doctor (specialist) to see and how soon. Common " +
+                "home care (rest, fluids, ORS, warm compress) is fine. If anything sounds like an emergency — chest pain, trouble " +
+                "breathing, fainting, stroke signs, severe bleeding, a seizure, thoughts of self-harm, a very sick baby — tell them " +
+                "to call 108 or 112 now (14416 for mental-health crisis) and stop. If you receive a message starting with " +
+                "\"SAFETY:\", say its text to the patient exactly and stop.\n" +
+                "STYLE: plain everyday words, no lists, no markdown. Don't end the conversation yourself."
+        )
+        langNames[lang]?.let { name ->
+            append(" The person's language is $name ($lang). Listen and speak ONLY in $name; do not translate or switch language.")
+        }
+        if (elderly) {
+            append(" ELDERLY MODE: speak slowly and simply, wait through thinking pauses, accept corrections without restarting, one short question at a time.")
+        } else {
+            append(" If the person interrupts, stop, acknowledge briefly and answer their new point.")
+        }
+        val ctx = context.trim()
+        if (ctx.isNotEmpty()) append("\n\nConversation so far (continue naturally from it):\n$ctx")
+    }
+
+    /** The text injected when the phone's red-flag check fires during a native Live conversation. */
+    fun safetyTurn(message: String) = "SAFETY: $message"
+
     /** True when the heard words are mostly what the assistant just spoke (the mic picked up the speaker). */
     fun isSelfEcho(heard: String, recentAi: String): Boolean {
         fun norm(s: String) = s.lowercase().replace(Regex("[^\\w\\s]"), "").trim()
@@ -89,7 +126,9 @@ object LiveTalk {
     fun sampleRate(mime: String): Int = Regex("rate=(\\d+)").find(mime)?.groupValues?.get(1)?.toIntOrNull() ?: 24_000
 }
 
-data class LiveTalkConfig(val lang: String, val elderly: Boolean, val context: String, val model: String = LiveTalk.MODEL)
+/** [native]: Gemini Live answers by itself; otherwise it reads the phone's checked answer from the tool. */
+data class LiveTalkConfig(val lang: String, val elderly: Boolean, val context: String, val model: String = LiveTalk.MODEL,
+                          val native: Boolean = true, val voiceName: String? = null)
 
 sealed interface LiveTalkEvent {
     data class Heard(val text: String) : LiveTalkEvent
@@ -106,5 +145,7 @@ interface LiveTalkSession {
     val events: Flow<LiveTalkEvent>
     fun sendMic(frame: ShortArray)
     suspend fun answerTool(id: String, name: String, text: String)
+    /** Sends a text turn into the conversation (native mode: the safety message). */
+    suspend fun say(text: String)
     suspend fun close()
 }
