@@ -128,6 +128,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -235,11 +236,17 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         R.string.chat_status_thinking -> OrbState.THINKING
         else -> OrbState.IDLE
     }
+    // Live: the interview's next question stays in the dock while you talk (to be answered aloud)
+    val liveQ = voice.liveQuestion?.takeIf { voice.live && voiceOn && ui.summary == null }
+        ?.let { ai.sushrut.conversation.QuestionCard(null, it, "free") }
     val question = ui.turns.lastOrNull()?.takeIf { it.role == "assistant" }?.cards?.question
-        ?.takeIf { ui.summary == null && !ui.busy && !voiceOn }
+        ?.takeIf { ui.summary == null && !ui.busy && !voiceOn } ?: liveQ
 
     Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ai.sushrut.designsystem.ContentMaxWidth).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
-        ChatHeader(status, headOrb, { meter.level }, showOrb = ui.turns.isNotEmpty() || ui.busy || voiceOn, onBack = onBack,
+        // One orb carries the shared element at a time: the big empty-state orb while it is on screen, else the header's
+        // (both at once, under the same key, made the orb glitch as the live talk opened)
+        val emptyShown = ui.turns.isEmpty() && !ui.loading && !ui.busy && !(voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank()))
+        ChatHeader(status, headOrb, { meter.level }, showOrb = !emptyShown && (ui.turns.isNotEmpty() || ui.busy || voiceOn), onBack = onBack,
             onEmergency = onEmergency, onHistory = onHistory, onNewChat = onNewChat.takeIf { ui.turns.isNotEmpty() },
             onEnd = { confirmEnd = true }.takeIf { ui.turns.isNotEmpty() && ui.summary == null })
         StageLine(boardCards, ui.language)
@@ -255,8 +262,12 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
                 if (near) follow = true else if (scrolling && list.lastScrolledForward) follow = false   // reverse layout: forward = up, into older turns
             }
         }
+        val boardBefore = remember(ui.turns) { boardOf(ui.turns) }
+        val liveCards = remember(ui.livePreview, voice.liveCards) { mergeLive(ui.livePreview, voice.liveCards) }
+        val liveRow = voice.liveId?.takeIf { voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank()) }
+            ?.let { LiveRow(it, voice.liveUser, voice.liveReply.ifBlank { null }, liveCards) }
         // Anything new at the bottom (a sent message, the pending answer, live captions, the final turn, the summary)
-        val head = listOfNotNull(ui.summary?.let { "summary" }, "live".takeIf { voice.live && voice.liveUser.isNotBlank() },
+        val head = listOfNotNull(ui.summary?.let { "summary" }, liveRow?.id,
             ui.draftId.takeIf { ui.busy }, ui.turns.lastOrNull()?.id).joinToString()
         val growth = (ui.draft?.length ?: 0) / 40 + (ui.draftCards?.let { cardKinds(it, null).size } ?: 0) + voice.liveReply.length / 40 + open.size
         LaunchedEffect(head) { if (follow && ui.turns.isNotEmpty()) list.animateScrollToItem(0) }
@@ -271,19 +282,18 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         ) {
             // reverse layout: the newest item first, so the stream stays pinned to the bottom while it grows
             ui.summary?.let { s -> item("summary", CT_OTHER) { SummaryCardView(s, onDone = onBack) } }
-            if (voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank())) item("live", CT_OTHER) {
-                LiveExchange(voice, ui.livePreview, open, actions)
-            }
             if (ui.busy) {
                 val id = ui.draftId ?: "pending"
                 item(id, CT_ANSWER) {
-                    AnswerBlock(id, text = ui.draft, cards = ui.draftCards, before = lastReply?.cards, writing = true, reveal = true,
+                    AnswerBlock(id, text = ui.draft, cards = ui.draftCards, before = boardBefore, writing = true, reveal = true,
                         open = open, actions = actions, provider = null)
                 }
             }
-            streamItems(ui.turns, open, actions, revealFor = { t -> seenIds?.let { t.id !in it } == true }, latestIsLive = !ui.busy)
-            if (ui.turns.isEmpty() && !ui.loading && !ui.busy) item("empty", CT_OTHER) {
-                EmptyState(voiceOn = voiceOn, onTalk = startVoice, onSuggestion = send, modifier = Modifier.fillParentMaxHeight())
+            streamItems(ui.turns, open, actions, revealFor = { t -> seenIds?.let { t.id !in it } == true }, latestIsLive = !ui.busy,
+                live = liveRow)
+            if (emptyShown) item("empty", CT_OTHER) {
+                EmptyState(voiceOn = voiceOn, orb = if (voiceOn) headOrb else OrbState.IDLE, level = { meter.level }, onTalk = startVoice, onSuggestion = send,
+                    modifier = Modifier.fillParentMaxHeight().animateItem(fadeInSpec = tween(220), fadeOutSpec = tween(200)))
             }
         }
         val scope = rememberCoroutineScope()
@@ -307,7 +317,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
             AnimatedVisibility(question != null,
                 enter = expandVertically(spring(dampingRatio = 0.8f, stiffness = 380f), expandFrom = Alignment.Bottom) + fadeIn(),
                 exit = shrinkVertically(spring(stiffness = 600f), shrinkTowards = Alignment.Bottom) + fadeOut(tween(120))) {
-                shownQ?.let { q -> QuestionDock(q, onReply = send, onType = { runCatching { focus.requestFocus() } }) }
+                shownQ?.let { q -> QuestionDock(q, onReply = send, onType = { runCatching { focus.requestFocus() } }, spoken = q.key == null && q.quickReplies.isEmpty() && voiceOn) }
             }
             AnimatedContent(voiceOn, label = "composer", transitionSpec = {
                 (fadeIn(tween(220, 80)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 360f)) { it / 3 }) togetherWith
@@ -355,7 +365,10 @@ private fun ChatHeader(status: Int, orb: OrbState, level: () -> Float, showOrb: 
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = Spacing.md, end = Spacing.sm, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         BackButton(onBack)
-        if (showOrb) VoiceOrb(orb, level, Modifier.sharedOrb(), size = 40.dp)
+        androidx.compose.animation.AnimatedVisibility(showOrb, enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = 0.7f, stiffness = 420f), initialScale = 0.6f),
+            exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.7f)) {
+            VoiceOrb(orb, level, Modifier.sharedOrb(), size = 40.dp)
+        }
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.app_name), style = Sushrut.type.titleLarge, color = c.text, maxLines = 1)
             AnimatedContent(status, label = "status", transitionSpec = {
@@ -450,22 +463,41 @@ private fun CareRail(cards: TurnCards, onOpen: () -> Unit) {
  * The conversation, newest first for the reverse-layout chat ([reversed]); History shows it in reading order.
  * The latest answer shows its cards; older answers fold theirs into chips.
  */
+/** A live exchange still being spoken; [id] is the exchange id its saved turns will reuse. */
+class LiveRow(val id: String, val user: String, val reply: String?, val cards: TurnCards?)
+
 fun LazyListScope.streamItems(turns: List<ChatTurn>, open: MutableMap<String, Boolean>, actions: CardActions,
-                              revealFor: (ChatTurn) -> Boolean = { false }, latestIsLive: Boolean = true, reversed: Boolean = true) {
+                              revealFor: (ChatTurn) -> Boolean = { false }, latestIsLive: Boolean = true, reversed: Boolean = true,
+                              live: LiveRow? = null) {
     val lastAssistant = turns.indexOfLast { it.role == "assistant" }
+    // What was already on screen before each answer: the latest of every card so far (not only the previous answer's),
+    // so a doctor or test told once is never shown again unless it changes
     val prevCards = arrayOfNulls<TurnCards>(turns.size)
     var prev: TurnCards? = null
-    turns.forEachIndexed { i, t -> prevCards[i] = prev; if (t.role == "assistant" && t.cards != null) prev = t.cards }
+    turns.forEachIndexed { i, t -> prevCards[i] = prev; if (t.role == "assistant" && t.cards != null) prev = ai.sushrut.conversation.CardDiff.board(prev, t.cards) }
+    // The live exchange goes through the very same item calls as its saved turns (same keys, same call site), so when it
+    // is saved the items keep their state: no flash, no re-reveal, the answer's orb doesn't restart
+    val row = live?.takeIf { l -> turns.none { it.id == liveReplyId(l.id) || it.id == liveUserId(l.id) } }
+    if (reversed && row != null) {
+        if (row.reply != null || row.cards != null) answerItem(liveReplyId(row.id), row.reply, row.cards, prev, writing = true, reveal = true, open, actions, "live")
+        if (row.user.isNotBlank()) userItem(liveUserId(row.id), row.user, live = true)
+    }
     val order = if (reversed) turns.indices.reversed() else turns.indices
     for (i in order) {
         val t = turns[i]
-        if (t.role == "user") item(t.id, CT_USER) { UserBubble(t.text, Modifier.rise(key = t.id, distance = 10f)) }
-        else if (i == lastAssistant && latestIsLive) item(t.id, CT_ANSWER) {
-            AnswerBlock(t.id, t.text, t.cards, prevCards[i], writing = false, reveal = revealFor(t), open = open, actions = actions,
-                provider = t.cards?.answeredBy)
-        } else item(t.id, CT_PAST) { PastAnswer(t, prevCards[i], open, actions) }
+        if (t.role == "user") userItem(t.id, t.text, live = false)
+        else if (i == lastAssistant && latestIsLive)
+            answerItem(t.id, t.text, t.cards, prevCards[i], writing = false, reveal = revealFor(t), open, actions, t.cards?.answeredBy)
+        else item(t.id, CT_PAST) { PastAnswer(t, prevCards[i], open, actions) }
     }
 }
+
+private fun LazyListScope.userItem(id: String, text: String, live: Boolean) =
+    item(id, CT_USER) { UserBubble(text, Modifier.rise(key = id, distance = 10f), live = live) }
+
+private fun LazyListScope.answerItem(id: String, text: String?, cards: TurnCards?, before: TurnCards?, writing: Boolean, reveal: Boolean,
+                                     open: MutableMap<String, Boolean>, actions: CardActions, provider: String?) =
+    item(id, CT_ANSWER) { AnswerBlock(id, text, cards, before, writing, reveal, open, actions, provider) }
 
 /** History: the same stream in reading order. */
 fun LazyListScope.turnItems(turns: List<ChatTurn>, interactive: Boolean, onReply: (String) -> Unit,
@@ -525,6 +557,7 @@ private fun AnswerBlock(id: String, text: String?, cards: TurnCards?, before: Tu
     val c = Sushrut.colors
     val shown = visibleText(text, cards)
     val kinds = cardKinds(cards, before)
+    val updated = remember(cards, before) { updatedKinds(kinds, cards, before) }
     val lead = when { Kinds.EMERGENCY in kinds -> Kinds.EMERGENCY; Kinds.DOCTOR in kinds -> Kinds.DOCTOR; else -> kinds.firstOrNull() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AnswerMark(writing, provider)
@@ -537,11 +570,31 @@ private fun AnswerBlock(id: String, text: String?, cards: TurnCards?, before: Tu
             kinds.forEachIndexed { i, k ->
                 val key = "$id:$k"
                 androidx.compose.runtime.key(k) {
-                    InsightCard(k, cards, expanded = open[key] ?: (k == lead), onToggle = { open[key] = !(open[key] ?: (k == lead)) },
-                        actions = actions, modifier = Modifier.born(key, i), glow = if (writing && k == kinds.last()) 0.5f else 0f)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (k in updated) UpdatedMark(key)
+                        InsightCard(k, cards, expanded = open[key] ?: (k == lead), onToggle = { open[key] = !(open[key] ?: (k == lead)) },
+                            actions = actions, modifier = Modifier.born(key, i), glow = if (writing && k == kinds.last()) 0.5f else 0f)
+                    }
                 }
             }
         }
+    }
+}
+
+/** "Updated": a changed doctor or tests card is marked with a dot that pulses twice, then rests. */
+@Composable
+private fun UpdatedMark(key: String) {
+    val c = Sushrut.colors
+    val reduced = Sushrut.motion.reduced
+    val pulse = remember(key) { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(key) {
+        if (!reduced) repeat(2) { pulse.animateTo(1f, tween(420)); pulse.animateTo(0.35f, tween(420)) }
+        pulse.animateTo(1f, tween(300))
+    }
+    Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(7.dp).graphicsLayer { val v = pulse.value; alpha = v; scaleX = 0.7f + 0.5f * v; scaleY = 0.7f + 0.5f * v }
+            .clip(CircleShape).background(c.accent))
+        Text(stringResource(R.string.chat_card_updated), style = Sushrut.type.labelMedium, color = c.accent)
     }
 }
 
@@ -662,17 +715,6 @@ private fun kindLabel(kind: String, cards: TurnCards): String = when (kind) {
     else -> stringResource(R.string.card_sources)
 }
 
-/** Live talk: both sides as they are spoken, and this exchange's cards the moment they are known. */
-@Composable
-private fun LiveExchange(v: VoiceUi, preview: TurnCards?, open: MutableMap<String, Boolean>, actions: CardActions) {
-    val live = v.liveCards
-    val cards = remember(preview, live) { mergeLive(preview, live) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        if (v.liveUser.isNotBlank()) UserBubble(v.liveUser, live = true)
-        AnswerBlock("live", v.liveReply.ifBlank { null }, cards, before = null, writing = true, reveal = true, open = open, actions = actions, provider = "live")
-    }
-}
-
 private fun mergeLive(preview: TurnCards?, live: LiveCards?): TurnCards? {
     if (preview == null && live == null) return null
     val base = preview ?: TurnCards()
@@ -685,12 +727,12 @@ private fun mergeLive(preview: TurnCards?, live: LiveCards?): TurnCards? {
 /** Voice first: an orb to talk, then things to tap or say. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EmptyState(voiceOn: Boolean, onTalk: () -> Unit, onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun EmptyState(voiceOn: Boolean, orb: OrbState, level: () -> Float, onTalk: () -> Unit, onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Sushrut.colors
     Column(modifier.fillMaxWidth().padding(vertical = Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterVertically)) {
         Box(Modifier.sharedOrb().clip(CircleShape).pressable(enabled = !voiceOn, haptic = Haptic.CONFIRM, onClick = onTalk)) {
-            VoiceOrb(if (voiceOn) OrbState.LISTENING else OrbState.IDLE, 0f, size = 168.dp, label = stringResource(R.string.talk_cta), halo = true)
+            VoiceOrb(orb, level, size = 168.dp, label = stringResource(R.string.talk_cta), halo = true)
         }
         Text(stringResource(if (voiceOn) R.string.chat_speak_now else R.string.consult_empty), style = Sushrut.type.headlineSmall,
             color = c.text, textAlign = TextAlign.Center, modifier = Modifier.rise(1, "empty-title").padding(horizontal = Spacing.lg))
@@ -708,7 +750,7 @@ private fun EmptyState(voiceOn: Boolean, onTalk: () -> Unit, onSuggestion: (Stri
 
 /** The next question sits above the composer with its one-tap answers (and a keyboard to type one). */
 @Composable
-private fun QuestionDock(q: ai.sushrut.conversation.QuestionCard, onReply: (String) -> Unit, onType: () -> Unit) {
+private fun QuestionDock(q: ai.sushrut.conversation.QuestionCard, onReply: (String) -> Unit, onType: () -> Unit, spoken: Boolean = false) {
     val c = Sushrut.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md).padding(top = Spacing.xs)
         .glass(RoundedCornerShape(Radius.lg + 2.dp), c.accent, glow = 0.35f).padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp),
@@ -718,6 +760,7 @@ private fun QuestionDock(q: ai.sushrut.conversation.QuestionCard, onReply: (Stri
             (fadeIn(tween(220, 60)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 420f)) { it / 2 }) togetherWith fadeOut(tween(100))
         }) { text -> Text(text, style = Sushrut.type.titleLarge.copy(fontSize = Sushrut.type.titleMedium.fontSize, lineHeight = Sushrut.type.titleMedium.lineHeight), color = c.text) }
         q.reason?.let { Text(stringResource(R.string.card_why_asking, it), style = Sushrut.type.bodySmall, color = c.textMuted, maxLines = 2) }
+        if (spoken) { Text(stringResource(R.string.chat_answer_aloud), style = Sushrut.type.bodySmall, color = c.textMuted); return@Column }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
             items(q.quickReplies, key = { it }) { r -> SushrutChip(r, false, { onReply(r) }) }
             item("type") {

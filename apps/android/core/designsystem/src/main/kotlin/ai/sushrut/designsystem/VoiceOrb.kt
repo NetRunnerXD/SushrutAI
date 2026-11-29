@@ -38,6 +38,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
+/**
+ * One clock for every orb in the app. Each orb used to start its own loops at zero, so an orb that was recreated (the
+ * header orb appearing, the screen changing) jumped to a different pose; now any orb at any moment draws the same pose.
+ */
+internal object OrbClock {
+    private val origin = System.nanoTime()
+    /** Seconds since the app started, wrapped every hour (a float keeps millisecond precision well past that). */
+    fun seconds(): Float = (((System.nanoTime() - origin) / 1_000_000L) % 3_600_000L) / 1000f
+}
+
 /** Visual state of the orb, driven by the voice state machine. */
 enum class OrbState { IDLE, LISTENING, THINKING, SPEAKING, INTERRUPTED, ERROR }
 
@@ -112,12 +122,13 @@ fun VoiceOrb(state: OrbState, amplitude: () -> Float, modifier: Modifier = Modif
     val c = Sushrut.colors
     val m = Sushrut.motion
     val reduced = m.reduced
+    // The loop only asks for a redraw every frame; the pose itself comes from the shared [OrbClock]
     val loop = rememberInfiniteTransition(label = "orb")
-    val breathS = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 4000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
-    val phaseS = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 1400, easing = LinearEasing)), label = "phase")
-    val clockS = loop.animateFloat(0f, 600f, infiniteRepeatable(tween(if (reduced) 1 else 600_000, easing = LinearEasing)), label = "clock")
-    // Smoothed level: follows the raw amplitude with a light low-pass in the draw loop (no spring per sample)
-    val smooth = remember { floatArrayOf(0f) }
+    val tick = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 1000, easing = LinearEasing)), label = "tick")
+    // Per-frame easing kept across frames: level, core size, swirl speed and its integrated phase, thinking-arc fade.
+    // A state change eases these instead of snapping them (the swirl jumping from 1x to 2.4x at a large clock value
+    // teleported the blobs for a moment whenever the orb went to or from "thinking")
+    val ease = remember { floatArrayOf(0f, -1f, 1f, 0f, -1f, 0f) }   // level, core, swirl, swirlPhase, lastT, arc
     val kick = remember { Animatable(0f) }
     LaunchedEffect(state) {
         if (state == OrbState.INTERRUPTED && !reduced) { kick.snapTo(1f); kick.animateTo(0f, tween(MotionTokens.CARD)) } else kick.snapTo(0f)
@@ -132,20 +143,32 @@ fun VoiceOrb(state: OrbState, amplitude: () -> Float, modifier: Modifier = Modif
     val c1S = animateColorAsState(t1, m.stateSpring(), label = "c1")
     val c2S = animateColorAsState(t2, m.stateSpring(), label = "c2")
     val c3S = animateColorAsState(t3, m.stateSpring(), label = "c3")
-    val swirl = if (state == OrbState.THINKING) 2.4f else 1f
+    val swirlTarget = if (state == OrbState.THINKING) 2.4f else 1f
     val paths = remember { Array(3) { Path() } }
     Canvas(modifier.size(size).semantics { contentDescription = label }) {
-        val breath = breathS.value; val phase = phaseS.value
-        val t = if (reduced) 0f else clockS.value
+        tick.value   // subscribe to frames
+        val now = OrbClock.seconds()
+        val t = if (reduced) 0f else now
+        val breath = if (reduced) 0f else FastOutSlowInEasing.transform(((now / 4f) % 2f).let { if (it > 1f) 2f - it else it })
+        val phase = if (reduced) 0f else (now / 1.4f) % 1f
+        val dt = if (ease[4] < 0f || t < ease[4] || t - ease[4] > 0.25f) 0.016f else t - ease[4]
+        ease[4] = t
+        val k = if (reduced) 1f else (dt * 10f).coerceAtMost(1f)            // ≈ 100 ms time constant
         val target = if (state == OrbState.LISTENING || state == OrbState.SPEAKING) amplitude().coerceIn(0f, 1f) else 0f
-        smooth[0] += (target - smooth[0]) * (if (reduced) 1f else 0.22f)
-        val level = smooth[0]
+        ease[0] += (target - ease[0]) * (if (reduced) 1f else 0.22f)
+        val level = ease[0]
+        ease[2] += (swirlTarget - ease[2]) * (if (reduced) 1f else (dt * 3f).coerceAtMost(1f))
+        if (ease[1] < 0f) ease[3] = t                                          // first frame: start in step with the clock
+        ease[3] += dt * ease[2]
+        val swirlT = if (reduced) 0f else ease[3]
         val c1 = c1S.value; val c2 = c2S.value; val c3 = c3S.value
         val r = this.size.minDimension / 2f
         val ctr = Offset(r, r)
         val f = OrbMath.frame(state, level, breath, phase, kick.value, reduced)
+        ease[1] = if (ease[1] < 0f || reduced) f.core else ease[1] + (f.core - ease[1]) * k
+        ease[5] += ((if (f.arcStart != null) 1f else 0f) - ease[5]) * (if (reduced) 1f else (dt * 6f).coerceAtMost(1f))
         val scale = 0.8f   // halo rings sit between the blobs and the glow edge
-        val coreR = r * f.core * scale
+        val coreR = r * ease[1] * scale
         val og = r * f.outerGlow.coerceAtMost(1f)
         drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.40f), c2.copy(alpha = 0.14f), Color.Transparent), ctr, og), radius = og, center = ctr)
         if (halo) for (k in 0 until 3) {
@@ -160,15 +183,15 @@ fun VoiceOrb(state: OrbState, amplitude: () -> Float, modifier: Modifier = Modif
             val oy = when (j) { 0 -> 0.16f; 1 -> 0.02f; else -> -0.06f }
             val sz = when (j) { 0 -> 0.78f; 1 -> 0.92f; else -> 1f }
             val ph = j * 2f
-            val cx = r + (ox + 0.04f * sin(t * 0.5f * swirl + ph)) * coreR * 1.6f
-            val cy = r + (oy + 0.04f * cos(t * 0.4f * swirl + ph)) * coreR * 1.6f
+            val cx = r + (ox + 0.04f * sin(swirlT * 0.5f + ph)) * coreR * 1.6f
+            val cy = r + (oy + 0.04f * cos(swirlT * 0.4f + ph)) * coreR * 1.6f
             val br = (1f + (if (reduced) 0f else 0.05f * sin(t * 1.2f + ph)) + 0.12f * level) * sz * coreR * 0.95f
             val path = paths[j]
             path.rewind()
             val n = 48
             for (i in 0..n) {
                 val a = i / n.toFloat() * 6.2832f
-                val w = 1f + (if (reduced) 0f else 0.07f * sin(3 * a + t * 0.8f * swirl + ph) + 0.045f * sin(2 * a - t * 0.6f + ph)) +
+                val w = 1f + (if (reduced) 0f else 0.07f * sin(3 * a + swirlT * 0.8f + ph) + 0.045f * sin(2 * a - t * 0.6f + ph)) +
                     level * 0.06f * sin(6 * a + t * 5f)
                 val x = cx + cos(a) * br * w; val y = cy + sin(a) * br * w
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
@@ -178,11 +201,13 @@ fun VoiceOrb(state: OrbState, amplitude: () -> Float, modifier: Modifier = Modif
         }
         val hl = Offset(r - coreR * 0.35f, r - coreR * 0.5f)
         drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), hl, coreR * 0.42f), radius = coreR * 0.42f, center = hl)
-        f.arcStart?.let { start ->
+        // The thinking arc fades in and out rather than popping
+        if (ease[5] > 0.02f && !reduced) {
+            val start = phase * 360f
             val d = coreR * 1.45f
-            for (k in 0 until 6) {
-                val a = Math.toRadians((start + k * 14f).toDouble()).toFloat()
-                drawCircle(c1.copy(alpha = 0.9f - k * 0.13f), radius = r * (0.022f - k * 0.0025f), center = Offset(r + cos(a) * d, r + sin(a) * d))
+            for (j in 0 until 6) {
+                val a = Math.toRadians((start + j * 14f).toDouble()).toFloat()
+                drawCircle(c1.copy(alpha = (0.9f - j * 0.13f) * ease[5]), radius = r * (0.022f - j * 0.0025f), center = Offset(r + cos(a) * d, r + sin(a) * d))
             }
         }
     }

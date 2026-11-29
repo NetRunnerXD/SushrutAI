@@ -548,4 +548,6 @@
     <string name="when_priority">Within 24–48 hours</string>
     <string name="when_routine">Within a week</string>
     <string name="chat_more_note">Health information to discuss with a doctor — not a diagnosis.</string>
+    <string name="chat_card_updated">Updated</string>
+    <string name="chat_answer_aloud">Answer aloud — Sushrut AI is listening</string>
 </resources>
