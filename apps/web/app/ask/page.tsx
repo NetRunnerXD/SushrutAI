@@ -20,6 +20,7 @@ import { useSOS } from "@/components/Emergency";
 import { GeminiLiveButtons, GeminiLiveStatus } from "@/components/GeminiLive";
 import { useLiveTalk } from "@/components/LiveTalkProvider";
 import { PageTitle } from "@/components/ui/Card";
+import { ReadPageButton } from "@/components/ReadPage";
 import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
 import { ActionCard, HeardConfirm, VoiceWell, VoiceError, VoiceOrb, Waveform, useVoiceCapture, useVoiceCommands } from "@/components/Voice";
@@ -578,8 +579,9 @@ function AskInner() {
   return (
     <div className={`ask-page ${isV2 ? "w-full max-w-none px-1 sm:px-2" : "mx-auto max-w-4xl"}`}>
       <div className="ask-top min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <PageTitle>{t.askTitle}</PageTitle>
+        <div className="ask-title-row flex items-center gap-1.5">
+          <h1 className="ask-title mb-0 min-w-0 flex-1 truncate">{t.askTitle}</h1>
+          <ReadPageButton compact />
           <div className="ask-tools-mobile mb-0 flex shrink-0 items-center gap-1 lg:hidden">
             <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-label={t.chatHistory}
               className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
