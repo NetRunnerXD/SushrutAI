@@ -113,3 +113,17 @@ Setup: [Firebase / Gemini](../../docs/ANDROID_FIREBASE_SETUP.md) · [your Sushru
   registered (`ai.sushrut.app`), `google-services.json` placed in `app/` (git-ignored) and an App Check debug
   token for emulators. No Gemini key is ever stored in the APK.
 - **Optional:** the SushrutAI FastAPI server (`sushrutai/main.py`) reachable from the phone for "server" mode.
+
+## Soft Wellness redesign (branch `android-UI`)
+
+The UI was redesigned in Jetpack Compose; ViewModels, data, AI routing and APIs are unchanged.
+
+- **Theme** — `core/designsystem`: warm cream / sand with sage and peach (`Tokens.kt`), Fraunces display + Nunito body
+  variable fonts (`Theme.kt`), one `Modifier.glass()` surface rendered soft (light), glass (night) or flat (high contrast).
+  Contrast is unit-tested (AA light/night, AAA high contrast).
+- **Navigation** — floating bottom bar: Today · Health · [orb → consultation] · Meds · Me, with shared-element
+  transitions (Home tiles → screen headings, the orb → the chat, a consultation row → its detail).
+- **Motion** — breathing pastel orb hero, per-word blur-in for AI replies, staggered entrances, spring colour
+  transitions, haptic presses, shimmer skeletons, polished empty/error states. All of it honours reduced motion.
+- **Consultation** — AI cards in one accent family: symptoms, possibilities with likelihood bars, doctor, tests,
+  tap-to-tick care plan, self-care, sources, emergency (pulse + alert haptic), and the end-of-visit summary.
