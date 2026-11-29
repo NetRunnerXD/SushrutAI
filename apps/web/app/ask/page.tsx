@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerCard, plainText, RedFlagBanner, summaryOf } from "@/components/AnswerCard";
 import { ChatHistory } from "@/components/ChatHistory";
+import { ClassificationChips, ConsultationProgress, type TurnClassification } from "@/components/answer/Classification";
 import { ModelSwitch, useChatModel } from "@/components/ModelSwitch";
 import { ProfileStrip } from "@/components/ProfileStrip";
 import { Inspector } from "@/components/desktop/Inspector";
@@ -33,8 +34,23 @@ import { discardDoc, ImageCheckBanner, uploadDoc, type ImageIssue } from "@/comp
 
 type Turn = {
   role: "user" | "assistant"; text: string; answer?: any; redFlag?: any; error?: string; photos?: string[];
-  stopped?: boolean
+  stopped?: boolean;
+  classification?: TurnClassification | null;  // a patient turn's category · stage · response type (from the server)
 };
+
+/** Attach the server's classification of the patient turn to the latest user bubble, then add the answer. */
+function withAnswer(prev: Turn[], answerTurn: Turn): Turn[] {
+  const pc = answerTurn.answer?.classification?.patient;
+  const out = [...prev];
+  if (pc) {
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (out[i].role === "user") { out[i] = { ...out[i], classification: pc }; break; }
+    }
+  }
+  return [...out, answerTurn];
+}
+const turnClassification = (x: Turn): TurnClassification | null | undefined =>
+  x.role === "user" ? x.classification : x.answer?.classification?.assistant;
 type Attached = { id: string; name: string; preview?: string; issue?: ImageIssue | null };  // issue: waiting for Retake / Send anyway
 const MAX_FILES = 3;
 const THINKING_KEYS = ["checkingSources", "thinking"] as const;
@@ -104,16 +120,15 @@ function AskInner() {
   );
   const { live, getCachedTurns, setCachedTurns, clearCachedTurns, setContextBridge } = useLiveTalk();
   const onLiveAnswer = useCallback(({ question, answer }: { question?: string; answer: any }) => {
-    setTurns((p) => [
-      ...p,
-      ...(question ? [{ role: "user" as const, text: question }] : []),
+    setTurns((p) => withAnswer(
+      [...p, ...(question ? [{ role: "user" as const, text: question }] : [])],
       {
         role: "assistant" as const,
         text: answer.reply || answer.text || "",
         answer,
         redFlag: answer.red_flag?.triggered ? answer.red_flag : undefined,
       },
-    ]);
+    ));
   }, []);
   useEffect(() => {
     if (!sessionId) return;
@@ -163,6 +178,8 @@ function AskInner() {
   const [attachErr, setAttachErr] = useState<string | null>(null);
   const [stage, setStage] = useState<string>("thinking");
   const [speech, setSpeech] = useState<SpeechStatus>({ speaking: false });
+  const [bargeInHint, setBargeInHint] = useState("");
+  const bargeInTimer = useRef<number | null>(null);
   const [cuesOn, setCuesOn] = useState(true);
   const [captionsOn, setCaptionsOn] = useState(true);
   useEffect(() => {
@@ -261,8 +278,10 @@ function AskInner() {
         if (latestCached?.length && latestCached.length >= s.messages.length) {
           setTurns(latestCached);
         } else {
-          const loaded: Turn[] = s.messages.map((m: any) => m.role === "user" ? { role: "user", text: m.content }
-            : { role: "assistant", text: m.content, answer: { reply: m.content, structured: m.structured, citations: m.citations } });
+          const loaded: Turn[] = s.messages.map((m: any) => m.role === "user"
+            ? { role: "user", text: m.content, classification: m.classification ?? null }
+            : { role: "assistant", text: m.content, answer: { reply: m.content, structured: m.structured, citations: m.citations,
+                classification: m.classification ? { assistant: m.classification } : undefined } });
           setTurns(loaded);
           if (loaded.length) setCachedTurns(s.id, loaded);
         }
@@ -354,7 +373,8 @@ function AskInner() {
     } : null;
     if (spoken) clearHeardMeta();
     const history = base.filter((x) => !x.error && !x.stopped)
-      .map((x) => ({ role: x.role, content: x.role === "user" ? x.text : x.answer?.reply ?? "" }));
+      .map((x) => ({ role: x.role, content: x.role === "user" ? x.text : x.answer?.reply ?? "",
+        ...(turnClassification(x) ? { classification: turnClassification(x) } : {}) }));
     const photos = withFiles.map((f) => f.preview).filter((x): x is string => !!x);
     setTurns([...base, { role: "user", text: msg.trim() || "📎 " + withFiles.map((f) => f.name).join(", "), photos }]);
     setStage(withFiles.length ? "readingAttachment" : "thinking");
@@ -394,15 +414,16 @@ function AskInner() {
             settled = true;
             setDraft(null);
             playAudioCue("receive");
-            setTurns((p) => [...p, { role: "assistant", text: data.reply, answer: data, redFlag }]);
+            setTurns((p) => withAnswer(p, { role: "assistant", text: data.reply, answer: data, redFlag }));
             if (spoken || handsFreeRef.current) {  // a question is read whole; an answer reads its summary + follow-up question
               const top = data.structured?.possible_conditions?.[0]?.likelihood;
               const confidence = !top ? undefined : top === "high" ? "high" : top === "moderate" ? "medium" : "low";
               const cleanReply = plainText(data.reply, t);
               const fq = String(data.clinical?.followup_question?.question || data.structured?.follow_up_questions?.[0] || "").trim();
+              // Read the whole reply (it now names the specialist and key tests) and the follow-up question once
               const toSpeak = data.structured?.kind === "clarify"
                 ? cleanReply
-                : [summaryOf(cleanReply), fq].filter(Boolean).join(" ");
+                : [cleanReply, fq && !cleanReply.includes(fq) ? fq : ""].filter(Boolean).join(" ");
               speak(toSpeak, L, undefined, { confidence });
             }
           }
@@ -478,10 +499,15 @@ function AskInner() {
   useEffect(() => {
     loop?.setQuestionHandler((said) => sendRef.current(said, true));
     loop?.setBargeInHandler((spokenSoFar) => {
+      stopSpeaking();
       abort.current?.abort();
       orch.current.bargeIn(spokenSoFar, "");
       setBusy(false);
       setDraft(null);
+      playAudioCue("barge_in_ack");
+      setBargeInHint("Listening to you…");
+      if (bargeInTimer.current) window.clearTimeout(bargeInTimer.current);
+      bargeInTimer.current = window.setTimeout(() => setBargeInHint(""), 2500);
     });
     return () => {
       loop?.setQuestionHandler(null);
@@ -626,6 +652,15 @@ function AskInner() {
                 {fill(t.showEarlier, { n: foldAt })}</button>
             </div>
           )}
+          {turns.some((x) => turnClassification(x)) && (
+            <ConsultationProgress
+              items={turns.map(turnClassification)}
+              pending={(() => {
+                const last = turns[turns.length - 1];
+                return !busy && last?.role === "assistant" ? last.answer?.clinical?.followup_question?.question ?? null : null;
+              })()}
+            />
+          )}
           {(voice.interim || voice.heard) && (voice.state === "listening" || voice.state === "transcribing" || voice.state === "confirm") && (
             <div className="ms-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] rounded-be-[4px] border border-border bg-rail px-4 py-2.5 text-rail-text">
               {voice.interim || voice.heard}</div>
@@ -637,6 +672,7 @@ function AskInner() {
                   {!!m.photos?.length && (
                     <div className="flex flex-wrap gap-2">{m.photos.map((p) => <img key={p} src={p} alt="" className="max-h-40 rounded-[12px] object-cover" />)}</div>
                   )}{m.text}</div>
+                {m.classification && <div className="mt-1"><ClassificationChips c={m.classification} align="end" /></div>}
                 {i === lastUser && !busy && (
                   <div className="mt-1 flex justify-end">
                     <button type="button" onClick={editLast} className="inline-flex min-h-12 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-semibold text-muted hover:bg-surface-2 hover:text-text">
@@ -652,7 +688,7 @@ function AskInner() {
               </div>
             ) : (
               <div key={i} data-turn={i} data-last-answer={i === turns.length - 1 ? "" : undefined}
-                className="msg-in scroll-mt-20 space-y-3 rounded-[16px] border border-border bg-surface p-4 shadow-[var(--e1)] sm:p-5">
+                className="msg-in scroll-mt-20 space-y-3">
                 {m.redFlag && <RedFlagBanner rf={m.redFlag} />}
                 {m.stopped ? (
                   <>
@@ -787,6 +823,20 @@ function AskInner() {
               </div>
             )}
             {(voice.notice || commands.notice) && <p aria-live="polite" className="px-1 pb-1 text-[0.875rem] font-semibold text-text">{voice.notice || commands.notice}</p>}
+            {bargeInHint && (
+              <div role="status" aria-live="polite" className="pop-in mb-1.5 flex items-center justify-between gap-2 rounded-[14px] border border-brand/35 bg-gradient-to-r from-brand-soft/85 via-brand-soft/60 to-surface/90 px-3 py-2 text-[0.8125rem] font-semibold text-brand shadow-sm backdrop-blur-sm">
+                <div className="flex items-center gap-2.5">
+                  <span aria-hidden className="relative flex h-2.5 w-2.5 shrink-0">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand" />
+                  </span>
+                  <span>{bargeInHint}</span>
+                </div>
+                <span aria-hidden className="eq-bars shrink-0 text-brand/80">
+                  <span /><span /><span /><span />
+                </span>
+              </div>
+            )}
             {voice.error && <div className="flex justify-center pb-1"><VoiceError v={voice} /></div>}
             {speech.speaking && (
               <div role="status" aria-live="polite" className="pop-in voice-active-ring mb-1.5 space-y-1.5 rounded-[14px] border border-brand/35 bg-brand-soft/60 px-3 py-1.5 text-[0.8125rem]">
@@ -898,64 +948,64 @@ function AskInner() {
                 </select>
               </div>
 
-            <div className="flex items-center gap-1.5">
-              {text.length > 240 && (
-                <span className={`hidden text-[0.7rem] font-medium sm:inline ${text.length > 3600 ? "text-warn" : "text-muted"}`}>
-                  {text.length}/4000
-                </span>
-              )}
-              {text.trim().length > 0 && (
-                <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label="Clear text" title="Clear text"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
-                  <X aria-hidden className="h-3.5 w-3.5" />
+              <div className="flex items-center gap-1.5">
+                {text.length > 240 && (
+                  <span className={`hidden text-[0.7rem] font-medium sm:inline ${text.length > 3600 ? "text-warn" : "text-muted"}`}>
+                    {text.length}/4000
+                  </span>
+                )}
+                {text.trim().length > 0 && (
+                  <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label="Clear text" title="Clear text"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
+                    <X aria-hidden className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button type="button" onClick={toggleHandsFree} aria-pressed={handsFree}
+                  aria-label={handsFree ? `${t.handsFreeOn}` : t.handsFree} title={t.handsFree}
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors ${handsFree ? "bg-brand-soft text-brand" : "bg-surface-2 text-muted hover:bg-border/60 hover:text-text"}`}>
+                  <Headphones aria-hidden className="h-4 w-4" /></button>
+                <button type="button" onClick={voice.toggle} aria-label={voice.state === "listening" ? t.listening : t.speak}
+                  aria-pressed={voice.state === "listening"} className="shrink-0 rounded-full">
+                  <VoiceWell state={voice.state} className="h-9 w-9">
+                    {voice.state === "listening" ? <span className="h-3 w-3 rounded-sm bg-current" /> : <MicIcon />}
+                  </VoiceWell>
                 </button>
-              )}
-              <button type="button" onClick={toggleHandsFree} aria-pressed={handsFree}
-                aria-label={handsFree ? `${t.handsFreeOn}` : t.handsFree} title={t.handsFree}
-                className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors ${handsFree ? "bg-brand-soft text-brand" : "bg-surface-2 text-muted hover:bg-border/60 hover:text-text"}`}>
-                <Headphones aria-hidden className="h-4 w-4" /></button>
-              <button type="button" onClick={voice.toggle} aria-label={voice.state === "listening" ? t.listening : t.speak}
-                aria-pressed={voice.state === "listening"} className="shrink-0 rounded-full">
-                <VoiceWell state={voice.state} className="h-9 w-9">
-                  {voice.state === "listening" ? <span className="h-3 w-3 rounded-sm bg-current" /> : <MicIcon />}
-                </VoiceWell>
-              </button>
-              {busy ? (
-                <button type="button" onClick={stop} aria-label={t.stopAnswer} title={t.stopAnswer}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-text bg-surface text-text transition-transform active:scale-95">
-                  <Square aria-hidden className="h-3.5 w-3.5 fill-current" /></button>
-              ) : (
-                <button type="submit" disabled={uploading || !!flagged || (!text.trim() && !files.length)} aria-label={t.send}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-brand-ink shadow-sm transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:hover:brightness-100">
-                  <SendHorizonal aria-hidden className="h-4 w-4" /></button>
-              )}
+                {busy ? (
+                  <button type="button" onClick={stop} aria-label={t.stopAnswer} title={t.stopAnswer}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-text bg-surface text-text transition-transform active:scale-95">
+                    <Square aria-hidden className="h-3.5 w-3.5 fill-current" /></button>
+                ) : (
+                  <button type="submit" disabled={uploading || !!flagged || (!text.trim() && !files.length)} aria-label={t.send}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-brand-ink shadow-sm transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:hover:brightness-100">
+                    <SendHorizonal aria-hidden className="h-4 w-4" /></button>
+                )}
+              </div>
             </div>
-          </div>
 
-          {handsFree && (
-            <div className="mt-1 space-y-1 border-t border-border/50 px-1 pt-1 text-[0.8125rem]">
-              <p className="flex flex-wrap items-center gap-1.5 font-semibold">
-                <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-brand" />
-                {hfState === "speech"
-                  ? t.uxListening
-                  : hfState === "waiting_for_continuation" || hfState === "pause_detected"
-                    ? t.uxWaiting
-                    : hfState === "transcribing"
-                      ? t.uxProcessing
-                      : hfState === "session_paused"
-                        ? t.uxPaused
-                        : t.handsFreeOn}
-                <button type="button" onClick={() => { stopSpeaking(); abort.current?.abort(); if (handsFree) loop?.toggle(); }} className="ms-2 text-brand underline">{t.stop}</button>
-              </p>
-              {loop?.partialText && (
-                <p aria-live="polite" className="rounded-[8px] bg-surface-2 px-2 py-0.5 text-[0.8125rem] italic text-muted">
-                  “{loop.partialText}…”
+            {handsFree && (
+              <div className="mt-1 space-y-1 border-t border-border/50 px-1 pt-1 text-[0.8125rem]">
+                <p className="flex flex-wrap items-center gap-1.5 font-semibold">
+                  <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-brand" />
+                  {hfState === "speech"
+                    ? t.uxListening
+                    : hfState === "waiting_for_continuation" || hfState === "pause_detected"
+                      ? t.uxWaiting
+                      : hfState === "transcribing"
+                        ? t.uxProcessing
+                        : hfState === "session_paused"
+                          ? t.uxPaused
+                          : t.handsFreeOn}
+                  <button type="button" onClick={() => { stopSpeaking(); abort.current?.abort(); if (handsFree) loop?.toggle(); }} className="ms-2 text-brand underline">{t.stop}</button>
                 </p>
-              )}
-            </div>
-          )}
-      </div>
-    </form>
+                {loop?.partialText && (
+                  <p aria-live="polite" className="rounded-[8px] bg-surface-2 px-2 py-0.5 text-[0.8125rem] italic text-muted">
+                    “{loop.partialText}…”
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </form>
       </div >
     </div >
   );

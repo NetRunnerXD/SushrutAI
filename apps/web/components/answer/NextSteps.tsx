@@ -33,8 +33,10 @@ export function matchLabs(tests: string[], labs: Lab[]): Lab[] {
   return [...latest.values()].slice(0, 6);
 }
 
+export type ReferralStep = { specialty: string; doctor_title: string; qualification: string; when: string };
+
 export type SpecialistRouting = {
-  qualification_tier: "mbbs" | "md_ms_dnb" | "dm_mch" | string;
+  qualification_tier: "mbbs" | "md_ms_dnb" | "dm_mch" | "emergency" | string;
   tier_label?: string;
   recommended_title: string;
   primary_specialty: string;
@@ -42,6 +44,25 @@ export type SpecialistRouting = {
   why_appropriate?: string;
   escalation_triggers?: string[];
   credential_notice?: string | null;
+  // Advanced routing (specialist_kb)
+  doctor_title?: string;
+  department?: string;
+  recommended_qualification?: string;
+  qualification_pathway?: string;
+  urgency?: "emergency" | "priority" | "routine" | string;
+  consult_timing?: string;
+  first_consult_reason?: string;
+  gp_first?: { appropriate: boolean; note: string };
+  super_specialist?: { needed: boolean; note: string };
+  alternative?: ReferralStep | null;
+  referral_plan?: ReferralStep[];
+  possible_considerations?: string[];
+  next_steps?: string[];
+  carry_to_visit?: string[];
+  emergency_warning_signs?: string[];
+  qualification_glossary?: Record<string, string>;
+  verify_note?: string;
+  confidence?: "strong" | "best_guess" | string;
 };
 
 export type ClinicalInvestigationItem = {
@@ -51,6 +72,8 @@ export type ClinicalInvestigationItem = {
   why_relevant?: string;
   what_it_evaluates?: string;
   priority_context?: "urgent_evaluation" | "initial_evaluation" | "considered_later" | string;
+  priority?: "Routine" | "Conditional" | "Urgent" | string;
+  interpreted_by?: string;
   urgency?: string;
   clinician_decision_required?: boolean;
   safety_considerations?: string | null;

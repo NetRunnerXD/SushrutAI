@@ -525,6 +525,56 @@ button:active > .voice { scale: 0.96; }
 :root[data-motion="reduce"] .v2-tile:hover,
 :root[data-motion="reduce"] .v2-tile:active { transform: none !important; }
 
+/* Premium response box: stage-tinted accent, spotlight cards, adaptive bento grid */
+.ans-shell {
+  --ans-accent: var(--brand); --ans-soft: var(--brand-soft);
+  position: relative; border-radius: 22px; padding: 1rem;
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--ans-soft) 55%, transparent) 0%, transparent 60%),
+    var(--surface);
+  border: 1px solid color-mix(in srgb, var(--ans-accent) 18%, var(--border));
+  box-shadow: var(--rim), var(--e2, var(--e1));
+}
+.ans-shell::before {  /* thin stage-coloured rail along the top */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; border-radius: 22px 22px 0 0;
+  background: linear-gradient(90deg, var(--ans-accent), color-mix(in srgb, var(--ans-accent) 25%, transparent));
+}
+@media (min-width: 640px) { .ans-shell { padding: 1.25rem 1.35rem; } }
+.ans-shell[data-tone="danger"] { --ans-accent: var(--danger); --ans-soft: var(--danger-soft); }
+.ans-shell[data-tone="info"] { --ans-accent: var(--info); --ans-soft: var(--info-soft); }
+.ans-shell[data-tone="accent"] { --ans-accent: var(--accent); --ans-soft: var(--accent-soft); }
+.ans-shell[data-tone="ok"] { --ans-accent: var(--ok); --ans-soft: var(--ok-soft); }
+.ans-shell[data-tone="warn"] { --ans-accent: var(--warn); --ans-soft: var(--warn-soft); }
+
+.ans-spot { --t: var(--brand); --ts: var(--brand-soft);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ts) 70%, var(--surface)) 0%, var(--surface) 70%);
+  border-color: color-mix(in srgb, var(--t) 30%, var(--border)); box-shadow: var(--rim), var(--e1); }
+.ans-spot-icon { background: var(--t); color: var(--surface); box-shadow: 0 6px 16px -8px var(--t); }
+.ans-tone-info { --t: var(--info); --ts: var(--info-soft); }
+.ans-tone-accent { --t: var(--accent); --ts: var(--accent-soft); }
+.ans-tone-ok { --t: var(--ok); --ts: var(--ok-soft); }
+.ans-tone-warn { --t: var(--warn); --ts: var(--warn-soft); }
+.ans-tone-danger { --t: var(--danger); --ts: var(--danger-soft); }
+
+/* Adaptive modules: cards size to their content, 1 column on phones, 2–3 on wider screens */
+.ans-bento { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
+.ans-bento > .ans-wide { grid-column: 1 / -1; }
+
+@keyframes ans-chip { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.ans-chip-rise { animation: ans-chip 360ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+@keyframes ans-fill { from { width: 0; } }
+.ans-meter > span { animation: ans-fill 700ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+@keyframes ans-pulse-k { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 35%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
+.ans-pulse { animation: ans-pulse-k 1.8s ease-in-out infinite; }
+.ans-timeline::before { content: ""; position: absolute; inset-inline-start: 0.6rem; top: 0.4rem; bottom: 0.4rem; width: 2px;
+  background: linear-gradient(var(--ok), color-mix(in srgb, var(--ok) 15%, transparent)); border-radius: 2px; }
+.ans-emergency { animation: v2-rise 300ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ans-chip-rise, .ans-meter > span, .ans-pulse, .ans-emergency { animation: none !important; }
+}
+:root[data-motion="reduce"] .ans-chip-rise, :root[data-motion="reduce"] .ans-meter > span,
+:root[data-motion="reduce"] .ans-pulse, :root[data-motion="reduce"] .ans-emergency { animation: none !important; }
+
 /* Right-to-left (Urdu): the layout mirrors through logical classes (ps-, ms-, start-…); arrows that mean
    "forward / back / send" mirror too. (Tailwind's rotate/scale use their own properties, so they still apply.) */
 html[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left,

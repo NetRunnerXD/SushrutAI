@@ -76,7 +76,7 @@ export function RedFlagBanner({ rf }: { rf: RedFlag }) {
 const CONVERSATIONAL = new Set(["greeting", "thanks_bye", "about_app", "off_topic", "attachment", "medicine_photo"]);
 
 /** Shortcut buttons returned with conversational replies and attachment routing ({key, href}). */
-function ActionLinks({ actions }: { actions?: { key: string; href: string }[] }) {
+export function ActionLinks({ actions }: { actions?: { key: string; href: string }[] }) {
   const { t } = useI18n();
   if (!actions?.length) return null;
   return (
