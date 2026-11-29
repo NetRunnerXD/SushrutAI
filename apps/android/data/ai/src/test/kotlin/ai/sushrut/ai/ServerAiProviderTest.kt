@@ -111,6 +111,14 @@ class ServerAiProviderTest {
         assertTrue(ServerAiProvider.looksComplete("Your symptoms can match BPPV."))
     }
 
+    @Test fun `public servers use normal certificate checks, home servers the confirmed pin`() {
+        val public = ServerConnection.client("", host = "sushrutai-api.onrender.com")
+        // Standard trust: OkHttp's own host-name check, not the pin-only one
+        assertTrue(public.hostnameVerifier.javaClass.name.contains("OkHostnameVerifier"))
+        val home = ServerConnection.client("AA:BB", host = "192.168.0.210")
+        assertFalse(home.hostnameVerifier.javaClass.name.contains("OkHostnameVerifier"))
+    }
+
     @Test fun `server citations become sources`() {
         val o = kotlinx.serialization.json.Json.parseToJsonElement(
             """{"reply":"Your headache can match a tension-type headache.","structured":{},"citations":[

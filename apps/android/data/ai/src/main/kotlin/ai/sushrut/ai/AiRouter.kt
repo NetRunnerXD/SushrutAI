@@ -49,7 +49,7 @@ class AiRouter @Inject constructor(
             AiEngine.SERVER -> when (val c = ServerConnection.parse(s.serverUrl)) {
                 is ServerConnection.Check.Invalid -> return Route.None(AiFailure.NOT_CONFIGURED,
                     if (s.serverUrl.isBlank()) "no server address in Settings" else c.why)
-                is ServerConnection.Check.Ok -> ServerAiProvider(c.url, ServerConnection.client(s.serverCertPin), tokenStore)
+                is ServerConnection.Check.Ok -> ServerAiProvider(c.url, ServerConnection.client(s.serverCertPin, host = c.url.host), tokenStore)
             }
         }
         cached = key to provider
@@ -86,7 +86,7 @@ class AiRouter @Inject constructor(
         (route() as? Route.Use)?.provider?.let { if (it is ServerAiProvider) return it to null }
         return when (val c = ServerConnection.parse(s.serverUrl)) {
             is ServerConnection.Check.Invalid -> null to (if (s.serverUrl.isBlank()) "no server address in Settings" else c.why)
-            is ServerConnection.Check.Ok -> ServerAiProvider(c.url, ServerConnection.client(s.serverCertPin), tokenStore) to null
+            is ServerConnection.Check.Ok -> ServerAiProvider(c.url, ServerConnection.client(s.serverCertPin, host = c.url.host), tokenStore) to null
         }
     }
 
@@ -111,7 +111,7 @@ class AiRouter @Inject constructor(
         when (val c = ServerConnection.parse(s.serverUrl)) {
             is ServerConnection.Check.Invalid -> Probe.Fail(c.why)
             is ServerConnection.Check.Ok -> runCatching {
-                ServerConnection.client(s.serverCertPin, 8).newCall(Request.Builder().url(c.url.newBuilder().encodedPath("/healthz").build()).build())
+                ServerConnection.client(s.serverCertPin, 20, c.url.host).newCall(Request.Builder().url(c.url.newBuilder().encodedPath("/healthz").build()).build())
                     .execute().use { r -> if (r.isSuccessful) Probe.Ok(c.encrypted) else Probe.Fail("HTTP ${r.code}") }
             }.getOrElse { e ->
                 ServerConnection.unconfirmedFingerprint(e)?.let { Probe.NeedsTrust(it) } ?: Probe.Fail(e.message ?: e.javaClass.simpleName)

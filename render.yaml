@@ -1,0 +1,40 @@
+# Render Blueprint for the SushrutAI API (free plan). Render → New → Blueprint → this repo.
+# Secrets marked `sync: false` are entered in Render's dashboard (never committed). See docs/WEB_DEPLOYMENT_PLAN.md.
+services:
+  - type: web
+    name: sushrutai-api
+    runtime: python
+    plan: free
+    region: singapore            # closest Render region to India
+    branch: main
+    rootDir: services/api
+    buildCommand: pip install --upgrade pip && pip install .
+    # --proxy-headers: Render's proxy passes the visitor's address, which the rate limits use
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SUSHRUT_ENV
+        value: prod
+      - key: LLM_BACKEND           # no GPU here: every model call goes to the Gemini API
+        value: gemini
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MASTER_KEY_B64        # encrypts health records — copy it somewhere safe after the first deploy
+        generateValue: true
+      - key: DATABASE_URL          # Neon connection string (postgresql://…?sslmode=require)
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL          # gemini-3.8-flash timed out on the free tier (Nov 2026); flash-lite is fastest
+        value: gemini-3.5-flash
+      - key: GEMINI_FAST_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CORS_ORIGINS          # the website's address, e.g. https://sushrutai.vercel.app
+        sync: false
+      - key: GRIEVANCE_OFFICER_EMAIL
+        sync: false
+      - key: STORAGE_DIR           # uploaded photos; Render's disk is temporary (cleared on restart)
+        value: /tmp/sushrut-storage

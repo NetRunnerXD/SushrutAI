@@ -21,7 +21,12 @@ export default function Welcome() {
   const [chosen, setChosen] = useState<Record<string, boolean>>({ core_service: true, history_storage: true });
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { ensureSession().catch(() => {}); }, []);
+  // A Gemini-backed host (the public website) must not claim "runs on this device"
+  const [cloudAi, setCloudAi] = useState(false);
+  useEffect(() => {
+    ensureSession().then(() => api<{ server_ai?: string }>("/me/settings"))
+      .then((s) => setCloudAi(s.server_ai === "gemini")).catch(() => {});
+  }, []);
   useEffect(() => {
     if (step === 1) api<Notice>(`/privacy/notice?lang=${lang === "hi" ? "hi" : "en"}`).then(setNotice).catch(() => {});
   }, [step, lang]);
@@ -70,7 +75,7 @@ export default function Welcome() {
               tapping it, and an unconfirmed language made the app send them back to the start after step 3. */}
           <Button size="lg" className="w-full" onClick={() => { setLang(lang); setStep(1); }}>{t.start}</Button>
           <ul className="space-y-1.5 text-[0.9375rem] text-muted">
-            <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustLocal}</li>
+            {!cloudAi && <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustLocal}</li>}
             <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustSources}</li>
             <li className="flex gap-2"><Stethoscope aria-hidden className="h-5 w-5 shrink-0 text-warn" />{t.trustDoctor}</li>
           </ul>

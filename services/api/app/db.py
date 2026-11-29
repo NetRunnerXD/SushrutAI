@@ -14,9 +14,25 @@ class Base(DeclarativeBase):
     pass
 
 
+def async_db_url(url: str) -> tuple[str, dict]:
+    """Postgres URLs as hosts give them (postgres://…?sslmode=require, as Neon does) → the asyncpg form, with TLS
+    passed the way asyncpg expects (it rejects libpq's sslmode / channel_binding query parameters)."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    if not url.startswith(("postgres://", "postgresql://")):
+        return url, {}
+    parts = urlsplit(url)
+    scheme = "postgresql+asyncpg"
+    query = dict(parse_qsl(parts.query))
+    sslmode = query.pop("sslmode", None)
+    query.pop("channel_binding", None)
+    connect_args = {"ssl": "require"} if sslmode in ("require", "verify-ca", "verify-full") else {}
+    return urlunsplit((scheme, parts.netloc, parts.path, urlencode(query), parts.fragment)), connect_args
+
+
 _settings = get_settings()
 _pool = {"poolclass": NullPool} if os.getenv("DB_POOL") == "null" else {"pool_pre_ping": True}
-engine = create_async_engine(_settings.database_url, future=True, **_pool)
+_db_url, _connect_args = async_db_url(_settings.database_url)
+engine = create_async_engine(_db_url, future=True, connect_args=_connect_args, **_pool)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 IS_POSTGRES = engine.dialect.name == "postgresql"
 

@@ -314,10 +314,20 @@ def _network_error(name: str, exc: Exception) -> ProviderUnavailable:
     return e
 
 
-def _response_formats(schema: dict | None) -> list[dict | None]:
+# (model, schema fingerprint) pairs the provider refused: asking again costs up to 30 s before the same 400
+_schema_rejected: set[tuple[str, int]] = set()
+
+
+def _schema_key(model: str, schema: dict) -> tuple[str, int]:
+    return model, hash(json.dumps(schema, sort_keys=True, default=str))
+
+
+def _response_formats(schema: dict | None, model: str = "") -> list[dict | None]:
     """Try the real schema first. A 400 retries as a plain JSON object (Groq and Gemini both reject some schemas)."""
     if schema is None:
         return [None]
+    if model and _schema_key(model, schema) in _schema_rejected:
+        return [{"type": "json_object"}]
     return [
         {"type": "json_schema", "json_schema": {"name": "answer", "strict": False, "schema": schema}},
         {"type": "json_object"},
@@ -353,10 +363,16 @@ async def _openai_chat(name: str, url: str, key: str, model: str, messages: list
                        schema: dict | None, temperature: float, num_predict: int | None,
                        on_token: Callable[[str], None] | None, timeout: float) -> str:
     headers = {"Authorization": f"Bearer {key}"}
-    formats = _response_formats(schema)
+    formats = _response_formats(schema, model)
     last: ProviderUnavailable | None = None
     for i, fmt in enumerate(formats):
-        body: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature,
+        msgs = messages
+        if fmt == {"type": "json_object"} and schema is not None:
+            # Plain JSON mode does not know the shape: say it in the prompt, or required keys come back missing
+            msgs = [{"role": "system", "content": "Reply with one JSON object that follows this JSON Schema "
+                     "exactly (use these key names; fill every required key):\n"
+                     + json.dumps(schema, ensure_ascii=False)}] + list(messages)
+        body: dict[str, Any] = {"model": model, "messages": msgs, "temperature": temperature,
                                 "stream": on_token is not None}
         if fmt is not None:
             body["response_format"] = fmt
@@ -368,6 +384,7 @@ async def _openai_chat(name: str, url: str, key: str, model: str, messages: list
                     async with c.stream("POST", url, json=body, headers=headers) as r:
                         if r.status_code == 400 and schema is not None and i < len(formats) - 1:
                             await r.aread()
+                            _schema_rejected.add(_schema_key(model, schema))
                             continue
                         if r.status_code >= 400:
                             await r.aread()
@@ -380,6 +397,7 @@ async def _openai_chat(name: str, url: str, key: str, model: str, messages: list
             raise _network_error(name, e) from e
         if r.status_code == 400 and schema is not None and i < len(formats) - 1:
             last = _cloud_error(name, r.status_code, r.text)
+            _schema_rejected.add(_schema_key(model, schema))
             continue
         if r.status_code >= 400:
             raise _cloud_error(name, r.status_code, r.text)
@@ -457,19 +475,26 @@ class Gemini:
         candidates = list(dict.fromkeys([
             model, s.gemini_model, "gemini-3.5-flash", s.gemini_fast_model, "gemini-3.5-flash-lite",
         ]))
+        now = time.monotonic()
+        # Free-tier models are often "experiencing high demand": skip one that just failed, keep at least the last
+        ready = [c for c in candidates if _gemini_busy_until.get(c, 0.0) <= now] or candidates[-1:]
         t0 = time.perf_counter()
         last_err: ProviderUnavailable | None = None
-        for idx, candidate in enumerate(candidates):
+        for idx, candidate in enumerate(ready):
+            last_one = idx == len(ready) - 1
             try:
                 text = await _openai_chat("Gemini", f"{self.base}/chat/completions", self.key, candidate, msgs,
                                           schema=schema, temperature=temperature, num_predict=num_predict,
-                                          on_token=on_token, timeout=90)
+                                          on_token=on_token, timeout=90 if last_one else 40)
                 return LlmResult(text, self.name, candidate, self.tier, int((time.perf_counter() - t0) * 1000), {})
             except ProviderUnavailable as e:
                 last_err = e
                 msg = str(e)
-                transient = any(code in msg for code in ("429", "503", "404", "rate limit", "quota", "UNAVAILABLE"))
-                if not transient or idx == len(candidates) - 1:
+                transient = any(code in msg for code in ("429", "503", "404", "rate limit", "quota", "UNAVAILABLE",
+                                                         "did not answer in time"))
+                if transient:
+                    _gemini_busy_until[candidate] = time.monotonic() + 120.0
+                if not transient or last_one:
                     raise
                 if not os.environ.get("PYTEST_CURRENT_TEST"):
                     await asyncio.sleep(min(0.4 * (idx + 1), 1.5))
@@ -483,6 +508,7 @@ _ollama: Ollama | None = None
 _groq: Groq | None = None
 _gemini: Gemini | None = None
 _gemini_cooldown_until: float = 0.0
+_gemini_busy_until: dict[str, float] = {}   # model -> monotonic time it may be tried again
 
 
 def gemini() -> Gemini:
@@ -491,8 +517,74 @@ def gemini() -> Gemini:
     return _gemini
 
 
+class GeminiAsLocal:
+    """LLM_BACKEND=gemini: a hosted server without a GPU. Every call meant for a local model goes to Gemini instead,
+    so all ~20 callers keep working unchanged: the careful/vision models map to GEMINI_MODEL, the small fast ones to
+    GEMINI_FAST_MODEL. The safety guard and typing suggestions report "unavailable" (their rule-based paths take over)
+    so they don't spend the Gemini quota on every message or keystroke."""
+
+    tier = "G"
+    name = "gemini"
+
+    def _target(self, model: str) -> str | None:
+        s = get_settings()
+        if model in {s.guard_model, s.suggest_model, s.suggest_model_indic}:
+            return None
+        fast = {s.fast_llm_model, s.instant_llm_model, s.fast_rx_vlm_model, s.fast_lab_vlm_model,
+                s.instant_rx_vlm_model, s.instant_lab_vlm_model} - {""}
+        return s.gemini_fast_model if model in fast else s.gemini_model
+
+    async def running(self) -> list[dict]:
+        return []
+
+    async def models(self) -> list[str]:
+        s = get_settings()
+        names = {s.llm_model, s.fast_llm_model, s.vlm_model, s.rx_vlm_model, s.instant_llm_model, s.fast_rx_vlm_model,
+                 s.fast_lab_vlm_model, s.instant_rx_vlm_model, s.instant_lab_vlm_model, s.embed_model}
+        return sorted(n for n in names if n)
+
+    async def chat(self, model: str, messages: list[dict], *, schema: dict | None = None,
+                   images: list[str] | None = None, temperature: float = 0.2,
+                   num_ctx: int = 8192, num_predict: int | None = None,
+                   repeat_penalty: float | None = None,
+                   on_token: Callable[[str], None] | None = None) -> LlmResult:
+        target = self._target(model)
+        if target is None:
+            raise ProviderUnavailable(f"{model} is not used on a Gemini-backed server")
+        return await gemini().chat(target, messages, schema=schema, images=images, temperature=temperature,
+                                   num_predict=num_predict, on_token=on_token)
+
+    async def stream(self, model: str, messages: list[dict], *, temperature: float = 0.3,
+                     num_ctx: int = 8192) -> AsyncIterator[str]:
+        res = await self.chat(model, messages, temperature=temperature, num_ctx=num_ctx)
+        yield res.text
+
+    async def embed(self, model: str, texts: list[str]) -> list[list[float]]:
+        """Gemini embeddings at 1024 dimensions (bge-m3's size, so stored vectors keep the same shape)."""
+        s = get_settings()
+        if not s.gemini_api_key:
+            raise ProviderUnavailable("GEMINI_API_KEY not set")
+        out: list[list[float]] = []
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_embed_model}:batchEmbedContents"
+        try:
+            async with httpx.AsyncClient(timeout=60) as c:
+                for i in range(0, len(texts), 100):
+                    part = texts[i:i + 100]
+                    r = await c.post(url, headers={"x-goog-api-key": s.gemini_api_key}, json={"requests": [
+                        {"model": f"models/{s.gemini_embed_model}", "content": {"parts": [{"text": t[:8000]}]},
+                         "outputDimensionality": 1024} for t in part]})
+                    if r.status_code >= 400:
+                        raise _cloud_error("Gemini embeddings", r.status_code, r.text)
+                    out += [e["values"] for e in r.json().get("embeddings", [])]
+        except httpx.HTTPError as e:
+            raise _network_error("Gemini embeddings", e) from e
+        return out
+
+
 def ollama() -> Ollama:
     global _ollama
+    if get_settings().llm_backend == "gemini":
+        return GeminiAsLocal()  # type: ignore[return-value]
     _ollama = _ollama or Ollama()
     return _ollama
 

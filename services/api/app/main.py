@@ -20,6 +20,11 @@ async def lifespan(_: FastAPI):
     s = get_settings()
     if not s.is_dev and (len(s.jwt_secret) < 32 or "change-me" in s.jwt_secret or "insecure" in s.jwt_secret):
         raise RuntimeError("Set a strong JWT_SECRET (>= 32 random chars) before running outside dev")
+    import os
+    if os.getenv("RENDER") and not s.master_key_b64:
+        # Render's disk is wiped on every restart: a generated master.key would be lost and every encrypted record
+        # in the database with it. The key must come from the environment (and be kept safe elsewhere).
+        raise RuntimeError("Set MASTER_KEY_B64 (32 random bytes, base64) on the hosted server")
     await init_db()
     import asyncio
 
@@ -45,7 +50,24 @@ async def security_headers(request, call_next):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
     resp.headers.setdefault("X-Frame-Options", "DENY")
+    if not get_settings().is_dev:
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return resp
+
+
+@app.middleware("http")
+async def rate_limit(request, call_next):
+    """Per-visitor limits so one client can't exhaust the AI quota or the server (behind a proxy, run uvicorn with
+    --proxy-headers so request.client is the real visitor)."""
+    from fastapi.responses import JSONResponse
+
+    from app.security.ratelimit import limiter
+    ip = request.client.host if request.client else "unknown"
+    wait = limiter.check(ip, request.url.path, request.method)
+    if wait is not None:
+        return JSONResponse({"detail": "Too many requests — please wait a moment and try again."}, status_code=429,
+                            headers={"Retry-After": str(wait)})
+    return await call_next(request)
 
 
 API = "/api/v1"

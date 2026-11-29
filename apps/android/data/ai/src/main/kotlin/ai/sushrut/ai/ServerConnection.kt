@@ -51,7 +51,18 @@ object ServerConnection {
     /** Thrown during the TLS handshake when the server's certificate is not the confirmed one. */
     class UnconfirmedCertificate(val fingerprint: String) : CertificateException("Server certificate not confirmed: $fingerprint")
 
-    fun client(pin: String, readTimeoutSec: Long = 120): OkHttpClient {
+    /**
+     * A public server (Render, a domain) is checked like any website: the phone's trusted certificate authorities
+     * and the host name. A computer on the home network has a self-signed certificate, so it is trusted only by
+     * the fingerprint the person confirmed ([pin]).
+     */
+    fun client(pin: String, readTimeoutSec: Long = 120, host: String? = null): OkHttpClient {
+        if (host != null && !isPrivate(host)) {
+            return OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)   // a free server may be waking up
+                .readTimeout(readTimeoutSec, TimeUnit.SECONDS)
+                .build()
+        }
         val trust = object : X509TrustManager {
             override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = throw CertificateException()
             override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {

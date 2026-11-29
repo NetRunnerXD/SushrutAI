@@ -41,6 +41,9 @@ class SettingsIn(BaseModel):
     response_style: Literal["direct", "detailed"] | None = None
 
 
+from app.config import get_settings as _app_settings
+
+
 def _settings_out(s) -> dict:
     return {"offline_mode": s.offline_mode or server_offline(), "offline_forced_by_server": server_offline(),
             "reminder_times": s.reminder_times, "large_text": s.large_text, "voice_autoplay": s.voice_autoplay,
@@ -51,7 +54,10 @@ def _settings_out(s) -> dict:
             "sos_enabled": bool(getattr(s, "sos_enabled", True)),
             "neural_correlation_enabled": bool(getattr(s, "neural_correlation_enabled", True)),
             "speech_mode": getattr(s, "speech_mode", None) or "general",
-            "response_style": getattr(s, "response_style", None) or "direct"}
+            "response_style": getattr(s, "response_style", None) or "direct",
+            # Where answers are written: "local" (this server's own models) or "gemini" (a hosted server). The web
+            # app shows "Processed on this device" only for local.
+            "server_ai": _app_settings().llm_backend}
 
 
 @router.get("/settings")

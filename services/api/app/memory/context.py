@@ -354,7 +354,7 @@ class PatientContextBuilder:
             try:
                 from app.clinical.subject_context import load_subject_relations, retrieve_family_member_context
                 from app.memory.correlator import ClinicalCorrelator
-                from app.memory.neural_correlator import build_clinical_neural_graph
+                from app.memory.neural import build_clinical_neural_graph
                 from app.models import LabResult
                 from app.security.settings import get_settings_row
                 corr = ClinicalCorrelator()

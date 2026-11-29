@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db import get_db
 from app.models import Consent, ConsentEvent, _now as utcnow
 from app.safety.disclaimer import DISCLAIMER_VERSION, disclaimer
@@ -20,7 +21,7 @@ async def notice(lang: str = "en"):
         "disclaimer_version": DISCLAIMER_VERSION,
         "disclaimer": disclaimer(lang),
         "data_fiduciary": "SushrutAI (self-hosted instance)",
-        "grievance_contact": "Configure GRIEVANCE_OFFICER_EMAIL before public launch",
+        "grievance_contact": get_settings().grievance_officer_email or "Configure GRIEVANCE_OFFICER_EMAIL before public launch",
         "rights": ["access", "correction", "erasure", "grievance", "nomination"],
         "purposes": [{"purpose": k, "required": v["required"], "text": v.get(lang, v["en"])}
                      for k, v in PURPOSES.items()],

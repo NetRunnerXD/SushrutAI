@@ -764,7 +764,7 @@ async def patient_context_full(
     # Neural correlation graph (GNN + RNN + 1D-CNN) for Context Navigator
     from app.clinical.subject_context import load_subject_relations
     from app.memory.correlator import ClinicalCorrelator
-    from app.memory.neural_correlator import build_clinical_neural_graph, device_info
+    from app.memory.neural import build_clinical_neural_graph, device_info
     from app.models import LabResult
     from app.security.settings import get_settings_row
 

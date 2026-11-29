@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
 
     # local models
+    # local: models run in Ollama on this machine (the default). gemini: a hosted server with no GPU — every model
+    # call goes to the Gemini API instead (see app/llm/providers.py GeminiAsLocal and docs/WEB_DEPLOYMENT_PLAN.md).
+    llm_backend: str = "local"
+    gemini_embed_model: str = "gemini-embedding-001"
+    # Requests per minute per visitor (the API applies tighter limits to sign-in, chat and uploads); 0 = off
+    rate_limit_per_min: int = 120
+    grievance_officer_email: str = ""
     ollama_base_url: str = "http://localhost:11434"
     llm_model: str = "medgemma:4b"
     # "Faster" option in Settings: a smaller general model for medicine / food / general questions. Symptom

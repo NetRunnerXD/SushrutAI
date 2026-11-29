@@ -94,7 +94,8 @@ function Inner({ children }: { children: ReactNode }) {
         const needsOnboarding = !c.active.includes("core_service");
         if (needsOnboarding && !isWelcome) { router.replace("/welcome"); return; }
         setReady(true);
-        api<any>("/me/settings").then((s) => setLocalOnly(s.offline_mode || !c.active.includes("cloud_llm_deidentified"))).catch(() => {});
+        // "Processed on this device" only when this server answers with its own models (not a Gemini-backed host)
+        api<any>("/me/settings").then((s) => setLocalOnly(s.server_ai !== "gemini" && (s.offline_mode || !c.active.includes("cloud_llm_deidentified")))).catch(() => {});
       } catch (e: any) {
         setError(e.message);
         setReady(true);

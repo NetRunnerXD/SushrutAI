@@ -1,94 +1,95 @@
-# SushrutAI web app — deployment plan
+# SushrutAI web app — deployment
 
-Status: plan, 2026-11-29. Builds on `docs/PLAN.md` §14 (Stages A/B/C). Nothing here is deployed yet.
-
-## What has to be hosted
-
-| Part | Today | What it needs |
-|---|---|---|
-| Web app (`apps/web`) | Next.js 16 / React 19, `next build` + `next start` on port 3000 | Node 20+, one env var: `NEXT_PUBLIC_API_URL` (the public API address) |
-| API (`services/api`) | FastAPI + uvicorn on 8787, Python 3.11–3.12 | `.env` (secrets, CORS, DB), writable `data/` (SQLite + encrypted files) or Postgres + storage |
-| AI models | Ollama on this PC's RTX 3060 (MedGemma 4B, Qwen3-VL 4B, Llama Guard 1B, bge-m3, small fast models) | A GPU for usable speed; free APIs (Gemini, Groq, Sarvam) are optional fallbacks |
-| Live voice | WebSocket `/api/v1/voice/live` (Gemini Live via the server) | The host and proxy must pass WebSockets |
-| Android app | Talks to Gemini directly; uses the server for medicine prices, hospitals, server-mode chat | A public **https** server address (needs one app change, below) |
-
-The deciding fact: the medical models run on this PC's GPU, and free cloud tiers have no GPU. So the first public
-version keeps the AI on this PC and puts a secure public front door in front of it.
-
-## Recommended path
-
-### Phase 1 — public beta, free, AI stays on this PC (recommended first)
+Status: 2026-11-29. Chosen stack: **Vercel** (website) + **Render free** (API) + **Neon free** (Postgres), with every
+AI call going to the **Gemini API** (no GPU on these hosts). Addresses are the free `*.vercel.app` / `*.onrender.com` ones.
 
 ```
-Browser / Android ──https──▶ Vercel (web app, free Hobby plan)
-                         └─https/wss──▶ Cloudflare (free) ──Tunnel──▶ this PC: API :8787 ──▶ Ollama (GPU)
+Browser / Android ──https──▶ Vercel: apps/web (Next.js)   sushrutai.vercel.app
+                └─https/wss──▶ Render: services/api (FastAPI) sushrutai-api.onrender.com ──▶ Gemini API (Google)
+                                         └──TLS──▶ Neon Postgres (Singapore)
 ```
 
-- **Web app on Vercel Hobby** (free; project root `apps/web`; set `NEXT_PUBLIC_API_URL=https://api.<your-domain>`).
-  Alternative: serve it from this PC through the same tunnel (`web.<your-domain>` → :3000) — no Vercel account, but
-  the site is down whenever the PC is.
-- **API exposed with Cloudflare Tunnel** (free): no open ports on the router, automatic HTTPS, WebSockets supported.
-  Needs a domain on Cloudflare DNS (≈ ₹800–1,000/year for a `.in`/`.com`); a throwaway `trycloudflare.com` address
-  works for a quick demo but changes on every restart.
-- **Data stays on this PC**, as today — the simplest position for DPDP and the DPIA (`docs/compliance/DPIA.md`).
-- **Cost:** ₹0 except the domain. **Limits:** the PC must stay on and awake; home upload speed caps concurrent users;
-  one GPU serves a handful of simultaneous conversations.
+## What changed in the code for this
 
-### Phase 2 — always on (when the PC can't stay on)
+| Change | Where |
+|---|---|
+| `LLM_BACKEND=gemini`: every call meant for a local Ollama model goes to Gemini (careful models → `GEMINI_MODEL`, small fast ones → `GEMINI_FAST_MODEL`); Llama Guard and typing suggestions fall back to their rule-based paths; embeddings use `gemini-embedding-001` at 1024 dimensions | `app/llm/providers.py` (`GeminiAsLocal`) |
+| Gemini resilience: a model that answers 503 / times out is skipped for 2 minutes; a schema Gemini rejects is remembered and sent as plain JSON with the schema in the prompt | `app/llm/providers.py` |
+| No PyTorch on Render: the neural memory graph falls back to empty | `app/memory/neural.py` |
+| Neon URLs (`postgresql://…?sslmode=require`) are converted for asyncpg | `app/db.py` (`async_db_url`) |
+| Rate limits: sign-in 10/min, chat 20/min, uploads 10/min, everything else 120/min per address | `app/security/ratelimit.py`, `main.py` |
+| HSTS from the API; HSTS + Content-Security-Policy from the website (only when `NEXT_PUBLIC_API_URL` is set) | `main.py`, `apps/web/next.config.ts` |
+| The API refuses to start on Render without `MASTER_KEY_B64` (records would be unreadable after a restart) | `main.py` |
+| Privacy notice `…-gemini`: the required consent says answers are written by Google's Gemini API; grievance contact from `GRIEVANCE_OFFICER_EMAIL` | `app/security/consent.py`, `routers/consent.py` |
+| The website no longer says "Runs privately on this device" / "Processed on this device" on a Gemini-backed server | `app/welcome/page.tsx`, `components/Shell.tsx` (`server_ai` from `/me/settings`) |
+| Android: a public https server is checked with normal certificates; pinning stays for home-network addresses | `ServerConnection.kt` |
 
-- **API + Postgres on Oracle Cloud Always Free** (Mumbai/Hyderabad region, ARM 4 cores / 24 GB — as in `docs/PLAN.md`),
-  using `infra/docker-compose.yml` (Postgres + pgvector with row-level security, MinIO for files).
-- **AI:** either the tunnel back to this PC's Ollama (data leaves the server only to your own PC), or the Gemini API for
-  de-identified traffic only — which needs a consent and DPIA update before any patient text goes to Google.
-- Web app stays on Vercel.
+Checked locally in production mode (`SUSHRUT_ENV=prod`, `LLM_BACKEND=gemini`): guest sign-in, consent, chat answered by
+Gemini, CSP with no console errors, headers present. Tests: `tests/test_deploy.py`.
 
-### Phase 3 — scale (paid)
+## Step by step (your accounts)
 
-Rented GPUs in an Indian region serving larger models (per `docs/PLAN.md` §14 Stage C). No code changes: models sit behind
-the provider interface and storage is S3-compatible.
+Do these in order; each needs only a browser.
 
-## Phase 1 — step by step
+### 1. Gemini API key
+1. <https://aistudio.google.com/apikey> → **Create API key**.
+2. **Strongly recommended:** turn on billing for that Google Cloud project. On the free tier Google may use what is sent
+   to improve its products, which the privacy notice warns about, but for real patients' health questions a paid
+   key (not used for training) is the safer position under DPDP.
 
-1. **Choose the addresses** — e.g. `sushrutai.<domain>` (web) and `api.sushrutai.<domain>` (API).
-2. **Production settings** in `services/api/.env` (never committed):
-   - `SUSHRUT_ENV=prod` — the API then refuses to start with a weak `JWT_SECRET`.
-   - `JWT_SECRET=` 64 random characters.
-   - `CORS_ORIGINS=https://sushrutai.<domain>` (only the real web origin).
-   - Keep SQLite for the beta, or switch `DATABASE_URL` to Postgres (README "Postgres (optional)").
-   - Leave paid/optional keys empty unless used.
-3. **Run the API for production**, not the dev launcher: `uvicorn app.main:app --host 127.0.0.1 --port 8787
-   --proxy-headers --forwarded-allow-ips 127.0.0.1` (no `--reload`), as a Windows service (e.g. NSSM) that starts at boot;
-   Ollama set to start at boot; Windows power plan set to never sleep.
-4. **Cloudflare Tunnel**: install `cloudflared` as a service; one ingress rule `api.sushrutai.<domain>` → `http://127.0.0.1:8787`.
-   Bind the API to 127.0.0.1 so it is reachable only through the tunnel.
-5. **Web app on Vercel**: import the GitHub repo, root directory `apps/web`, env `NEXT_PUBLIC_API_URL`, custom domain
-   `sushrutai.<domain>`. Deploys from `main`.
-6. **Android app**: set the server address to `https://api.sushrutai.<domain>` — after the app change below.
-7. **Smoke test** from a phone on mobile data: sign-in as guest, a text chat, Talk Live, a prescription photo, medicine
-   search, hospitals near me, delete-my-data.
+### 2. Neon database
+1. <https://neon.tech> → sign up → **New project**, region **AWS Asia Pacific (Singapore)**, Postgres 16+.
+2. Copy the connection string (`postgresql://…neon.tech/neondb?sslmode=require`). Keep it private.
 
-## Must-fix before going public
+### 3. Render API
+1. <https://render.com> → sign up with GitHub → **New → Blueprint** → choose this repository. Render reads
+   `render.yaml` and proposes the `sushrutai-api` service (free, Singapore).
+2. Fill the values it asks for:
+   - `DATABASE_URL` = the Neon string
+   - `GEMINI_API_KEY` = the key from step 1
+   - `CORS_ORIGINS` = `https://<your-project>.vercel.app` (fill in after step 4 if you don't know it yet; then redeploy)
+   - `GRIEVANCE_OFFICER_EMAIL` = the contact shown in the privacy notice
+3. **Apply.** The first build takes ~5 minutes. Then open `https://<service>.onrender.com/healthz` → `{"ok":true,…}`.
+4. **Copy `MASTER_KEY_B64`** (Render → service → Environment) into a password manager. It decrypts every stored
+   record; if it is lost, the records are lost.
 
-| Item | Why | Where |
-|---|---|---|
-| **App: accept normal HTTPS certificates for public addresses** | The app only trusts a pinned LAN certificate; Cloudflare's certificate would be refused and rotates every few months. Keep pinning for private IPs only. | `apps/android/.../ServerConnection.kt` |
-| **Rate limiting** on guest sign-up, chat, uploads and voice | Anyone could exhaust the GPU or quotas; there is none today. Cloudflare's free rate-limit rule as a first layer, plus per-user limits in the API. | API middleware + Cloudflare |
-| **Security headers**: HSTS, a Content-Security-Policy | Not set today (only nosniff / referrer / permissions policy). | `apps/web/next.config.ts`, API |
-| **Backups**: nightly encrypted copy of the database and `data/storage`, with a tested restore | None today; the incident runbook assumes one. | scheduled task / Postgres dumps |
-| **Encryption-key management** | README lists "production key management" as not done; a lost key means lost records. | `services/api/app/security` |
-| **Privacy notice, terms, medical disclaimer, grievance contact** reachable from the web | DPDP and the regulatory checklist (`docs/compliance/regulatory-checklist.md`). | web app |
-| **Logs without health data**, error tracking, uptime alert on `/healthz` | To notice outages and not leak PHI in logs. | API logging; a free uptime monitor |
-| **The 5 failing backend tests** (encryption/FHIR, greeting, search, pivot guard, voice language) | They were failing before the PR merge; at least the encryption/FHIR one should pass before real data. | `services/api/tests` |
+### 4. Vercel website
+1. <https://vercel.com> → sign up with GitHub → **Add New → Project** → this repository.
+2. **Root Directory:** `apps/web` (framework: Next.js, detected).
+3. Environment variable: `NEXT_PUBLIC_API_URL` = `https://<service>.onrender.com/api/v1` (must end in `/api/v1`).
+4. **Deploy.** Put the resulting `https://<project>.vercel.app` into Render's `CORS_ORIGINS` (step 3.2) if you hadn't.
 
-## Open decisions (yours)
+### 5. Android app
+Settings → AI engine → SushrutAI server → `https://<service>.onrender.com` → Test connection.
 
-1. **Domain name** for the site and API.
-2. **Web host:** Vercel (recommended; free, global, auto-deploys from `main`) or this PC through the tunnel.
-3. **Phase 1 only, or plan Phase 2 now** (Oracle VM) for an always-on service.
-4. **Gemini for server-side answers:** stay local-only (today's default), or allow Gemini for de-identified text with a
-   consent and DPIA update.
+### 6. Smoke test (phone on mobile data)
+Guest sign-in → consent → a text chat → Talk live → a prescription photo → medicine search → hospitals near me →
+Me → Settings → delete my data.
+
+## Limits of the free plan (know these before sharing the link)
+
+- **Speed.** Measured 2026-11-29 on the free Gemini tier for one triage step: `gemini-3.8-flash` timed out (90 s, "high
+  demand"), `gemini-3.5-flash` 19–41 s, `gemini-3.5-flash-lite` ~3 s. `render.yaml` uses `gemini-3.5-flash` for careful
+  answers and `-lite` for fast ones. For snappier answers set `GEMINI_MODEL=gemini-3.5-flash-lite` in Render
+  (lower quality); billing on the key usually removes the "high demand" errors.
+- **Cold starts.** Render's free service sleeps after 15 minutes idle; the first request then takes ~1 minute. The
+  Android app waits 15 s to connect, so open the website first or use a free uptime pinger on `/healthz`.
+- **Uploaded photos vanish** on every restart/deploy (`STORAGE_DIR` is on Render's temporary disk). Chats and records in
+  Neon are kept. Fix later with S3-compatible storage (e.g. Cloudflare R2 free tier).
+- **Rate limits are per server process, in memory** — fine for one free instance, not for several.
+- **Neon free:** 0.5 GB storage, the database pauses when idle (first query after a pause takes a second or two).
+
+## Still open
+
+| Item | Why |
+|---|---|
+| Backups of Neon (Neon keeps 24 h of history on free; add a scheduled `pg_dump`) | The incident runbook assumes a tested restore |
+| Durable file storage for photos | See limits above |
+| The 5 backend tests failing before the deployment work (encryption/FHIR chat flow, greeting, search, pivot guard, voice language) | Should pass before real patient data |
+| Red-flag rules for the newer languages | Emergency detection is strongest in en/hi/bn |
+| Error tracking and an uptime alert on `/healthz` | To notice outages without leaking health data in logs |
 
 ## Rollback
 
-Vercel keeps every deployment (one click to the previous one). On the PC, keep the previous release folder and `.env`;
-stopping the `cloudflared` service takes the site offline immediately without touching data.
+Vercel and Render keep every deployment: **Deployments → … → Rollback / Redeploy** on the previous one. Suspending the
+Render service takes the API offline without touching the data in Neon.
