@@ -1,6 +1,39 @@
 package ai.sushrut.app.ui.onboarding
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import ai.sushrut.app.R
+import ai.sushrut.app.ui.common.sharedOrb
+import ai.sushrut.designsystem.Haptic
+import ai.sushrut.designsystem.IconMedallion
+import ai.sushrut.designsystem.Radius
+import ai.sushrut.designsystem.glass
+import ai.sushrut.designsystem.pressable
+import ai.sushrut.designsystem.rememberHaptics
+import ai.sushrut.designsystem.rise
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import ai.sushrut.app.ui.common.ChoiceChips
 import ai.sushrut.app.ui.common.Field
 import ai.sushrut.app.ui.common.SwitchRow
@@ -92,53 +125,114 @@ class OnboardingViewModel @Inject constructor(
     }
 }
 
-private const val STEPS = 6
+private const val PAGES = 6
+private const val P_WELCOME = 0
+private const val P_WHAT = 1
+private const val P_LANG = 2
+private const val P_ABOUT = 3
+private const val P_PERMS = 4
+private const val P_PRIVACY = 5
 
+/**
+ * First run, as six swipeable pages led by the living orb: it sits large on the welcome page and glides to the corner
+ * as you move on (driven by the pager offset in the draw phase), then flies into Home's orb when you finish.
+ * Skip jumps straight to privacy, which is the only page that has to be confirmed.
+ */
 @Composable
 fun OnboardingScreen(onDone: () -> Unit, vm: OnboardingViewModel = hiltViewModel()) {
     val s by vm.settings.collectAsStateWithLifecycle()
-    var step by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf("") }
     var age by rememberSaveable { mutableStateOf("") }
     var sex by rememberSaveable { mutableStateOf<String?>(null) }
     var ack by rememberSaveable { mutableStateOf(false) }
     var cloud by rememberSaveable { mutableStateOf(false) }
     val c = Sushrut.colors
-    val d = if (Sushrut.motion.reduced) 0 else MotionTokens.SCREEN
+    val reduced = Sushrut.motion.reduced
+    val pager = rememberPagerState { PAGES }
+    val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    val go: (Int) -> Unit = { page ->
+        haptics.play(Haptic.TAP)
+        scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page, animationSpec = spring(dampingRatio = 0.86f, stiffness = 260f)) }
+    }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { if (it > 0) haptics.play(Haptic.TAP) } }
 
-    Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
-            .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-        if (step > 0) {
-            Text(stringResource(R.string.step_of, step, STEPS - 1), style = Sushrut.type.labelMedium, color = c.textMuted)
-            LinearProgressIndicator(progress = { step / (STEPS - 1f) }, modifier = Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surfaceSunken)
+    Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ai.sushrut.designsystem.ContentMaxWidth).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        // Progress: a dot per page; the current one stretches into a pill (springs with the swipe)
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(PAGES) { i -> ProgressDot(i, { pager.currentPage + pager.currentPageOffsetFraction }) }
+            }
+            androidx.compose.animation.AnimatedVisibility(pager.currentPage < P_PRIVACY, enter = fadeIn(), exit = fadeOut()) {
+                Text(stringResource(R.string.skip), style = Sushrut.type.labelLarge, color = c.textMuted,
+                    modifier = Modifier.clip(CircleShape).pressable { go(P_PRIVACY) }.padding(horizontal = 14.dp, vertical = 10.dp))
+            }
         }
-        AnimatedContent(
-            targetState = step, modifier = Modifier.weight(1f),
-            transitionSpec = { (fadeIn(tween(d)) + slideInHorizontally(tween(d)) { if (d == 0) 0 else it / 10 }) togetherWith fadeOut(tween(d / 2)) },
-            label = "onboarding",
-        ) { st ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                when (st) {
-                    0 -> Welcome()
-                    1 -> LanguageStep(s.language) { l -> vm.update { it.copy(language = l) } }
-                    2 -> ComfortStep(s, vm::update)
-                    3 -> MicStep()
-                    4 -> AboutStep(name, { name = it }, age, { age = it.filter(Char::isDigit).take(3) }, sex, { sex = it })
-                    else -> PrivacyStep(ack, { ack = it }, cloud, { cloud = it })
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val big = (maxWidth * 0.62f).coerceIn(180.dp, 280.dp)
+            val small = 56.dp
+            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { page ->
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl)
+                    .graphicsLayer {
+                        // pages drift and fade a little as they slide (depth), not just translate
+                        val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction)
+                        alpha = 1f - 0.5f * kotlin.math.abs(off).coerceAtMost(1f)
+                    },
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                    Spacer(Modifier.height(if (page == P_WELCOME) big + Spacing.xl else small + Spacing.md))
+                    when (page) {
+                        P_WELCOME -> Welcome()
+                        P_WHAT -> WhatStep(pager.settledPage == P_WHAT)
+                        P_LANG -> { LanguageStep(s.language) { l -> haptics.play(Haptic.TAP); vm.update { it.copy(language = l) } }; CompactComfort(s, vm::update) }
+                        P_ABOUT -> AboutStep(name, { name = it }, age, { age = it.filter(Char::isDigit).take(3) }, sex, { sex = it })
+                        P_PERMS -> PermissionsStep()
+                        else -> PrivacyStep(ack, { ack = it }, cloud, { cloud = it })
+                    }
+                    Spacer(Modifier.height(Spacing.lg))
                 }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            if (step == 4) SushrutButton(stringResource(R.string.skip), { name = ""; age = ""; sex = null; step++ }, Modifier.weight(1f), tone = ButtonTone.SECONDARY)
-            when (step) {
-                0 -> SushrutButton(stringResource(R.string.ob_start), { step = 1 }, Modifier.fillMaxWidth())
-                STEPS - 1 -> SushrutButton(stringResource(R.string.ob_finish), { vm.finish(name, age, sex, cloud, onDone) }, Modifier.fillMaxWidth(), enabled = ack)
-                else -> SushrutButton(stringResource(R.string.next), { step++ }, Modifier.weight(1f))
+            // The orb: one element over the pager, scaled and moved by the swipe (graphicsLayer — no recomposition)
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val w = maxWidth
+            Box(Modifier.padding(top = Spacing.sm).size(big).graphicsLayer {
+                val t = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                val e = androidx.compose.animation.core.FastOutSlowInEasing.transform(t)
+                val sc = 1f + (small / big - 1f) * e
+                scaleX = sc; scaleY = sc
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                with(density) {
+                    val centreX = (w - big).toPx() / 2f
+                    translationX = centreX + (Spacing.xl.toPx() - centreX) * e
+                }
+            }.sharedOrb()) {
+                VoiceOrb(if (pager.currentPage == P_PERMS) OrbState.LISTENING else OrbState.IDLE, 0.25f, size = big, halo = true,
+                    label = stringResource(R.string.app_name))
             }
         }
+        // Actions: one primary button that says what happens next
+        val page = pager.currentPage
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            if (page in (P_WHAT until P_PRIVACY)) SushrutButton(stringResource(R.string.back), { go(page - 1) }, Modifier.weight(0.7f), tone = ButtonTone.SECONDARY)
+            when (page) {
+                P_WELCOME -> SushrutButton(stringResource(R.string.ob_start), { go(P_WHAT) }, Modifier.fillMaxWidth())
+                P_PRIVACY -> SushrutButton(stringResource(R.string.ob_finish), { haptics.play(Haptic.CONFIRM); vm.finish(name, age, sex, cloud, onDone) },
+                    Modifier.fillMaxWidth(), enabled = ack)
+                else -> SushrutButton(stringResource(R.string.next), { go(page + 1) }, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressDot(i: Int, pos: () -> Float) {
+    val c = Sushrut.colors
+    // width/colour follow the swipe in the draw phase
+    androidx.compose.foundation.Canvas(Modifier.width(26.dp).height(8.dp)) {
+        val d = (1f - kotlin.math.abs(pos() - i)).coerceIn(0f, 1f)
+        val done = pos() >= i
+        val wpx = size.height + (size.width - size.height) * d
+        drawRoundRect(if (done) c.accent.copy(alpha = 0.35f + 0.65f * d) else c.outline, size = androidx.compose.ui.geometry.Size(wpx, size.height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
     }
 }
 
@@ -150,36 +244,62 @@ private fun Heading(title: String, body: String) {
 
 @Composable
 private fun Welcome() {
-    Spacer(Modifier.height(Spacing.xl))
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { VoiceOrb(OrbState.IDLE, 0f, size = 200.dp) }
-    Spacer(Modifier.height(Spacing.lg))
-    Text(stringResource(R.string.app_name), style = Sushrut.type.labelLarge, color = Sushrut.colors.accent)
-    Heading(stringResource(R.string.ob_welcome_title), stringResource(R.string.ob_welcome_body))
+    val c = Sushrut.colors
+    Text(androidx.compose.ui.text.buildAnnotatedString {
+        append("Sushrut "); pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("AI"); pop()
+    }, style = Sushrut.type.titleLarge, color = c.text, modifier = Modifier.rise(0, "ob-brand"))
+    Text(stringResource(R.string.ob_welcome_title), style = Sushrut.type.displayMedium, color = c.text,
+        modifier = Modifier.semantics { heading() }.rise(1, "ob-title"))
+    Text(stringResource(R.string.ob_welcome_body), style = Sushrut.type.bodyLarge, color = c.textMuted, modifier = Modifier.rise(2, "ob-body"))
 }
 
+/** What it does: three promises that rise in one after another when the page settles. */
 @Composable
-private fun LanguageStep(current: String, onPick: (String) -> Unit) {
-    Heading(stringResource(R.string.ob_language_title), stringResource(R.string.ob_language_body))
-    ai.sushrut.conversation.Languages.ALL.forEach { l ->
-        val sel = current == l.code
-        SushrutCard(Modifier.fillMaxWidth(), tint = if (sel) Sushrut.colors.accentSoft else null, onClick = { onPick(l.code) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(l.native, style = Sushrut.type.headlineMedium, color = Sushrut.colors.text)
-                    if (l.native != l.english) Text(l.english, style = Sushrut.type.bodyMedium, color = Sushrut.colors.textMuted)
-                }
-                if (sel) androidx.compose.material3.Icon(Icons.Filled.Check, contentDescription = null, tint = Sushrut.colors.accent)
-            }
+private fun WhatStep(active: Boolean) {
+    val c = Sushrut.colors
+    Heading(stringResource(R.string.ob_what_title), stringResource(R.string.ob_what_body))
+    listOf(
+        Triple(Icons.Filled.GraphicEq, R.string.ob_what_1, c.accent),
+        Triple(Icons.Filled.MedicalServices, R.string.ob_what_2, c.info),
+        Triple(Icons.Filled.Medication, R.string.ob_what_3, c.iris),
+    ).forEachIndexed { i, (icon, text, accent) ->
+        val shown by androidx.compose.animation.core.animateFloatAsState(if (active) 1f else 0f,
+            spring(dampingRatio = 0.7f, stiffness = 220f - i * 40f), label = "what$i")
+        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = shown; translationY = (1f - shown) * 40f * (i + 1) }
+            .glass(RoundedCornerShape(Radius.xl), accent).padding(Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            IconMedallion(icon, accent)
+            Text(stringResource(text), style = Sushrut.type.bodyLarge, color = c.text, modifier = Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ComfortStep(s: AppSettings, update: (f: (AppSettings) -> AppSettings) -> Unit) {
-    Heading(stringResource(R.string.ob_comfort_title), stringResource(R.string.ob_comfort_body))
+private fun LanguageStep(current: String, onPick: (String) -> Unit) {
+    Heading(stringResource(R.string.ob_language_title), stringResource(R.string.ob_language_body))
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        ai.sushrut.conversation.Languages.ALL.forEach { l ->
+            val sel = current == l.code
+            val bg by androidx.compose.animation.animateColorAsState(if (sel) Sushrut.colors.accentSoft else Sushrut.colors.surface, Sushrut.motion.stateSpring(), label = "lang")
+            Column(Modifier.weight(1f).heightIn(min = 96.dp).clip(RoundedCornerShape(Radius.xl)).background(bg)
+                .border(if (sel) 2.dp else 1.dp, if (sel) Sushrut.colors.accent else Sushrut.colors.outline, RoundedCornerShape(Radius.xl))
+                .pressable(role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(l.code) }.padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(l.native, style = Sushrut.type.headlineSmall, color = Sushrut.colors.text, modifier = Modifier.weight(1f))
+                    if (sel) Icon(Icons.Filled.Check, contentDescription = null, tint = Sushrut.colors.accent)
+                }
+                if (l.native != l.english) Text(l.english, style = Sushrut.type.bodyMedium, color = Sushrut.colors.textMuted)
+            }
+        }
+    }
+}
+
+/** Text size and the elderly mode, on the language page (one less step). */
+@Composable
+private fun CompactComfort(s: AppSettings, update: (f: (AppSettings) -> AppSettings) -> Unit) {
+    Spacer(Modifier.height(Spacing.xs))
     TextSizeChoice(s.textScale) { v -> update { it.copy(textScale = v) } }
-    SushrutCard(Modifier.fillMaxWidth()) { Text(stringResource(R.string.ob_text_preview), style = Sushrut.type.bodyLarge, color = Sushrut.colors.text) }
-    SpeechSpeedChoice(s.speechRate) { v -> update { it.copy(speechRate = v) } }
     SwitchRow(stringResource(R.string.elderly_mode), stringResource(R.string.elderly_mode_body), s.elderlyMode) { v ->
         update { it.copy(elderlyMode = v, speechRate = if (v) 0.9f else it.speechRate) }
     }
@@ -199,23 +319,39 @@ fun SpeechSpeedChoice(value: Float, onPick: (Float) -> Unit) {
         1.15f to stringResource(R.string.speed_fast)), listOf(0.9f, 1f, 1.15f).minByOrNull { kotlin.math.abs(it - value) }, onPick)
 }
 
+/** Permission priming: say why before Android asks — microphone (to talk) and notifications (medicine reminders). */
 @Composable
-private fun MicStep() {
+private fun PermissionsStep() {
     val ctx = LocalContext.current
-    var granted by rememberSaveable {
-        mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    var mic by rememberSaveable { mutableStateOf(has(Manifest.permission.RECORD_AUDIO)) }
+    val needsNotif = android.os.Build.VERSION.SDK_INT >= 33
+    var notif by rememberSaveable { mutableStateOf(!needsNotif || has("android.permission.POST_NOTIFICATIONS")) }
+    val micL = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { mic = it }
+    val notifL = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notif = it }
+    Heading(stringResource(R.string.ob_perms_title), stringResource(R.string.ob_perms_body))
+    PermissionCard(Icons.Filled.Mic, stringResource(R.string.ob_mic_title), stringResource(R.string.ob_mic_body), mic, Sushrut.colors.accent) {
+        micL.launch(Manifest.permission.RECORD_AUDIO)
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-    Spacer(Modifier.height(Spacing.lg))
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { VoiceOrb(OrbState.LISTENING, 0.3f, size = 150.dp) }
-    Heading(stringResource(R.string.ob_mic_title), stringResource(R.string.ob_mic_body))
-    if (granted) {
-        SushrutCard(Modifier.fillMaxWidth(), tint = Sushrut.colors.okSoft) {
-            Text(stringResource(R.string.ob_mic_granted), style = Sushrut.type.titleMedium, color = Sushrut.colors.text)
+    if (needsNotif) PermissionCard(Icons.Filled.NotificationsActive, stringResource(R.string.ob_notif_title), stringResource(R.string.ob_notif_body), notif,
+        Sushrut.colors.iris) { notifL.launch("android.permission.POST_NOTIFICATIONS") }
+}
+
+@Composable
+private fun PermissionCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, body: String, granted: Boolean,
+                           accent: androidx.compose.ui.graphics.Color, onAllow: () -> Unit) {
+    val c = Sushrut.colors
+    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(Radius.xl), accent).padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            IconMedallion(icon, accent)
+            Text(title, style = Sushrut.type.titleMedium, color = c.text, modifier = Modifier.weight(1f))
         }
-    } else {
-        SushrutButton(stringResource(R.string.ob_mic_allow), { launcher.launch(Manifest.permission.RECORD_AUDIO) }, Modifier.fillMaxWidth(),
-            icon = Icons.Filled.Mic, tone = ButtonTone.SECONDARY)
+        Text(body, style = Sushrut.type.bodyMedium, color = c.textMuted)
+        androidx.compose.animation.AnimatedContent(granted, label = "perm") { g ->
+            if (g) Row(Modifier.heightIn(min = 44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.CheckCircle, null, tint = c.ok); Text(stringResource(R.string.ob_allowed), style = Sushrut.type.labelLarge, color = c.ok)
+            } else SushrutButton(stringResource(R.string.ob_allow), onAllow, Modifier.fillMaxWidth(), tone = ButtonTone.SECONDARY)
+        }
     }
 }
 
@@ -233,12 +369,19 @@ fun SexChoice(sex: String?, onSex: (String) -> Unit) = ChoiceChips(
     listOf("female" to stringResource(R.string.sex_female), "male" to stringResource(R.string.sex_male), "other" to stringResource(R.string.sex_other)),
     sex, onSex)
 
+/** Privacy and cloud AI, up front: the consent is a clear card of its own, not a buried setting. */
 @Composable
 private fun PrivacyStep(ack: Boolean, onAck: (Boolean) -> Unit, cloud: Boolean, onCloud: (Boolean) -> Unit) {
-    Text(stringResource(R.string.ob_privacy_title), style = Sushrut.type.headlineMedium, color = Sushrut.colors.text, modifier = Modifier.semantics { heading() })
-    listOf(R.string.ob_privacy_1, R.string.ob_privacy_2, R.string.ob_privacy_3).forEach {
-        SushrutCard(Modifier.fillMaxWidth()) { Text(stringResource(it), style = Sushrut.type.bodyLarge, color = Sushrut.colors.text) }
+    val c = Sushrut.colors
+    Text(stringResource(R.string.ob_privacy_title), style = Sushrut.type.headlineMedium, color = c.text, modifier = Modifier.semantics { heading() })
+    listOf(Icons.Filled.Lock to R.string.ob_privacy_1, Icons.Filled.MedicalServices to R.string.ob_privacy_2, Icons.Filled.Call to R.string.ob_privacy_3).forEach { (icon, text) ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.Top) {
+            Icon(icon, null, tint = c.accent, modifier = Modifier.padding(top = 2.dp).size(20.dp))
+            Text(stringResource(text), style = Sushrut.type.bodyMedium, color = c.text, modifier = Modifier.weight(1f))
+        }
     }
-    SwitchRow(stringResource(R.string.ob_cloud_consent), stringResource(R.string.ob_cloud_consent_body), cloud, onCloud)
+    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(Radius.xl), c.iris, glow = if (cloud) 0.4f else 0f).padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+        SwitchRow(stringResource(R.string.ob_cloud_consent), stringResource(R.string.ob_cloud_consent_body), cloud, onCloud)
+    }
     SwitchRow(stringResource(R.string.ob_privacy_ack), null, ack, onAck)
 }
