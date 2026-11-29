@@ -21,7 +21,7 @@ export function Card({ children, className = "", as: As = "section", i: _i, sett
   const bare = useContext(Bare);
   return (
     <As {...rest} style={style}
-      className={`${bare ? "" : "rounded-[18px] border border-border bg-surface shadow-[var(--rim),var(--e1)]"} p-4 sm:p-5 ${className}`}>
+      className={`${bare ? "" : "rounded-[22px] border border-border bg-surface shadow-[var(--rim),var(--e1)]"} p-4 sm:p-5 ${className}`}>
       {children}
     </As>
   );

@@ -63,7 +63,7 @@ function HighlightedTranscript({ text, start, end }: { text: string; start?: num
   );
 }
 
-export default function PatientContextPage() {
+export function ContextPanel() {
   const { t, lang } = useI18n();
   const { live } = useLiveTalk();
   const [ctx, setCtx] = useState<any>(null);
@@ -657,3 +657,5 @@ export default function PatientContextPage() {
     </div>
   );
 }
+
+export default function PatientContextPage() { return <ContextPanel />; }

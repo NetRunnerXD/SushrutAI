@@ -144,7 +144,7 @@ export default function PatientCardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
       <div className="space-y-2">
         <h1 className="flex items-center gap-2"><IdCard aria-hidden className="h-7 w-7 text-muted" />{t.cardTitle}</h1>
         <p className="text-muted">{t.cardHelp}</p>

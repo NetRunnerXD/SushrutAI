@@ -53,7 +53,7 @@ export default function FamilyPage() {
   const close = () => { setAdding(false); setEditing(null); setDraft(EMPTY); };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
       <PageTitle sub={t.familyHelp}>{t.family}</PageTitle>
       {err && <Banner tone="warning">{err}</Banner>}
 

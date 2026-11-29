@@ -99,7 +99,7 @@ function MeProfile() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1200px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1200px]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <PageTitle sub={p.is_guest && !who ? t.guestNote : undefined}>{who ? who.name : t.profileTitle}</PageTitle>
         <div className="flex flex-wrap gap-2">

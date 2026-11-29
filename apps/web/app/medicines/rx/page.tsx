@@ -103,7 +103,7 @@ function RxInner() {
 
   const stepIdx = rx?.status === "confirmed" ? 3 : rx ? 2 : stage ? 1 : 0;
   return (
-    <div className="mx-auto max-w-5xl space-y-4 pb-24 desk:max-w-[1400px]">
+    <div className="stage-page mx-auto max-w-5xl space-y-4 pb-24 desk:max-w-[1400px]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <PageTitle>{t.rxTitle}</PageTitle>
         {rx?.id && <AskAbout refId={`rx:${rx.id}`} label={`${t.rxTitle} ${new Date(rx.created_at ?? Date.now()).toLocaleDateString()}`} />}
