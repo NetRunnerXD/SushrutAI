@@ -54,7 +54,7 @@ fun CareScreen(onBack: () -> Unit, onProfile: () -> Unit, vm: CareViewModel = hi
     val c = Sushrut.colors
     val uri = LocalUriHandler.current
     val fmt = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
-    ScreenScaffold(stringResource(R.string.care_title), onBack) {
+    ScreenScaffold(stringResource(R.string.care_title), onBack, heroKey = "hero-care") {
         Text(stringResource(R.string.care_body), style = Sushrut.type.bodyMedium, color = c.textMuted)
         val p: CarePlan = plan ?: return@ScreenScaffold
         if (p.child == null && p.pregnancy == null) {

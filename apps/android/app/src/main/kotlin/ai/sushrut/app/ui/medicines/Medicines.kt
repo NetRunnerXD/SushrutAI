@@ -117,7 +117,7 @@ fun MedicinesScreen(onBack: () -> Unit, onPrices: (String?) -> Unit = {}, vm: Me
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    ScreenScaffold(stringResource(R.string.med_title), onBack) {
+    ScreenScaffold(stringResource(R.string.med_title), onBack, kicker = stringResource(R.string.tab_meds)) {
         Text(stringResource(R.string.med_body), style = Sushrut.type.bodyMedium, color = c.textMuted)
         if (!notificationsOn) Banner(stringResource(R.string.med_settings_off))
         else if (!allowed && !reminders.isNullOrEmpty()) {

@@ -185,7 +185,7 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     // Back from a reading returns to the start of this screen, not out of it
     BackHandler(enabled = st !is ScanState.Idle) { vm.reset() }
 
-    ScreenScaffold(stringResource(R.string.scan_title), onBack = { if (st is ScanState.Idle) onBack() else vm.reset() }) {
+    ScreenScaffold(stringResource(R.string.scan_title), heroKey = "hero-scan", onBack = { if (st is ScanState.Idle) onBack() else vm.reset() }) {
         when (val s = st) {
             ScanState.Idle -> {
                 Text(stringResource(R.string.scan_body), style = Sushrut.type.bodyMedium, color = c.textMuted)
