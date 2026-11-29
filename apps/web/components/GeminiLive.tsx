@@ -6,6 +6,7 @@ import { api, reportServiceFailure } from "@/lib/api";
 import { startGeminiLive, type LiveEvent, type LiveHandle } from "@/lib/geminiLive";
 import { useI18n } from "@/lib/i18n";
 import { playAudioCue, voicePrefs } from "@/lib/voice";
+import { ClassificationChips } from "./answer/Classification";
 
 export type LiveAnswerPayload = {
   question?: string;
@@ -33,6 +34,8 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
   const [heard, setHeard] = useState("");
   const [err, setErr] = useState("");
   const [pauseSec, setPauseSec] = useState(0);
+  const [heardClassification, setHeardClassification] = useState<any>(null);
+  const turnClassificationRef = useRef<any>(null);  // server classification of a turn Gemini answered itself
   const heardRef = useRef("");
   const lineRef = useRef("");
   const lastTranscriptAtRef = useRef(0);
@@ -43,6 +46,7 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
   const sessionIdRef = useRef(sessionId ?? null);
   const useRecordRef = useRef(!!useRecord);
   const speechModeRef = useRef<"general" | "elderly">(speechMode);
+  const localBargeInAtRef = useRef(0);
   const responseStyleRef = useRef<"direct" | "detailed">(responseStyle);
   const voiceNameRef = useRef<string | undefined>(voiceName);
   voiceNameRef.current = voiceName;
@@ -83,17 +87,25 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
       const lvl = handleRef.current?.level?.() ?? 0;
       const aiSpeaking = handleRef.current?.isPlayingAudio?.() ?? false;
       if (aiSpeaking) {
-        const requiredTicks = speechModeRef.current === "general" ? 1 : 2;
-        if (lvl > 0.22) {
+        const elderly = speechModeRef.current === "elderly";
+        // Elderly voices are softer, so the threshold is lower — but that also lets speaker echo and
+        // coughs through, so require sustained speech (400 ms vs 300 ms) before cutting the AI off.
+        const threshold = elderly ? 0.14 : 0.2;
+        const ticksNeeded = elderly ? 4 : 3;
+        const coolingDown = Date.now() - localBargeInAtRef.current < 1200;
+        if (lvl > threshold && !coolingDown) {
           loudStreak += 1;
-          if (loudStreak >= requiredTicks) {
+          if (loudStreak >= ticksNeeded) {
             loudStreak = 0;
             lastActivityRef.current = Date.now();
+            localBargeInAtRef.current = Date.now();
             handleRef.current?.interruptAudio();
-            handleRef.current?.sendBargeIn({
-              text: heardRef.current,
-              spokenPrefix: lineRef.current,
-            });
+            playAudioCue("barge_in_ack", { elderly });
+            setInterruptionHint("Listening to you…");
+            // The mic was gated while the AI spoke, so nothing new has been transcribed yet:
+            // heardRef still holds the previous question. Send no text and let the server
+            // classify the patient's actual words once Gemini transcribes them.
+            handleRef.current?.sendBargeIn({ spokenPrefix: lineRef.current });
             setPauseSec(0);
           }
         } else {
@@ -108,6 +120,8 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
         setPauseSec(0);
       } else if (!processing) {
         const sec = Math.floor((Date.now() - lastActivityRef.current) / 1000);
+        // Cleared after the patient has been quiet a moment past their interruption.
+        if (sec >= 3) setInterruptionHint((h) => (h === "Listening to you…" ? "" : h));
         setPauseSec(sec);
         if (speechModeRef.current === "elderly") {
           if (sec >= 25 && pauseCueTierRef.current < 25) {
@@ -119,7 +133,7 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
           }
         }
       }
-    }, 500);
+    }, 100);
     return () => clearInterval(id);
   }, [active, processing]);
 
@@ -175,6 +189,12 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
               setInterruptionHint("");
             }
           }
+          if (ev.type === "utterance_classification") {
+            setHeardClassification(ev.classification ?? null);
+          }
+          if (ev.type === "turn_classification") {
+            turnClassificationRef.current = ev.classification ? { ...ev.classification, question: ev.question } : null;
+          }
           if (ev.type === "barge_in_ack") {
             if (ev.interruption_type === "CORRECTION") setInterruptionHint("Correction noted");
             else if (ev.interruption_type === "ADDED_SYMPTOM") setInterruptionHint("Symptom added");
@@ -182,10 +202,12 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
               setInterruptionHint("Take your time…");
               playAudioCue("thinking_pause", { elderly });
             }
-            if (ev.should_stop_tts) {
-              handleRef.current?.interruptAudio();
-              playAudioCue("barge_in_ack", { elderly });
-            }
+            // Playback was already cut locally when the barge-in was detected; calling interruptAudio()
+            // here again would re-enter drop mode and swallow the AI's reply to the interruption.
+          }
+          if (ev.type === "interrupted") {
+            lastActivityRef.current = Date.now();
+            setPauseSec(0);
           }
           if (ev.type === "processing") {
             setProcessing(true);
@@ -228,17 +250,26 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
             setDoctorClarifying(false);
             const fallbackText = lineRef.current.trim();
             if (!answeredThisTurnRef.current && fallbackText) {
-              const q = heardRef.current.trim();
+              // Gemini answered without the checked tool. Its category comes from the server's turn_classification
+              // (sent just before turn_complete) — never a hard-coded "general health" label.
+              const cls = turnClassificationRef.current;
+              const q = (cls?.patient && typeof cls.question === "string" ? cls.question : heardRef.current).trim();
+              const cat = cls?.assistant?.primary_category;
               onAnswer({
                 question: q || undefined,
                 answer: {
                   type: "answer",
                   reply: fallbackText,
                   text: fallbackText,
-                  structured: { kind: "general_health", reply: fallbackText },
+                  classification: cls ?? undefined,
+                  structured: {
+                    kind: cat === "PATIENT_EDUCATION" ? "general_health" : cat === "CONVERSATION" ? "greeting" : "live_reply",
+                    reply: fallbackText,
+                  },
                 },
               });
             }
+            turnClassificationRef.current = null;
             answeredThisTurnRef.current = false;
             lineRef.current = "";
           }
@@ -273,7 +304,7 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
     setPauseSec(0);
   };
 
-  return { voices, active, processing, doctorClarifying, interruptionHint, line, heard, err, pauseSec, speechMode, hasHandle: !!handleRef.current, start, stop, finishSpeaking };
+  return { voices, active, processing, doctorClarifying, interruptionHint, line, heard, heardClassification, err, pauseSec, speechMode, hasHandle: !!handleRef.current, start, stop, finishSpeaking };
 }
 
 export type GeminiLiveState = ReturnType<typeof useGeminiLive>;
@@ -354,7 +385,11 @@ export function GeminiLiveStatus({ live }: { live: GeminiLiveState }) {
                   </span>
                 )}
                 {live.interruptionHint && !live.doctorClarifying && (
-                  <span className="rounded-full border border-brand/30 bg-brand-soft/60 px-2 py-0.5 text-[0.6875rem] font-semibold text-brand">
+                  <span className="pop-in inline-flex items-center gap-1.5 rounded-full border border-brand/35 bg-gradient-to-r from-brand-soft/80 to-surface/80 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-brand shadow-sm backdrop-blur-sm">
+                    <span aria-hidden className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
+                    </span>
                     {live.interruptionHint}
                   </span>
                 )}
@@ -371,6 +406,7 @@ export function GeminiLiveStatus({ live }: { live: GeminiLiveState }) {
             </div>
           )}
           {live.heard && <p className="text-muted"><span className="font-semibold text-text/80">You:</span> {live.heard}</p>}
+          {live.heard && live.heardClassification && <ClassificationChips c={live.heardClassification} />}
           {live.line && <p className="font-semibold text-text"><span className="text-brand">Live AI:</span> {live.line}</p>}
         </div>
       )}

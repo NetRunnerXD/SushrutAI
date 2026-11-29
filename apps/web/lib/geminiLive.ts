@@ -32,6 +32,8 @@ export type LiveEvent = {
   spoken_prefix?: string;
   safety?: { triggered?: boolean; kind?: string | null; messages?: string[] };
   skip_tool?: boolean;
+  /** utterance_classification: one turn; answer / turn_classification: {patient, assistant, progress} */
+  classification?: any;
 };
 
 const WORKLET = `
@@ -93,6 +95,10 @@ export function createPcmPlayer(opts?: { speechMode?: "general" | "elderly" }) {
   let mode: "general" | "elderly" = opts?.speechMode ?? "general";
   let activeSources: AudioBufferSourceNode[] = [];
   let lastPlayEndMs = 0;
+  // After a patient barge-in, drop stale chunks of the interrupted answer that are still in flight
+  // until the server confirms the cut (barge_in_ack) — otherwise the AI resumes talking over them.
+  let dropping = false;
+  let dropTimer: ReturnType<typeof setTimeout> | null = null;
 
   const ensureCtx = () => {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -112,6 +118,7 @@ export function createPcmPlayer(opts?: { speechMode?: "general" | "elderly" }) {
       mode = m;
     },
     push(pcm: ArrayBuffer) {
+      if (dropping) return;
       const c = ensureCtx();
       if (!c || !masterGain) return;
       if (c.state === "suspended") c.resume().catch(() => {});
@@ -144,22 +151,35 @@ export function createPcmPlayer(opts?: { speechMode?: "general" | "elderly" }) {
       next = when + buf.duration / rate;
       lastPlayEndMs = Date.now() + Math.max(0, (next - c.currentTime) * 1000);
     },
-    interrupt() {
+    /** Cut playback now. With dropUntilResume, also discard incoming chunks until resume(). */
+    interrupt(dropUntilResume = false) {
       if (ctx && masterGain) {
         const now = ctx.currentTime;
         masterGain.gain.cancelScheduledValues(now);
         masterGain.gain.setValueAtTime(masterGain.gain.value, now);
-        masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+        masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.008);
       }
       const toStop = activeSources;
       activeSources = [];
       next = ctx ? ctx.currentTime : 0;
       lastPlayEndMs = 0;
+      // Stopped sources must not re-arm the echo-gate tail, or the patient's first words are swallowed.
+      for (const s of toStop) s.onended = null;
+      if (dropUntilResume) {
+        dropping = true;
+        if (dropTimer) clearTimeout(dropTimer);
+        dropTimer = setTimeout(() => { dropping = false; dropTimer = null; }, 3000);
+      }
       setTimeout(() => {
         for (const s of toStop) {
           try { s.stop(); } catch { /* ignore */ }
         }
-      }, 30);
+      }, 10);
+    },
+    /** Accept audio again (the server has stopped forwarding the interrupted answer). */
+    resume() {
+      dropping = false;
+      if (dropTimer) { clearTimeout(dropTimer); dropTimer = null; }
     },
     isPlaying() {
       return !!ctx && activeSources.length > 0 && ctx.currentTime < next;
@@ -168,6 +188,8 @@ export function createPcmPlayer(opts?: { speechMode?: "general" | "elderly" }) {
       return (!!ctx && activeSources.length > 0 && ctx.currentTime < next) || (lastPlayEndMs > 0 && Date.now() - lastPlayEndMs < tailMs);
     },
     stop() {
+      if (dropTimer) { clearTimeout(dropTimer); dropTimer = null; }
+      dropping = false;
       for (const s of activeSources) {
         try { s.stop(); } catch { /* ignore */ }
       }
@@ -222,6 +244,14 @@ export async function startGeminiLive(opts: {
   const player = opts.mode === "transcribe" ? null : createPcmPlayer({ speechMode: opts.speechMode });
   let open = false;
   const pending: ArrayBuffer[] = [];
+  // Mic frames (100 ms each) withheld by the echo gate. On barge-in the last ~800 ms are flushed so
+  // Gemini hears the patient's first words ("না না…"), which were spoken before the barge-in was detected.
+  const PREROLL_FRAMES = 8;
+  let preroll: ArrayBuffer[] = [];
+  const sendMic = (buf: ArrayBuffer) => {
+    if (open && ws.readyState === WebSocket.OPEN) ws.send(buf);
+    else pending.push(buf);
+  };
 
   ws.onopen = () => {
     open = true;
@@ -243,16 +273,26 @@ export async function startGeminiLive(opts: {
       player?.push(e.data);
       return;
     }
-    try { opts.onEvent(JSON.parse(e.data) as LiveEvent); } catch { /* ignore a bad frame */ }
+    let ev: LiveEvent;
+    try { ev = JSON.parse(e.data) as LiveEvent; } catch { return; /* ignore a bad frame */ }
+    // The server stops forwarding the interrupted answer once it acks, so audio after this is new.
+    if (ev.type === "barge_in_ack" || ev.type === "turn_complete") player?.resume();
+    // Gemini cut its own answer: whatever is still queued locally is stale.
+    if (ev.type === "interrupted") { player?.interrupt(); player?.resume(); }
+    opts.onEvent(ev);
   };
   ws.onerror = () => opts.onEvent({ type: "error", message: "Gemini Live stopped. You can still use the mic on this device." });
   node.port.onmessage = (e) => {
     // Echo gate: while TTS is playing (plus 300ms room tail), withhold mic PCM from Gemini Live
     // until genuine barge-in calls interruptAudio(), preventing speaker bleed from self-prompting.
-    if (player?.isPlayingOrTail(300)) return;
     const buf = e.data as ArrayBuffer;
-    if (open && ws.readyState === WebSocket.OPEN) ws.send(buf);
-    else pending.push(buf);
+    if (player?.isPlayingOrTail(300)) {
+      preroll.push(buf);
+      if (preroll.length > PREROLL_FRAMES) preroll.shift();
+      return;
+    }
+    preroll = [];
+    sendMic(buf);
   };
 
   return {
@@ -266,7 +306,8 @@ export async function startGeminiLive(opts: {
       try { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "end" })); } catch { /* ignore */ }
     },
     interruptAudio: () => {
-      player?.interrupt();
+      player?.interrupt(true);
+      for (const buf of preroll.splice(0)) sendMic(buf);
     },
     sendBargeIn: (payload) => {
       try {
