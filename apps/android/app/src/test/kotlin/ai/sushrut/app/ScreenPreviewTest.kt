@@ -153,6 +153,19 @@ class ScreenPreviewTest {
     @Test fun homeOcean() { assumeTrue(out != null); home(AppPalette.OCEAN, "home-p4-ocean.png") }
     @Test fun homeWellness() { assumeTrue(out != null); home(AppPalette.WELLNESS, "home-wellness.png") }
 
+    @Test fun onboardingLanguage() {
+        assumeTrue(out != null)
+        rule.setContent {
+            Phone(AppPalette.MIDNIGHT) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                    ai.sushrut.app.ui.onboarding.LanguageStep("bn") {}
+                }
+            }
+        }
+        settle(1f)
+        save("onboarding-language.png")
+    }
+
     @Test fun appearance() {
         assumeTrue(out != null)
         OrbTestClock.time = 2.9f

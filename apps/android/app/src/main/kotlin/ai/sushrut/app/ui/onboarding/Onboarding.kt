@@ -295,7 +295,7 @@ private fun WhatStep(active: Boolean) {
  * (before DataStore answers), English and Bengali (the languages the app's screens are written in) first.
  */
 @Composable
-private fun LanguageStep(current: String?, onPick: (String) -> Unit) {
+internal fun LanguageStep(current: String?, onPick: (String) -> Unit) {
     val c = Sushrut.colors
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     // The saved language catches up with the tap; until then the tap is what shows
@@ -304,10 +304,12 @@ private fun LanguageStep(current: String?, onPick: (String) -> Unit) {
     Heading(stringResource(R.string.ob_language_title), stringResource(R.string.ob_language_body))
     val ordered = remember { ai.sushrut.conversation.Languages.ALL.sortedBy { if (it.code == "en") 0 else if (it.code == "bn") 1 else 2 } }
     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        ordered.chunked(2).forEach { row ->
+        // Two columns at phone width; one when the text size is Large/Extra large so names never ellipsize
+        val cols = if (Sushrut.type.titleMedium.fontSize.value > 20f) 1 else 2
+        ordered.chunked(cols).forEach { row ->
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 row.forEach { l -> LanguageTile(l, shown == l.code, Modifier.weight(1f).fillMaxHeight()) { picked = l.code; onPick(l.code) } }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (row.size < cols) Spacer(Modifier.weight(1f))
             }
         }
     }
