@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 
@@ -122,7 +124,7 @@ class ConsultationViewModel @Inject constructor(
         unavailable = { detail -> localized(_ui.value.language).getString(R.string.voice_unavailable, detail) },
         contextSummary = {
             _ui.value.turns.takeLast(6).joinToString("\n") { t ->
-                val who = if (t.role == "user") "Patient" else "SushrutAI"
+                val who = if (t.role == "user") "Patient" else "Sushrut AI"
                 "$who: ${t.text.take(300)}"
             }
         },
@@ -213,7 +215,7 @@ class ConsultationViewModel @Inject constructor(
             var note: String? = null
             // The device's cards show at once (emergency, what you told us, doctor, tests, plan); the reply follows
             val previousCards = cur.turns.lastOrNull { it.role == "assistant" && it.cards != null }?.cards
-            val early = runCatching { ConsultationEngine.early(prepared, previousCards) }.getOrNull()
+            val early = withContext(Dispatchers.Default) { runCatching { ConsultationEngine.early(prepared, previousCards) }.getOrNull() }
             _ui.update { it.copy(draftCards = early) }
             if (prepared.wantsAi) {
                 when (val route = ai.route()) {
@@ -222,14 +224,16 @@ class ConsultationViewModel @Inject constructor(
                         val result = withTimeoutOrNull(aiWaitMs) {
                             var last: AiEvent? = null
                             var raw = ""
-                            route.provider.answer(prepared.aiRequest(cur.style)).collect { ev ->
+                            // Streaming, JSON parsing and the guard run off the main thread; only the UI update lands on it
+                            route.provider.answer(prepared.aiRequest(cur.style)).map { ev ->
+                                if (ev is AiEvent.Draft) {
+                                    // Gemini sends the text so far; a server may send pieces — both become the text so far
+                                    raw = if (ev.text.startsWith(raw)) ev.text else raw + ev.text
+                                    AiEvent.Draft(Prompts.guard(raw).first)
+                                } else ev
+                            }.flowOn(Dispatchers.Default).collect { ev ->
                                 when (ev) {
-                                    is AiEvent.Draft -> {
-                                        // Gemini sends the text so far; a server may send pieces — both become the text so far
-                                        raw = if (ev.text.startsWith(raw)) ev.text else raw + ev.text
-                                        val shown = Prompts.guard(raw).first
-                                        _ui.update { it.copy(draft = shown) }
-                                    }
+                                    is AiEvent.Draft -> _ui.update { it.copy(draft = ev.text) }
                                     is AiEvent.Partial -> _ui.update { u ->
                                         val base = u.draftCards ?: TurnCards()
                                         u.copy(draftCards = base.copy(
