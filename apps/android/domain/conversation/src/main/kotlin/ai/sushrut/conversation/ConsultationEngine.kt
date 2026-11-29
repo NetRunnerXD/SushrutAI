@@ -68,6 +68,17 @@ object ConsultationEngine {
         val emergency: Boolean get() = safety.escalateNow
         val hasComplaint: Boolean get() = all.symptoms.isNotEmpty()
 
+        /** The doctor and tests for this turn were already told (and haven't materially changed). */
+        val routingAlreadySaid: Boolean get() {
+            val now = Differential.routingSaidFor(routing, tests) ?: return false
+            val before = input.state.routingSaidDoctor?.let { RoutingSaid(it, input.state.routingSaidTests, input.state.routingSaidUrgency) }
+            return before != null && !Differential.changed(before, now)
+        }
+
+        /** The person is asking about the doctor or tests themselves, so saying them again is the answer. */
+        internal val asksAboutRouting: Boolean get() = patient.primaryCategory == "TESTS_INVESTIGATIONS" ||
+            Regex("\\b(which|what|whom|who) (kind of )?(doctor|specialist)|\\btests?\\b|ডাক্তার|পরীক্ষা|डॉक्टर|जाँच|जांच", RegexOption.IGNORE_CASE).containsMatchIn(text)
+
         /** The AI is asked for everything except emergencies (instant fixed instructions) and plain greetings. */
         val wantsAi: Boolean get() = !emergency && !(patient.primaryCategory == "CONVERSATION" && (closing || !hasComplaint))
 
@@ -78,6 +89,7 @@ object ConsultationEngine {
                 doctor = routing?.recommendedTitle, timing = routing?.consultTiming,
                 tests = tests.filter { it.priority != "Conditional" }.map { it.name },
                 nextQuestion = interview?.question?.question ?: interview?.continuationQuestion,
+                routingAlreadySaid = routingAlreadySaid,
             ),
             symptomatic = hasComplaint,
             style = style,
@@ -155,8 +167,13 @@ object ConsultationEngine {
         val reply: String
         var question: QuestionCard? = null
         var conditions: List<ConditionDto> = emptyList()
-        var routingSaid = input.state.routingSaidDoctor?.let { RoutingSaid(it, input.state.routingSaidTests) }
-        val guarded = model?.reply?.let { Prompts.guard(it).first }?.takeIf { it.isNotBlank() }
+        var routingSaid = input.state.routingSaidDoctor?.let { RoutingSaid(it, input.state.routingSaidTests, input.state.routingSaidUrgency) }
+        // Told once: a written reply that restates the unchanged doctor and tests loses those sentences (spoken Live
+        // words are kept as they were said)
+        val repeatSaid = p.routingAlreadySaid && !p.asksAboutRouting && model?.provider != "live"
+        val guarded = model?.reply?.let { Prompts.guard(it).first }
+            ?.let { if (repeatSaid) Prompts.dropRepeatedRouting(it, routing?.doctorTitle, tests.map { t -> t.name }) else it }
+            ?.takeIf { it.isNotBlank() }
         // Concise chat: a long reply (the server route, or a model that ignored the length rule) keeps its first
         // sentences; the rest moves under "Tell me more"
         val (modelReply, overflow) = if (concise && guarded != null) Prompts.shorten(guarded) else guarded to null
@@ -272,7 +289,7 @@ object ConsultationEngine {
             reply = reply, cards = cards,
             patientClassification = patient.toDto(lang), assistantClassification = assistant.toDto(lang),
             state = input.state.copy(askedKeys = p.askedKeys, routingSaidDoctor = routingSaid?.doctor,
-                routingSaidTests = routingSaid?.tests ?: emptyList()),
+                routingSaidTests = routingSaid?.tests ?: emptyList(), routingSaidUrgency = routingSaid?.urgency),
             suggestions = suggestions(p.ext, text, input.profile, input.history.lastOrNull { it.role == "assistant" }?.cards?.question),
             emergency = saf.escalateNow, routing = routing, investigations = tests,
         )

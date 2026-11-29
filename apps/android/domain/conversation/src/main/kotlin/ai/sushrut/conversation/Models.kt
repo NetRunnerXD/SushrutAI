@@ -96,6 +96,8 @@ data class EngineState(
     val askedKeys: Set<String> = emptySet(),
     val routingSaidDoctor: String? = null,
     val routingSaidTests: List<String> = emptyList(),
+    /** How soon the told doctor was (so only a rise in urgency is told again). */
+    val routingSaidUrgency: String? = null,
     val lastConditions: List<ConditionDto> = emptyList(),
 )
 

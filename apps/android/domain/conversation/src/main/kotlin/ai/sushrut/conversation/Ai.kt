@@ -32,6 +32,8 @@ data class DeviceFacts(
     val timing: String?,
     val tests: List<String>,
     val nextQuestion: String?,           // the interview's prioritised question (added by the device)
+    /** The doctor and tests were already told in an earlier turn and haven't changed: don't say them again. */
+    val routingAlreadySaid: Boolean = false,
 )
 
 sealed interface AiEvent {
@@ -108,7 +110,36 @@ object Prompts {
         if (f.symptoms.isNotEmpty()) appendLine("- Symptoms so far: ${f.symptoms.joinToString()}")
         f.doctor?.let { appendLine("- Doctor the app recommends: $it${f.timing?.let { t -> " ($t)" } ?: ""}") }
         if (f.tests.isNotEmpty()) appendLine("- Tests the app suggests: ${f.tests.joinToString()}")
+        if (f.routingAlreadySaid && (f.doctor != null || f.tests.isNotEmpty())) appendLine(REPEAT_RULE)
         f.nextQuestion?.let { appendLine("- The app will ask this next, so do NOT end with a different question: \"$it\"") }
+    }
+
+    /** Told once: the cards keep showing the doctor and tests, so the words never restate them. */
+    const val REPEAT_RULE = "- The doctor and tests above were ALREADY TOLD to the person in an earlier turn and have not changed. " +
+        "Do NOT mention the doctor, the specialist or the tests again (the app's cards show them) unless the person asks about them."
+
+    /**
+     * Drops the sentences of [reply] that restate an already-told [doctor] or [tests] (a model that ignored
+     * [REPEAT_RULE]). Questions are kept; a reply that would be left empty is returned unchanged.
+     */
+    fun dropRepeatedRouting(reply: String, doctor: String?, tests: List<String>): String {
+        val names = buildList {
+            doctor?.substringBefore(" — ")?.trim()?.takeIf { it.length >= 4 }?.let { d ->
+                add(d.lowercase()); d.split(' ').firstOrNull { it.length >= 6 }?.let { add(it.lowercase()) }
+            }
+            tests.map { it.replace(Regex("\\s*\\([^()]*\\)"), "").trim().lowercase() }.filter { it.length >= 3 }.forEach(::add)
+        }
+        if (names.isEmpty()) return reply
+        var dropped = false
+        val out = reply.split("\n").joinToString("\n") { para ->
+            para.split(Regex("(?<=[.!?।])\\s+")).filter { s ->
+                val low = s.lowercase()
+                val repeat = !s.trimEnd().endsWith("?") && names.any { it in low }
+                if (repeat) dropped = true
+                !repeat
+            }.joinToString(" ")
+        }.replace(Regex("\n{3,}"), "\n\n").trim()
+        return if (!dropped || out.isBlank()) reply else out
     }
 
     /** Sentences with a banned phrase (certain diagnosis, dose changes) are removed before showing or speaking. */
