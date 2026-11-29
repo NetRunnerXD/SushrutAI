@@ -88,13 +88,15 @@ object ConsultationEngine {
     fun prepare(input: TurnInput): Prepared {
         val lang = input.lang
         val text = input.text.trim()
-        val priorPatient = input.history.filter { it.role == "user" }.map { it.text }
-        val ext = SymptomExtractor.extract(text, input.now)
+        // The rules read pain phrased naturally ("pain in my knee") as the phrase they know ("knee pain")
+        val priorPatient = input.history.filter { it.role == "user" }.map { BodyPain.normalise(it.text) }
+        val norm = BodyPain.normalise(text)
+        val ext = SymptomExtractor.extract(norm, input.now)
         val age = input.profile.ageYears?.toDouble() ?: ext.ageYears
         val saf = ClinicalSafety.evaluate(text, lang, ageYears = age, extraction = ext)
 
         // Whole-consultation picture (symptoms reported in earlier turns still count)
-        val signal = (priorPatient + text).joinToString(". ")
+        val signal = (priorPatient + norm).joinToString(". ")
         val all = SymptomExtractor.extract(signal, input.now)
         val symptomNames = all.symptoms.map { it.name }.distinct()
         val hasComplaint = symptomNames.isNotEmpty()
@@ -115,8 +117,14 @@ object ConsultationEngine {
 
         // Next question: the interview's prioritised clinical gap; stage question otherwise
         val closing = patient.primaryCategory == "CONVERSATION" && patient.consultationStage == "CONSULTATION_COMPLETED"
+        // A new complaint ("now my knee hurts" after a stomach ache) gets the next questions; the earlier ones stay in
+        // the record, routing and summary, but asking about the belly again would ignore what the person just said.
+        val earlier = if (priorPatient.isEmpty()) emptySet()
+            else SymptomExtractor.extract(priorPatient.joinToString(". "), input.now).symptoms.map { it.name }.toSet()
+        val newComplaint = earlier.isNotEmpty() && ext.symptoms.any { it.name !in earlier }
+        val interviewMemory = if (newComplaint) memory(ext, emptyList(), input.profile) else memory(all, priorPatient, input.profile)
         val interview = if (hasComplaint || saf.escalateNow) InterviewEngine.nextQuestion(
-            text, ext, saf, memory(all, priorPatient, input.profile), input.state.askedKeys, lang, isSymptomTurn = ext.symptoms.isNotEmpty())
+            norm, ext, saf, interviewMemory, input.state.askedKeys, lang, isSymptomTurn = ext.symptoms.isNotEmpty())
         else null
         val askedKeys = input.state.askedKeys.toMutableSet()
         interview?.question?.let { askedKeys += it.key }
@@ -139,6 +147,10 @@ object ConsultationEngine {
         val patient = p.patient
         val interview = p.interview
 
+        // A general health question (nutrition, exercise …) with no complaint is answered as asked; tacking on
+        // "what health problem…?" or "when did it start?" made the conversation feel irrelevant.
+        val generalQuestion = !p.hasComplaint && !saf.escalateNow &&
+            patient.primaryCategory in setOf("GENERAL_HEALTH_QUERY", "PATIENT_EDUCATION", "TREATMENT_MEDICATION")
         val reply: String
         var question: QuestionCard? = null
         var conditions: List<ConditionDto> = emptyList()
@@ -169,6 +181,7 @@ object ConsultationEngine {
                     patient.primaryCategory == "CONVERSATION" && !p.hasComplaint -> parts += EngineText.greeting(lang)
                     patient.primaryCategory == "TESTS_INVESTIGATIONS" ->
                         parts += if (tests.isNotEmpty()) EngineText.testsIntro(tests.map { it.name }.take(4), lang) else EngineText.noTestsYet(lang)
+                    generalQuestion -> parts += EngineText.generalNeedsAi(lang)
                     patient.primaryCategory in setOf("POSSIBLE_CONDITIONS", "TREATMENT_MEDICATION", "PATIENT_EDUCATION", "GENERAL_HEALTH_QUERY") ->
                         parts += EngineText.needsAi(lang)
                     newLabels.isNotEmpty() -> parts += EngineText.noted(newLabels, lang)
@@ -177,6 +190,9 @@ object ConsultationEngine {
             if (p.closing) {
                 if (modelReply == null) parts += EngineText.closing(lang)
                 reply = parts.joinToString(" ")
+            } else if (generalQuestion) {
+                // The model may end with its own relevant question; the device adds none
+                reply = parts.joinToString(" ").trim()
             } else {
                 var body = parts.joinToString(" ")
                 val (line, said) = Differential.routingLine(routing, tests, lang, body, routingSaid)

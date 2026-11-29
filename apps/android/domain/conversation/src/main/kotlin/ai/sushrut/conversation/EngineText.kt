@@ -61,6 +61,12 @@ internal object EngineText {
         "সম্ভাব্য কারণ ও চিকিৎসা বোঝাতে AI ইঞ্জিন লাগবে, সেটা এখনো যুক্ত হয়নি (সেটিংস → AI ইঞ্জিন)। তবে আমি বিপদের লক্ষণ দেখতে এবং কোন ডাক্তার ও পরীক্ষা উপযুক্ত তা বলতে পারি।",
         "संभावित कारण और इलाज समझाने के लिए AI इंजन चाहिए, जो अभी जुड़ा नहीं है (सेटिंग्स → AI इंजन)। फिर भी मैं ख़तरे के संकेत देख सकता हूँ और सही डॉक्टर व जाँच बता सकता हूँ।")
 
+    /** A general health question (diet, exercise, sleep …) with no AI available: say so, and ask nothing unrelated. */
+    fun generalNeedsAi(lang: String) = pick(lang,
+        "I can't answer general health questions like this right now because the AI engine isn't available (no connection, AI turned off, or its usage limit reached). If you have a symptom, tell me about it and I can still check warning signs and suggest the right doctor.",
+        "এই ধরনের সাধারণ স্বাস্থ্য প্রশ্নের উত্তর এখন দিতে পারছি না, কারণ AI ইঞ্জিন পাওয়া যাচ্ছে না (সংযোগ নেই, AI বন্ধ, বা ব্যবহারের সীমা শেষ)। কোনো উপসর্গ থাকলে বলুন — বিপদের লক্ষণ দেখে সঠিক ডাক্তার জানাতে পারব।",
+        "ऐसे सामान्य स्वास्थ्य सवालों का जवाब अभी नहीं दे सकता, क्योंकि AI इंजन उपलब्ध नहीं है (कनेक्शन नहीं, AI बंद, या उपयोग सीमा खत्म)। कोई लक्षण हो तो बताइए — ख़तरे के संकेत देखकर सही डॉक्टर बता सकता हूँ।")
+
     fun quickReplies(answerType: String, lang: String): List<String> = when (answerType) {
         "yes_no" -> listOf(pick(lang, "Yes", "হ্যাঁ", "हाँ"), pick(lang, "No", "না", "नहीं"), pick(lang, "Not sure", "ঠিক জানি না", "पता नहीं"))
         "duration" -> listOf(pick(lang, "Since today", "আজ থেকে", "आज से"), pick(lang, "2–3 days", "২–৩ দিন", "2–3 दिन"),
