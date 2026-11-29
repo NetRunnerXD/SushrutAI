@@ -1,0 +1,468 @@
+package ai.sushrut.app.voice
+
+import ai.sushrut.ai.AiRouter
+import ai.sushrut.ai.LiveTalk
+import ai.sushrut.ai.LiveTalkConfig
+import ai.sushrut.ai.LiveTalkEvent
+import ai.sushrut.ai.LiveTalkSession
+import ai.sushrut.conversation.ChatTurn
+import ai.sushrut.voice.FRAME_MS
+import ai.sushrut.voice.ConversationAudio
+import ai.sushrut.voice.DeviceSpeaker
+import ai.sushrut.voice.Focus
+import ai.sushrut.voice.MicSource
+import ai.sushrut.voice.Pcm
+import ai.sushrut.voice.PcmStreamPlayer
+import ai.sushrut.voice.Synthesizer
+import ai.sushrut.voice.Transcriber
+import ai.sushrut.voice.Vad
+import ai.sushrut.voice.VadConfig
+import ai.sushrut.voice.VadEvent
+import ai.sushrut.voice.VoiceEvent
+import ai.sushrut.voice.VoiceMachine
+import ai.sushrut.voice.VoiceState
+import ai.sushrut.voice.WavPlayer
+import ai.sushrut.voice.speakable
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** How Gemini Live runs: answering itself or via the checked tool, the voice, the language lock and answer style. */
+/** What Live handed over through the cards tool for the turn it is speaking. */
+data class LiveCards(val conditions: List<String> = emptyList(), val selfCare: List<String> = emptyList(), val watchFor: List<String> = emptyList())
+
+data class LiveOptions(val native: Boolean = true, val voiceName: String? = null, val lockLanguage: Boolean = true, val style: String = "direct")
+
+data class VoiceUi(
+    val state: VoiceState = VoiceState.IDLE,
+    val level: Float = 0f,              // what the orb shows: the mic while listening, the reply's audio while speaking
+    val levels: List<Float> = emptyList(), // recent microphone levels for the waveform (newest last)
+    val heard: String? = null,          // what was just transcribed
+    val message: String? = null,        // why voice stopped / can't start (already localised)
+    val noSpeech: Boolean = false,      // the last utterance had no words
+)
+
+/**
+ * A spoken consultation. The server engine is turn by turn: the phone listens (VAD), speech-to-text writes the
+ * words, the normal consultation runs, and the reply is read aloud. Firebase is Gemini Live: the mic stays
+ * open, and the model may speak only the text the consultation returns. Talking over a reply stops it.
+ */
+class VoiceController(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val ai: AiRouter,
+    private val mic: () -> MicSource,
+    /** Runs one consultation turn for the transcript and returns the assistant's turn (null: not sent). */
+    /** Runs one consultation turn; the Long is how long the AI engine may take before the phone answers alone. */
+    private val ask: suspend (String, Long) -> ChatTurn?,
+    private val settings: suspend () -> Triple<String, Float, Boolean>,   // language, speaking speed, elderly mode
+    private val unavailable: (String) -> String,                          // localised "voice can't start" message
+    /** Recent turns, so a Live session can continue a consultation that already has typed messages. */
+    private val contextSummary: suspend () -> String = { "" },
+    /** The Gemini Live model chosen in Settings. */
+    private val liveModel: suspend () -> String = { LiveTalk.MODEL },
+    /** Localised "Live voice isn't available (why) — using step-by-step voice". */
+    private val liveFallbackNote: (String) -> String = { it },
+    /** Native Live on/off (Settings) and the Gemini voice name. */
+    private val liveNative: suspend () -> LiveOptions = { LiveOptions() },
+    /** Native Live: saves one exchange (what the person said, what Gemini said, the cards it gave) with the phone's cards. */
+    private val recordLive: suspend (String, String, LiveCards) -> Unit = { _, _, _ -> },
+    /** Native Live: the phone's checked facts for what the person said (the facts tool's answer; no AI model). */
+    private val liveFacts: suspend (String) -> Pair<String, String?> = { "" to null },
+    /** The phone's red-flag message for what the person said, or null. */
+    private val emergencyFor: (String, String) -> String? = { _, _ -> null },
+) {
+    private val _ui = MutableStateFlow(VoiceUi())
+    val ui: StateFlow<VoiceUi> = _ui.asStateFlow()
+
+    private var job: Job? = null
+    private var turnJob: Job? = null
+    private val player = WavPlayer()
+    private val device by lazy { DeviceSpeaker(context) }
+    private val focus by lazy { Focus(context) { pause() } }
+    private var transcriber: Transcriber? = null
+    private var synthesizer: Synthesizer? = null
+    @Volatile private var deviceSpeaking = false
+    private var lastReply: String? = null
+    private var livePlayer: PcmStreamPlayer? = null
+    /** Live audio is played only after a checked tool reply, and dropped again on interrupt. */
+    private val acceptLiveAudio = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun on(e: VoiceEvent) = _ui.update { it.copy(state = VoiceMachine.reduce(it.state, e)) }
+    private val speaking: Boolean get() = player.playing || deviceSpeaking || livePlayer?.playing == true
+
+    val active: Boolean get() = _ui.value.state != VoiceState.IDLE
+
+    fun start() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            when (val r = ai.speech()) {
+                is AiRouter.SpeechRoute.None -> { _ui.value = VoiceUi(message = unavailable(r.detail)); return@launch }
+                is AiRouter.SpeechRoute.Live -> {
+                    val why = live(r.open) ?: return@launch          // Live ran (and has ended)
+                    val fb = r.fallback ?: run { _ui.value = VoiceUi(message = unavailable(why)); return@launch }
+                    transcriber = fb.transcriber; synthesizer = fb.synthesizer
+                    fallbackNote = liveFallbackNote(why)
+                }
+                is AiRouter.SpeechRoute.Use -> { transcriber = r.transcriber; synthesizer = r.synthesizer }
+            }
+            val (_, _, elderly) = settings()
+            val vad = Vad(if (elderly) VadConfig.ELDERLY else VadConfig.GENERAL, elderly)
+            ConversationAudio.start(context)
+            VoiceService.start(context)
+            _ui.value = VoiceUi(message = fallbackNote)
+            fallbackNote = null
+            on(VoiceEvent.Start)
+            var tick = 0
+            try {
+                mic().frames().collect { frame ->
+                    if (_ui.value.state == VoiceState.PAUSED) { vad.reset(); return@collect }
+                    // The reply counts as "speaking" from the moment it is ready — also while its audio is still being
+                    // synthesised — so the patient can interrupt at any point and is never silently ignored.
+                    val replying = speaking || _ui.value.state == VoiceState.SPEAKING
+                    val ev = vad.process(frame, replying)
+                    if (++tick % 3 == 0) {
+                        val mic = Pcm.level(vad.lastRms)
+                        _ui.update { it.copy(level = if (player.playing) player.level else mic, levels = (it.levels + mic).takeLast(40)) }
+                    }
+                    when (ev) {
+                        VadEvent.SpeechStarted -> { on(VoiceEvent.SpeechStarted); _ui.update { it.copy(noSpeech = false) } }
+                        // Stop the voice and end the rest of that turn (the reply is already saved), so the patient's
+                        // words become the next turn
+                        VadEvent.BargeIn -> { on(VoiceEvent.BargeIn); stopSpeaking(); turnJob?.cancel() }
+                        is VadEvent.Utterance -> if (turnJob?.isActive != true) turnJob = launch { turn(ev.pcm) }
+                        null -> {}
+                    }
+                }
+            } catch (e: Exception) {
+                if (e !is kotlinx.coroutines.CancellationException) {
+                    on(VoiceEvent.Failed(e.message ?: "microphone")); _ui.update { it.copy(message = unavailable(e.message ?: "microphone")) }
+                } else throw e
+            } finally {
+                stopSpeaking(); ConversationAudio.stop(context); VoiceService.stop(context)
+            }
+        }
+    }
+
+    /**
+     * Gemini Live. Microphone audio goes straight to the session. A tool call is the only thing that runs a
+     * consultation turn; the model's own medical speech is not played. Playback stops the moment the patient
+     * talks over it, or when the model says it was interrupted.
+     */
+    private var toolJob: Job? = null
+    private var lastToolKey = ""
+    private var lastToolAt = 0L
+    private var lastToolWords: String? = null
+    private var liveAudioStarted: java.util.concurrent.atomic.AtomicBoolean? = null
+    private var liveFallback: Job? = null
+
+    /** Runs the checked consultation turn for a Live tool call and hands the reply back to the live voice. */
+    private suspend fun liveTurn(session: LiveTalkSession, ev: LiveTalkEvent.ToolCall, key: String, lang: String) {
+        on(VoiceEvent.UtteranceReady)
+        on(VoiceEvent.Transcribed(ev.question))
+        _ui.update { it.copy(heard = ev.question, noSpeech = false) }
+        // The live voice is waiting on this reply: give the AI engine 20 s, then the phone answers on its own
+        val reply = ask(ev.question, LIVE_AI_WAIT_MS)
+        val words = reply?.text?.let(::speakable)?.takeIf { it.isNotBlank() }
+        if (words == null) {
+            session.answerTool(ev.id, ev.name, LiveTalk.WAIT_REPLY)
+            if (_ui.value.state == VoiceState.UNDERSTANDING) { on(VoiceEvent.ReplyReady); on(VoiceEvent.PlaybackDone) }
+            return
+        }
+        lastToolKey = key; lastToolAt = android.os.SystemClock.elapsedRealtime(); lastToolWords = words
+        on(VoiceEvent.ReplyReady)
+        acceptLiveAudio.set(true)
+        liveAudioStarted?.set(false)
+        lastReply = words
+        session.answerTool(ev.id, ev.name, words)
+        // If the live model never sends audio, the phone still reads the checked reply.
+        liveFallback?.cancel()
+        liveFallback = scope.launch {
+            delay(2_500)
+            if (liveAudioStarted?.get() != true && acceptLiveAudio.get() && _ui.value.state == VoiceState.SPEAKING) {
+                deviceSpeaking = true
+                try { device.speak(words, lang, settings().second) } finally { deviceSpeaking = false }
+                if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.PlaybackDone)
+                acceptLiveAudio.set(false)
+            }
+        }
+    }
+
+    private var fallbackNote: String? = null
+    private var native = true
+
+    /** Runs a Live conversation. Returns null when it ran, or why it could not start (then turn-by-turn voice is used). */
+    private suspend fun live(open: suspend (LiveTalkConfig, CoroutineScope) -> LiveTalkSession): String? = coroutineScope {
+        val (lang, _, elderly) = settings()
+        val session = try {
+            val opts = liveNative()
+            val nativeMode = opts.native
+            native = nativeMode
+            open(LiveTalkConfig(lang, elderly, contextSummary(), liveModel(), nativeMode, opts.voiceName, opts.lockLanguage, opts.style), this)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.w("SushrutVoice", "Gemini Live could not start: ${e.message}", e)
+            return@coroutineScope LiveTalk.plainReason(e.message ?: e.javaClass.simpleName)
+        }
+        val (_, _, elderlyNow) = settings()
+        val vad = Vad(if (elderlyNow) VadConfig.ELDERLY else VadConfig.GENERAL, elderlyNow)
+        val player = PcmStreamPlayer()
+        val heldMic = ArrayDeque<ShortArray>()
+        ConversationAudio.start(context)
+        VoiceService.start(context)
+        _ui.value = VoiceUi()
+        on(VoiceEvent.Start)
+        var tick = 0
+        var recentSpoken = ""
+        livePlayer = player
+        acceptLiveAudio.set(false)
+        var spokeAt = 0L
+        val audioStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+        liveAudioStarted = audioStarted
+        toolJob = null; lastToolKey = ""; lastToolWords = null
+        var drainJob: kotlinx.coroutines.Job? = null
+        // Native mode: Gemini answers by itself; its audio is always welcome and each exchange is saved
+        if (native) acceptLiveAudio.set(true)
+        var patientSaid = ""; var aiSaid = ""; var safetySent = false; var cards = LiveCards()
+        var nextQuestion: String? = null; var followUpSent = false
+        val events = scope.launch {
+            session.events.collect { ev ->
+                when (ev) {
+                    is LiveTalkEvent.Heard -> {
+                        val echo = native && android.os.SystemClock.elapsedRealtime() - spokeAt <= 2_500 && LiveTalk.isSelfEcho(ev.text, recentSpoken)
+                        if (!echo) {
+                            _ui.update { it.copy(heard = ev.text, noSpeech = false) }
+                            if (native) {
+                                patientSaid = (patientSaid + " " + ev.text).trim()
+                                acceptLiveAudio.set(true)            // a new turn: its answer may play
+                                // The phone's red-flag rules run on every sentence, whatever Gemini says
+                                if (!safetySent) emergencyFor(patientSaid, lang)?.let { msg ->
+                                    safetySent = true
+                                    android.util.Log.w("SushrutVoice", "red flag in live speech; sending the safety message")
+                                    scope.launch { runCatching { session.say(LiveTalk.safetyTurn(msg)) } }
+                                }
+                            }
+                        }
+                    }
+                    is LiveTalkEvent.Spoken -> {
+                        recentSpoken = (recentSpoken + " " + ev.text).trim().takeLast(500)
+                        spokeAt = android.os.SystemClock.elapsedRealtime()
+                        if (native) aiSaid = (aiSaid + " " + ev.text).trim()
+                    }
+                    is LiveTalkEvent.Audio -> if (acceptLiveAudio.get() && _ui.value.state != VoiceState.PAUSED && _ui.value.state != VoiceState.INTERRUPTED) {
+                        // The model's own voice arrived, so the phone does not also read the reply.
+                        liveFallback?.cancel(); liveFallback = null
+                        if (deviceSpeaking) device.stop()
+                        // Native: the reply starts when Gemini's voice arrives
+                        if (native && _ui.value.state in setOf(VoiceState.LISTENING, VoiceState.SPEECH_DETECTED, VoiceState.INTERRUPTED)) {
+                            on(VoiceEvent.UtteranceReady); on(VoiceEvent.Transcribed(patientSaid.ifBlank { "…" })); on(VoiceEvent.ReplyReady)
+                        }
+                        audioStarted.set(true)
+                        focus.acquire()
+                        player.write(ev.pcm, ev.sampleRate)
+                    }
+                    is LiveTalkEvent.ToolCall -> if (native) {
+                        // Native mode's tools are answered on the phone at once — no text model, no quota
+                        when (ev.name) {
+                            LiveTalk.FACTS_TOOL -> scope.launch {
+                                val said = patientSaid.ifBlank { ev.question }
+                                val (facts, q) = runCatching { liveFacts(said) }.getOrDefault("" to null)
+                                nextQuestion = q; followUpSent = false
+                                android.util.Log.i("SushrutVoice", "facts tool answered; next question: ${q != null}")
+                                runCatching { session.answerTool(ev.id, ev.name, facts.ifBlank { "No extra facts; answer naturally." }) }
+                            }
+                            LiveTalk.CARDS_TOOL -> {
+                                cards = LiveCards(ev.lists["possible_conditions"].orEmpty().take(5), ev.lists["self_care"].orEmpty().take(6),
+                                    ev.lists["watch_for"].orEmpty().take(5))
+                                scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Shown. Now speak your answer.") } }
+                            }
+                            else -> scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Not available; answer naturally.") } }
+                        }
+                    } else {
+                        val echo = android.os.SystemClock.elapsedRealtime() - spokeAt <= 2_500 &&
+                            LiveTalk.isSelfEcho(ev.question, recentSpoken)
+                        if (echo || ev.question.isBlank()) {
+                            session.answerTool(ev.id, ev.name, if (ev.question.isBlank()) LiveTalk.EMPTY_REPLY else LiveTalk.ECHO_REPLY)
+                            return@collect
+                        }
+                        // One consultation turn per question. Live may call the tool again while it waits, or for
+                        // the same words: never run that as a second turn (it showed the message twice).
+                        val key = ev.question.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+                        if (toolJob?.isActive == true) {
+                            session.answerTool(ev.id, ev.name, LiveTalk.WAIT_REPLY)
+                            return@collect
+                        }
+                        val sameAsLast = key == lastToolKey && android.os.SystemClock.elapsedRealtime() - lastToolAt < 60_000
+                        if (sameAsLast && lastToolWords != null) {
+                            session.answerTool(ev.id, ev.name, lastToolWords!!)
+                            return@collect
+                        }
+                        toolJob = scope.launch { liveTurn(session, ev, key, lang) }
+                    }
+                    LiveTalkEvent.Interrupted -> {
+                        acceptLiveAudio.set(false); player.stop()
+                        if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.BargeIn)
+                    }
+                    // The tool-call turn completes before any spoken audio exists. Ending playback there
+                    // drops the reply. Wait for audio to start, then for the buffer to finish.
+                    LiveTalkEvent.TurnComplete -> {
+                      // With tools, Live completes a "turn" for each tool call before it has said anything; an exchange
+                      // is saved (and cleared) only once Gemini has actually spoken its answer.
+                      if (native && aiSaid.isNotBlank()) {
+                        // The interview's question must be asked: if Live answered without it, it asks it now
+                        val q = nextQuestion
+                        if (q != null && !followUpSent && !aiSaid.contains('?') && !aiSaid.contains('?') && !safetySent) {
+                            followUpSent = true
+                            android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
+                            scope.launch { runCatching { session.say(LiveTalk.followUpTurn(q)) }.onFailure { android.util.Log.w("SushrutVoice", "follow-up failed", it) } }
+                        }
+                        nextQuestion = null
+                        val u = patientSaid; val a = aiSaid; val k = cards
+                        patientSaid = ""; aiSaid = ""; safetySent = false; cards = LiveCards()
+                        android.util.Log.i("SushrutVoice", "live turn saved: ${k.conditions.size} conditions, ${k.selfCare.size} self-care; ends: …${a.takeLast(110)}")
+                        if (u.isNotBlank()) scope.launch { runCatching { recordLive(u, a, k) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) } }
+                        // (the spoken follow-up question has no patient words of its own; its question card is already shown)
+                      }
+                      if (audioStarted.get() && _ui.value.state == VoiceState.SPEAKING) {
+                        // Audio is queued (the player never blocks), so a long reply can still have many
+                        // seconds left to play here. Wait for it (up to 2 minutes) in its own job, so events
+                        // such as an interruption are still handled meanwhile.
+                        drainJob?.cancel()
+                        drainJob = scope.launch {
+                            var spins = 0
+                            while (spins < 2_400 && _ui.value.state == VoiceState.SPEAKING && !player.drained()) {
+                                delay(50); spins++
+                            }
+                            if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.PlaybackDone)
+                            if (!native) acceptLiveAudio.set(false)
+                            audioStarted.set(false)
+                        }
+                      }
+                    }
+                    is LiveTalkEvent.Failed -> {
+                        android.util.Log.w("SushrutVoice", "Gemini Live ended: ${ev.message}")
+                        on(VoiceEvent.Failed(ev.message))
+                        _ui.update { it.copy(message = unavailable(ev.message)) }
+                    }
+                }
+            }
+        }
+        try {
+            mic().frames().collect { frame ->
+                if (_ui.value.state == VoiceState.PAUSED) { vad.reset(); return@collect }
+                // Only audio that is actually coming out of the speaker counts. Marking the whole reply
+                // as "speaking" before the first sample made the patient's own voice a barge-in, which
+                // then discarded the reply.
+                val replying = player.playing || deviceSpeaking
+                // The reply's own loudness is the echo reference: with the call route the echo canceller removes most
+                // of it; without (no route), the mic must be louder than the reply itself to count as the person
+                val ev = vad.process(frame, replying, echoRms = player.rms, echoFactor = if (ConversationAudio.echoCancelled) 0.35f else 1.1f)
+                if (++tick % 3 == 0) {
+                    val micLevel = Pcm.level(vad.lastRms)
+                    _ui.update { it.copy(level = if (player.playing) player.level else micLevel, levels = (it.levels + micLevel).takeLast(40)) }
+                }
+                if (ev == VadEvent.BargeIn) {
+                    acceptLiveAudio.set(false); player.stop(); on(VoiceEvent.BargeIn)
+                    // The person really interrupted: give Gemini what they said while it was talking
+                    while (heldMic.isNotEmpty()) session.sendMic(heldMic.removeFirst())
+                } else if (ev == VadEvent.SpeechStarted) {
+                    on(VoiceEvent.SpeechStarted); _ui.update { it.copy(noSpeech = false) }
+                }
+                if (replying && ev != VadEvent.BargeIn) {
+                    // While the reply plays the mic hears the reply; Gemini must not get that (it took it for the
+                    // person and cancelled its own answer). Keep the last 1.5 s in case this turns into an interruption.
+                    heldMic.addLast(frame); while (heldMic.size * FRAME_MS > 1_500) heldMic.removeFirst()
+                } else {
+                    heldMic.clear()
+                    session.sendMic(frame)
+                }
+            }
+        } catch (e: Exception) {
+            if (e !is kotlinx.coroutines.CancellationException) {
+                on(VoiceEvent.Failed(e.message ?: "microphone"))
+                _ui.update { it.copy(message = unavailable(e.message ?: "microphone")) }
+            } else throw e
+        } finally {
+            events.cancel(); drainJob?.cancel(); liveFallback?.cancel(); toolJob?.cancel(); acceptLiveAudio.set(false); livePlayer = null
+            session.close(); player.close(); focus.release(); ConversationAudio.stop(context); VoiceService.stop(context)
+        }
+        null
+    }
+
+    private suspend fun turn(pcm: ShortArray) {
+        val (lang, rate, _) = settings()
+        on(VoiceEvent.UtteranceReady)
+        val text = try {
+            transcriber!!.transcribe(pcm, lang).text
+        } catch (e: Exception) {
+            on(VoiceEvent.Failed(e.message ?: "")); _ui.update { it.copy(message = unavailable(e.message ?: "speech-to-text")) }
+            return
+        }
+        on(VoiceEvent.Transcribed(text))
+        _ui.update { it.copy(heard = text.ifBlank { null }, noSpeech = text.isBlank()) }
+        if (text.isBlank()) return
+        val reply = ask(text, 90_000)?.text
+        if (reply == null) { on(VoiceEvent.Transcribed("")); return }   // not sent (busy) → keep listening
+        lastReply = reply
+        on(VoiceEvent.ReplyReady)
+        say(reply, lang, rate)
+        if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.PlaybackDone)
+    }
+
+    private suspend fun say(text: String, lang: String, rate: Float) {
+        val words = speakable(text)
+        focus.acquire()
+        try {
+            val wav = synthesizer?.synthesize(words, lang)
+            if (wav != null && _ui.value.state == VoiceState.SPEAKING) player.play(wav, rate)
+            else if (_ui.value.state == VoiceState.SPEAKING) {
+                deviceSpeaking = true
+                try { device.speak(words, lang, rate) } finally { deviceSpeaking = false }
+            }
+        } finally { focus.release() }
+    }
+
+    fun repeatLast() {
+        val r = lastReply ?: return
+        if (_ui.value.state != VoiceState.LISTENING) return
+        scope.launch {
+            val (lang, rate, _) = settings()
+            // Repeating is the only way to SPEAKING that doesn't come from a new reply, so it is set directly
+            _ui.update { it.copy(state = VoiceState.SPEAKING) }
+            say(r, lang, rate)
+            on(VoiceEvent.PlaybackDone)
+        }
+    }
+
+    fun interrupt() {
+        if (speaking || acceptLiveAudio.get()) {
+            acceptLiveAudio.set(false); stopSpeaking(); on(VoiceEvent.BargeIn); _ui.update { it.copy(state = VoiceState.LISTENING) }
+        }
+    }
+    fun pause() { acceptLiveAudio.set(false); stopSpeaking(); on(VoiceEvent.Pause) }
+    fun resume() = on(VoiceEvent.Resume)
+
+    fun stop() {
+        turnJob?.cancel(); job?.cancel(); job = null
+        stopSpeaking()
+        _ui.value = VoiceUi()
+    }
+
+    private fun stopSpeaking() {
+        player.stop(); livePlayer?.stop(); if (deviceSpeaking) device.stop(); deviceSpeaking = false
+    }
+
+    fun release() { stop(); device.release() }
+
+    private companion object {
+        /** How long a Live tool call waits for the AI engine's words before the phone's own checked text is used. */
+        const val LIVE_AI_WAIT_MS = 20_000L
+    }
+}

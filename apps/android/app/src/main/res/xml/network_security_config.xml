@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only system CAs are trusted (no user-installed CAs). Cleartext is permitted at the platform level so the
+  SushrutAI server can be reached over plain http on the HOME network only: ServerConnection.parse() refuses http
+  to any non-private address in code, and Settings warns that http is not encrypted. The LAN https proxy's
+  self-signed certificate is trusted per server by fingerprint (ServerConnection.client), not here.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

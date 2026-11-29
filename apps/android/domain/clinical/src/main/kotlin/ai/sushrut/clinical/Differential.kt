@@ -1,0 +1,152 @@
+package ai.sushrut.clinical
+
+import ai.sushrut.clinical.data.ConversationData
+
+/** Port of `conversation/differential.py` — the running list of possible conditions, revised every turn. */
+data class PossibleCondition(
+    val name: String,
+    val nameEn: String = name,
+    val likelihood: String? = "moderate",
+    val urgency: String? = null,
+    val supporting: List<String> = emptyList(),
+    val against: List<String> = emptyList(),
+)
+
+data class DifferentialItem(val condition: PossibleCondition, val trend: String, val status: String) // trend new|up|down|same; status active|less_likely
+
+data class WorkingDifferential(
+    val conditions: List<DifferentialItem>,
+    val updatedThisTurn: Boolean,
+    val changed: Boolean,
+    val stage: String?,
+    val note: String = "Possibilities that match your symptoms so far — not a diagnosis. A doctor confirms after examination.",
+)
+
+/** What doctor/tests were last spoken, stored with the assistant turn so they are only repeated on change. */
+data class RoutingSaid(val doctor: String, val tests: List<String>)
+
+object Differential {
+    private fun key(c: PossibleCondition) = c.nameEn.ifEmpty { c.name }.trim().lowercase()
+
+    private fun canon(k: String): String {
+        var s = k
+        for (q in ConversationData.QUALIFIERS) s = s.replace(q, "")
+        return s.replace("(", " ").replace(")", " ").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    private fun match(k: String, keys: Iterable<String>): String? {
+        val ck = canon(k)
+        for (o in keys) {
+            val co = canon(o)
+            if (ck == co || (ck.length > 4 && ck in co) || (co.length > 4 && co in ck)) return o
+        }
+        return null
+    }
+
+    /** Most recent differential (or raw possible conditions) from earlier assistant turns, oldest first in [assistantTurns]. */
+    fun previousDifferential(assistantTurns: List<Pair<WorkingDifferential?, List<PossibleCondition>>>): List<PossibleCondition> {
+        for ((wd, conds) in assistantTurns.asReversed()) {
+            if (wd != null && wd.conditions.isNotEmpty()) return wd.conditions.filter { it.status != "less_likely" }.map { it.condition }
+            val named = conds.filter { key(it).isNotEmpty() }
+            if (named.isNotEmpty()) return named
+        }
+        return emptyList()
+    }
+
+    /** prev = the previous turn's active conditions (status != less_likely), most likely first. */
+    fun build(current: List<PossibleCondition>, previous: List<PossibleCondition>, stage: String? = null, maxItems: Int = 5): WorkingDifferential? {
+        val cur = current.filter { key(it).isNotEmpty() }
+        val prev = previous.filter { key(it).isNotEmpty() }
+        if (prev.isEmpty() && cur.isEmpty()) return null
+        val prevRank = LinkedHashMap<String, Int>().apply { prev.forEachIndexed { i, c -> putIfAbsent(key(c), i) } }
+        val out = mutableListOf<DifferentialItem>()
+        val seen = LinkedHashSet<String>()
+        val source = cur.ifEmpty { prev }
+        source.forEachIndexed { i, c ->
+            val k = key(c)
+            if (match(k, seen) != null) return@forEachIndexed
+            seen += k
+            val pk = match(k, prevRank.keys)
+            if (pk != null) seen += pk
+            val trend = when {
+                cur.isEmpty() -> "same"
+                pk == null -> "new"
+                i < prevRank.getValue(pk) -> "up"
+                i > prevRank.getValue(pk) -> "down"
+                else -> "same"
+            }
+            out += DifferentialItem(c.copy(likelihood = c.likelihood?.ifEmpty { null } ?: "moderate",
+                supporting = c.supporting.take(4), against = c.against.take(3)), trend, "active")
+        }
+        if (cur.isNotEmpty()) for (c in prev) {
+            if (match(key(c), seen) == null && out.size < maxItems + 2) { seen += key(c); out += DifferentialItem(c, "down", "less_likely") }
+        }
+        val active = out.filter { it.status == "active" }.take(maxItems)
+        val less = out.filter { it.status == "less_likely" }.take(2)
+        val changed = active.any { it.trend in setOf("new", "up", "down") } || less.isNotEmpty()
+        return WorkingDifferential(active + less, cur.isNotEmpty(), changed, stage)
+    }
+
+    fun differentialLine(wd: WorkingDifferential?, lang: String, reply: String): String? {
+        if (wd == null || !wd.changed) return null
+        val active = wd.conditions.filter { it.status == "active" }.take(2)
+        if (active.isEmpty()) return null
+        val low = reply.lowercase()
+        val lead = active[0].condition
+        if (listOf(lead.name, lead.nameEn).any { it.isNotEmpty() && it.lowercase().take(10) in low }) return null
+        val names = active.map { it.condition.name.ifEmpty { it.condition.nameEn } }
+        val joined = if (names.size == 1) names[0] else when (lang) {
+            "bn" -> "${names[0]} বা ${names[1]}"; "hi" -> "${names[0]} या ${names[1]}"; else -> "${names[0]} or ${names[1]}"
+        }
+        return when (lang) {
+            "bn" -> "এখন পর্যন্ত যা বলেছেন, তাতে সবচেয়ে কাছাকাছি মিল $joined-এর সাথে — তবে এটা নিশ্চিত নির্ণয় নয়।"
+            "hi" -> "अब तक की बातों से यह सबसे ज़्यादा $joined से मेल खाता है — लेकिन यह पक्का निदान नहीं है।"
+            else -> "From what you've told me so far, this most closely matches $joined — but that is not a confirmed diagnosis."
+        }
+    }
+
+    private fun short(name: String) = name.replace(Regex("\\s*\\([^()]*\\)"), "").trim()
+
+    /** One sentence naming the specialist and key tests; only when first identified or changed. */
+    fun routingLine(routing: Routing?, investigations: List<Investigation>, lang: String, reply: String,
+                    previouslySaid: RoutingSaid?): Pair<String?, RoutingSaid?> {
+        if (routing == null || routing.qualificationTier == "emergency") return null to null
+        val doctor = routing.doctorTitle.trim()
+        if (doctor.isEmpty()) return null to null
+        val qual = short(routing.recommendedQualification)
+        val tests = investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
+        val said = RoutingSaid(doctor, tests)
+        if (previouslySaid != null && previouslySaid.doctor == doctor && previouslySaid.tests == tests) return null to previouslySaid
+        val nameDoctor = short(doctor).split(" ")[0].lowercase() !in reply.lowercase()
+        val urgent = routing.urgency == "priority"
+        val parts = mutableListOf<String>()
+        when (lang) {
+            "bn" -> {
+                val whenText = if (urgent) "আগামী ২৪–৪৮ ঘণ্টার মধ্যে" else "এক সপ্তাহের মধ্যে"
+                if (nameDoctor) parts += "$whenText একজন $doctor ($qual) দেখান।"
+                if (tests.isNotEmpty()) parts += "যে পরীক্ষাগুলো সাহায্য করতে পারে: ${tests.joinToString(", ")}।"
+            }
+            "hi" -> {
+                val whenText = if (urgent) "अगले 24–48 घंटों में" else "एक हफ़्ते के अंदर"
+                if (nameDoctor) parts += "$whenText किसी $doctor ($qual) को दिखाएँ।"
+                if (tests.isNotEmpty()) parts += "ये जाँचें मदद कर सकती हैं: ${tests.joinToString(", ")}।"
+            }
+            else -> {
+                val whenText = if (urgent) "within the next 24–48 hours" else "within the next week"
+                if (nameDoctor) parts += if (routing.confidence == "best_guess")
+                    "The most suitable doctor is a $doctor ($qual) — please see one $whenText." else "Please see a $doctor ($qual) $whenText."
+                if (tests.isNotEmpty()) parts += "Tests that may help: ${tests.joinToString(", ")}."
+            }
+        }
+        return parts.joinToString(" ").trim().ifEmpty { null } to said
+    }
+
+    /** Put the sentence before the reply's closing question, so the turn still ends by asking. */
+    fun weaveIntoReply(reply: String, line: String?): String {
+        if (line.isNullOrEmpty()) return reply
+        val text = reply.trimEnd()
+        val base = QuestionLoop.dropTrailingQuestions(text)
+        val tail = if (text.startsWith(base)) text.substring(base.length).trim() else ""
+        return "$base\n\n$line" + if (tail.isNotEmpty()) " $tail" else ""
+    }
+}
