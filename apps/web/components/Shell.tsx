@@ -206,9 +206,13 @@ function Inner({ children }: { children: ReactNode }) {
           )}
         </header>
 
+        {/* The scroller spans the full width so its scrollbar sits at the window edge; the content column is
+            centred inside it */}
         <main id="main" tabIndex={-1}
-          className={`stage-body mx-auto w-full max-w-[1200px] flex-1 px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "ask-screen pb-0" : "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12"}`}>
-          {content}
+          className={`stage-body w-full flex-1 print:p-0 ${isAsk ? "ask-screen pb-0" : "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12"}`}>
+          <div className={`mx-auto w-full max-w-[1200px] px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+            {content}
+          </div>
         </main>
 
         <nav aria-label="Main" className="bottom-nav print:hidden lg:hidden">
