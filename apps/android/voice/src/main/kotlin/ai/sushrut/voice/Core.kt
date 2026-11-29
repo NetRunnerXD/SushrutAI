@@ -95,7 +95,7 @@ object Pcm {
  */
 data class VadConfig(
     val startMs: Int = 180,           // loud this long → speech started
-    val bargeInMs: Int = 300,         // loud this long while the assistant speaks → interrupt it
+    val bargeInMs: Int = 450,         // loud this long while the assistant speaks → interrupt it (echo is never this steady and loud)
     val bargeCooldownMs: Int = 1200,
     val endPauseMs: Int = 2000,       // quiet this long after speech → the patient finished their turn
     val minSpeechMs: Int = 300,       // shorter blips (a cough, a tap) are not a turn
@@ -110,7 +110,7 @@ data class VadConfig(
     companion object {
         val GENERAL = VadConfig()
         /** Softer voices and longer thinking pauses: lower gate via [Vad.elderly], longer pause and barge-in. */
-        val ELDERLY = VadConfig(bargeInMs = 400, endPauseMs = 3000)
+        val ELDERLY = VadConfig(bargeInMs = 550, endPauseMs = 3000)
     }
 }
 
@@ -138,13 +138,17 @@ class Vad(private val cfg: VadConfig = VadConfig.GENERAL, private val elderly: B
 
     fun reset() { loudMs = 0; quietMs = 0; bargeGap = 0; voicedMs = 0; inSpeech = false; preRoll.clear(); turn.clear() }
 
-    /** Feed one frame. [assistantSpeaking]: the reply is being played right now (echo-aware gate). */
-    fun process(frame: ShortArray, assistantSpeaking: Boolean): VadEvent? {
+    /**
+     * Feed one frame. [assistantSpeaking]: the reply is being played right now (echo-aware gate).
+     * [echoRms]: loudness of the reply being played; the mic must be clearly above [echoFactor] × it to count as
+     * the person talking (0.3 when the call-route echo canceller is active, ~1 when the reply bypasses it).
+     */
+    fun process(frame: ShortArray, assistantSpeaking: Boolean, echoRms: Float = 0f, echoFactor: Float = 0f): VadEvent? {
         clock += FRAME_MS
         val rms = Pcm.rms(frame); lastRms = rms
         speakingFor = if (assistantSpeaking) (if (speakingFor < 0) 0 else speakingFor + FRAME_MS) else -1
         val scale = if (elderly) 0.7f else 1f
-        val gate = if (assistantSpeaking) maxOf(0.045f * scale, noise * 4.5f) else maxOf(0.02f * scale, noise * 3f)
+        val gate = if (assistantSpeaking) maxOf(0.045f * scale, noise * 4.5f, echoRms * echoFactor) else maxOf(0.02f * scale, noise * 3f)
         val loud = (!assistantSpeaking || speakingFor > cfg.ttsOnsetIgnoreMs) && rms > gate
         if (!loud && !assistantSpeaking && !inSpeech) noise = noise * 0.98f + rms * 0.02f
 

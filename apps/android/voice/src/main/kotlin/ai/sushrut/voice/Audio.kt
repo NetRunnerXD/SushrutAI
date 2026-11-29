@@ -102,7 +102,7 @@ class WavPlayer {
         val w = Pcm.parseWav(wav) ?: return@withContext true
         val chMask = if (w.channels == 2) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO
         val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(w.rate).setChannelMask(chMask).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(w.rate, chMask, AudioFormat.ENCODING_PCM_16BIT), w.rate / 5 * 2))
@@ -151,6 +151,8 @@ class DeviceSpeaker(context: Context) : Speaker {
         if (ready != true) return true
         tts.language = when (lang) { "bn" -> Locale("bn", "IN"); "hi" -> Locale("hi", "IN"); else -> Locale("en", "IN") }
         tts.setSpeechRate(rate)
+        // Same route as the other replies, so the echo canceller removes it from the microphone
+        tts.setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         val id = UUID.randomUUID().toString()
         isSpeaking = true
         return suspendCancellableCoroutine { cont ->
@@ -177,7 +179,7 @@ class Focus(context: Context, private val onLost: () -> Unit) {
         if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) onLost()
     }
     private val req = if (Build.VERSION.SDK_INT >= 26) AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         .setOnAudioFocusChangeListener(listener).build() else null
 
     fun acquire(): Boolean = req?.let { am.requestAudioFocus(it) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED } ?: true

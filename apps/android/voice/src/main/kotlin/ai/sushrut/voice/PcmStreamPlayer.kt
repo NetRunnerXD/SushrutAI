@@ -31,6 +31,10 @@ class PcmStreamPlayer {
     @Volatile var playing = false
         private set
 
+    /** Raw loudness of the audio most recently received — the echo reference for barge-in. */
+    @Volatile var rms = 0f
+        private set
+
     /** Level (0–1) of the audio most recently received. Drives the orb while the reply is spoken. */
     @Volatile var level = 0f
         private set
@@ -39,7 +43,8 @@ class PcmStreamPlayer {
     fun write(pcmLe: ByteArray, sampleRate: Int) {
         if (pcmLe.size < 2 || sampleRate <= 0 || closed) return
         val samples = Pcm.fromPcm16le(pcmLe)
-        level = Pcm.level(Pcm.rms(samples))
+        rms = Pcm.rms(samples)
+        level = Pcm.level(rms)
         playing = true
         queue.offer(Chunk(samples, sampleRate, gen))
         startThread()
@@ -126,7 +131,7 @@ class PcmStreamPlayer {
         val min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) return null
         val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())

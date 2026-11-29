@@ -70,6 +70,18 @@ class VoiceCoreTest {
         assertEquals(1, ev.count { it == VadEvent.BargeIn })
     }
 
+    /** Seen on the phone: the readout itself, picked up by the mic, kept interrupting the reply. */
+    @Test fun `the reply's own echo never interrupts, even when loud`() {
+        val v = Vad()
+        v.feed(1000) { quiet() }
+        // Echo as loud as the reply (no echo cancellation): rms ≈ 0.18 with the reply at ≈ 0.2
+        val echo = (0 until 3000 / FRAME_MS).mapNotNull { v.process(speech(0.25), true, echoRms = 0.2f, echoFactor = 0.95f) }
+        assertTrue(echo.isEmpty())
+        // The person talking clearly over it still interrupts
+        val talk = (0 until 900 / FRAME_MS).mapNotNull { v.process(speech(0.6), true, echoRms = 0.2f, echoFactor = 0.95f) }
+        assertEquals(1, talk.count { it == VadEvent.BargeIn })
+    }
+
     @Test fun `choppy short words still interrupt (gaps between syllables don't reset the count)`() {
         val v = Vad()
         v.feed(1000) { quiet() }
@@ -88,7 +100,7 @@ class VoiceCoreTest {
     @Test fun `after barge-in the patient's words become the next utterance`() {
         val v = Vad()
         v.feed(1000) { quiet() }
-        val ev = v.feed(600, speaking = true) { speech(0.3) } + v.feed(900) { speech(0.3) } + v.feed(2100) { quiet() }
+        val ev = v.feed(800, speaking = true) { speech(0.3) } + v.feed(900) { speech(0.3) } + v.feed(2100) { quiet() }
         assertTrue(ev.contains(VadEvent.BargeIn))
         assertNotNull(ev.filterIsInstance<VadEvent.Utterance>().singleOrNull())
     }
