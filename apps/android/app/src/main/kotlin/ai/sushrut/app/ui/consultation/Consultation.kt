@@ -69,6 +69,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -253,30 +254,23 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         if (boardCards != null) CareRail(boardCards, onOpen = { haptics.play(Haptic.TAP); board = true })
 
         val list = rememberLazyListState()
-        // Follow the conversation: stay pinned to the newest content while you are near it; once you scroll up to
-        // read, nothing moves and a "Latest" pill offers the way back.
-        var follow by remember { mutableStateOf(true) }
-        val nearBottom by remember { derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < 160 } }
-        LaunchedEffect(list) {
-            snapshotFlow { nearBottom to list.isScrollInProgress }.collect { (near, scrolling) ->
-                if (near) follow = true else if (scrolling && list.lastScrolledForward) follow = false   // reverse layout: forward = up, into older turns
-            }
-        }
+        // Follow the conversation (see ChatFollow): pinned to the newest content while text, captions and cards stream
+        // and grow; only the person's own drag away from the bottom stops it; within 48 dp or the "Latest" pill resumes.
+        val follow = rememberChatFollow(list)
         val boardBefore = remember(ui.turns) { boardOf(ui.turns) }
         val liveCards = remember(ui.livePreview, voice.liveCards) { mergeLive(ui.livePreview, voice.liveCards) }
         val liveRow = voice.liveId?.takeIf { voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank()) }
             ?.let { LiveRow(it, voice.liveUser, voice.liveReply.ifBlank { null }, liveCards) }
-        // Anything new at the bottom (a sent message, the pending answer, live captions, the final turn, the summary)
+        // Anything new at the bottom (a sent message, the pending answer, live captions, the final turn, the summary):
+        // asked for before the next measure, so the new item lands in view in the same frame
         val head = listOfNotNull(ui.summary?.let { "summary" }, liveRow?.id,
-            ui.draftId.takeIf { ui.busy }, ui.turns.lastOrNull()?.id).joinToString()
-        val growth = (ui.draft?.length ?: 0) / 40 + (ui.draftCards?.let { cardKinds(it, null).size } ?: 0) + voice.liveReply.length / 40 + open.size
-        LaunchedEffect(head) { if (follow && ui.turns.isNotEmpty()) list.animateScrollToItem(0) }
-        LaunchedEffect(growth) { if (follow && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset > 0) list.animateScrollToItem(0) }
-        val imeShown = WindowInsets.isImeVisible
-        LaunchedEffect(imeShown) { if (imeShown && follow) list.animateScrollToItem(0) }
+            ui.draftId.takeIf { ui.busy }, ui.turns.lastOrNull()?.id, "empty".takeIf { emptyShown }).joinToString()
+        remember(head) { follow.onNewest(); head }
+        // Opening a chat: straight to the latest, no animation
+        LaunchedEffect(Unit) { list.scrollToItem(0) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
-            state = list, reverseLayout = true, modifier = Modifier.fillMaxSize().fadingEdges(),
+            state = list, reverseLayout = true, modifier = Modifier.fillMaxSize().nestedScroll(follow.connection).fadingEdges(),
             contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.Bottom),
         ) {
@@ -297,11 +291,11 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
             }
         }
         val scope = rememberCoroutineScope()
-        androidx.compose.animation.AnimatedVisibility(!nearBottom && ui.turns.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+        androidx.compose.animation.AnimatedVisibility(!follow.following && !follow.nearBottom && ui.turns.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
             enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f), initialScale = 0.7f),
             exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.8f)) {
             Row(Modifier.heightIn(min = 40.dp).shadow(10.dp, CircleShape).clip(CircleShape).background(Sushrut.colors.surfaceRaised)
-                .pressable(haptic = Haptic.TAP) { follow = true; scope.launch { list.animateScrollToItem(0) } }.padding(horizontal = 14.dp),
+                .pressable(haptic = Haptic.TAP) { scope.launch { follow.jumpToLatest() } }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Filled.KeyboardArrowDown, null, tint = Sushrut.colors.accent, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.chat_jump_latest), style = Sushrut.type.labelMedium, color = Sushrut.colors.text)
