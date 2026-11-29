@@ -152,6 +152,16 @@ fun HomeScreen(
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val st by vm.state.collectAsStateWithLifecycle()
+    HomeContent(st, onTalk, onOpenConsultation, onHistory, onProfile, onSettings, onEmergency, onMedicines, onCare, onHealth, onScan, vm::switchTo)
+}
+
+/** Home for a given state (stateless: also rendered by the preview tests). */
+@Composable
+internal fun HomeContent(
+    st: HomeState, onTalk: () -> Unit, onOpenConsultation: (String) -> Unit, onHistory: () -> Unit, onProfile: () -> Unit,
+    onSettings: () -> Unit, onEmergency: () -> Unit, onMedicines: () -> Unit, onCare: () -> Unit, onHealth: () -> Unit, onScan: () -> Unit,
+    onSwitchMember: (String) -> Unit,
+) {
     val c = Sushrut.colors
     var i = 0   // stagger index for the entrance
     Column(
@@ -165,7 +175,7 @@ fun HomeScreen(
             Wordmark(Modifier.weight(1f))
             SosPill(onEmergency)
         }
-        if (st.members.size > 1) MemberSwitcher(st.members, st.activeId, vm::switchTo, Modifier.padding(horizontal = Spacing.xl).rise(i++, "home-members"))
+        if (st.members.size > 1) MemberSwitcher(st.members, st.activeId, onSwitchMember, Modifier.padding(horizontal = Spacing.xl).rise(i++, "home-members"))
         // Greeting
         val first = (st.members.firstOrNull { it.isSelf }?.profile ?: st.profile).name.trim().substringBefore(' ')
         val part = stringResource(when (LocalTime.now().hour) { in 5..11 -> R.string.greeting_morning; in 12..16 -> R.string.greeting_afternoon; else -> R.string.greeting_evening })
