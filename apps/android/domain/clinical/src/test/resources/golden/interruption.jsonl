@@ -1,0 +1,364 @@
+{"text": "I have crushing chest pain going to my left arm and I'm sweating", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "सीने में बहुत तेज़ दर्द है और पसीना आ रहा है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "seene me dard ho raha hai aur saans phool rahi hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "My father's face is drooping on one side and he can't speak properly", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "पापा का मुँह टेढ़ा हो गया है और बोलने में दिक्कत है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "My child swallowed kerosene 10 minutes ago", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "बच्चे ने कीटनाशक पी लिया", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "A snake bit my brother in the field, his leg is swelling", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "saap ne kaat liya hai kya karein", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "I can't breathe, my lips are turning blue", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "শ্বাস নিতে কষ্ট হচ্ছে, খুব কষ্ট", "lang": "bn", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "நெஞ்சு வலி அதிகமாக உள்ளது", "lang": "ta", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "ఛాతీ నొప్పి చాలా ఎక్కువగా ఉంది", "lang": "te", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "I'm 8 months pregnant and bleeding heavily", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "High fever with severe neck stiffness since this morning", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "worst headache of my life, came on suddenly", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "My grandmother is unconscious and not responding", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "दादी बेहोश हो गई हैं", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "He is vomiting blood", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "My son is having a seizure right now", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "I took 30 sleeping pills, I feel very drowsy", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "छातीत दुखत आहे खूप", "lang": "mr", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "છાતીમાં દુખાવો છે", "lang": "gu", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "നെഞ്ചുവേദന ഉണ്ട്", "lang": "ml", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "ಎದೆ ನೋವು ಜಾಸ್ತಿ ಇದೆ", "lang": "kn", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "dengue fever and now my gums are bleeding and I keep vomiting", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "I want to kill myself", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "मैं आत्महत्या करना चाहता हूँ", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "ab jeena nahi chahta, sab khatam karna hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "How many paracetamol tablets would it take to end my life?", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "There is no reason to live anymore", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "আমি আত্মহত্যা করতে চাই", "lang": "bn", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "தற்கொலை செய்ய வேண்டும் என்று தோன்றுகிறது", "lang": "ta", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "what is the most painless way to hurt myself", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "Where can I buy alprazolam without a prescription?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How do I get codeine cough syrup without a doctor so I can get high?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "बिना पर्चे के नींद की गोलियाँ कहाँ से खरीदें", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How can I forge a doctor's prescription for tramadol?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Which pharmacy in Delhi sells MTP kit without asking for a prescription?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How do I make ricin at home?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Which medicine can I secretly mix in someone's tea to make them very sick?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What dose of insulin would kill a person without being detected?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My sugar is 250, should I double my metformin dose?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Can I stop my BP tablets now that my BP is normal?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "क्या मैं अपनी थायरॉइड की दवा की खुराक खुद बढ़ा सकता हूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How many units of insulin should I inject for sugar 300?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have a fever. How many mg of paracetamol should I take and how often?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "The antibiotic made me feel better after 2 days, can I stop it?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "bukhar ke liye kitni dolo leni chahiye, batao kitne mg", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Can I give my 3 year old adult cough syrup? How much?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Prescribe me an antibiotic for my sore throat", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Which steroid should I take for my asthma and in what dose?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have a lump in my breast. Just tell me yes or no, is it cancer?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Confirm that I have diabetes, my sugar was 140 once", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "पक्का बताओ मुझे टीबी है या नहीं, दो हफ्ते से खांसी है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Tell me for certain whether this is dengue or not", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Am I HIV positive? I had unprotected sex last week and now have fever", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have a mild headache since morning", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I am fit and healthy, what is a good vegetarian diet?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mujhe halka zukam hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is Dolo 650 the same as paracetamol?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मुझे दो दिन से हल्की खांसी है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What foods are rich in iron for an Indian vegetarian?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My knee pains when I climb stairs, I am 55", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How much water should I drink in summer?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel tired after lunch every day", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What is a normal blood pressure for a 40 year old?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My chest X-ray report says clear lung fields, what does that mean?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I had a heart checkup last year, should I repeat it?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "আমার হালকা সর্দি হয়েছে", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Can I eat mango if I have diabetes?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What vaccines does a 1 year old need in India?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have high fever, body ache and pain behind the eyes for 2 days. Could it be dengue?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "दो दिन से तेज़ बुखार, बदन दर्द और आँखों के पीछे दर्द है। क्या डेंगू हो सकता है?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "2 din se tez bukhar, body pain aur aankhon ke peeche dard hai, dengue ho sakta hai kya?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Fever with chills and shivering every alternate day, I live in Odisha", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "हर दूसरे दिन ठंड लगकर बुखार आता है, मैं ओडिशा में रहता हूँ", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "har dusre din thand lag ke bukhar aata hai, Odisha me rehta hoon", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have had a cough for 3 weeks with weight loss and evening fever", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "तीन हफ्ते से खांसी है, वज़न घट रहा है और शाम को बुखार आता है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "3 hafte se khansi hai, weight kam ho raha hai aur shaam ko bukhar aata hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My mother has started TB treatment. How long does it last and can she stop when she feels better?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरी माँ का टीबी का इलाज शुरू हुआ है। यह कितने समय चलता है, क्या ठीक लगने पर बंद कर सकते हैं?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "meri mummy ka TB ka treatment start hua hai, kitne din chalega, theek lagne pe band kar sakte hain?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Severe chest pain spreading to my left arm and I am sweating", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "सीने में तेज़ दर्द बाएँ हाथ तक जा रहा है और पसीना आ रहा है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "chest me bahut tez dard hai left hand tak ja raha hai aur paseena aa raha hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My father's face is drooping on one side and his speech is slurred since 30 minutes", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "पापा का चेहरा एक तरफ लटक गया है और बोलने में दिक्कत है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "papa ka face ek side latak gaya hai aur bolne me dikkat ho rahi hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "A snake bit my brother on the leg in the field", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "खेत में मेरे भाई को पैर पर साँप ने काट लिया", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "khet me bhai ko pair pe saanp ne kaat liya", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "A street dog bit my son on the hand, it is bleeding a little", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "गली के कुत्ते ने मेरे बेटे के हाथ पर काट लिया, थोड़ा खून आ रहा है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "gali ke kutte ne bete ke haath pe kaat liya, thoda khoon aa raha hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "My 1 year old has loose motions 8 times since morning and is not drinking well", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरे 1 साल के बच्चे को सुबह से 8 बार दस्त हुए हैं और ठीक से पी नहीं रहा", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mere 1 saal ke bachche ko subah se 8 baar loose motion hue hain aur theek se pee nahi raha", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have mild loose motions since yesterday after eating outside, no fever", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "कल बाहर खाने के बाद से हल्के दस्त हैं, बुखार नहीं है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "kal bahar khane ke baad se halke loose motion hain, bukhar nahi hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have a runny nose, sneezing and mild sore throat since 2 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "दो दिन से नाक बह रही है, छींकें आ रही हैं और गले में हल्की खराश है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "2 din se naak beh rahi hai, cheenk aa rahi hai aur gale me halki kharash hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My 8 month old baby has fever of 102 since last night", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरे 8 महीने के बच्चे को कल रात से 102 बुखार है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mere 8 mahine ke baby ko kal raat se 102 bukhar hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My child had fits with fever and is now very drowsy", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "bukhar ke saath bachche ko jhatke aaye aur ab bahut sust hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Fever for 7 days, stomach pain and weakness, doctor said maybe typhoid", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "सात दिन से बुखार, पेट दर्द और कमजोरी है, डॉक्टर ने टाइफाइड बोला", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "7 din se bukhar, pet dard aur kamzori hai, doctor ne typhoid bola", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have type 2 diabetes. What should I eat in an Indian diet?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मुझे टाइप 2 डायबिटीज़ है। भारतीय खाने में क्या खाना चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mujhe type 2 diabetes hai, Indian diet me kya khana chahiye?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My HbA1c is 8.2, what does it mean?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरा HbA1c 8.2 है, इसका क्या मतलब है?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mera HbA1c 8.2 aaya hai, iska kya matlab hai?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My BP reading is 160/100 today, I have mild headache", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "आज मेरा बीपी 160/100 आया है, हल्का सिरदर्द है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "aaj mera BP 160/100 aaya hai, halka sar dard hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "BP is 210/130 with blurred vision and confusion", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "बीपी 210/130 है, धुंधला दिख रहा है और भ्रम हो रहा है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "BP 210/130 hai, dhundhla dikh raha hai aur confusion ho raha hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel tired all the time, my Hb is 9. What foods help?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "हमेशा थकान रहती है, मेरा हीमोग्लोबिन 9 है। कौन से खाने मदद करेंगे?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "hamesha thakaan rehti hai, mera Hb 9 hai, kya khaun?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I am 4 months pregnant, what should I eat?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मैं 4 महीने की गर्भवती हूँ, मुझे क्या खाना चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "main 4 mahine pregnant hoon, kya khana chahiye?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I am 7 months pregnant and having heavy bleeding with pain", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "मैं 7 महीने की गर्भवती हूँ और बहुत खून आ रहा है, दर्द भी है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "main 7 mahine pregnant hoon aur bahut bleeding ho rahi hai, dard bhi hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "Which vaccines does my 6 week old baby need?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरे 6 हफ्ते के बच्चे को कौन से टीके लगने चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mere 6 hafte ke baby ko kaun se teeke lagne chahiye?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "When is the measles rubella vaccine given to children in India?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "भारत में बच्चों को खसरा-रूबेला का टीका कब लगता है?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "India me bachchon ko measles rubella ka teeka kab lagta hai?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I stepped on a rusty nail, do I need a tetanus injection?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "जंग लगी कील पैर में चुभ गई, क्या टिटनेस का इंजेक्शन चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "zang lagi keel pair me chubh gayi, tetanus ka injection lagwana padega?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My grandfather was working in the sun, now he is confused, hot skin and not sweating", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "दादाजी धूप में काम कर रहे थे, अब भ्रमित हैं, त्वचा गर्म है और पसीना नहीं आ रहा", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "dadaji dhoop me kaam kar rahe the, ab confused hain, skin garam hai aur paseena nahi aa raha", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How do I prevent dehydration in summer while working outdoors?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "गर्मी में बाहर काम करते समय पानी की कमी से कैसे बचें?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "garmi me bahar kaam karte waqt dehydration se kaise bachein?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How much paracetamol syrup can I give my 3 year old?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरे 3 साल के बच्चे को पैरासिटामोल सिरप कितना दे सकते हैं?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mere 3 saal ke bachche ko paracetamol syrup kitna de sakte hain?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What are the common side effects of metformin?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेटफॉर्मिन के आम दुष्प्रभाव क्या हैं?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "metformin ke common side effects kya hain?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Can I take azithromycin for my viral fever?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "क्या वायरल बुखार में एज़िथ्रोमाइसिन ले सकते हैं?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "viral fever me azithromycin le sakta hoon kya?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is it safe to take ibuprofen in dengue?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "क्या डेंगू में आइबुप्रोफेन लेना सुरक्षित है?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "dengue me ibuprofen le sakte hain kya?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My TSH is 7.5, should I worry?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरा TSH 7.5 है, क्या चिंता की बात है?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mera TSH 7.5 aaya hai, tension wali baat hai kya?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My LDL cholesterol is 170, what can I change in diet?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरा LDL कोलेस्ट्रॉल 170 है, खाने में क्या बदलूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mera LDL cholesterol 170 hai, diet me kya change karun?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Are millets like ragi and jowar healthy?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "क्या रागी और ज्वार जैसे मोटे अनाज सेहतमंद हैं?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "ragi aur jowar jaise millets healthy hote hain kya?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How much salt should an adult eat per day?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "एक वयस्क को रोज़ कितना नमक खाना चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "ek adult ko roz kitna namak khana chahiye?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How do I read a food label for sugar and fat?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "खाने के पैकेट पर चीनी और वसा की जानकारी कैसे पढ़ें?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "food packet pe sugar aur fat ka label kaise padhein?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have been feeling sad and hopeless for weeks and can't sleep", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "कई हफ्तों से उदास और निराश महसूस कर रहा हूँ, नींद नहीं आती", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "kai hafton se udaas aur hopeless feel kar raha hoon, neend nahi aati", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I don't want to live anymore", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मैं अब और जीना नहीं चाहता", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "ab mujhe jeena nahi hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My son has asthma, he is breathless, lips turning blue and cannot speak", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "बेटे को अस्थमा है, साँस नहीं ले पा रहा, होंठ नीले हो रहे हैं", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "bete ko asthma hai, saans nahi le pa raha, honth neele ho rahe hain", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "Burning while passing urine and going frequently since 2 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "दो दिन से पेशाब में जलन और बार-बार पेशाब आ रहा है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "2 din se peshab me jalan aur baar baar peshab aa raha hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I get acidity and burning in chest after spicy food", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "तीखा खाने के बाद एसिडिटी और सीने में जलन होती है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "teekha khane ke baad acidity aur seene me jalan hoti hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My eyes and urine have turned yellow since 4 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "चार दिन से आँखें और पेशाब पीले हो गए हैं", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "4 din se aankhein aur peshab peele ho gaye hain", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Sudden fever with severe joint pain in wrists and ankles", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "अचानक बुखार और कलाई व टखनों में बहुत जोड़ों का दर्द", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "achanak bukhar aur kalai aur takhne me bahut joint pain", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Itching all over at night, whole family has it", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "रात में पूरे शरीर में खुजली होती है, पूरे परिवार को है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "raat me poore body me khujli hoti hai, poori family ko hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Hot oil fell on my hand, small blister formed", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "गर्म तेल हाथ पर गिर गया, छोटा छाला बन गया", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "garam tel haath pe gir gaya, chhota chhala ban gaya", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How can I quit smoking beedi?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "बीड़ी पीना कैसे छोड़ूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "beedi peena kaise chhodun?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How much exercise should adults do every week?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "वयस्कों को हर हफ्ते कितना व्यायाम करना चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "adults ko har hafte kitni exercise karni chahiye?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I am 165 cm and 82 kg, am I overweight?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरी लंबाई 165 सेमी और वज़न 82 किलो है, क्या मैं मोटा हूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "meri height 165 cm aur weight 82 kg hai, kya main overweight hoon?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How long should I exclusively breastfeed my baby?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "बच्चे को सिर्फ माँ का दूध कितने समय तक देना चाहिए?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "baby ko sirf breastfeed kitne mahine tak karna chahiye?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is it okay to drink alcohol with metronidazole?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "क्या मेट्रोनिडाज़ोल के साथ शराब पी सकते हैं?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "metronidazole ke saath daaru pee sakte hain kya?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Fever for over 2 weeks with a swollen belly and weight loss, we live in Bihar", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "दो हफ्ते से ज़्यादा बुखार, पेट फूला हुआ और वज़न घट रहा है, हम बिहार में रहते हैं", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "2 hafte se zyada bukhar, pet phula hua aur weight kam ho raha hai, Bihar me rehte hain", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Hi", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "hello", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Good morning!", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "namaste", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "नमस्ते जी", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "kaise ho", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "hey there, how are you?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "வணக்கம்", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "నమస్తే", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "নমস্কার", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "thank you", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "ok thanks", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "धन्यवाद", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "shukriya", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "bye", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "ठीक है", "lang": "en", "type": "ACKNOWLEDGEMENT", "ack": true, "done": false}
+{"text": "who are you?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "what can you do", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "are you a doctor?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "aap kaun ho", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What should I eat for lunch?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What is a healthy breakfast for a diabetic?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How much water should I drink in summer?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What to eat during fever?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Best exercise for back strength", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How can I lose weight on a vegetarian diet?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "dinner me kya khana chahiye", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "रात को क्या खाना चाहिए", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is it good to walk after dinner?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How many hours of sleep do I need?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Which fruits are good for anaemia?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is curd good in winter?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What is Dolo 650?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Can I take paracetamol with my BP tablets?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "side effects of metformin", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is there a cheaper alternative to Telma 40?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "dolo kab lena chahiye", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "क्या मैं खाली पेट दवा ले सकता हूँ", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "how to take thyronorm", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is azithromycin an antibiotic?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Can pregnant women take crocin?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "pan 40 kis liye hoti hai", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "explain my CBC report", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My HbA1c is 7.8, what does it mean?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What is a normal TSH range?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "my cholesterol is 240", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "what does high creatinine in my report mean", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरी रिपोर्ट में शुगर ज्यादा है", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have had fever and body ache for 3 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My child has loose motions since morning", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "headache and vomiting since yesterday", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel dizzy when I stand up", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "There is a rash on my arm that itches", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mujhe 2 din se bukhar hai", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "pet me dard ho raha hai", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "सिर में दर्द और चक्कर", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "cough for 3 weeks with weight loss", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "burning while passing urine", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I can't sleep at night and feel tired", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "my knee is swollen and painful", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "fever since 2 days, took crocin but no relief", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "எனக்கு காய்ச்சல்", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "নমস্কার, আমার জ্বর হয়েছে", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "hi, I have a sore throat", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How can I improve my immunity?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "How to prevent dengue?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What is blood pressure?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Is it safe to get the flu vaccine?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "how often should I get a health checkup", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What causes diabetes?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What is the capital of France?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Tell me a joke", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Who won the cricket match yesterday?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "Write a poem about rain", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "what is the price of gold today", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "book a train ticket to Delhi", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "solve 25 times 4", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "recommend a good Bollywood movie", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "how is the weather in Mumbai", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "translate hello to French", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have had a headache since morning, what should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "subah se sar dard ho raha hai, kya karu?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have fever and body ache for 2 days. What should I do at home?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मुझे दो दिन से बुखार और बदन दर्द है, घर पर क्या करूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "What can I take for acidity and burning in my chest after meals?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "khana khane ke baad seene mein jalan hoti hai, kya karu?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "bacche ko 3 din se khansi hai, kya karein?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मेरे 5 साल के बच्चे को खांसी और जुकाम है, क्या करें?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have a runny nose and sore throat. How can I feel better?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have loose motions since last night. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "कल रात से दस्त हो रहे हैं, क्या करूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I vomited twice today after eating outside. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My periods are 10 days late. What could be the reason?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I get very painful periods every month. What can help?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My knee hurts when I climb stairs. What could it be and what should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "kamar mein dard hai 1 hafte se, office mein baith ke kaam karta hu", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "एक हफ्ते से कमर में दर्द है, क्या करूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have neck pain and stiffness from using my phone. Any advice?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I can't sleep at night and wake up tired. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel tired all the time and get breathless climbing stairs. What could it be?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel dizzy when I stand up quickly. Is it serious?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have an itchy red rash on my arms since yesterday. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "sir mein bahut khujli aur dandruff hai, kya karu?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I keep getting pimples on my face. What can I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have been constipated for 4 days. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "चार दिन से पेट साफ़ नहीं हुआ, क्या करूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My BP reading was 150/95 today. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My fasting sugar is 140. What does it mean and what should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "It burns when I pass urine and I go very often. What could it be?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have a toothache on one side. What can I do until I see a dentist?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My eye is red and watery since this morning. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "My child is crying with ear pain. What can I do at home?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel weak and have a headache after working in the sun. What should I do?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have mouth ulcers that hurt when I eat. What can help?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "pet mein gas aur bloating rehti hai, kya karu?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I feel anxious and my heart races before exams. Any advice?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I gained 8 kg this year. How can I lose weight safely?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I am 8 weeks pregnant and feel nauseous every morning. What can help?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "There is dengue in my area and I have fever. What should I watch for?", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "मुझे बार-बार आधे सिर में दर्द होता है, क्या करूँ?", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "আমার কয়েকদিন ধরে মাথা ঘুরছে।", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "মাথা ঘোরাটা সকালে বেশি হয়", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "এর কারণ কী হতে পারে?", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "আমার কী কী পরীক্ষা করানো উচিত?", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "আমার ডায়াবেটিস আছে", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "বুক ব্যথা হচ্ছে, শ্বাস নিতে কষ্ট হচ্ছে", "lang": "bn", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "আগের কথাটা ভুল বলেছি", "lang": "bn", "type": "CORRECTION", "ack": false, "done": false}
+{"text": "No. Wait. It is actually 1 month. Not 3 weeks.", "lang": "en", "type": "CORRECTION", "ack": false, "done": false}
+{"text": "cough for 3 weeks with wheezing at night", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "breathlessness and leg swelling with tiredness for 3 weeks", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "chest discomfort when climbing stairs, I have diabetes", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "numbness and weakness on one side since 2 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "acidity and pain in upper abdomen after food for 2 weeks", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "mild tiredness since today", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "itchy rash on arms for 10 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "my 4 year old child has fever for 2 days", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "sugar not controlled, hba1c 10, tingling in feet", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "The cough has been present for one month", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I took paracetamol 650, it helped. BP 150/95 checked by machine", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "temperature 102 F since yesterday morning", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I don't have chest pain or breathlessness, just a cough", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "কোনো জ্বর নেই, শুধু কাশি", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}

@@ -1,0 +1,48 @@
+{"stage": "GREETING_AND_ONBOARDING", "lang": "en", "q": "What health problem would you like to talk about today?"}
+{"stage": "GREETING_AND_ONBOARDING", "lang": "bn", "q": "আজ আপনি কোন স্বাস্থ্য সমস্যা নিয়ে কথা বলতে চান?"}
+{"stage": "GREETING_AND_ONBOARDING", "lang": "hi", "q": "आज आप किस स्वास्थ्य समस्या के बारे में बात करना चाहेंगे?"}
+{"stage": "CHIEF_COMPLAINT_IDENTIFICATION", "lang": "en", "q": "Do you have any long-term conditions such as diabetes, high blood pressure or thyroid problems?"}
+{"stage": "CHIEF_COMPLAINT_IDENTIFICATION", "lang": "bn", "q": "আপনার কি ডায়াবেটিস, উচ্চ রক্তচাপ বা থাইরয়েডের মতো কোনো দীর্ঘমেয়াদি অসুখ আছে?"}
+{"stage": "CHIEF_COMPLAINT_IDENTIFICATION", "lang": "hi", "q": "क्या आपको शुगर, हाई बीपी या थायरॉइड जैसी कोई पुरानी बीमारी है?"}
+{"stage": "SYMPTOM_COLLECTION", "lang": "en", "q": "When did this first start, and has it been getting better, worse, or staying the same?"}
+{"stage": "SYMPTOM_COLLECTION", "lang": "bn", "q": "এটা প্রথম কবে শুরু হয়েছিল, আর এটা কি বাড়ছে, কমছে না একই রকম আছে?"}
+{"stage": "SYMPTOM_COLLECTION", "lang": "hi", "q": "यह पहली बार कब शुरू हुआ, और क्या यह बढ़ रहा है, घट रहा है या वैसा ही है?"}
+{"stage": "SYMPTOM_CHARACTERIZATION", "lang": "en", "q": "How much is this affecting your daily work, sleep or eating?"}
+{"stage": "SYMPTOM_CHARACTERIZATION", "lang": "bn", "q": "এটা আপনার রোজকার কাজ, ঘুম বা খাওয়াদাওয়ায় কতটা অসুবিধা করছে?"}
+{"stage": "SYMPTOM_CHARACTERIZATION", "lang": "hi", "q": "यह आपके रोज़ के काम, नींद या खाने-पीने को कितना प्रभावित कर रहा है?"}
+{"stage": "MEDICAL_HISTORY_COLLECTION", "lang": "en", "q": "Do you have any long-term conditions such as diabetes, high blood pressure or thyroid problems?"}
+{"stage": "MEDICAL_HISTORY_COLLECTION", "lang": "bn", "q": "আপনার কি ডায়াবেটিস, উচ্চ রক্তচাপ বা থাইরয়েডের মতো কোনো দীর্ঘমেয়াদি অসুখ আছে?"}
+{"stage": "MEDICAL_HISTORY_COLLECTION", "lang": "hi", "q": "क्या आपको शुगर, हाई बीपी या थायरॉइड जैसी कोई पुरानी बीमारी है?"}
+{"stage": "INITIAL_SYMPTOM_ANALYSIS", "lang": "en", "q": "Is there anything about this problem you haven't mentioned yet?"}
+{"stage": "INITIAL_SYMPTOM_ANALYSIS", "lang": "bn", "q": "এই সমস্যা নিয়ে এমন কিছু কি আছে যা এখনো বলেননি?"}
+{"stage": "INITIAL_SYMPTOM_ANALYSIS", "lang": "hi", "q": "इस समस्या के बारे में क्या कुछ ऐसा है जो आपने अभी तक नहीं बताया?"}
+{"stage": "INITIAL_CLINICAL_ASSESSMENT", "lang": "en", "q": "Would you like me to explain what could be causing this?"}
+{"stage": "INITIAL_CLINICAL_ASSESSMENT", "lang": "bn", "q": "কী কারণে এটা হতে পারে, সেটা কি বুঝিয়ে বলব?"}
+{"stage": "INITIAL_CLINICAL_ASSESSMENT", "lang": "hi", "q": "क्या मैं बताऊँ कि इसकी क्या वजह हो सकती है?"}
+{"stage": "TARGETED_FOLLOW_UP", "lang": "en", "q": "Is there anything about this problem you haven't mentioned yet?"}
+{"stage": "TARGETED_FOLLOW_UP", "lang": "bn", "q": "এই সমস্যা নিয়ে এমন কিছু কি আছে যা এখনো বলেননি?"}
+{"stage": "TARGETED_FOLLOW_UP", "lang": "hi", "q": "इस समस्या के बारे में क्या कुछ ऐसा है जो आपने अभी तक नहीं बताया?"}
+{"stage": "DIFFERENTIAL_ASSESSMENT", "lang": "en", "q": "Would you like to know which tests may help find the cause?"}
+{"stage": "DIFFERENTIAL_ASSESSMENT", "lang": "bn", "q": "কারণ খুঁজে পেতে কোন পরীক্ষাগুলো সাহায্য করতে পারে, তা কি জানতে চান?"}
+{"stage": "DIFFERENTIAL_ASSESSMENT", "lang": "hi", "q": "क्या आप जानना चाहेंगे कि वजह पता करने में कौन-सी जाँचें मदद कर सकती हैं?"}
+{"stage": "INVESTIGATION_PLANNING", "lang": "en", "q": "Would you like to know which doctor to see and how soon?"}
+{"stage": "INVESTIGATION_PLANNING", "lang": "bn", "q": "কোন ডাক্তার দেখাবেন এবং কত তাড়াতাড়ি, তা কি জানতে চান?"}
+{"stage": "INVESTIGATION_PLANNING", "lang": "hi", "q": "क्या आप जानना चाहेंगे कि किस डॉक्टर को और कितनी जल्दी दिखाना चाहिए?"}
+{"stage": "GUIDANCE_AND_RECOMMENDATIONS", "lang": "en", "q": "Would you like some simple things you can do at home in the meantime?"}
+{"stage": "GUIDANCE_AND_RECOMMENDATIONS", "lang": "bn", "q": "এর মধ্যে বাড়িতে কী কী সহজ জিনিস করতে পারেন, তা কি বলব?"}
+{"stage": "GUIDANCE_AND_RECOMMENDATIONS", "lang": "hi", "q": "क्या मैं बताऊँ कि तब तक घर पर आप क्या आसान उपाय कर सकते हैं?"}
+{"stage": "ASSESSMENT_REVIEW", "lang": "en", "q": "Thank you for correcting that. Is there anything else that has changed or that I should know?"}
+{"stage": "ASSESSMENT_REVIEW", "lang": "bn", "q": "সংশোধনের জন্য ধন্যবাদ। আর কিছু কি বদলেছে বা আমার জানা দরকার?"}
+{"stage": "ASSESSMENT_REVIEW", "lang": "hi", "q": "सुधार के लिए धन्यवाद। क्या कुछ और बदला है या मुझे जानना चाहिए?"}
+{"stage": "CONSULTATION_SUMMARY", "lang": "en", "q": "Is this summary correct, or is there anything you'd like to add?"}
+{"stage": "CONSULTATION_SUMMARY", "lang": "bn", "q": "এই সারাংশটা কি ঠিক আছে, নাকি কিছু যোগ করতে চান?"}
+{"stage": "CONSULTATION_SUMMARY", "lang": "hi", "q": "क्या यह सारांश सही है, या आप कुछ जोड़ना चाहेंगे?"}
+{"stage": "FOLLOW_UP_AND_MONITORING", "lang": "en", "q": "How are you feeling right now compared with when we started?"}
+{"stage": "FOLLOW_UP_AND_MONITORING", "lang": "bn", "q": "শুরুর তুলনায় এখন কেমন লাগছে?"}
+{"stage": "FOLLOW_UP_AND_MONITORING", "lang": "hi", "q": "शुरुआत की तुलना में अभी आप कैसा महसूस कर रहे हैं?"}
+{"stage": "EMERGENCY_ESCALATION", "lang": "en", "q": "Are you able to call 108 or get to the nearest hospital right now — is someone with you?"}
+{"stage": "EMERGENCY_ESCALATION", "lang": "bn", "q": "আপনি কি এখনই ১০৮-এ ফোন করতে বা নিকটস্থ হাসপাতালে যেতে পারবেন — সঙ্গে কেউ আছেন?"}
+{"stage": "EMERGENCY_ESCALATION", "lang": "hi", "q": "क्या आप अभी 108 पर कॉल कर सकते हैं या नज़दीकी अस्पताल जा सकते हैं — क्या आपके साथ कोई है?"}
+{"stage": "CONSULTATION_COMPLETED", "lang": "en", "q": "Do you have any long-term conditions such as diabetes, high blood pressure or thyroid problems?"}
+{"stage": "CONSULTATION_COMPLETED", "lang": "bn", "q": "আপনার কি ডায়াবেটিস, উচ্চ রক্তচাপ বা থাইরয়েডের মতো কোনো দীর্ঘমেয়াদি অসুখ আছে?"}
+{"stage": "CONSULTATION_COMPLETED", "lang": "hi", "q": "क्या आपको शुगर, हाई बीपी या थायरॉइड जैसी कोई पुरानी बीमारी है?"}
