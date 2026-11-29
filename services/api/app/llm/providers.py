@@ -30,6 +30,13 @@ class ProviderUnavailable(RuntimeError):
     hint = "The local AI is not running. Start it with: python main.py (or start Ollama), then try again."
 
 
+def _gemini_key_missing() -> ProviderUnavailable:
+    e = ProviderUnavailable("GEMINI_API_KEY not set")
+    e.hint = ("AI answers are off: the Gemini key is not set. Add GEMINI_API_KEY to .env "
+              "(see .env.example), then restart the server.")
+    return e
+
+
 class ModelBusy(ProviderUnavailable):
     """The model is running but did not answer in time — usually because it is busy with another request
     (one GPU, one request at a time), or the computer is under heavy load."""
@@ -464,7 +471,7 @@ class Gemini:
                    num_predict: int | None = None, on_token: Callable[[str], None] | None = None,
                    **_: Any) -> LlmResult:
         if not self.available:
-            raise ProviderUnavailable("GEMINI_API_KEY not set")
+            raise _gemini_key_missing()
         msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
         if images:
             last = msgs[-1]
@@ -563,7 +570,7 @@ class GeminiAsLocal:
         """Gemini embeddings at 1024 dimensions (bge-m3's size, so stored vectors keep the same shape)."""
         s = get_settings()
         if not s.gemini_api_key:
-            raise ProviderUnavailable("GEMINI_API_KEY not set")
+            raise _gemini_key_missing()
         out: list[list[float]] = []
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_embed_model}:batchEmbedContents"
         try:

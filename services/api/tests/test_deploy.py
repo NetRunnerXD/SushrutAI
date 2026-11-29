@@ -109,3 +109,12 @@ def test_neon_pooled_url_turns_off_statement_caches():
     assert url.endswith("/neondb?prepared_statement_cache_size=0")
     # the direct address keeps the caches
     assert async_db_url("postgresql://u:p@ep-x.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require")[1] == {"ssl": "require"}
+
+
+def test_missing_gemini_key_says_so(monkeypatch):
+    """docker compose up with no keys: the chat must say the key is not set, not "start Ollama"."""
+    import asyncio
+    g = providers.Gemini(); g.key = ""
+    with pytest.raises(ProviderUnavailable) as e:
+        asyncio.run(g.chat("gemini-3.5-flash", [{"role": "user", "content": "hi"}]))
+    assert "GEMINI_API_KEY" in e.value.hint and "Ollama" not in e.value.hint

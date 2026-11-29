@@ -46,6 +46,22 @@ The full architecture plan is in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Run it
 
+### With Docker (no setup, no keys)
+
+```
+docker compose up --build
+```
+
+Open <http://localhost:3000>. It starts without a `.env` file or any keys: onboarding, consent, records, medicines
+and the emergency screen work, and answers say that the Gemini key is not set. For AI answers, copy `.env.example` to
+`.env`, set `GEMINI_API_KEY` (free at <https://aistudio.google.com/apikey>) and run the command again. The API is on
+<http://localhost:8787> and its data is kept in the `api-data` Docker volume. The container has no GPU, so it uses
+Gemini; to use Ollama models on this computer set `LLM_BACKEND=local` in `.env`.
+
+Live demo: <https://sushrut-ai-orcin.vercel.app> (website on Vercel, API on Render, Postgres on Neon).
+
+### On this computer (local models)
+
 Prerequisites: Python 3.12, [uv](https://docs.astral.sh/uv/), Node 20+, and [Ollama](https://ollama.com).
 
 ### One command

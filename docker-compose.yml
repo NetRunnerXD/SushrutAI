@@ -1,0 +1,44 @@
+# SushrutAI: website + API.
+#
+#   docker compose up --build        then open http://localhost:3000
+#
+# Starts with no .env file and no keys: the app opens, sign-in, consent, records and the emergency screen work, and
+# answers say the Gemini key is not set. To get AI answers, copy .env.example to .env and set GEMINI_API_KEY
+# (free key: https://aistudio.google.com/apikey). Data is kept in the `api-data` volume.
+# (infra/docker-compose.yml is separate: optional Postgres / Valkey / MinIO for development.)
+services:
+  api:
+    build: ./services/api
+    ports: ["8787:8787"]
+    environment:
+      SUSHRUT_ENV: dev
+      DATABASE_URL: sqlite+aiosqlite:////srv/data/sushrut.db
+      STORAGE_DIR: /srv/data/storage
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      JWT_SECRET: ${JWT_SECRET:-docker-dev-secret-change-me-for-anything-public}
+      MASTER_KEY_B64: ${MASTER_KEY_B64:-}            # empty: generated once into the data volume
+      # No GPU in a container by default: model calls go to the Gemini API. Set LLM_BACKEND=local and
+      # OLLAMA_BASE_URL=http://host.docker.internal:11434 to use Ollama models on this computer instead.
+      LLM_BACKEND: ${LLM_BACKEND:-gemini}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_FAST_MODEL: ${GEMINI_FAST_MODEL:-gemini-3.5-flash-lite}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["api-data:/srv/data"]
+    restart: unless-stopped
+
+  web:
+    build: ./apps/web
+    ports: ["3000:3000"]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  api-data:
