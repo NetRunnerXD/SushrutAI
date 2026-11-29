@@ -11,6 +11,17 @@ import { PREFS_BOOT } from "@/lib/prefs-boot";
 
 const SPLASH_BOOT = `(function(){try{var s=document.getElementById("sushrut-splash");if(!s)return;if(sessionStorage.getItem("sushrut.splash")==="1"||/(?:^|[?&])shot=/.test(location.search))s.remove();else s.removeAttribute("hidden");}catch(e){}})();`;
 
+// The splash is painted by the server HTML and then shown, animated and removed by plain DOM code (the boot
+// script above and LogoSplash). React must not own it: when React rendered this element itself, the boot script's
+// changes made hydration fail ("server rendered HTML didn't match the client") and React then crashed in
+// insertBefore/removeChild. So React renders only an empty host; the splash and its script are raw HTML inside it,
+// which React leaves alone (and a script there runs during page load, before hydration).
+const SPLASH_HTML =
+  `<div id="sushrut-splash" class="logo-splash is-logo" hidden role="dialog" aria-label="SushrutAI" aria-live="polite">` +
+  `<img class="splash-logo" src="/brand/logo-mark.png" alt="" width="160" height="160" decoding="sync" fetchpriority="high">` +
+  `<div class="splash-orb-wrap" aria-hidden="true"></div></div>` +
+  `<script>${SPLASH_BOOT}</script>`;
+
 // Fraunces + Nunito are the UI faces. Noto_Sans covers Latin + Devanagari (Hindi, Marathi, etc.).
 // Remaining Indic scripts are loaded as fallbacks only (unicode-range), not as the UI family.
 // Mukta and the extra Noto_Sans_Devanagari family are no longer loaded.
@@ -55,11 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />
       </head>
       <body>
-        <div id="sushrut-splash" className="logo-splash is-logo" hidden role="dialog" aria-label="SushrutAI" aria-live="polite">
-          <img className="splash-logo" src="/brand/logo-mark.png" alt="" width={160} height={160} decoding="sync" fetchPriority="high" />
-          <div className="splash-orb-wrap" aria-hidden />
-        </div>
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT }} />
+        <div id="sushrut-splash-host" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SPLASH_HTML }} />
         <Shell>{children}</Shell>
       </body>
     </html>
