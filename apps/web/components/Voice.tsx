@@ -15,6 +15,7 @@ import { bestToCall, findNearby } from "@/lib/nearby";
 import type { VoiceIntent } from "@/lib/voiceIntents";
 import { usePrefs } from "@/lib/prefs";
 import { useSOS } from "./Emergency";
+import { publishOrb, setOrbLevelSource } from "@/lib/orb-bus";
 
 export type VoiceState = "idle" | "listening" | "transcribing" | "confirm" | "error";
 
@@ -199,6 +200,18 @@ export function useVoiceCapture(onText: (text: string) => void, { confirm = true
   const serverOk = useRef(true);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
+
+  useEffect(() => {
+    const mapped = state === "listening" ? "listening" : state === "transcribing" ? "thinking" : state === "error" ? "error" : "idle";
+    publishOrb({ state: mapped });
+    if (state === "listening" && rec.current?.level) {
+      const recRef = rec.current;
+      setOrbLevelSource(() => recRef.level?.() ?? 0);
+    } else {
+      setOrbLevelSource(null);
+    }
+    return () => setOrbLevelSource(null);
+  }, [state]);
 
   // live waveform while listening + quiet-mic audio signal cue
   useEffect(() => {
