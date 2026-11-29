@@ -133,8 +133,9 @@ internal class FirebaseLiveSession(
 
     private suspend fun onContent(msg: LiveServerContent) {
         if (msg.interrupted) emit(LiveTalkEvent.Interrupted)
-        msg.inputTranscription?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { emit(LiveTalkEvent.Heard(it)) }
-        msg.outputTranscription?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { emit(LiveTalkEvent.Spoken(it)) }
+        // Pieces are passed on as they come, spacing included: "head" + "ache" must stay one word on screen
+        msg.inputTranscription?.text?.takeIf { it.isNotBlank() }?.let { emit(LiveTalkEvent.Heard(it)) }
+        msg.outputTranscription?.text?.takeIf { it.isNotBlank() }?.let { emit(LiveTalkEvent.Spoken(it)) }
         msg.content?.parts.orEmpty().forEach { part ->
             if (part is InlineDataPart && part.mimeType.startsWith("audio/")) {
                 emit(LiveTalkEvent.Audio(part.inlineData, LiveTalk.sampleRate(part.mimeType)))

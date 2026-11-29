@@ -53,14 +53,16 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 "suggested_tests" to strings,
                 "specialist" to Schema.enumeration(PromptData.SPECIALISTS),
                 "self_care" to strings, "watch_for" to strings, "follow_up_questions" to strings,
+                "more" to Schema.string(),
             ),
+            optionalProperties = listOf("more"),
         )
     }
 
     private val generalSchema: Schema by lazy {
         val strings = Schema.array(Schema.string())
-        Schema.obj(mapOf("reply" to Schema.string(), "tips" to strings, "watch_for" to strings, "follow_up_questions" to strings),
-            optionalProperties = listOf("watch_for"))
+        Schema.obj(mapOf("reply" to Schema.string(), "tips" to strings, "watch_for" to strings, "follow_up_questions" to strings,
+            "more" to Schema.string()), optionalProperties = listOf("watch_for", "more"))
     }
 
     val configured: Boolean get() = FirebaseApp.getApps(context).isNotEmpty()
@@ -92,10 +94,14 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
         val turns = request.history.takeLast(12).map { t -> content(if (t.role == "user") "user" else "model") { text(t.text) } } +
             content("user") { text(Prompts.context(request.profile, request.facts) + "\nPATIENT SAYS:\n" + request.text) }
         val sb = StringBuilder()
+        // Each structured list is sent once, as soon as its JSON array has fully streamed (its card can show then)
+        val sent = HashSet<String>()
         try {
             model.generateContentStream(turns).collect { chunk ->
                 chunk.text?.let { sb.append(it) }
-                Prompts.draftReply(sb.toString())?.let { emit(AiEvent.Draft(it)) }
+                val so = sb.toString()
+                Prompts.draftReply(so)?.let { emit(AiEvent.Draft(it)) }
+                partial(so, sent)?.let { emit(it) }
             }
         } catch (e: Exception) {
             emit(AiEvent.Failed(if (e is IOException || e.cause is IOException) AiFailure.OFFLINE else AiFailure.SERVER_ERROR,
@@ -125,6 +131,29 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
     }
 
     companion object {
+        /** The lists that completed since the last chunk, as one [AiEvent.Partial] (null if none). */
+        fun partial(so: String, sent: MutableSet<String>): AiEvent.Partial? {
+            fun strings(key: String): List<String>? {
+                if (key in sent) return null
+                val arr = Prompts.completedArray(so, key) ?: return null
+                sent += key
+                return runCatching { json.parseToJsonElement(arr) as JsonArray }.getOrNull()
+                    ?.mapNotNull { (it as? JsonPrimitive)?.content?.let { s -> Prompts.guard(s).first }?.takeIf(String::isNotBlank) }
+            }
+            val conds = if ("possible_conditions" in sent) null else Prompts.completedArray(so, "possible_conditions")?.let { arr ->
+                sent += "possible_conditions"
+                runCatching { json.parseToJsonElement(arr) as JsonArray }.getOrNull()?.mapNotNull { e ->
+                    val c = e as? JsonObject ?: return@mapNotNull null
+                    val name = (c["name"] as? JsonPrimitive)?.content ?: return@mapNotNull null
+                    ConditionDto(name, (c["name_en"] as? JsonPrimitive)?.content ?: name, (c["likelihood"] as? JsonPrimitive)?.content,
+                        supporting = (c["supporting"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content } ?: emptyList())
+                }?.take(5)
+            }
+            val care = strings("self_care") ?: strings("tips")
+            val watch = strings("watch_for")
+            return if (conds == null && care == null && watch == null) null else AiEvent.Partial(conds, care, watch)
+        }
+
         /** Tokens of model "thinking" before it answers (Gemini 3.x thinks by default). */
         const val THINKING_BUDGET = 256
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -140,7 +169,8 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 ConditionDto(name, (c["name_en"] as? JsonPrimitive)?.content ?: name, (c["likelihood"] as? JsonPrimitive)?.content,
                     supporting = (c["supporting"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content } ?: emptyList())
             }?.take(5) ?: emptyList()
-            return ModelAnswer(reply, conds, strings("self_care").ifEmpty { strings("tips") }, strings("watch_for"), "firebase", model)
+            return ModelAnswer(reply, conds, strings("self_care").ifEmpty { strings("tips") }, strings("watch_for"), "firebase", model,
+                more = (o["more"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.split(Regex("\\s+")).size >= 4 })
         }
     }
 }
