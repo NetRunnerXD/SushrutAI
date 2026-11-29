@@ -25,13 +25,20 @@ def async_db_url(url: str) -> tuple[str, dict]:
     query = dict(parse_qsl(parts.query))
     sslmode = query.pop("sslmode", None)
     query.pop("channel_binding", None)
-    connect_args = {"ssl": "require"} if sslmode in ("require", "verify-ca", "verify-full") else {}
+    connect_args: dict = {"ssl": "require"} if sslmode in ("require", "verify-ca", "verify-full") else {}
+    if "-pooler" in (parts.hostname or ""):
+        # Neon's pooled endpoint is PgBouncer in transaction mode: asyncpg's prepared-statement caches would
+        # collide across server connections ("prepared statement ... already exists")
+        connect_args["statement_cache_size"] = 0
+        query["prepared_statement_cache_size"] = "0"
     return urlunsplit((scheme, parts.netloc, parts.path, urlencode(query), parts.fragment)), connect_args
 
 
 _settings = get_settings()
 _pool = {"poolclass": NullPool} if os.getenv("DB_POOL") == "null" else {"pool_pre_ping": True}
-_db_url, _connect_args = async_db_url(_settings.database_url)
+# This API is a long-running server with its own pool that also creates/migrates tables at start-up, so Neon's
+# direct address is used when present (migrations need a direct connection); the pooled one still works.
+_db_url, _connect_args = async_db_url(_settings.database_url_unpooled or _settings.database_url)
 engine = create_async_engine(_db_url, future=True, connect_args=_connect_args, **_pool)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 IS_POSTGRES = engine.dialect.name == "postgresql"

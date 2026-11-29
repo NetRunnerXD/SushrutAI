@@ -3,7 +3,15 @@
 // The API runs on the same machine as the web app. In the browser, reach it on the host the page was opened from:
 // "localhost" on this PC, "192.168.x.y" on a phone over the home network. NEXT_PUBLIC_API_URL overrides it.
 const API_PORT = process.env.NEXT_PUBLIC_API_PORT || "8787";
-export const API = process.env.NEXT_PUBLIC_API_URL || (typeof window !== "undefined"
+// Same clean-up as next.config.ts: a hosting dashboard value may lack "https://", have spaces or a trailing slash
+function hostedApi(raw: string | undefined): string {
+  let v = (raw ?? "").trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+  if (!v) return "";
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  if (!/\/api\/v1$/.test(v)) v = `${v}/api/v1`;
+  return v;
+}
+export const API = hostedApi(process.env.NEXT_PUBLIC_API_URL) || (typeof window !== "undefined"
   ? `${window.location.protocol}//${window.location.hostname}:${API_PORT}/api/v1`
   : `http://localhost:${API_PORT}/api/v1`);
 

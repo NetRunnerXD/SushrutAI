@@ -101,3 +101,11 @@ def test_busy_gemini_model_is_skipped_and_rejected_schema_remembered(monkeypatch
     assert p._response_formats({"type": "object"}, "m")[0]["type"] == "json_schema"
     p._schema_rejected.add(p._schema_key("m", {"type": "object"}))
     assert p._response_formats({"type": "object"}, "m") == [{"type": "json_object"}]
+
+
+def test_neon_pooled_url_turns_off_statement_caches():
+    url, args = async_db_url("postgresql://u:p@ep-x-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require")
+    assert args == {"ssl": "require", "statement_cache_size": 0}
+    assert url.endswith("/neondb?prepared_statement_cache_size=0")
+    # the direct address keeps the caches
+    assert async_db_url("postgresql://u:p@ep-x.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require")[1] == {"ssl": "require"}

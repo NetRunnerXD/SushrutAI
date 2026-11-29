@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     sushrut_env: str = "dev"
     database_url: str = f"sqlite+aiosqlite:///{(ROOT / 'data' / 'sushrut.db').as_posix()}"
+    # Neon (`neon env pull`) also gives a direct, non-pooled address: preferred for this long-running server
+    database_url_unpooled: str = ""
     storage_dir: Path = ROOT / "data" / "storage"
     master_key_b64: str = ""
     jwt_secret: str = "dev-only-insecure-secret-change-me"

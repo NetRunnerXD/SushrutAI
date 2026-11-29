@@ -23,9 +23,17 @@ const nextConfig: NextConfig = {
     ];
     // Hosted builds (NEXT_PUBLIC_API_URL set, e.g. on Vercel): HTTPS only, and the page may talk only to itself and
     // the SushrutAI API (https + wss for live voice). Local development on the home network keeps working without it.
-    const api = process.env.NEXT_PUBLIC_API_URL;
+    // Cleaned the same way as lib/api.ts: no scheme → https, spaces/quotes/trailing slash dropped
+    let api = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+    if (api && !/^https?:\/\//i.test(api)) api = `https://${api}`;
     if (api) {
-      const origin = new URL(api).origin;
+      let origin: string;
+      try {
+        origin = new URL(api).origin;
+      } catch {
+        throw new Error("NEXT_PUBLIC_API_URL is not a web address. Set it to the API's address, for example " +
+          "https://sushrutai-api.onrender.com/api/v1 (Vercel → Project → Settings → Environment Variables), then redeploy.");
+      }
       const ws = origin.replace(/^http/, "ws");
       headers.push(
         { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },

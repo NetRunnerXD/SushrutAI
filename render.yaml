@@ -26,6 +26,8 @@ services:
         generateValue: true
       - key: DATABASE_URL          # Neon connection string (postgresql://…?sslmode=require)
         sync: false
+      - key: DATABASE_URL_UNPOOLED # optional: Neon's direct (non "-pooler") string; preferred when set
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL          # gemini-3.8-flash timed out on the free tier (Nov 2026); flash-lite is fastest
