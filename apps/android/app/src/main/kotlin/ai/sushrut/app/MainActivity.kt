@@ -66,7 +66,17 @@ class MainActivity : ComponentActivity() {
                         },
                         textScale = settings.effectiveTextScale,
                         reducedMotion = settings.reducedMotion,
-                    ) { SushrutNavHost(startOnboarding = !settings.onboarded) }
+                    ) {
+                        // Light system-bar icons on Midnight, dark ones on the light themes
+                        val dark = Sushrut.colors.isDark
+                        val view = androidx.compose.ui.platform.LocalView.current
+                        androidx.compose.runtime.SideEffect {
+                            androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+                                isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
+                            }
+                        }
+                        SushrutNavHost(startOnboarding = !settings.onboarded)
+                    }
                 }
             }
         }
