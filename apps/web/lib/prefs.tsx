@@ -3,8 +3,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 /** Display preferences: stored per device (localStorage), applied as data-* attributes on <html>. */
+export type PaletteId = "midnight" | "original" | "ocean" | "wellness";
 export type Prefs = {
   text: "md" | "lg" | "xl"; theme: "auto" | "light" | "dark"; contrast: "normal" | "high"; motion: "auto" | "reduce";
+  palette: PaletteId;                 // Orb Stage colourway (Me > Settings)
   rate: "slow" | "normal" | "fast";   // read-aloud speed
   simple: boolean;                    // Simple mode: big-button Home, everything read aloud
   home: { order: string[]; hidden: string[] }; // Home card layout ("Customise Home")
@@ -16,7 +18,7 @@ export type Prefs = {
   sections: Record<string, boolean>;  // Answer sections the person opened/closed (overrides the default)
   chatUi: "v1" | "v2";                // Chat response layout: v1 (classic) or v2 (modular cards)
 };
-const DEFAULT: Prefs = { text: "md", theme: "auto", contrast: "normal", motion: "auto", rate: "normal", simple: false,
+const DEFAULT: Prefs = { text: "md", theme: "dark", palette: "midnight", contrast: "normal", motion: "auto", rate: "normal", simple: false,
                          home: { order: [], hidden: [] }, sidebar: "full", chatList: true,
                          profileStrip: false, sections: {}, ui: "auto", deskRail: "icons", chatUi: "v2" };
 import { PREFS_KEY as KEY } from "./prefs-boot";
@@ -24,12 +26,14 @@ import { applyMode, useAutoMode } from "./ui-mode";
 
 function apply(p: Prefs) {
   const r = document.documentElement;
+  r.setAttribute("data-palette", p.palette || "midnight");
   p.text === "md" ? r.removeAttribute("data-text") : r.setAttribute("data-text", p.text);
   p.theme === "auto" ? r.removeAttribute("data-theme") : r.setAttribute("data-theme", p.theme);
   p.contrast === "high" ? r.setAttribute("data-contrast", "high") : r.removeAttribute("data-contrast");
   p.motion === "reduce" ? r.setAttribute("data-motion", "reduce") : r.removeAttribute("data-motion");
   p.sidebar === "rail" ? r.setAttribute("data-sidebar", "rail") : r.removeAttribute("data-sidebar");
   if ((r.getAttribute("data-ui-forced") ?? "auto") !== p.ui || !r.hasAttribute("data-ui")) applyMode(p.ui);
+  r.classList.add("palette-ready");
 }
 
 const Ctx = createContext<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void }>({ prefs: DEFAULT, setPrefs: () => {} });

@@ -1,0 +1,882 @@
+{
+ "palettes": {
+  "P1": {
+   "name": "Original Logo",
+   "line1": "Exactly the logo: navy ink, teal primary, aqua glow, leaf-green accent on the logo's off-white.",
+   "light": {
+    "bg": "#F7F9F8",
+    "surf": "#FFFFFF",
+    "sunk": "#EDF2F1",
+    "line": "#DCE5E4",
+    "tx": "#1B2D5A",
+    "mu": "#52627E",
+    "acc": "#23767D",
+    "acc2": "#2E8C93",
+    "accS": "#DCF0EF",
+    "onAcc": "#FFFFFF",
+    "iris": "#2F7A23",
+    "irisS": "#E5F3DA",
+    "ok": "#2F7A23",
+    "okS": "#E5F3DA",
+    "warn": "#9A5B00",
+    "warnS": "#FBEBD2",
+    "dan": "#B3261E",
+    "danS": "#FADBD6",
+    "info": "#1D5784",
+    "infoS": "#DCE9F3",
+    "shadow": "#1B2D5A",
+    "orb1": "#5CB8BA",
+    "orb2": "#8BC34A",
+    "orb3": "#3C6E9E"
+   },
+   "dark": {
+    "bg": "#0B1530",
+    "surf": "#13213F",
+    "sunk": "#0F1B37",
+    "line": "#24365C",
+    "tx": "#EAF2F4",
+    "mu": "#9FB1C8",
+    "acc": "#5CB8BA",
+    "acc2": "#8FD0D0",
+    "accS": "#163E4C",
+    "onAcc": "#0B1530",
+    "iris": "#8BC34A",
+    "irisS": "#22391F",
+    "ok": "#8BC34A",
+    "okS": "#20361D",
+    "warn": "#F2B65A",
+    "warnS": "#3A2B12",
+    "dan": "#FF8A80",
+    "danS": "#3D1A1A",
+    "info": "#8CC3EE",
+    "infoS": "#162C47",
+    "shadow": "#000000",
+    "orb1": "#5CB8BA",
+    "orb2": "#8BC34A",
+    "orb3": "#4A7FC0"
+   }
+  },
+  "P2": {
+   "name": "Midnight Clinic",
+   "line1": "Dark-first: inky midnight navy with an aqua glow and a soft violet for thinking states.",
+   "light": {
+    "bg": "#EEF2F8",
+    "surf": "#FFFFFF",
+    "sunk": "#E4EAF3",
+    "line": "#D3DBE8",
+    "tx": "#0E1A36",
+    "mu": "#4F5D78",
+    "acc": "#0F6E8C",
+    "acc2": "#1C8BAE",
+    "accS": "#D9EEF5",
+    "onAcc": "#FFFFFF",
+    "iris": "#5146C2",
+    "irisS": "#E6E3FA",
+    "ok": "#2E7D4F",
+    "okS": "#DCEFE3",
+    "warn": "#955A00",
+    "warnS": "#FAECD4",
+    "dan": "#B3261E",
+    "danS": "#FADBD6",
+    "info": "#2F5FB3",
+    "infoS": "#DFE8F8",
+    "shadow": "#0E1A36",
+    "orb1": "#4FD1D9",
+    "orb2": "#3B6CF6",
+    "orb3": "#8E7CFF"
+   },
+   "dark": {
+    "bg": "#070D1F",
+    "surf": "#101A33",
+    "sunk": "#0B1328",
+    "line": "#1E2B4D",
+    "tx": "#E8EEF8",
+    "mu": "#93A3C0",
+    "acc": "#4FD1D9",
+    "acc2": "#8BE6EB",
+    "accS": "#0F3140",
+    "onAcc": "#04131A",
+    "iris": "#A99CFF",
+    "irisS": "#252048",
+    "ok": "#6FD69A",
+    "okS": "#123224",
+    "warn": "#F5BE5C",
+    "warnS": "#3A2A10",
+    "dan": "#FF8A80",
+    "danS": "#3D1719",
+    "info": "#7FA8FF",
+    "infoS": "#16244A",
+    "shadow": "#000000",
+    "orb1": "#4FD1D9",
+    "orb2": "#3B6CF6",
+    "orb3": "#8E7CFF"
+   }
+  },
+  "P3": {
+   "name": "Ayurveda Saffron",
+   "line1": "Warm turmeric and saffron with tulsi-leaf green on ivory: earthy, Indian, very warm.",
+   "light": {
+    "bg": "#FFF8EC",
+    "surf": "#FFFDF7",
+    "sunk": "#F8ECD8",
+    "line": "#EEDDC2",
+    "tx": "#3B2412",
+    "mu": "#735740",
+    "acc": "#A34A05",
+    "acc2": "#C8650F",
+    "accS": "#FCE6CB",
+    "onAcc": "#FFFFFF",
+    "iris": "#4E7A1E",
+    "irisS": "#E7F0D5",
+    "ok": "#4E7A1E",
+    "okS": "#E7F0D5",
+    "warn": "#8F5200",
+    "warnS": "#FBEBD2",
+    "dan": "#B3261E",
+    "danS": "#FADBD6",
+    "info": "#2F6690",
+    "infoS": "#DDE9F2",
+    "shadow": "#7A4510",
+    "orb1": "#F2B33D",
+    "orb2": "#F07F2C",
+    "orb3": "#8DBF4F"
+   },
+   "dark": {
+    "bg": "#1C130B",
+    "surf": "#2A1D11",
+    "sunk": "#231809",
+    "line": "#3E2D1A",
+    "tx": "#FBEFDD",
+    "mu": "#C9B293",
+    "acc": "#F5A54A",
+    "acc2": "#FFC67D",
+    "accS": "#4A2E0F",
+    "onAcc": "#2A1500",
+    "iris": "#A9CF6E",
+    "irisS": "#2C3A17",
+    "ok": "#A9CF6E",
+    "okS": "#2C3A17",
+    "warn": "#F5BE5C",
+    "warnS": "#3E2C10",
+    "dan": "#FF8A75",
+    "danS": "#43190F",
+    "info": "#8CC3EE",
+    "infoS": "#1B2C3D",
+    "shadow": "#000000",
+    "orb1": "#F2B33D",
+    "orb2": "#F07F2C",
+    "orb3": "#8DBF4F"
+   }
+  },
+  "P4": {
+   "name": "Ocean Mist",
+   "line1": "Cool blue-grey glass, steel-blue primary and sea-glass orb: quiet, clinical, airy.",
+   "light": {
+    "bg": "#EEF3F6",
+    "surf": "#FAFCFD",
+    "sunk": "#E3EBF0",
+    "line": "#D2DDE5",
+    "tx": "#1D2B38",
+    "mu": "#56677A",
+    "acc": "#2F6690",
+    "acc2": "#4A84B0",
+    "accS": "#DCE8F2",
+    "onAcc": "#FFFFFF",
+    "iris": "#286C7A",
+    "irisS": "#D9EDF0",
+    "ok": "#2E7D5B",
+    "okS": "#DAEFE6",
+    "warn": "#8F5A00",
+    "warnS": "#F7ECD7",
+    "dan": "#B3261E",
+    "danS": "#F8DCD8",
+    "info": "#2F6690",
+    "infoS": "#DCE8F2",
+    "shadow": "#1D2B38",
+    "orb1": "#9CC3DD",
+    "orb2": "#B9CFE0",
+    "orb3": "#8FC7C9"
+   },
+   "dark": {
+    "bg": "#0F161C",
+    "surf": "#18222B",
+    "sunk": "#131B22",
+    "line": "#26333F",
+    "tx": "#E6EEF3",
+    "mu": "#9DADBB",
+    "acc": "#8CC3EE",
+    "acc2": "#B5DAF6",
+    "accS": "#1B3247",
+    "onAcc": "#0C1D2B",
+    "iris": "#7FCAD6",
+    "irisS": "#173338",
+    "ok": "#7FD0A8",
+    "okS": "#163428",
+    "warn": "#F2C064",
+    "warnS": "#382C14",
+    "dan": "#FF8A80",
+    "danS": "#3A1A1A",
+    "info": "#8CC3EE",
+    "infoS": "#1B3247",
+    "shadow": "#000000",
+    "orb1": "#7FB4D6",
+    "orb2": "#A7C2D8",
+    "orb3": "#79C2C4"
+   }
+  },
+  "P5": {
+   "name": "Lotus Blush",
+   "line1": "Soft lotus rose and mauve with a calm teal counterpoint on blush white: gentle and caring.",
+   "light": {
+    "bg": "#FBF3F3",
+    "surf": "#FFFAFA",
+    "sunk": "#F5E7E8",
+    "line": "#EDD8DB",
+    "tx": "#3A2230",
+    "mu": "#725667",
+    "acc": "#A23F67",
+    "acc2": "#C25A84",
+    "accS": "#F8DDE7",
+    "onAcc": "#FFFFFF",
+    "iris": "#1F7A7A",
+    "irisS": "#D6EEEC",
+    "ok": "#2E7D5B",
+    "okS": "#DAEFE6",
+    "warn": "#8F5200",
+    "warnS": "#FBEBD2",
+    "dan": "#B3261E",
+    "danS": "#FADBD6",
+    "info": "#6A4C93",
+    "infoS": "#ECE3F6",
+    "shadow": "#6B2E4A",
+    "orb1": "#F2A7BE",
+    "orb2": "#C7A3D6",
+    "orb3": "#8FD0C8"
+   },
+   "dark": {
+    "bg": "#1A1016",
+    "surf": "#261821",
+    "sunk": "#20131B",
+    "line": "#3B2733",
+    "tx": "#F7E9EF",
+    "mu": "#C7AABA",
+    "acc": "#F08DB0",
+    "acc2": "#F7B5CC",
+    "accS": "#4A1F33",
+    "onAcc": "#3A0D20",
+    "iris": "#7FD3CB",
+    "irisS": "#163633",
+    "ok": "#7FD0A8",
+    "okS": "#163428",
+    "warn": "#F2C064",
+    "warnS": "#382C14",
+    "dan": "#FF8A80",
+    "danS": "#3D1A1A",
+    "info": "#C3A6F0",
+    "infoS": "#2C2140",
+    "shadow": "#000000",
+    "orb1": "#E88FAD",
+    "orb2": "#B48CC9",
+    "orb3": "#7FC9C0"
+   }
+  },
+  "P6": {
+   "name": "Living Teal",
+   "line1": "Round 1's theme for comparison: Soft Wellness cream kept, teal primary, leaf and clay warmth.",
+   "light": {
+    "bg": "#FBF4EA",
+    "surf": "#FFFCF7",
+    "sunk": "#F4EADD",
+    "line": "#E3D8C9",
+    "tx": "#1B2D4F",
+    "mu": "#58637A",
+    "acc": "#1A7470",
+    "acc2": "#2F8F8A",
+    "accS": "#D8EEEA",
+    "onAcc": "#FFFFFF",
+    "iris": "#A4552A",
+    "irisS": "#FBE3D3",
+    "ok": "#3D7A2C",
+    "okS": "#E4F1D8",
+    "warn": "#8F5200",
+    "warnS": "#FBEBD2",
+    "dan": "#B03A2E",
+    "danS": "#FADDD6",
+    "info": "#2F6690",
+    "infoS": "#DDE9F2",
+    "shadow": "#8A5A2B",
+    "orb1": "#F3B58C",
+    "orb2": "#7CCBC4",
+    "orb3": "#A9D88B"
+   },
+   "dark": {
+    "bg": "#0E1726",
+    "surf": "#16223A",
+    "sunk": "#121C30",
+    "line": "#2E3D5A",
+    "tx": "#F3EEE6",
+    "mu": "#A9B3C4",
+    "acc": "#6FD0C8",
+    "acc2": "#A6E6E0",
+    "accS": "#124A47",
+    "onAcc": "#00332F",
+    "iris": "#F2B08A",
+    "irisS": "#3E2618",
+    "ok": "#A3D47F",
+    "okS": "#2A4F1F",
+    "warn": "#F2B65A",
+    "warnS": "#3A2B12",
+    "dan": "#FF8A7A",
+    "danS": "#3D1A1A",
+    "info": "#8CC3EE",
+    "infoS": "#1B2C3D",
+    "shadow": "#000000",
+    "orb1": "#F3B58C",
+    "orb2": "#6FC2BB",
+    "orb3": "#9CCB7E"
+   }
+  }
+ },
+ "contrast": {
+  "P1": {
+   "light": [
+    [
+     "Text / background",
+     "#1B2D5A",
+     "#F7F9F8",
+     12.65
+    ],
+    [
+     "Muted / background",
+     "#52627E",
+     "#F7F9F8",
+     5.83
+    ],
+    [
+     "Text / surface",
+     "#1B2D5A",
+     "#FFFFFF",
+     13.38
+    ],
+    [
+     "On-primary / primary",
+     "#FFFFFF",
+     "#23767D",
+     5.3
+    ],
+    [
+     "Primary text / bg",
+     "#23767D",
+     "#F7F9F8",
+     5.02
+    ],
+    [
+     "Accent text / bg",
+     "#2F7A23",
+     "#F7F9F8",
+     5.05
+    ],
+    [
+     "Error / surface",
+     "#B3261E",
+     "#FFFFFF",
+     6.54
+    ]
+   ],
+   "dark": [
+    [
+     "Text / background",
+     "#EAF2F4",
+     "#0B1530",
+     15.9
+    ],
+    [
+     "Muted / background",
+     "#9FB1C8",
+     "#0B1530",
+     8.24
+    ],
+    [
+     "Text / surface",
+     "#EAF2F4",
+     "#13213F",
+     14.05
+    ],
+    [
+     "On-primary / primary",
+     "#0B1530",
+     "#5CB8BA",
+     7.75
+    ],
+    [
+     "Primary text / bg",
+     "#5CB8BA",
+     "#0B1530",
+     7.75
+    ],
+    [
+     "Accent text / bg",
+     "#8BC34A",
+     "#0B1530",
+     8.59
+    ],
+    [
+     "Error / surface",
+     "#FF8A80",
+     "#13213F",
+     6.98
+    ]
+   ]
+  },
+  "P2": {
+   "light": [
+    [
+     "Text / background",
+     "#0E1A36",
+     "#EEF2F8",
+     15.32
+    ],
+    [
+     "Muted / background",
+     "#4F5D78",
+     "#EEF2F8",
+     5.9
+    ],
+    [
+     "Text / surface",
+     "#0E1A36",
+     "#FFFFFF",
+     17.22
+    ],
+    [
+     "On-primary / primary",
+     "#FFFFFF",
+     "#0F6E8C",
+     5.79
+    ],
+    [
+     "Primary text / bg",
+     "#0F6E8C",
+     "#EEF2F8",
+     5.15
+    ],
+    [
+     "Accent text / bg",
+     "#5146C2",
+     "#EEF2F8",
+     6.22
+    ],
+    [
+     "Error / surface",
+     "#B3261E",
+     "#FFFFFF",
+     6.54
+    ]
+   ],
+   "dark": [
+    [
+     "Text / background",
+     "#E8EEF8",
+     "#070D1F",
+     16.58
+    ],
+    [
+     "Muted / background",
+     "#93A3C0",
+     "#070D1F",
+     7.59
+    ],
+    [
+     "Text / surface",
+     "#E8EEF8",
+     "#101A33",
+     14.8
+    ],
+    [
+     "On-primary / primary",
+     "#04131A",
+     "#4FD1D9",
+     10.29
+    ],
+    [
+     "Primary text / bg",
+     "#4FD1D9",
+     "#070D1F",
+     10.54
+    ],
+    [
+     "Accent text / bg",
+     "#A99CFF",
+     "#070D1F",
+     8.18
+    ],
+    [
+     "Error / surface",
+     "#FF8A80",
+     "#101A33",
+     7.56
+    ]
+   ]
+  },
+  "P3": {
+   "light": [
+    [
+     "Text / background",
+     "#3B2412",
+     "#FFF8EC",
+     13.75
+    ],
+    [
+     "Muted / background",
+     "#735740",
+     "#FFF8EC",
+     6.28
+    ],
+    [
+     "Text / surface",
+     "#3B2412",
+     "#FFFDF7",
+     14.27
+    ],
+    [
+     "On-primary / primary",
+     "#FFFFFF",
+     "#A34A05",
+     5.93
+    ],
+    [
+     "Primary text / bg",
+     "#A34A05",
+     "#FFF8EC",
+     5.62
+    ],
+    [
+     "Accent text / bg",
+     "#4E7A1E",
+     "#FFF8EC",
+     4.82
+    ],
+    [
+     "Error / surface",
+     "#B3261E",
+     "#FFFDF7",
+     6.43
+    ]
+   ],
+   "dark": [
+    [
+     "Text / background",
+     "#FBEFDD",
+     "#1C130B",
+     16.12
+    ],
+    [
+     "Muted / background",
+     "#C9B293",
+     "#1C130B",
+     8.95
+    ],
+    [
+     "Text / surface",
+     "#FBEFDD",
+     "#2A1D11",
+     14.42
+    ],
+    [
+     "On-primary / primary",
+     "#2A1500",
+     "#F5A54A",
+     8.6
+    ],
+    [
+     "Primary text / bg",
+     "#F5A54A",
+     "#1C130B",
+     9.03
+    ],
+    [
+     "Accent text / bg",
+     "#A9CF6E",
+     "#1C130B",
+     10.32
+    ],
+    [
+     "Error / surface",
+     "#FF8A75",
+     "#2A1D11",
+     7.13
+    ]
+   ]
+  },
+  "P4": {
+   "light": [
+    [
+     "Text / background",
+     "#1D2B38",
+     "#EEF3F6",
+     12.91
+    ],
+    [
+     "Muted / background",
+     "#56677A",
+     "#EEF3F6",
+     5.19
+    ],
+    [
+     "Text / surface",
+     "#1D2B38",
+     "#FAFCFD",
+     14.03
+    ],
+    [
+     "On-primary / primary",
+     "#FFFFFF",
+     "#2F6690",
+     6.13
+    ],
+    [
+     "Primary text / bg",
+     "#2F6690",
+     "#EEF3F6",
+     5.49
+    ],
+    [
+     "Accent text / bg",
+     "#286C7A",
+     "#EEF3F6",
+     5.34
+    ],
+    [
+     "Error / surface",
+     "#B3261E",
+     "#FAFCFD",
+     6.35
+    ]
+   ],
+   "dark": [
+    [
+     "Text / background",
+     "#E6EEF3",
+     "#0F161C",
+     15.53
+    ],
+    [
+     "Muted / background",
+     "#9DADBB",
+     "#0F161C",
+     7.93
+    ],
+    [
+     "Text / surface",
+     "#E6EEF3",
+     "#18222B",
+     13.73
+    ],
+    [
+     "On-primary / primary",
+     "#0C1D2B",
+     "#8CC3EE",
+     9.1
+    ],
+    [
+     "Primary text / bg",
+     "#8CC3EE",
+     "#0F161C",
+     9.69
+    ],
+    [
+     "Accent text / bg",
+     "#7FCAD6",
+     "#0F161C",
+     9.83
+    ],
+    [
+     "Error / surface",
+     "#FF8A80",
+     "#18222B",
+     7.06
+    ]
+   ]
+  },
+  "P5": {
+   "light": [
+    [
+     "Text / background",
+     "#3A2230",
+     "#FBF3F3",
+     13.24
+    ],
+    [
+     "Muted / background",
+     "#725667",
+     "#FBF3F3",
+     5.93
+    ],
+    [
+     "Text / surface",
+     "#3A2230",
+     "#FFFAFA",
+     13.99
+    ],
+    [
+     "On-primary / primary",
+     "#FFFFFF",
+     "#A23F67",
+     6.1
+    ],
+    [
+     "Primary text / bg",
+     "#A23F67",
+     "#FBF3F3",
+     5.58
+    ],
+    [
+     "Accent text / bg",
+     "#1F7A7A",
+     "#FBF3F3",
+     4.66
+    ],
+    [
+     "Error / surface",
+     "#B3261E",
+     "#FFFAFA",
+     6.32
+    ]
+   ],
+   "dark": [
+    [
+     "Text / background",
+     "#F7E9EF",
+     "#1A1016",
+     15.81
+    ],
+    [
+     "Muted / background",
+     "#C7AABA",
+     "#1A1016",
+     8.75
+    ],
+    [
+     "Text / surface",
+     "#F7E9EF",
+     "#261821",
+     14.46
+    ],
+    [
+     "On-primary / primary",
+     "#3A0D20",
+     "#F08DB0",
+     7.27
+    ],
+    [
+     "Primary text / bg",
+     "#F08DB0",
+     "#1A1016",
+     8.09
+    ],
+    [
+     "Accent text / bg",
+     "#7FD3CB",
+     "#1A1016",
+     10.7
+    ],
+    [
+     "Error / surface",
+     "#FF8A80",
+     "#261821",
+     7.45
+    ]
+   ]
+  },
+  "P6": {
+   "light": [
+    [
+     "Text / background",
+     "#1B2D4F",
+     "#FBF4EA",
+     12.53
+    ],
+    [
+     "Muted / background",
+     "#58637A",
+     "#FBF4EA",
+     5.52
+    ],
+    [
+     "Text / surface",
+     "#1B2D4F",
+     "#FFFCF7",
+     13.37
+    ],
+    [
+     "On-primary / primary",
+     "#FFFFFF",
+     "#1A7470",
+     5.56
+    ],
+    [
+     "Primary text / bg",
+     "#1A7470",
+     "#FBF4EA",
+     5.09
+    ],
+    [
+     "Accent text / bg",
+     "#A4552A",
+     "#FBF4EA",
+     4.92
+    ],
+    [
+     "Error / surface",
+     "#B03A2E",
+     "#FFFCF7",
+     5.88
+    ]
+   ],
+   "dark": [
+    [
+     "Text / background",
+     "#F3EEE6",
+     "#0E1726",
+     15.55
+    ],
+    [
+     "Muted / background",
+     "#A9B3C4",
+     "#0E1726",
+     8.49
+    ],
+    [
+     "Text / surface",
+     "#F3EEE6",
+     "#16223A",
+     13.73
+    ],
+    [
+     "On-primary / primary",
+     "#00332F",
+     "#6FD0C8",
+     7.61
+    ],
+    [
+     "Primary text / bg",
+     "#6FD0C8",
+     "#0E1726",
+     9.86
+    ],
+    [
+     "Accent text / bg",
+     "#F2B08A",
+     "#0E1726",
+     9.71
+    ],
+    [
+     "Error / surface",
+     "#FF8A7A",
+     "#16223A",
+     6.92
+    ]
+   ]
+  }
+ }
+}
