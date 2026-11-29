@@ -19,6 +19,8 @@ import { MobileFrame, useReportPathToFrame } from "./desktop/MobileFrame";
 import { useUiMode } from "@/lib/ui-mode";
 import { OrbLayer } from "./orb/OrbStage";
 import { LogoSplash } from "./LogoSplash";
+import { BackendGate } from "./BackendGate";
+import { useBackendReady } from "@/lib/backend-ready";
 
 const NAV: { href: string; key: "navHome" | "navAsk" | "navMedicines" | "navRecords" | "navMe"; icon: LucideIcon }[] = [
   { href: "/", key: "navHome", icon: Home },
@@ -74,6 +76,7 @@ function Inner({ children }: { children: ReactNode }) {
   const isAsk = path === "/ask" || path.startsWith("/ask/");
   const { prefs } = usePrefs();
   const mode = useUiMode();
+  const wake = useBackendReady();
   useReportPathToFrame(path);
   const [framed, setFramed] = useState(false);
   useEffect(() => {
@@ -93,6 +96,7 @@ function Inner({ children }: { children: ReactNode }) {
   const nav = prefs.simple ? NAV.filter((n) => ["/", "/ask", "/medicines"].includes(n.href)) : NAV;
 
   useEffect(() => {
+    if (!wake.ready) return;
     (async () => {
       try {
         await ensureSession();
@@ -106,7 +110,7 @@ function Inner({ children }: { children: ReactNode }) {
         setReady(true);
       }
     })();
-  }, [isWelcome]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isWelcome, wake.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!chosen && !isWelcome) router.replace("/welcome");
@@ -143,7 +147,14 @@ function Inner({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("click", onClick, true);
   }, [router]);
 
-  if (isWelcome) return <><LogoSplash /><main id="main" className="min-h-dvh">{children}</main></>;
+  if (isWelcome) return (
+    <>
+      <main id="main" className="min-h-dvh">{children}</main>
+      <OrbLayer />
+      <LogoSplash />
+      <BackendGate />
+    </>
+  );
 
   const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
   const content = error ? (
@@ -207,6 +218,7 @@ function Inner({ children }: { children: ReactNode }) {
 
       <OrbLayer />
       <LogoSplash />
+      <BackendGate />
       <DoseNotifier />
       <ServiceAlert />
     </div>

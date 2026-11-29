@@ -15,6 +15,7 @@ function shouldPlay() {
 
 function markPlayed() {
   try { sessionStorage.setItem("sushrut.splash", "1"); } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event("sushrut:splash-done")); } catch { /* ignore */ }
 }
 
 export function LogoSplash() {
@@ -25,6 +26,7 @@ export function LogoSplash() {
     const root = document.getElementById("sushrut-splash");
     if (!root || !shouldPlay()) {
       root?.remove();
+      markPlayed();
       return;
     }
     let cancelled = false;

@@ -2,7 +2,7 @@
 import type { OrbVisualState } from "./neural-orb";
 import { simOrbLevel } from "./neural-orb";
 
-export type OrbPlacement = "hero" | "dock" | "hidden";
+export type OrbPlacement = "hero" | "dock" | "gate" | "hidden";
 
 const EVT = "sushrut:orb";
 

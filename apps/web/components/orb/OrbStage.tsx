@@ -43,10 +43,10 @@ export function OrbLayer() {
   const place = useCallback(() => {
     const host = hostRef.current;
     if (!host) return;
-    const welcome = path?.startsWith("/welcome");
-    const kind = path === "/ask" || path?.startsWith("/ask/") ? "dock" : "hero";
-    const slot = document.querySelector<HTMLElement>(`[data-orb-slot="${kind}"]`);
-    if (welcome || !slot) {
+    const gate = document.querySelector<HTMLElement>('[data-orb-slot="gate"]');
+    const kind = gate ? "gate" : (path === "/ask" || path?.startsWith("/ask/") ? "dock" : "hero");
+    const slot = gate ?? document.querySelector<HTMLElement>(`[data-orb-slot="${kind}"]`);
+    if (!slot) {
       setHidden(true);
       host.style.opacity = "0";
       host.style.pointerEvents = "none";
@@ -98,9 +98,11 @@ export function OrbLayer() {
     const apply = () => {
       const snap = getOrbSnapshot();
       let next: OrbVisualState = snap.state;
-      const mapped = mapLoop(loop?.state);
-      if (mapped) next = mapped;
-      if (typeof isSpeaking === "function" && isSpeaking()) next = "speaking";
+      if (snap.state !== "waking") {
+        const mapped = mapLoop(loop?.state);
+        if (mapped) next = mapped;
+        if (typeof isSpeaking === "function" && isSpeaking()) next = "speaking";
+      }
       handle.current?.setState(next);
     };
     apply();

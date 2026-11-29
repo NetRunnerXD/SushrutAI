@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { LanguageGrid } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Steps } from "@/components/ui/Medical";
-import { LogoMark } from "@/components/Shell";
+import { OrbSlot } from "@/components/orb/OrbStage";
 import { api, ensureSession } from "@/lib/api";
 import { bcp47, useI18n } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
@@ -45,7 +45,7 @@ export default function Welcome() {
       <header className="welcome-hero">
         <div className={`mx-auto max-w-2xl ${step === 0 ? "" : ""}`}>
           <div className="flex items-center gap-3">
-            <LogoMark className={step === 0 ? "h-14 w-14" : "h-11 w-11"} />
+            <OrbSlot placement="hero" className="orb-slot-welcome" />
             <span className="display text-[1.5rem] font-extrabold">SushrutAI</span>
           </div>
           {step === 0 && (
