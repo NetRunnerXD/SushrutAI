@@ -80,6 +80,9 @@ _COLUMN_MIGRATIONS: list[tuple[str, str, dict[str, str]]] = [
     ("2026_11_v9_profile_name", "patient_profiles", {
         "name_enc": "BLOB",
     }),
+    ("2026_11_v10_message_classification", "messages", {
+        "classification": "JSON",
+    }),
 ]
 
 _INDEX_MIGRATIONS: list[tuple[str, str, str]] = [

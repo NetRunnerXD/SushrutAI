@@ -427,6 +427,9 @@ class Message(Base):
     model: Mapped[str | None] = mapped_column(String(64))
     privacy_tier: Mapped[str | None] = mapped_column(String(4))
     latency_ms: Mapped[int | None] = mapped_column(Integer)
+    # Conversation category · consultation stage · response type (app.conversation.classification), stored with
+    # the turn and never silently rewritten; a re-classification must write a new version.
+    classification: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
