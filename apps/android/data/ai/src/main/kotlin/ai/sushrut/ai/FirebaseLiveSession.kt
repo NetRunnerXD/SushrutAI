@@ -63,16 +63,29 @@ internal class FirebaseLiveSession(
                 responseModality = ResponseModality.AUDIO
                 inputAudioTranscription = AudioTranscriptionConfig()
                 outputAudioTranscription = AudioTranscriptionConfig()
-                config.voiceName?.takeIf { it.isNotBlank() }?.let { speechConfig = SpeechConfig(Voice(it)) }
+                // A locked language also fixes the voice's language, so the speech never drifts to another one
+                val voice = Voice(config.voiceName?.takeIf { it.isNotBlank() } ?: "Aoede")
+                speechConfig = if (config.lockLanguage) SpeechConfig(voice, ai.sushrut.conversation.Languages.bcp47(config.lang)) else SpeechConfig(voice)
             },
             // Native: Gemini Live answers itself. Checked: it may only read the phone's answer from the tool.
-            tools = if (config.native) null else listOf(Tool.functionDeclarations(listOf(FunctionDeclaration(
+            tools = if (config.native) listOf(Tool.functionDeclarations(listOf(
+                FunctionDeclaration(LiveTalk.FACTS_TOOL,
+                    "The app's checked facts for this turn: symptoms, warning signs, doctor, tests and the next question. Call first, every turn.",
+                    mapOf("question" to Schema.string("What the person just said, in their words."))),
+                FunctionDeclaration(LiveTalk.CARDS_TOOL,
+                    "Show the possible conditions, self-care and warning signs you are about to explain as cards on the screen.",
+                    mapOf(
+                        "possible_conditions" to Schema.array(Schema.string("A condition this can be linked to, short name")),
+                        "self_care" to Schema.array(Schema.string("A home-care step (no medicines or doses)")),
+                        "watch_for" to Schema.array(Schema.string("A warning sign that needs a doctor")),
+                    ), optionalParameters = listOf("possible_conditions", "self_care", "watch_for")),
+            ))) else listOf(Tool.functionDeclarations(listOf(FunctionDeclaration(
                 LiveTalk.TOOL,
                 "Return SushrutAI's checked health answer. Speak only the result text.",
                 mapOf("question" to Schema.string("The person's question, in their words.")),
             )))),
             systemInstruction = content {
-                text(if (config.native) LiveTalk.nativeInstruction(config.lang, config.elderly, config.context)
+                text(if (config.native) LiveTalk.nativeInstruction(config.lang, config.elderly, config.context, config.lockLanguage, config.style)
                      else LiveTalk.instruction(config.lang, config.elderly, config.context))
             },
         )
@@ -87,7 +100,7 @@ internal class FirebaseLiveSession(
                     }
                 } catch (_: ClosedSendChannelException) {
                 } catch (e: Exception) {
-                    if (!closed) emit(LiveTalkEvent.Failed(e.message?.take(200) ?: "microphone stream"))
+                    if (!closed && e !is kotlinx.coroutines.CancellationException) emit(LiveTalkEvent.Failed(e.message?.take(200) ?: "microphone stream"))
                 }
             },
             scope.launch(Dispatchers.IO) {
@@ -97,7 +110,12 @@ internal class FirebaseLiveSession(
                             is LiveServerContent -> onContent(msg)
                             is LiveServerToolCall -> msg.functionCalls.forEach { call ->
                                 val question = (call.args["question"] as? JsonPrimitive)?.content?.trim().orEmpty()
-                                emit(LiveTalkEvent.ToolCall(call.id.orEmpty(), call.name, question))
+                                val lists = call.args.mapNotNull { (k, v) ->
+                                    (v as? kotlinx.serialization.json.JsonArray)?.let { arr ->
+                                        k to arr.mapNotNull { (it as? JsonPrimitive)?.content?.trim()?.takeIf(String::isNotEmpty) }
+                                    }
+                                }.toMap()
+                                emit(LiveTalkEvent.ToolCall(call.id.orEmpty(), call.name, question, lists))
                             }
                             is LiveServerToolCallCancellation -> emit(LiveTalkEvent.Interrupted)
                             is LiveServerGoAway -> emit(LiveTalkEvent.Failed("the live session is ending"))

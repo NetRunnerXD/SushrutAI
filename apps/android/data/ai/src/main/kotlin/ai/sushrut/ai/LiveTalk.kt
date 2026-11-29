@@ -26,6 +26,10 @@ object LiveTalk {
         }
     }
     const val TOOL = "answer_health_question"
+    /** Native mode: the phone's checked facts for this turn (answered on the phone instantly, no AI model). */
+    const val FACTS_TOOL = "consultation_facts"
+    /** Native mode: the possible conditions, self-care and warning signs Live is about to explain (for the cards). */
+    const val CARDS_TOOL = "show_answer_cards"
     const val ECHO_REPLY = "Echo ignored; wait silently for the patient."
     const val EMPTY_REPLY = "I didn't hear a question. Wait for the patient."
     const val WAIT_REPLY = "Please wait a moment, then listen again."
@@ -50,9 +54,7 @@ object LiveTalk {
                 "replace a named specialist with 'a general physician'. " +
                 "If that text says to call 108 or 112, say that and stop.",
         )
-        langNames[lang]?.let { name ->
-            append(" The user's selected language is $name ($lang). Always listen, transcribe, and speak ONLY in $name; do not translate or switch to another language.")
-        }
+        append(languageRule(lang, true))
         if (elderly) {
             append(
                 "\n\nELDERLY & PATIENT-FRIENDLY MODE: Speak slowly, warmly, and clearly in simple everyday words. " +
@@ -75,10 +77,18 @@ object LiveTalk {
      * Native Live: Gemini Live answers by voice itself (no text model). The phone still checks every sentence for
      * red flags and injects the emergency message, and builds the doctor/tests cards from the conversation.
      */
-    fun nativeInstruction(lang: String, elderly: Boolean, context: String): String = buildString {
+    fun nativeInstruction(lang: String, elderly: Boolean, context: String, lock: Boolean = true, style: String = "direct"): String = buildString {
         append(
             "You are SushrutAI, a careful, warm health-information companion for people in India, talking by voice like a " +
                 "caring family doctor. You give health information, not a diagnosis or a prescription.\n" +
+                "EVERY TURN, before you speak: (1) call $FACTS_TOOL with the person's words. It returns the app's checked " +
+                "facts for this turn — symptoms so far, warning signs, the doctor (with qualification) and how soon, tests, and " +
+                "the NEXT QUESTION. (2) call $CARDS_TOOL with the possible conditions (2–4 short names), self-care steps and " +
+                "warning signs to watch for that you are about to mention (empty lists when not relevant, e.g. greetings). " +
+                "Then speak, in this order: the answer or explanation; then, if the facts name a doctor or tests, say them " +
+                "exactly as given (never change the specialist, degree or tests); then end with the NEXT QUESTION from the " +
+                "facts, in your own natural words. If the facts say EMERGENCY, say only that message and stop. If the facts " +
+                "say it is a general question, answer it and ask nothing about symptoms.\n" +
                 "HOW TO TALK: Answer what the person actually asked, in 2–4 short spoken sentences. If they ask a general " +
                 "health question (diet, nutrition, exercise, sleep, a test, a medicine's purpose), answer it directly and do not " +
                 "turn it into symptom questioning. If they describe a symptom, acknowledge it and ask ONE short, relevant " +
@@ -91,11 +101,12 @@ object LiveTalk {
                 "breathing, fainting, stroke signs, severe bleeding, a seizure, thoughts of self-harm, a very sick baby — tell them " +
                 "to call 108 or 112 now (14416 for mental-health crisis) and stop. If you receive a message starting with " +
                 "\"SAFETY:\", say its text to the patient exactly and stop.\n" +
-                "STYLE: plain everyday words, no lists, no markdown. Don't end the conversation yourself."
+                "STYLE: plain everyday words, no lists, no markdown, and no 'this is not medical advice' disclaimers (the app " +
+                "shows one). Don't end the conversation yourself."
         )
-        langNames[lang]?.let { name ->
-            append(" The person's language is $name ($lang). Listen and speak ONLY in $name; do not translate or switch language.")
-        }
+        append(languageRule(lang, lock))
+        append(if (style == "detailed") " ANSWER STYLE: explain causes, home care and warning signs a little more fully, still in plain spoken sentences."
+               else " ANSWER STYLE: direct — the takeaway first in 2–4 short sentences.")
         if (elderly) {
             append(" ELDERLY MODE: speak slowly and simply, wait through thinking pauses, accept corrections without restarting, one short question at a time.")
         } else {
@@ -104,6 +115,21 @@ object LiveTalk {
         val ctx = context.trim()
         if (ctx.isNotEmpty()) append("\n\nConversation so far (continue naturally from it):\n$ctx")
     }
+
+    /**
+     * Locked: one language only, whatever is heard (mixed speech and mishearing made replies switch language).
+     * Unlocked: answer in the language the person is speaking, never mixing languages within a reply.
+     */
+    fun languageRule(lang: String, lock: Boolean): String {
+        val name = langNames[lang] ?: "English"
+        return if (lock) " LANGUAGE LOCK: the conversation is in $name. Always reply ONLY in $name, even if the person uses " +
+            "words from another language or you hear another language; understand them, but answer in $name. Never switch or mix languages."
+        else " LANGUAGE: reply in the language the person is speaking right now (Bengali, Hindi or English). Use one language per " +
+            "reply and do not mix them; if unsure, use $name."
+    }
+
+    /** Sent when Live finished an answer without the interview's next question: it asks it now, and only it. */
+    fun followUpTurn(question: String) = "FOLLOW-UP: now ask the person only this question, in natural words, and say nothing else: \"$question\""
 
     /** The text injected when the phone's red-flag check fires during a native Live conversation. */
     fun safetyTurn(message: String) = "SAFETY: $message"
@@ -128,13 +154,17 @@ object LiveTalk {
 
 /** [native]: Gemini Live answers by itself; otherwise it reads the phone's checked answer from the tool. */
 data class LiveTalkConfig(val lang: String, val elderly: Boolean, val context: String, val model: String = LiveTalk.MODEL,
-                          val native: Boolean = true, val voiceName: String? = null)
+                          val native: Boolean = true, val voiceName: String? = null,
+                          /** Hold the conversation in [lang] whatever is heard. */
+                          val lockLanguage: Boolean = true, val style: String = "direct")
 
 sealed interface LiveTalkEvent {
     data class Heard(val text: String) : LiveTalkEvent
     data class Spoken(val text: String) : LiveTalkEvent
     data class Audio(val pcm: ByteArray, val sampleRate: Int) : LiveTalkEvent
-    data class ToolCall(val id: String, val name: String, val question: String) : LiveTalkEvent
+    /** [lists]: array arguments (the cards tool's conditions, self-care and warning signs). */
+    data class ToolCall(val id: String, val name: String, val question: String,
+                        val lists: Map<String, List<String>> = emptyMap()) : LiveTalkEvent
     data object Interrupted : LiveTalkEvent
     data object TurnComplete : LiveTalkEvent
     data class Failed(val message: String) : LiveTalkEvent
