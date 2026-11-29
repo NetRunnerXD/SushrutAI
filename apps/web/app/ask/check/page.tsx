@@ -56,7 +56,7 @@ function CheckInner() {
   const done = s && s.status === "complete";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="stage-page mx-auto max-w-2xl space-y-4">
       <PageTitle sub={t.disclaimerShort}>{t.triageTitle}</PageTitle>
 
       {!s && (

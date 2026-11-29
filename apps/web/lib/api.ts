@@ -15,6 +15,11 @@ export const API = hostedApi(process.env.NEXT_PUBLIC_API_URL) || (typeof window 
   ? `${window.location.protocol}//${window.location.hostname}:${API_PORT}/api/v1`
   : `http://localhost:${API_PORT}/api/v1`);
 
+/** API host root (no /api/v1). Health checks live here, e.g. GET /healthz. */
+export function apiRoot(base: string = API): string {
+  return String(base || "").replace(/\/api\/v1\/?$/, "");
+}
+
 type Tokens = { access_token: string; refresh_token: string; user_id: string; is_guest: boolean };
 const KEY = "sushrut.auth";
 

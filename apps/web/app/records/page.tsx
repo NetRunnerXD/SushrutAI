@@ -1,6 +1,8 @@
 "use client";
 
-import { Activity, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FlaskConical, FolderOpen, HeartPulse, History, ImageUp, NotebookPen, Pill, Plus, ScanLine, Sparkles, Users, Volume2 } from "lucide-react";
+import dynamic from "next/dynamic";
+
+import { Activity, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FlaskConical, FolderOpen, HeartPulse, History, ImageUp, Network, NotebookPen, Pill, Plus, ScanLine, Sparkles, Users, Volume2 } from "lucide-react";
 import { ClinicalStatusPanel } from "@/components/records/ClinicalStatusPanel";
 import { ClinicalTimelinePanel } from "@/components/records/ClinicalTimelinePanel";
 import { EncountersPanel } from "@/components/records/EncountersPanel";
@@ -17,14 +19,15 @@ import { FlagTag, RangeBar } from "@/components/ui/Medical";
 import { PANEL_ORDER, Sparkline, StatusTag, TrendChart, TrendWord, VITAL_META, panelOf, statusOf, trendOf, type Series } from "@/components/Trends";
 import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { api, downloadFile } from "@/lib/api";
+const ContextPanel = dynamic(() => import("@/app/context/page").then((m) => ({ default: m.ContextPanel })), { loading: () => <div className="skeleton h-40" aria-busy="true" /> });
 import { fill, useI18n, bcp47 } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
 import { ScanViewer } from "@/components/ScanViewer";
 import { ScreeningCard } from "@/components/ScreeningCard";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
 
-type Tab = "status" | "library" | "labs" | "timeline" | "encounters" | "images" | "vitals" | "family" | "insights";
-const TABS: Tab[] = ["status", "library", "labs", "timeline", "encounters", "images", "vitals", "family", "insights"];
+type Tab = "context" | "status" | "library" | "labs" | "timeline" | "encounters" | "images" | "vitals" | "family" | "insights";
+const TABS: Tab[] = ["context", "status", "library", "labs", "timeline", "encounters", "images", "vitals", "family", "insights"];
 type EvType = "all" | "lab" | "prescription" | "vital" | "health";
 const RANGES = [7, 30, 90, 0] as const;
 const VITALS = [["bp_sys", "BP — upper (systolic)", "mmHg"], ["bp_dia", "BP — lower (diastolic)", "mmHg"], ["glucose_f", "Fasting sugar", "mg/dL"],
@@ -59,12 +62,16 @@ function RecordsInner() {
   const params = useSearchParams();
   const router = useRouter();
   const startedDoc = useRef<string | null>(null);
-  const [tab, setTabState] = useState<Tab>(TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "library");
+  const [tab, setTabState] = useState<Tab>(() => {
+    if (params.get("view") === "context" || params.get("tab") === "context") return "context";
+    const t0 = params.get("tab") as Tab;
+    return TABS.includes(t0) ? t0 : "library";
+  });
   const [review, setReview] = useState<string | null>(null);   // a report being checked against its document
   const [libKey, setLibKey] = useState(0);
   const [evType, setEvType] = useState<EvType>("all");
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
-  const setTab = (k: Tab) => { setTabState(k); router.replace(`/records?tab=${k}`, { scroll: false }); };  // back/share keep the tab
+  const setTab = (k: Tab) => { setTabState(k); router.replace(k === "context" ? "/records?view=context" : `/records?tab=${k}`, { scroll: false }); };
   const [timeline, setTimeline] = useState<any[] | null>(null);
   const [labs, setLabs] = useState<any[] | null>(null);
   const [onlyAbn, setOnlyAbn] = useState(false);
@@ -194,6 +201,7 @@ function RecordsInner() {
       : e.type === "episode" || e.type === "health" ? "/ask" : "vitals";
 
   const tabs: [Tab, string, any, number?][] = [
+    ["context", (t as any).navContext ?? "Context", Network],
     ["status", t.clinicalStatusTab, ClipboardCheck],
     ["library", t.library, FolderOpen],
     ["labs", t.labResults, FlaskConical, latestAbn],
@@ -224,7 +232,7 @@ function RecordsInner() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 desk:max-w-none">
+    <div className="stage-page mx-auto max-w-6xl space-y-4 desk:max-w-none">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageTitle sub={t.recordsHelp}>{t.recordsTitle}</PageTitle>
         <div className="flex flex-wrap gap-2">
@@ -235,12 +243,11 @@ function RecordsInner() {
         </div>
       </div>
 
-      <div role="tablist" aria-label={t.recordsTitle} className="well grid grid-cols-5 gap-1 rounded-[20px] p-1.5 sm:grid-cols-9 lg:max-w-6xl">
+      <div role="tablist" aria-label={t.recordsTitle} className="orb-tabs">
         {tabs.map(([k, label, Icon, count]) => (
           <button key={k} role="tab" aria-selected={tab === k} id={`rt-${k}`} aria-controls={`rp-${k}`} onClick={() => setTab(k)}
-            className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[0.8125rem] font-semibold sm:flex-row sm:gap-2 sm:text-[0.9375rem]
-              ${tab === k ? "bg-surface font-bold text-text shadow-[var(--rim),var(--e1)]" : "text-muted hover:text-text"}`}>
-            <Icon aria-hidden className="h-5 w-5" />{label}
+            className={`orb-tab relative ${tab === k ? "is-on" : ""}`}>
+            <Icon aria-hidden className="h-4 w-4" />{label}
             {!!count && <span aria-label={fill(t.abnormalCount, { n: count })}
               className="absolute end-1.5 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-bold text-on-tone sm:static">{count}</span>}
           </button>
@@ -265,6 +272,7 @@ function RecordsInner() {
       )}
 
       <section role="tabpanel" id={`rp-${tab}`} aria-labelledby={`rt-${tab}`} className={`space-y-4 ${review ? "hidden" : ""}`}>
+        {tab === "context" && <ContextPanel />}
         {tab === "status" && <ClinicalStatusPanel />}
         {tab === "encounters" && <EncountersPanel />}
         {tab === "family" && <FamilyNetworkPanel />}

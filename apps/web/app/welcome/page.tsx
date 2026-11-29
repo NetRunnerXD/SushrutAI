@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { LanguageGrid } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Steps } from "@/components/ui/Medical";
-import { LogoMark } from "@/components/Shell";
+import { OrbSlot } from "@/components/orb/OrbStage";
 import { api, ensureSession } from "@/lib/api";
 import { bcp47, useI18n } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
@@ -41,22 +41,21 @@ export default function Welcome() {
 
   const steps = [t.chooseLanguage, t.onboardTitle, t.whoFor];
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* The lid: a gunmetal band with the dabba, and on the first step the promise in three katoris */}
-      <header className="bg-rail text-rail-text">
-        <div className={`mx-auto max-w-2xl px-4 ${step === 0 ? "pb-8 pt-6 sm:pb-10 sm:pt-10" : "py-4"}`}>
+    <div className="welcome-shell">
+      <header className="welcome-hero">
+        <div className={`mx-auto max-w-2xl ${step === 0 ? "" : ""}`}>
           <div className="flex items-center gap-3">
-            <LogoMark className={step === 0 ? "h-14 w-14" : "h-11 w-11"} />
+            <OrbSlot placement="hero" className="orb-slot-welcome" />
             <span className="display text-[1.5rem] font-extrabold">SushrutAI</span>
           </div>
           {step === 0 && (
             <>
-              <h1 id="w-title" className="mt-6 text-[2.375rem] leading-[1.08] sm:text-[3.25rem]">{t.welcomeHero}</h1>
-              <ul className="mt-7 grid grid-cols-3 gap-3">
+              <h1 id="w-title" className="mt-6">{t.welcomeHero}</h1>
+              <ul className="welcome-benefits">
                 {([[Mic, t.benefitVoice], [FileText, t.benefitRx], [IndianRupee, t.benefitCheaper]] as const).map(([Icon, label]) => (
-                  <li key={label} className="flex flex-col items-center gap-2 text-center text-[0.9375rem] font-semibold leading-snug sm:text-[1.0625rem]">
-                    <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-rail-2 shadow-[inset_0_3px_6px_rgb(0_0_0/35%)] sm:h-20 sm:w-20">
-                      <Icon className="h-8 w-8 text-rail-text" strokeWidth={2.2} /></span>{label}
+                  <li key={label}>
+                    <span aria-hidden className="ico"><Icon className="h-6 w-6" strokeWidth={2.2} /></span>
+                    {label}
                   </li>
                 ))}
               </ul>
@@ -64,7 +63,7 @@ export default function Welcome() {
           )}
         </div>
       </header>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6">
       <Steps steps={steps} current={step} />
 
       {step === 0 && (

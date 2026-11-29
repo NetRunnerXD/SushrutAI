@@ -76,7 +76,7 @@ export default function CarePage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
       <PageTitle sub={t.careHelp}>{t.careTitle}{who ? ` — ${who.name}` : ""}</PageTitle>
       {err && <Banner tone="warning">{err}</Banner>}
       {!s ? <Skeleton className="h-64" /> : (

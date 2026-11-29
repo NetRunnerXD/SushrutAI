@@ -2,7 +2,7 @@
 
 import {
   ArrowDown, Captions, Check, Copy, Headphones, History, PanelRight, Paperclip, Pencil, Plus, RotateCcw,
-  SendHorizonal, Square, Stethoscope, UserX, Volume2, VolumeX, X,
+  Ellipsis, SendHorizonal, Square, Stethoscope, UserX, Volume2, VolumeX, X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -20,6 +20,7 @@ import { useSOS } from "@/components/Emergency";
 import { GeminiLiveButtons, GeminiLiveStatus } from "@/components/GeminiLive";
 import { useLiveTalk } from "@/components/LiveTalkProvider";
 import { PageTitle } from "@/components/ui/Card";
+import { ReadPageButton } from "@/components/ReadPage";
 import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
 import { ActionCard, HeardConfirm, VoiceWell, VoiceError, VoiceOrb, Waveform, useVoiceCapture, useVoiceCommands } from "@/components/Voice";
@@ -31,6 +32,10 @@ import { clearHeardMeta, heard, isSpeaking, langOfText, normalizeChatText, playA
 import { FrontendConversationOrchestrator } from "@/lib/orchestrator";
 import { useVoiceLoop, VOICE_INTENT_EVENT } from "@/components/VoiceLoop";
 import { discardDoc, ImageCheckBanner, uploadDoc, type ImageIssue } from "@/components/ImageCheck";
+import { WordStream } from "@/components/ask/WordStream";
+import { ToolBorn, NextDock, cardFromAnswer } from "@/components/ask/ToolBorn";
+import { OrbSlot } from "@/components/orb/OrbStage";
+import { publishOrb } from "@/lib/orb-bus";
 
 type Turn = {
   role: "user" | "assistant"; text: string; answer?: any; redFlag?: any; error?: string; photos?: string[];
@@ -63,6 +68,8 @@ function AskInner() {
   const router = useRouter();
   const { openSOS: triggerSOS } = useSOS();
   const [sosEnabled, setSosEnabled] = useState(true);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [askMenuOpen, setAskMenuOpen] = useState(false);
   const [speechMode, setSpeechMode] = useState<"general" | "elderly">("general");
   const [responseStyle, setResponseStyle] = useState<"direct" | "detailed">("direct");
   const [liveVoice, setLiveVoice] = useState<string>("Aoede");
@@ -464,6 +471,19 @@ function AskInner() {
     try { await navigator.clipboard.writeText(s); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   };
   sendRef.current = send;
+
+  useEffect(() => {
+    let next: "idle" | "listening" | "thinking" | "speaking" | "interrupted" | "error" = "idle";
+    if (busy && !draft) next = "thinking";
+    else if (busy && draft) next = "speaking";
+    else if (isSpeaking()) next = "speaking";
+    publishOrb({ state: next, placement: "dock" });
+  }, [busy, draft]);
+  useEffect(() => {
+    const on = () => voiceToggle.current?.();
+    window.addEventListener("sushrut:orb-tap", on);
+    return () => window.removeEventListener("sushrut:orb-tap", on);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.closest("input, textarea, [contenteditable]") !== null);
@@ -557,11 +577,25 @@ function AskInner() {
   });
 
   return (
-    <div className={isV2 ? "w-full max-w-none px-1 sm:px-2" : "mx-auto max-w-4xl"}>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <PageTitle>{t.askTitle}</PageTitle>
-          <div className="flex flex-wrap gap-2">
+    <div className={`ask-page ${isV2 ? "w-full max-w-none px-1 sm:px-2" : "mx-auto max-w-4xl"}`}>
+      <div className="ask-top min-w-0">
+        <div className="ask-title-row flex items-center gap-1.5">
+          <h1 className="ask-title mb-0 min-w-0 flex-1 truncate">{t.askTitle}</h1>
+          <ReadPageButton compact />
+          <div className="ask-tools-mobile mb-0 flex shrink-0 items-center gap-1 lg:hidden">
+            <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-label={t.chatHistory}
+              className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
+              <History aria-hidden className="h-5 w-5" /></button>
+            {turns.length > 0 && (
+              <button type="button" onClick={newChat} aria-label={t.newChat}
+                className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
+                <Plus aria-hidden className="h-5 w-5" /></button>
+            )}
+            <button type="button" onClick={() => setAskMenuOpen(true)} aria-haspopup="dialog" aria-label="More chat tools"
+              className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
+              <Ellipsis aria-hidden className="h-5 w-5" /></button>
+          </div>
+          <div className="ask-tools flex-wrap items-center gap-2">
             {/* chats live in a floating window (no side column), so the conversation always has the full width */}
             <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog"
               className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
@@ -573,7 +607,7 @@ function AskInner() {
             )}
             <Link href="/ask/check" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-4 font-semibold shadow-[var(--rim)] hover:bg-surface-2">
               <Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
-            <Link href="/context" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
+            <Link href="/records?view=context" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
               {t.navContext}</Link>
             <button type="button" onClick={clearPatientProfile} title="Clear saved patient profile (name, age, demographics)"
               className="inline-flex min-h-12 items-center gap-1.5 rounded-[14px] border-[1.5px] border-border-input bg-surface px-2.5 text-[0.8125rem] font-semibold text-muted hover:border-danger/40 hover:bg-danger-soft/40 hover:text-danger">
@@ -587,7 +621,22 @@ function AskInner() {
             )}
           </div>
         </div>
-        {!desktop && <ProfileStrip />}
+        <Sheet open={askMenuOpen} onClose={() => setAskMenuOpen(false)} title="Chat tools">
+          <div className="space-y-4">
+            <ProfileStrip />
+            <div className="flex flex-col gap-2">
+              <Link href="/ask/check" onClick={() => setAskMenuOpen(false)}
+                className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-border-input bg-surface px-4 font-semibold hover:bg-surface-2">
+                <Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
+              <Link href="/records?view=context" onClick={() => setAskMenuOpen(false)}
+                className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-border-input bg-surface px-4 font-semibold hover:bg-surface-2">
+                {t.navContext}</Link>
+              <button type="button" onClick={() => { clearPatientProfile(); setAskMenuOpen(false); }}
+                className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-border-input bg-surface px-4 font-semibold text-muted hover:bg-danger-soft/40 hover:text-danger">
+                <UserX aria-hidden className="h-4 w-4" />Clear profile</button>
+            </div>
+          </div>
+        </Sheet>
         <Inspector open={desktop && inspector} onClose={() => setInspector(false)} profile={<ProfileStrip />}
           questions={turns.flatMap((x, i) => (x.role === "user" ? [{ i, text: x.text }] : []))}
           onJump={(i) => { setShowAll(true); requestAnimationFrame(() => document.querySelector(`[data-turn="${i}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
@@ -615,21 +664,21 @@ function AskInner() {
             </div>
           )}
         </Sheet>
+      </div>
 
+      <div className="ask-thread">
+        <div className="ask-head mb-3 flex flex-col items-center">
+          <OrbSlot placement="dock" />
+          <p className="ask-status mt-1 text-[0.72rem] font-extrabold uppercase tracking-widest text-muted">{busy ? (draft ? "Speaking" : "Thinking") : "Ready"}</p>
+          {turns.length === 0 && <p className="mt-1 text-center text-[0.95rem] text-muted">Tap the orb and speak in any language.</p>}
+        </div>
         {turns.length === 0 && (
           <section className="space-y-5 rounded-[16px] border border-border bg-surface p-5 text-center shadow-[var(--e1)]">
-            <VoiceOrb onText={(s) => send(s, true)} />
             <div className="text-start">
               <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} variant="grid" />
             </div>
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
-              {SYMPTOM_CHIPS.slice(0, 5).map((c) => (
-                <Chip key={c.key} icon={c.icon} onClick={() => send(t.symptoms[c.key])}>{t.symptoms[c.key]}</Chip>
-              ))}
-            </div>
           </section>
         )}
-
         <section aria-live="polite" aria-label="Conversation" className="mt-4 space-y-4">
           {foldAt > 0 && (
             <div className="rounded-[16px] border border-dashed border-border p-3">
@@ -698,8 +747,15 @@ function AskInner() {
                 ) : m.answer?.structured || !m.redFlag?.triggered ? <AnswerCard a={m.answer} onFollowUp={(q) => editSuggestion(q ? q + " " : "")} onAsk={(q) => send(q)} question={turns[i - 1]?.role === "user" ? turns[i - 1].text : undefined}
                   answered={i < turns.length - 1 || busy} /> : null}
                 {i === turns.length - 1 && !busy && !m.error && (
-                  <div className="border-t border-border pt-3">
+                  <div className="space-y-3 border-t border-border pt-3">
+                    {cardFromAnswer(m.answer) && (
+                      <ToolBorn card={cardFromAnswer(m.answer)!} onMore={() => send(t.askSimpler ? "Tell me more about that." : "Tell me more about that.")} />
+                    )}
                     <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} />
+                    {(() => {
+                      const nextQ = String(m.answer?.clinical?.followup_question?.question || m.answer?.structured?.follow_up_questions?.[0] || "").trim();
+                      return nextQ ? <NextDock question={nextQ} onAsk={() => send(nextQ)} /> : null;
+                    })()}
                   </div>
                 )}
                 {i === turns.length - 1 && !busy && (
@@ -735,7 +791,7 @@ function AskInner() {
                 <Simmer />
                 {t.writingDraft}</p>
               {/* the draft is not announced word by word; the finished answer is (aria-live on the conversation) */}
-              <p aria-hidden className="whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{draft}<span className="ms-0.5 inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-pulse bg-text" /></p>
+              <div aria-hidden><WordStream text={draft} live /><span className="ms-0.5 inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-pulse bg-text" /></div>
             </div>
           ) : (
             <div role="status" className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-4 font-semibold shadow-[var(--rim)]">
@@ -744,9 +800,20 @@ function AskInner() {
           ))}
           <div ref={bottom} />
         </section>
+      </div>
 
-        {/* Composer */}
-        <form ref={composer} className="composer sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 mt-4 md:bottom-4 desk:bottom-6" onSubmit={(e) => { e.preventDefault(); send(text); }}
+        {turns.length === 0 && (
+          <div className="ask-chip-row" aria-label="Common symptoms">
+            <div className="ask-chip-scroller no-scrollbar">
+              {SYMPTOM_CHIPS.slice(0, 5).map((c) => (
+                <Chip key={c.key} icon={c.icon} onClick={() => send(t.symptoms[c.key])}>{t.symptoms[c.key]}</Chip>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Composer — in the Ask column, never over the thread */}
+        <form ref={composer} className="composer ask-compose" onSubmit={(e) => { e.preventDefault(); send(text); }}
           onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
           onDrop={(e) => { e.preventDefault(); setDragging(false); attach(Array.from(e.dataTransfer.files)); }}>
@@ -754,7 +821,7 @@ function AskInner() {
             <div className="pointer-events-none mb-2 flex justify-center">
               <button type="button" onClick={toEnd}
                 className="pop-in pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[0.875rem] font-semibold text-brand-ink shadow-[var(--e2)] transition-transform hover:brightness-110 active:scale-95">
-                <ArrowDown aria-hidden className="h-4 w-4" />{newReply ? t.newReply : "Jump to latest"}</button>
+                <ArrowDown aria-hidden className="h-4 w-4" />{newReply ? (t.newReply ?? "Latest") : "Latest"}</button>
             </div>
           )}
           <div className={`relative rounded-[20px] border bg-surface px-2.5 py-1.5 shadow-[var(--rim),var(--e2)] transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-soft/60 ${dragging ? "border-2 border-brand" : "border-border"}`}>
@@ -903,6 +970,11 @@ function AskInner() {
                   <input id="ask-attach" name="attachments" type="file" multiple accept="image/*,application/pdf" className="sr-only" disabled={files.length >= MAX_FILES}
                     onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) attach(l); }} />
                 </label>
+                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted md:hidden"
+                  onClick={() => setMoreOpen(true)} aria-label="More options" title="More options">
+                  <span className="text-lg leading-none">⋯</span>
+                </button>
+                <div className="hidden flex-wrap items-center gap-1.5 md:flex" data-ask-extras>
                 <div role="group" aria-label={t.scopeChat} className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
                   {(["chat", "record"] as const).map((s) => (
                     <button key={s} type="button" aria-pressed={scope === s} title={s === "chat" ? t.scopeChatHelp : t.scopeRecordHelp}
@@ -946,6 +1018,7 @@ function AskInner() {
                   <option value="Puck">Puck (Male)</option>
                   <option value="Fenrir">Fenrir (Male)</option>
                 </select>
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -982,6 +1055,15 @@ function AskInner() {
               </div>
             </div>
 
+            
+            <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Chat options">
+              <div className="space-y-3">
+                <ModelSwitch value={model} onChange={setModel} options={modelOptions} />
+                <GeminiLiveButtons live={live} />
+                <p className="text-sm text-muted">Model, live voice and consultation style live here on small screens, so the composer stays clear.</p>
+              </div>
+            </Sheet>
+
             {handsFree && (
               <div className="mt-1 space-y-1 border-t border-border/50 px-1 pt-1 text-[0.8125rem]">
                 <p className="flex flex-wrap items-center gap-1.5 font-semibold">
@@ -1006,8 +1088,7 @@ function AskInner() {
             )}
           </div>
         </form>
-      </div >
-    </div >
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@
 import { Pencil, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { asSuggestions } from "@/lib/safe";
 import { useI18n } from "@/lib/i18n";
 
 type Res = { items: string[]; source: "model" | "rules"; ms: number };
@@ -22,10 +23,10 @@ export function Suggestions({ sessionId, refreshKey, onSend, onEdit, variant = "
     let live = true;
     setRes(null);
     const q = (mode: string) => new URLSearchParams({ lang, mode, ...(sessionId ? { session_id: sessionId } : {}) });
-    api<Res>(`/chat/suggestions?${q("rules")}`).then((r) => live && setRes((cur) => cur?.source === "model" ? cur : r))
+    api(`/chat/suggestions?${q("rules")}`).then((raw) => { const r = asSuggestions(raw); if (live) setRes((cur) => cur?.source === "model" ? cur : r); })
       .catch(() => live && setRes((cur) => cur ?? { items: [], source: "rules", ms: 0 }));
     setWriting(true);
-    api<Res>(`/chat/suggestions?${q("model")}`).then((r) => { if (live && r.source === "model" && r.items.length) setRes(r); })
+    api(`/chat/suggestions?${q("model")}`).then((raw) => { const r = asSuggestions(raw); if (live && r.source === "model" && r.items.length) setRes(r); })
       .catch(() => {}).finally(() => live && setWriting(false));
     return () => { live = false; };
   }, [sessionId, refreshKey, lang]);

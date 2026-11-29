@@ -39,7 +39,7 @@ export default function MedicineDetail() {
   const say = (txt: string) => speak(txt, lang, bcp47(lang));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <PageTitle>{p.name}</PageTitle>
         <AskAbout refId={`product:${p.id}`} label={p.name} />

@@ -35,12 +35,12 @@ export default function Medicines() {
     try { setResults((await api<any>(`/medicines/search?q=${encodeURIComponent(q)}`)).results); } finally { setSearching(false); }
   }
 
-  const active = (mine ?? []).filter((m) => m.status === "active");
+  const active = (mine ?? []).filter((m) => !m.status || String(m.status).toLowerCase() === "active");
   return (
-    <div className="space-y-5">
+    <div className="stage-page space-y-5">
       <PageTitle>{t.medsTitle}</PageTitle>
 
-      <form onSubmit={search} role="search" className="flex gap-2">
+      <form onSubmit={search} role="search" className="stage-search flex gap-2">
         <label htmlFor="msearch" className="sr-only">{t.medsSearch}</label>
         <div className="relative flex-1">
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />

@@ -41,6 +41,28 @@ function asText(s: any, t: any): string {
   return L.join("\n");
 }
 
+function asSummary(raw: any) {
+  const s = raw && !Array.isArray(raw) && typeof raw === "object" ? raw : {};
+  const arr = (v: any) => (Array.isArray(v) ? v : []);
+  return {
+    ...s,
+    patient: s.patient && typeof s.patient === "object" ? s.patient : {},
+    allergies: arr(s.allergies),
+    conditions: arr(s.conditions),
+    medicines: arr(s.medicines),
+    abnormal_labs: arr(s.abnormal_labs),
+    vitals: arr(s.vitals),
+    bp_readings: arr(s.bp_readings),
+    episodes: arr(s.episodes),
+    documents: arr(s.documents),
+    symptom_checks: arr(s.symptom_checks),
+    questions_asked: arr(s.questions_asked),
+    questions_to_ask: arr(s.questions_to_ask),
+    generated_at: s.generated_at || new Date().toISOString(),
+    note: s.note || "",
+  };
+}
+
 export default function VisitSummaryPage() {
   return <Suspense fallback={null}><VisitSummary /></Suspense>;
 }
@@ -67,13 +89,13 @@ function VisitSummary() {
 
   useEffect(() => {
     setS(null);
-    api(`/me/visit-summary?days=${days}`).then(setS).catch((e) => setErr(e.message));
+    api(`/me/visit-summary?days=${days}`).then((d) => setS(asSummary(d))).catch((e) => setErr(e.message));
   }, [days]);
 
   const p = s?.patient;
   const none = t.visitNoneRecorded;
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
       <div className="space-y-3 print:hidden">
         <h1 className="flex items-center gap-2"><Stethoscope aria-hidden className="h-7 w-7 text-muted" />{t.visitTitle}</h1>
         <p className="text-muted">{t.visitHelp}</p>

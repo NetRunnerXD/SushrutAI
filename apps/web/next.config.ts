@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: "/prescriptions", destination: "/medicines/rx", permanent: false },
       { source: "/reports", destination: "/records", permanent: false },
       { source: "/profile", destination: "/me", permanent: false },
+      { source: "/context", destination: "/records?view=context", permanent: false },
+      { source: "/me/settings", destination: "/me?panel=settings", permanent: false },
     ];
   },
   async headers() {
