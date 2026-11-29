@@ -4,6 +4,7 @@ import { Check, CalendarClock, Moon, Pill, Sun, SunDim, X, type LucideIcon } fro
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { asDoses } from "@/lib/safe";
 import { fill, useI18n } from "@/lib/i18n";
 import { Card, CardHeader, EmptyState, Skeleton } from "./ui/Card";
 import { DosePictogram } from "./ui/Medical";
@@ -61,7 +62,7 @@ export function Dabba({ items }: { items: Dose[] }) {
 export function DoseTimeline({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
   const [d, setD] = useState<Doses | null>(null);
-  const load = () => api<Doses>("/me/doses").then(setD).catch(() => setD({ items: [], progress: { done: 0, total: 0 } }));
+  const load = () => api("/me/doses").then((v) => setD(asDoses(v))).catch(() => setD(asDoses(null)));
   useEffect(() => {
     load();
     window.addEventListener("sushrut:data-changed", load); // a voice action or the Home next-dose card changed doses
@@ -80,7 +81,7 @@ export function DoseTimeline({ compact = false }: { compact?: boolean }) {
   return (
     <Card>
       <CardHeader icon={CalendarClock} title={t.todayMeds}
-        sub={d && d.progress.total ? fill(t.dosesProgress, d.progress) : undefined} />
+        sub={d?.progress?.total ? fill(t.dosesProgress, d.progress) : undefined} />
       {!d ? <div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-16" /></div>
         : d.items.length === 0 ? (
           <EmptyState icon={Pill} text={t.noMedsToday}
@@ -144,7 +145,7 @@ function untilText(time: string, t: any): string {
 export function DabbaTray() {
   const { t } = useI18n();
   const [d, setD] = useState<Doses | null>(null);
-  const load = () => api<Doses>("/me/doses").then(setD).catch(() => setD({ items: [], progress: { done: 0, total: 0 } }));
+  const load = () => api("/me/doses").then((v) => setD(asDoses(v))).catch(() => setD(asDoses(null)));
   useEffect(() => {
     load();
     window.addEventListener("sushrut:data-changed", load);
@@ -158,7 +159,7 @@ export function DabbaTray() {
     window.dispatchEvent(new Event("sushrut:data-changed"));
   }
   const [open, setOpen] = useState(false);
-  const total = d?.progress.total ?? 0, done = d?.progress.done ?? 0;
+  const total = d?.progress?.total ?? 0, done = d?.progress?.done ?? 0;
   const rest = (d?.items ?? []).filter((i) => i !== next && !i.status && i.slot !== "as_needed").length;
   // Compact strip: progress ring, the next dose with "Taken", and the day's slots behind a disclosure
   return (
@@ -173,7 +174,7 @@ export function DabbaTray() {
       ) : (
         <>
           <p className="mb-1 flex justify-between text-[0.8125rem] font-semibold text-muted"><span>{t.todayMeds}</span>
-            <span className="font-mono">{fill(t.dosesTakenOf, { n: d.progress.done, m: d.progress.total })}</span></p>
+            <span className="font-mono">{fill(t.dosesTakenOf, { n: d.progress?.done ?? 0, m: d.progress?.total ?? 0 })}</span></p>
           {d.items.some((i) => i.time && i.slot !== "as_needed") ? <DoseLine items={d.items} /> : (
             <p className="flex min-h-12 items-center text-muted">{d.items.map((i) => i.name).join(", ")}</p>)}
         </>

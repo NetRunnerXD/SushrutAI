@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDataChanged } from "@/components/Home";
 import { api } from "@/lib/api";
+import { asCalendar } from "@/lib/safe";
 import { fill, useI18n, bcp47 } from "@/lib/i18n";
 
 type Ev = { type: "care" | "follow_up" | "refill" | "report" | "mine"; title: string; status: string; href: string; id?: string; kind?: string; time?: string | null };
@@ -22,7 +23,7 @@ export function DayCalendar() {
   const [month, setMonth] = useState(() => ym(new Date()));
   const [cal, setCal] = useState<Cal | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const load = useCallback(() => { api<Cal>(`/me/calendar?month=${month}`).then(setCal).catch(() => setCal({ month, today: "", days: {} })); }, [month]);
+  const load = useCallback(() => { api(`/me/calendar?month=${month}`).then((v) => setCal(asCalendar(v, month))).catch(() => setCal(asCalendar(null, month))); }, [month]);
   useEffect(load, [load]);
   useDataChanged(load);
   const loc = bcp47(lang);
