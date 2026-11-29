@@ -59,3 +59,11 @@ def test_unsure_detection_keeps_app_language(monkeypatch):
 def test_server_never_speaks_english():
     with pytest.raises(ValueError):
         M.tts("Hello", "en")
+
+
+def test_bengali_tts_routes_to_indic_tiny_when_available(monkeypatch):
+    monkeypatch.setattr(M, "indic_tiny_bn_available", lambda: True)
+    monkeypatch.setattr(M, "_tts_indic_tiny_bn", lambda text, gender="female": b"RIFFfakewav")
+    wav, engine = M.tts("নমস্কার, আপনার কি জ্বর আছে?", "bn", gender="male", engine="auto")
+    assert wav.startswith(b"RIFF")
+    assert engine == "indic-tiny-tts-bn-male"

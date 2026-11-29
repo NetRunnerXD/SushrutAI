@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -39,6 +40,13 @@ TALK_INSTRUCTION = (
     "only the text that tool returns. Keep the consultation flowing naturally like a real doctor — gently invite "
     "the patient's next thought or offer a helpful next step unless they say goodbye or it is an emergency. "
     "Do not invent a diagnosis, a medicine, or a dose. "
+    "When the tool text names a doctor, a qualification (MBBS, MD, MS, DNB, DM, MCh, DrNB) or a test, say it exactly "
+    "as given — never upgrade, shorten into a different degree, or add tests. Ask only one question at a time. "
+    "You are the doctor in this consultation: stay on the questioning side and end EVERY turn with exactly one "
+    "question that moves the visit forward (symptoms, history, possible causes, tests, which doctor, care at home, "
+    "summary). Never end a turn with only a statement and never close or wrap up the conversation yourself — only "
+    "the patient ends it. When the tool text names a specialist and tests, always say them aloud; never "
+    "replace a named specialist with 'a general physician'. "
     "If that text says to call 108 or 112, say that and stop."
 )
 
@@ -291,6 +299,8 @@ def parse_server_message(msg: dict) -> list[LiveEvent]:
                 log.warning("dropped a live audio chunk that was not base64")
         if part.get("text"):
             out.append(LiveEvent(json={"type": "output_transcript", "text": part["text"]}))
+    if sc.get("interrupted"):
+        out.append(LiveEvent(json={"type": "interrupted"}))
     if sc.get("turnComplete") or sc.get("turn_complete"):
         out.append(LiveEvent(json={"type": "turn_complete"}))
     tc = msg.get("toolCall") or msg.get("tool_call") or {}
@@ -374,6 +384,79 @@ class LiveSession:
                 yield ev
 
 
+_recent_live_answers: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+_DEDUP_WINDOW_SEC = 10.0
+
+
+async def _store_native_live_turn(account_id: str | None, profile_id: str | None, sid: str | None, lang: str,
+                                  user_text: str, reply: str, cls: dict) -> None:
+    """Save a Gemini-answered live turn (no checked tool) with its classification, when history is allowed."""
+    if not (account_id and sid):
+        return
+    from app.db import SessionLocal
+    from app.models import ChatSession, Message
+    from app.security.auth import resolve_current_user
+    from app.security.consent import active_purposes
+
+    use_lang = "en" if lang in ("auto", "app", "") else lang
+    try:
+        async with SessionLocal() as db:
+            cu = await resolve_current_user(account_id, db, x_profile_id=profile_id)
+            if "history_storage" not in await active_purposes(db, cu.account_id):
+                return
+            if await db.get(ChatSession, sid) is None:
+                db.add(ChatSession(id=sid, user_id=cu.id, lang=use_lang, channel="voice"))
+            db.add(Message(session_id=sid, role="user", content_enc=cu.cipher.enc(user_text), lang=use_lang,
+                           classification=cls.get("patient")))
+            db.add(Message(session_id=sid, role="assistant", content_enc=cu.cipher.enc(reply), lang=use_lang,
+                           structured={"reply": reply, "kind": "live_reply"}, classification=cls.get("assistant")))
+            await db.commit()
+    except Exception:  # noqa: BLE001
+        log.exception("could not store native live turn")
+
+
+def _remember_live_classification(live_state: dict, user_text: str, *, reply_text: str, cls: dict | None,
+                                  working_differential: dict | None = None, routing_said: dict | None = None) -> None:
+    """Keep this call's classified turns (working differential, doctor/tests announced) for the next turn."""
+    if not cls:
+        return
+    hist: list[dict] = live_state.setdefault("cls_history", [])
+    hist.append({"role": "user", "content": user_text, "classification": cls.get("patient")})
+    hist.append({"role": "assistant", "content": reply_text, "classification": cls.get("assistant"),
+                 **({"working_differential": working_differential} if working_differential else {}),
+                 **({"routing_said": routing_said} if routing_said else {})})
+    del hist[:-24]
+
+
+def _classify_live(user_text: str, reply: str, lang: str, history: list[dict], **kw) -> dict | None:
+    from app.conversation.classification import classify_exchange
+
+    try:
+        return classify_exchange(user_text=user_text, reply=reply, lang=lang, history=history or [], **kw)
+    except Exception:  # noqa: BLE001 — classification never breaks live voice
+        log.exception("live conversation classification failed")
+        return None
+
+
+_SENT_SPLIT = re.compile(r"(?<=[.!?।])\s+")
+
+
+def _drop_trailing_questions(reply: str) -> str:
+    """Remove question sentences at the end of a reply so only one question is asked per voice turn."""
+    text = (reply or "").rstrip()
+    paras = text.split("\n")
+    while paras:
+        sents = _SENT_SPLIT.split(paras[-1].strip())
+        while sents and sents[-1].strip().endswith(("?", "？")):
+            sents.pop()
+        if sents and any(s.strip() for s in sents):
+            paras[-1] = " ".join(sents)
+            break
+        paras.pop()
+    out = "\n".join(paras).rstrip()
+    return out or text
+
+
 async def checked_answer_full(
     token: str,
     profile_id: str | None,
@@ -387,8 +470,14 @@ async def checked_answer_full(
     use_record: bool = False,
     speech_mode: str | None = None,
     response_style: str | None = None,
+    prior_text: str = "",
+    cls_history: list[dict] | None = None,
+    patient_words: str = "",
 ) -> dict[str, Any]:
-    """The Talk live tool. Returns the full structured TurnResult payload (for UI) and spoken reply."""
+    """The Talk live tool. Returns the full structured TurnResult payload (for UI) and spoken reply.
+
+    `prior_text`: what the patient already said earlier in this live call, so routing, tests and the
+    interview build on the whole consultation instead of only the latest (often paraphrased) turn."""
     from sqlalchemy import delete, select
 
     from app.db import SessionLocal
@@ -396,11 +485,18 @@ async def checked_answer_full(
     from app.llm.providers import full_cloud_allowed
     from app.models import ChatSession, Message
     from app.security.auth import authenticate_token, resolve_current_user
+    from app.security.consent import active_purposes
     from app.security.settings import cloud_allowed, get_settings_row
 
     question = (question or "").strip()
     if not question:
         return {"reply": "I did not catch a question."}
+    dedup_key = (session_id or token or "", " ".join(question.lower().split()))
+    now_ts = time.monotonic()
+    cached = _recent_live_answers.get(dedup_key)
+    if cached and (now_ts - cached[0]) < _DEDUP_WINDOW_SEC:
+        log.info("Talk Live checked_answer_full deduped identical question within %.1fs", _DEDUP_WINDOW_SEC)
+        return {**cached[1], "deduped": True}
     use_lang = "en" if lang in ("auto", "app", "") else lang
     try:
         from app.llm import intent as intent_mod
@@ -410,8 +506,16 @@ async def checked_answer_full(
         conv = intent_mod._phrase_intent(question)
         if conv in ("thanks_bye", "about_app"):
             fast_res = _fixed_turn(conv, use_lang, red_flags.RedFlagResult(False))
+            fast_cls = _classify_live(question, fast_res.reply, use_lang, cls_history or [], kind=fast_res.kind or conv,
+                                      structured=fast_res.structured)
+            from app.conversation.question_loop import ensure_question_turn
+
+            fast_reply, _ = ensure_question_turn(
+                fast_res.reply, lang=use_lang, patient_closing=(conv == "thanks_bye"),
+                stage=((fast_cls or {}).get("assistant") or {}).get("consultation_stage"))
             return {
-                "reply": fast_res.reply,
+                "classification": fast_cls,
+                "reply": fast_reply,
                 "structured": fast_res.structured,
                 "citations": fast_res.citations,
                 "disclaimer": fast_res.disclaimer,
@@ -459,6 +563,7 @@ async def checked_answer_full(
                         "role": m.role,
                         "content": cu.cipher.dec(m.content_enc),
                         **({"structured": m.structured} if m.role == "assistant" and m.structured else {}),
+                        **({"classification": m.classification} if m.classification else {}),
                     }
                     for m in prior_rows
                 ]
@@ -559,25 +664,39 @@ async def checked_answer_full(
                             symptoms=[s.name for s in extraction.symptoms],
                         )
                         await db.commit()
+                    from app.clinical.session_context import prior_patient_text, with_context
+
+                    # Routing, tests and the interview read the whole consultation so far, not just this turn
+                    prior = (prior_text or "").strip()[-1500:] or await prior_patient_text(db, cu, sid, current=question)
+                    if not prior and effective_history:
+                        prior = "\n".join(
+                            str(h.get("content") or "") for h in effective_history[-12:]
+                            if h.get("role") == "user" and str(h.get("content") or "").strip() != question
+                        )[-1500:]
+                    ctx_input = with_context(prior, nlp_input)
+                    ctx_extraction = extraction if not prior else await extract_clinical_turn(
+                        ctx_input, patient_id=cu.id, encounter_id=enc.id, language=use_lang,
+                        raw_transcript=ctx_input, source="voice_transcript", use_llm=False,
+                    )
                     mem_ctx = await PatientContextBuilder().build(
-                        db, cu, query_text=nlp_input, current_symptoms=[s.name for s in extraction.symptoms],
+                        db, cu, query_text=ctx_input, current_symptoms=[s.name for s in ctx_extraction.symptoms],
                         encounter_id=enc.id, encounter_only=not use_record,
                     )
                     safety = evaluate_safety(nlp_input, lang=use_lang, extraction=extraction)
                     clf = MedicalCategoryClassifier().classify(
-                        user_text=nlp_input, extraction=extraction, mem=mem_ctx, safety=safety,
+                        user_text=ctx_input, extraction=ctx_extraction, mem=mem_ctx, safety=safety,
                     )
                     routing = SpecialistRoutingEngine().route(
-                        classification=clf, user_text=nlp_input, safety=safety, mem=mem_ctx,
+                        classification=clf, user_text=ctx_input, safety=safety, mem=mem_ctx,
                     )
                     investigations = await InvestigationRecommendationEngine().recommend(
-                        db, cu, encounter_id=enc.id, mem=mem_ctx, safety=safety, user_text=nlp_input,
+                        db, cu, encounter_id=enc.id, mem=mem_ctx, safety=safety, user_text=ctx_input,
                     )
                     interview_res = await AdaptiveClinicalInterviewEngine().evaluate_and_next_question(
                         db, cu,
                         encounter_id=enc.id,
                         user_text=question,
-                        extraction=extraction,
+                        extraction=ctx_extraction,
                         mem=mem_ctx,
                         safety=safety,
                         lang=use_lang,
@@ -589,7 +708,9 @@ async def checked_answer_full(
                     if fq and (fq.get("question") or fq.get("question_text")) and not_rf:
                         q_txt = str(fq.get("question") or fq.get("question_text") or "").strip()
                         if q_txt and q_txt not in reply:
-                            reply = f"{reply}\n\n{q_txt}"
+                            # Voice: one question per turn. The interview's prioritised question replaces any
+                            # question the model already ended its reply with.
+                            reply = f"{_drop_trailing_questions(reply)}\n\n{q_txt}"
                     elif not fq and not_rf and not reply.rstrip().endswith("?"):
                         cont_q = str(interview_res.get("continuation_question") or "").strip()
                         if not cont_q and isinstance(result.structured, dict):
@@ -599,6 +720,13 @@ async def checked_answer_full(
                         if cont_q and cont_q not in reply:
                             reply = f"{reply}\n\n{cont_q}"
                     clinical_out = {
+                        # compact symptom picture for the answer's "symptom snapshot" card (text chat sends the
+                        # full extraction; live sends this summary of the whole consultation so far)
+                        "symptoms_summary": [
+                            {"name": s.name, "duration": s.duration, "severity": s.severity,
+                             "anatomical_location": s.anatomical_location, "triggers": list(s.triggers or [])[:3]}
+                            for s in ctx_extraction.symptoms[:8]
+                        ],
                         "specialty_classification": {k: v for k, v in clf.items() if not k.startswith("_")},
                         "specialist_routing": routing,
                         "investigations": investigations,
@@ -606,7 +734,43 @@ async def checked_answer_full(
                     }
                 except Exception:  # noqa: BLE001 — never fail live voice reply
                     log.exception("live clinical routing/investigations failed")
-            return {
+            rf_on = bool(sos_enabled and isinstance(result.red_flag, dict) and result.red_flag.get("triggered"))
+            # Classify what the patient actually said, not the tool's paraphrase of it (a spoken correction
+            # "no wait, it's one month" must stay a correction even if Gemini rephrases it as a statement)
+            cls = _classify_live(
+                (patient_words or question), reply, use_lang,
+                cls_history if cls_history is not None else (effective_history or []),
+                kind=result.kind, structured=result.structured, red_flag=rf_on, clinical=clinical_out or None,
+            )
+            # Question-answer loop: the spoken turn always hands the conversation back with one question
+            # (the interview's question when there is one, otherwise the next step for this consultation stage).
+            from app.conversation.differential import build_working_differential, differential_line, weave_into_reply
+            from app.conversation.question_loop import ensure_question_turn
+
+            wd = build_working_differential(
+                result.structured, [*(effective_history or []), *(cls_history or [])],
+                stage=((cls or {}).get("assistant") or {}).get("consultation_stage"))
+            if wd:
+                if isinstance(result.structured, dict):
+                    result.structured["working_differential"] = wd
+                reply = weave_into_reply(reply, differential_line(wd, use_lang, reply))
+            routing_said = None
+            if (clinical_out or {}).get("specialist_routing"):
+                from app.conversation.differential import routing_line
+
+                r_line, routing_said = routing_line(
+                    clinical_out["specialist_routing"], clinical_out.get("investigations"), use_lang, reply,
+                    [*(effective_history or []), *(cls_history or [])])
+                if routing_said and isinstance(result.structured, dict):
+                    result.structured["routing_said"] = routing_said
+                reply = weave_into_reply(reply, r_line)
+            reply, _ = ensure_question_turn(
+                reply, lang=use_lang,
+                stage=((cls or {}).get("assistant") or {}).get("consultation_stage"),
+                patient_closing=(result.kind == "thanks_bye"),
+                asked_texts=[str(h.get("content") or "") for h in (cls_history or []) if h.get("role") == "assistant"],
+            )
+            payload = {
                 "reply": reply,
                 "structured": result.structured,
                 "citations": result.citations,
@@ -619,7 +783,25 @@ async def checked_answer_full(
                 "latency_ms": result.latency_ms,
                 "kind": result.kind,
                 "clinical": clinical_out or None,
+                "classification": cls,
+                "working_differential": wd,
+                "routing_said": routing_said,
             }
+            # Live turns are saved like typed ones (when the person allows history), with their classification
+            if sid and "history_storage" in await active_purposes(db, cu.account_id):
+                try:
+                    db.add(Message(session_id=sid, role="user", content_enc=cu.cipher.enc(question), lang=use_lang,
+                                   classification=(cls or {}).get("patient")))
+                    db.add(Message(session_id=sid, role="assistant", content_enc=cu.cipher.enc(reply), lang=use_lang,
+                                   structured=result.structured, citations=result.citations,
+                                   safety=result.red_flag if isinstance(result.red_flag, dict) else {},
+                                   provider=result.provider, model=result.model, privacy_tier=result.tier,
+                                   latency_ms=result.latency_ms, classification=(cls or {}).get("assistant")))
+                    await db.commit()
+                except Exception:  # noqa: BLE001 — saving history never blocks the spoken answer
+                    log.exception("could not store live turn")
+            _recent_live_answers[dedup_key] = (time.monotonic(), payload)
+            return payload
     except Exception:
         log.exception("live answer tool failed")
         return {"reply": "I could not check that just now. If this feels urgent, call 108 or 112."}
@@ -769,6 +951,14 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
                         prev_t.cancel()
                     active_gen["id"] += 1
                     active_gen["spoken_text"] = ""
+                    # Stop relaying the rest of the cut answer; the browser already silenced it.
+                    if active_gen.get("streaming"):
+                        active_gen["suppress_audio"] = True
+                    if not barge_text:
+                        # The browser detects barge-in from mic level before anything is transcribed;
+                        # classify the patient's words when Gemini's transcript for them arrives.
+                        active_gen["pending_barge_at"] = time.monotonic()
+                        active_gen["pending_barge_text"] = ""
                     await browser.send_json({
                         "type": "barge_in_ack",
                         "interruption_type": itype.value,
@@ -789,6 +979,7 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
     active_gen: dict[str, Any] = {
         "id": 0, "spoken_text": "", "ai_asking_question": False,
         "recent_ai_text": "", "last_ai_at": 0.0,
+        "streaming": False, "suppress_audio": False, "pending_barge_at": 0.0, "pending_barge_text": "",
     }
 
     async def _run_tool(call_id: str, name: str, question: str) -> None:
@@ -796,6 +987,9 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
             await browser.send_json({"type": "processing", "question": question})
             replace_flag = bool(live_state.get("replace_history", False))
             live_state["replace_history"] = False
+            said: list[str] = live_state.setdefault("patient_said", [])
+            if replace_flag:
+                said.clear()  # the patient edited or cleared the conversation
             payload = await checked_answer_full(
                 token,
                 profile_id,
@@ -808,7 +1002,17 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
                 use_record=bool(live_state.get("use_record", False)),
                 speech_mode=str(live_state.get("speech_mode") or "general"),
                 response_style=str(live_state.get("response_style") or "direct"),
+                prior_text="\n".join(said[-6:]),
+                cls_history=live_state.setdefault("cls_history", []),
+                patient_words=str(live_state.get("patient_turn_text") or ""),
             )
+            if question.strip() and question.strip() not in said:
+                said.append(question.strip())
+            _remember_live_classification(live_state, question, reply_text=str(payload.get("reply") or ""),
+                                          cls=payload.get("classification"),
+                                          working_differential=payload.get("working_differential"),
+                                          routing_said=payload.get("routing_said"))
+            live_state["patient_turn_text"] = ""  # this turn was answered by the checked tool
             reply = str(payload.get("reply") or "")
             if reply:
                 active_gen["recent_ai_text"] = f"{active_gen.get('recent_ai_text', '')} {reply}".strip()[-1500:]
@@ -836,11 +1040,45 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
         monologue: dict[str, Any] = {"started_at": 0.0, "text": "", "interrupted": False}
         async for ev in session.messages():
             if ev.audio:
+                if active_gen.get("suppress_audio"):
+                    continue
+                active_gen["streaming"] = True
                 await browser.send_bytes(ev.audio)
                 continue
             data = dict(ev.json or {})
             kind = data.get("type")
             heard = data.get("text") or ""
+            if kind in ("turn_complete", "interrupted"):
+                active_gen["streaming"] = False
+                active_gen["suppress_audio"] = False
+            if kind == "output_transcript" and active_gen.get("suppress_audio"):
+                continue
+            if active_gen.get("pending_barge_at") and time.monotonic() - float(active_gen["pending_barge_at"]) > 25.0:
+                active_gen["pending_barge_at"] = 0.0
+                active_gen["pending_barge_text"] = ""
+            if (
+                kind == "final" and heard.strip() and mode == "talk"
+                and active_gen.get("pending_barge_at")
+                and not is_self_echo(heard, str(active_gen.get("recent_ai_text") or ""))
+            ):
+                # Gemini often splits an interruption ("No. Wait." + "It is actually one month") — collect
+                # every piece and classify the whole utterance once the patient's turn ends.
+                active_gen["pending_barge_text"] = f"{active_gen.get('pending_barge_text', '')} {heard.strip()}".strip()
+            if kind in ("tool_call", "turn_complete") and active_gen.get("pending_barge_at") and active_gen.get("pending_barge_text"):
+                said = str(active_gen.get("pending_barge_text") or "")
+                active_gen["pending_barge_at"] = 0.0
+                active_gen["pending_barge_text"] = ""
+                from app.conversation.state import InterruptionType, classify_interruption
+                itype = classify_interruption(said, ai_is_asking_question=False, lang=lang)
+                # Hint only: Gemini already heard the audio and answers it natively under the
+                # elderly-mode instructions, so injecting a recovery turn would double the reply.
+                # Emergencies are handled by the red-flag check on each final transcript below.
+                if itype in (InterruptionType.CORRECTION, InterruptionType.ADDED_SYMPTOM, InterruptionType.THINKING_PAUSE):
+                    await browser.send_json({
+                        "type": "barge_in_ack",
+                        "interruption_type": itype.value,
+                        "should_stop_tts": False,
+                    })
             if mode == "talk" and kind in ("interim", "final", "input_transcript") and heard.strip():
                 if (time.monotonic() - float(active_gen.get("last_ai_at") or 0.0) <= 2.5) and is_self_echo(heard, str(active_gen.get("recent_ai_text") or "")):
                     log.debug("dropped self-echo transcript: %s", heard[:80])
@@ -865,6 +1103,34 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
                         "preserved_text": monologue["text"],
                     })
                     await session.send_text_frame(doctor_interrupt_turn(monologue["text"]))
+            if mode == "talk" and kind == "final" and heard.strip():
+                # Label every finalized patient utterance as it arrives (category · stage · response type)
+                live_state["patient_turn_text"] = f"{live_state.get('patient_turn_text', '')} {heard.strip()}".strip()[-1500:]
+                try:
+                    from app.conversation.classification import classify_patient_utterance, context_from_history
+
+                    u_cls = classify_patient_utterance(
+                        live_state["patient_turn_text"],
+                        context_from_history(live_state.get("cls_history") or []),
+                        emergency=bool(emergency_for(heard, lang)),
+                    )
+                    await browser.send_json({"type": "utterance_classification", "text": live_state["patient_turn_text"],
+                                             "classification": u_cls.as_dict(lang)})
+                except Exception:  # noqa: BLE001
+                    log.exception("live utterance classification failed")
+            if kind == "turn_complete" and mode == "talk" and live_state.get("patient_turn_text") and active_gen.get("spoken_text"):
+                # Gemini answered this turn itself (no checked tool call): classify the exchange it actually had
+                user_said = str(live_state.get("patient_turn_text") or "")
+                ai_said = str(active_gen.get("spoken_text") or "")
+                live_state["patient_turn_text"] = ""
+                cls = _classify_live(user_said, ai_said, lang, live_state.get("cls_history") or [])
+                if cls:
+                    _remember_live_classification(live_state, user_said, reply_text=ai_said, cls=cls)
+                    await browser.send_json({"type": "turn_classification", "question": user_said, "classification": cls})
+                    t_store = asyncio.create_task(_store_native_live_turn(
+                        authed_account_id, profile_id, live_state["session_id"], lang, user_said, ai_said, cls))
+                    tool_tasks.add(t_store)
+                    t_store.add_done_callback(tool_tasks.discard)
             if sos_enabled and mode == "talk" and kind == "final":
                 flag = emergency_for(heard, lang)
                 if flag:
