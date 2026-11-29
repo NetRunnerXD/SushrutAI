@@ -71,9 +71,9 @@ fun BottomBar(current: Tab?, onTab: (Tab) -> Unit, onAsk: () -> Unit, modifier: 
             TabItem(Tab.ME, current, onTab)
         }
         // The orb button rises above the bar
-        Box(Modifier.offset(y = (-30).dp).size(68.dp).pressable(pressedScale = 0.88f, haptic = Haptic.CONFIRM, onClick = onAsk)
+        Box(Modifier.offset(y = (-26).dp).size(64.dp).pressable(pressedScale = 0.88f, haptic = Haptic.CONFIRM, onClick = onAsk)
             .semantics { contentDescription = askLabel }, contentAlignment = Alignment.Center) {
-            VoiceOrb(OrbState.IDLE, 0f, size = 96.dp, label = askLabel)
+            VoiceOrb(OrbState.IDLE, 0f, size = 84.dp, label = askLabel)
         }
     }
 }
