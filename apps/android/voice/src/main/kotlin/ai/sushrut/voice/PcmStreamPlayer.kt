@@ -8,30 +8,66 @@ import android.os.Build
 import android.util.Log
 import java.util.concurrent.LinkedBlockingQueue
 
+/** Where the player's PCM goes. The real one is an [AudioTrack]; tests use a fake to drive many turns on the JVM. */
+interface PcmSink {
+    val rate: Int
+    val usage: Int
+    /** True while the sink is started (AudioTrack PLAYSTATE_PLAYING) and usable. */
+    val isPlaying: Boolean
+    /** False once the sink is released or broken; the player then makes a new one. */
+    val isAlive: Boolean
+    /** Frames the sink has played so far. */
+    val headFrames: Long
+    fun play()
+    /** Blocking write; frames written, or a negative error (e.g. AudioTrack.ERROR_DEAD_OBJECT after a route change). */
+    fun write(samples: ShortArray, off: Int, n: Int): Int
+    /** Silence at once and drop what is buffered. */
+    fun pauseAndFlush()
+    fun release()
+}
+
+fun interface PcmSinkFactory {
+    fun open(rate: Int, usage: Int): PcmSink?
+}
+
 /**
  * Plays a stream of 16-bit mono PCM (Gemini Live speaks at 24 kHz). [stop] drops everything immediately,
- * which is the barge-in. Usage is assistant speech, the same as the turn-based player: voice-communication
- * usage routes this to the earpiece on many phones, so the reply is silent unless the phone is at the ear.
+ * which is the barge-in.
  *
  * Threading: [write] and [stop] never block. Gemini sends audio faster than real time, and a blocking
  * AudioTrack write on the caller's thread (the main thread) froze the app ("not responding") while a reply
- * was being spoken. A dedicated audio thread owns the writes; it feeds the track in 20 ms slices so a
+ * was being spoken. A dedicated audio thread owns the writes; it feeds the sink in 20 ms slices so a
  * barge-in is noticed between slices.
+ *
+ * Self-healing (v5.2): before every slice the sink is checked. A sink that was released, has died (a write
+ * returned an error, as AudioTrack does after the audio route or mode changes), was built for another rate or
+ * usage, or is not playing, is restarted or replaced, and the slice is retried once on the new sink. In v5.1
+ * a dead track stayed in place and every later write failed, so all later replies were silent.
  */
-class PcmStreamPlayer(private val context: android.content.Context? = null) {
+class PcmStreamPlayer(
+    private val context: android.content.Context? = null,
+    private val sinks: PcmSinkFactory = PcmSinkFactory { rate, usage -> AudioTrackSink.open(context, rate, usage) },
+    private val usageNow: () -> Int = { ConversationAudio.usage },
+) {
     private companion object { const val TAG = "SushrutAudio" }
     private class Chunk(val samples: ShortArray, val rate: Int, val gen: Int)
 
     private val queue = LinkedBlockingQueue<Chunk>()
     private val lock = Any()
-    private var track: AudioTrack? = null     // guarded by lock
-    private var rate = 0                       // guarded by lock
-    private var written = 0L                   // frames given to the track since it started; guarded by lock
+    private var sink: PcmSink? = null          // guarded by lock
+    private var written = 0L                   // frames given to the sink since it started; guarded by lock
     private var busy = false                   // the audio thread is inside a write; guarded by lock
     @Volatile private var gen = 0              // bumped by stop(): chunks from before it are dropped
     @Volatile private var closed = false
     @Volatile private var lastWriteAt = 0L
     private var thread: Thread? = null
+
+    /** Frames written to any sink since the player was made (for logs and tests). */
+    @Volatile var framesTotal = 0L
+        private set
+    /** Sinks opened so far (a rebuild after a dead track or route change counts). */
+    @Volatile var sinksOpened = 0
+        private set
 
     @Volatile var playing = false
         private set
@@ -47,7 +83,11 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
     /** Queues audio to play; returns at once. */
     fun write(pcmLe: ByteArray, sampleRate: Int) {
         if (pcmLe.size < 2 || sampleRate <= 0 || closed) return
-        val samples = Pcm.fromPcm16le(pcmLe)
+        write(Pcm.fromPcm16le(pcmLe), sampleRate)
+    }
+
+    fun write(samples: ShortArray, sampleRate: Int) {
+        if (samples.isEmpty() || sampleRate <= 0 || closed) return
         rms = Pcm.rms(samples)
         level = Pcm.level(rms)
         lastWriteAt = System.nanoTime()
@@ -56,13 +96,20 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
         startThread()
     }
 
+    /** One line for the turn logs: the sink's state and what has been written. */
+    fun describe(): String = synchronized(lock) {
+        val s = sink
+        "track=${if (s == null) "none" else "${if (s.isAlive) "alive" else "DEAD"}/${if (s.isPlaying) "playing" else "NOT-playing"}@${s.rate}"}" +
+            ", queued=${queue.size}, written=$written, total=$framesTotal, sinks=$sinksOpened"
+    }
+
     /** True when everything queued has been played, within about 200 ms. */
     fun drained(): Boolean {
         if (!playing) return true
         if (queue.isNotEmpty()) return false
         return synchronized(lock) {
-            val t = track ?: return@synchronized !busy
-            !busy && written - (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < rate / 5
+            val t = sink ?: return@synchronized !busy
+            !busy && (!t.isAlive || written - t.headFrames < t.rate / 5)
         }
     }
 
@@ -73,10 +120,10 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
         playing = false
         level = 0f
         synchronized(lock) {
-            val t = track ?: return
+            val t = sink ?: return
             Log.i(TAG, "stop (barge-in/interrupt): dropping queued audio")
-            runCatching { t.pause(); t.flush() }   // frees a write that is waiting for room; nothing more is heard
-            if (!busy) releaseLocked()              // otherwise the audio thread releases it after its slice
+            runCatching { t.pauseAndFlush() }   // frees a write that is waiting for room; nothing more is heard
+            if (!busy) releaseLocked()          // otherwise the audio thread releases it after its slice
         }
     }
 
@@ -98,33 +145,15 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
             while (!closed) {
                 val c = queue.poll(40, java.util.concurrent.TimeUnit.MILLISECONDS)
                 if (c == null) {
-                    // A reply that has played out is no longer "playing": the flag used to stay up, so the microphone
-                    // kept being held back from Live (the person's next words never reached it) and the orb froze
-                    // on the last level
-                    // Only once the track has really played everything it was given (head position), so a reply is
-                    // never cut: nothing is paused, flushed or released here, only the flag goes down.
+                    // A reply that has played out is no longer "playing" (only the flag goes down; nothing is cut)
                     if (playing && System.nanoTime() - lastWriteAt > 150_000_000L && queue.isEmpty() && playedOut()) {
                         playing = false; level = 0f; rms = 0f
-                        Log.i(TAG, "reply played out (${synchronized(lock) { written }} frames)")
+                        Log.i(TAG, "reply played out (${describe()})")
                     }
                     continue
                 }
                 if (c.gen != gen) continue
-                val slice = maxOf(c.rate / 50, 1)       // 20 ms
-                var off = 0
-                while (off < c.samples.size) {
-                    val t = synchronized(lock) {
-                        if (c.gen != gen) null else ensureLocked(c.rate)?.also { busy = true }
-                    } ?: break
-                    val n = t.write(c.samples, off, minOf(slice, c.samples.size - off), AudioTrack.WRITE_BLOCKING)
-                    synchronized(lock) {
-                        busy = false
-                        if (n > 0) written += n
-                        if (c.gen != gen) releaseLocked()     // a barge-in happened during the write
-                    }
-                    if (n <= 0) { Log.w(TAG, "AudioTrack.write returned $n"); break }
-                    off += n
-                }
+                play(c)
             }
         } catch (_: InterruptedException) {
         } finally {
@@ -132,59 +161,122 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
         }
     }
 
+    private fun play(c: Chunk) {
+        val slice = maxOf(c.rate / 50, 1)       // 20 ms
+        var off = 0
+        var retries = 0
+        while (off < c.samples.size) {
+            val t = synchronized(lock) {
+                if (c.gen != gen) null else ensureLocked(c.rate)?.also { busy = true }
+            } ?: return
+            val n = runCatching { t.write(c.samples, off, minOf(slice, c.samples.size - off)) }.getOrElse { -1 }
+            synchronized(lock) {
+                busy = false
+                if (n > 0) { written += n; framesTotal += n }
+                if (c.gen != gen) releaseLocked()     // a barge-in happened during the write
+            }
+            if (n <= 0) {
+                if (c.gen != gen) return
+                // A dead or broken track: replace it and try this slice again (once per slice)
+                Log.w(TAG, "write returned $n; rebuilding the track (${describe()})")
+                synchronized(lock) { releaseLocked() }
+                if (++retries > 2) { Log.w(TAG, "track keeps failing; dropping the rest of this chunk"); return }
+                continue
+            }
+            retries = 0
+            off += n
+        }
+    }
+
     private fun playedOut(): Boolean = synchronized(lock) {
-        val t = track ?: return@synchronized !busy
-        !busy && written - (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < maxOf(rate / 50, 1)
+        val t = sink ?: return@synchronized !busy
+        !busy && (!t.isAlive || written - t.headFrames < maxOf(t.rate / 50, 1))
     }
 
     private fun releaseLocked() {
-        track?.let { runCatching { it.pause(); it.flush(); it.stop() }; it.release() }
-        track = null
-        rate = 0
+        sink?.let { runCatching { it.pauseAndFlush() }; runCatching { it.release() } }
+        sink = null
         written = 0
     }
 
-    private fun logRoute(t: AudioTrack, sampleRate: Int) {
-        val am = context?.getSystemService(AudioManager::class.java)
-        val stream = if (ConversationAudio.usage == AudioAttributes.USAGE_VOICE_COMMUNICATION) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
-        val vol = am?.getStreamVolume(stream); val max = am?.getStreamMaxVolume(stream)
-        Log.i(TAG, "track up: ${sampleRate} Hz mono PCM16, usage=${ConversationAudio.usage}, buffer=${t.bufferSizeInFrames} frames, " +
-            "mode=${am?.mode}, volume=$vol/$max, device=${t.routedDevice?.type}")
-        if (vol == 0) Log.w(TAG, "the reply stream's volume is 0: nothing will be heard")
-    }
-
-    private fun ensureLocked(sampleRate: Int): AudioTrack? {
-        track?.let { t ->
-            if (rate == sampleRate) {
-                if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
-                return t
-            }
+    /** The sink to write to now: the current one if it is healthy, restarted if it stopped, otherwise a new one. */
+    private fun ensureLocked(sampleRate: Int): PcmSink? {
+        sink?.let { t ->
+            if (t.isAlive && t.rate == sampleRate && t.usage == usageNow()) {
+                if (!t.isPlaying) {
+                    Log.i(TAG, "track was not playing; starting it (${describe()})")
+                    if (runCatching { t.play() }.isSuccess && t.isPlaying) return t
+                    Log.w(TAG, "track would not start; rebuilding it")
+                } else return t
+            } else Log.i(TAG, "replacing the track: alive=${t.isAlive}, rate ${t.rate}→$sampleRate, usage ${t.usage}→${usageNow()}")
             releaseLocked()
         }
-        val min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        if (min <= 0) { Log.w(TAG, "no AudioTrack buffer size for $sampleRate Hz"); return null }
-        val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-            .setBufferSizeInBytes(maxOf(min, sampleRate * 2))
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
-        if (t.state != AudioTrack.STATE_INITIALIZED) {
-            Log.w(TAG, "AudioTrack failed to initialise ($sampleRate Hz, usage ${ConversationAudio.usage})")
-            t.release()
-            return null
-        }
-        // Start as soon as ~60 ms are queued. The default start threshold can be the whole (1 s) buffer, which held
-        // short replies back and made the first words late.
-        if (Build.VERSION.SDK_INT >= 31) runCatching { t.setStartThresholdInFrames(maxOf(sampleRate * 6 / 100, 1)) }
-        t.setVolume(AudioTrack.getMaxVolume())
-        t.play()
-        logRoute(t, sampleRate)
-        track = t
-        rate = sampleRate
+        val t = sinks.open(sampleRate, usageNow()) ?: return null
+        runCatching { t.play() }
+        sinksOpened++
+        sink = t
         written = 0
+        Log.i(TAG, "track #$sinksOpened up (${describe()})")
         return t
+    }
+}
+
+/** The real sink: a streaming AudioTrack with the conversation's usage. */
+class AudioTrackSink private constructor(private val t: AudioTrack, override val rate: Int, override val usage: Int) : PcmSink {
+    @Volatile private var released = false
+    @Volatile private var dead = false
+    override val isPlaying: Boolean get() = !released && runCatching { t.playState == AudioTrack.PLAYSTATE_PLAYING }.getOrDefault(false)
+    override val isAlive: Boolean get() = !released && !dead && t.state == AudioTrack.STATE_INITIALIZED
+    override val headFrames: Long get() = if (released) 0 else t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+    override fun play() { t.play() }
+    override fun write(samples: ShortArray, off: Int, n: Int): Int {
+        val r = t.write(samples, off, n, AudioTrack.WRITE_BLOCKING)
+        if (r == AudioTrack.ERROR_DEAD_OBJECT || r == AudioTrack.ERROR_INVALID_OPERATION || r == AudioTrack.ERROR) dead = true
+        return r
+    }
+    override fun pauseAndFlush() { if (!released) runCatching { t.pause(); t.flush() } }
+    override fun release() {
+        if (released) return
+        released = true
+        runCatching { t.stop() }; t.release()
+    }
+
+    companion object {
+        private const val TAG = "SushrutAudio"
+
+        fun open(context: android.content.Context?, sampleRate: Int, usage: Int): PcmSink? {
+            val min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            if (min <= 0) { Log.w(TAG, "no AudioTrack buffer size for $sampleRate Hz"); return null }
+            val t = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(maxOf(min, sampleRate * 2))
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+            }.getOrElse { Log.w(TAG, "AudioTrack could not be built: ${it.message}"); return null }
+            if (t.state != AudioTrack.STATE_INITIALIZED) {
+                Log.w(TAG, "AudioTrack failed to initialise ($sampleRate Hz, usage $usage)")
+                t.release()
+                return null
+            }
+            // Start as soon as ~60 ms are queued (the default threshold can be the whole 1 s buffer)
+            if (Build.VERSION.SDK_INT >= 31) runCatching { t.setStartThresholdInFrames(maxOf(sampleRate * 6 / 100, 1)) }
+            t.setVolume(AudioTrack.getMaxVolume())
+            val am = context?.getSystemService(AudioManager::class.java)
+            val stream = if (usage == AudioAttributes.USAGE_VOICE_COMMUNICATION) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
+            val vol = am?.getStreamVolume(stream); val max = am?.getStreamMaxVolume(stream)
+            Log.i(TAG, "AudioTrack: $sampleRate Hz mono PCM16, usage=$usage, buffer=${t.bufferSizeInFrames} frames, mode=${am?.mode}, " +
+                "volume=$vol/$max, route=${ConversationAudio.route}")
+            if (vol == 0) Log.w(TAG, "the reply stream's volume is 0: nothing will be heard")
+            // The real device is often known only after play(): check whenever the track's route changes
+            t.addOnRoutingChangedListener({ r ->
+                val type = r.routedDevice?.type
+                Log.i(TAG, "reply track routed to device type $type (${ConversationAudio.route})")
+                ConversationAudio.ensureNotEarpiece(type)
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+            return AudioTrackSink(t, sampleRate, usage)
+        }
     }
 }
