@@ -28,7 +28,7 @@ object Investigations {
                 u in setOf("week", "weeks", "সপ্তাহ", "हफ़्ते", "हफ्ते") -> 7
                 else -> 1
             }
-            best = maxOf(best, m.group(1).toDouble() * mult)
+            best = maxOf(best, m.group(1).asNumber() * mult)
         }
         return best
     }

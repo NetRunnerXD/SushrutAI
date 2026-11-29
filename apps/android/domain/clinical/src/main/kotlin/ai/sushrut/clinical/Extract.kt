@@ -111,7 +111,7 @@ object TemporalExtractor {
         T.DURATION_EXACT.find(t)?.let { m ->
             val rawNum = m.group(1).lowercase()
             val unit = T.UNIT_MAP[m.group(2).lowercase()] ?: "days"
-            val amount = if (Regex("^\\d+(?:\\.\\d+)?$").matches(rawNum)) rawNum.toDouble() else T.NUM_WORDS[rawNum] ?: 0.0
+            val amount = rawNum.asNumberOrNull() ?: T.NUM_WORDS[rawNum] ?: 0.0
             if (amount > 0 && amount <= 3650) {
                 val days = pyRound(toDays(amount, unit), 2)
                 val tooBroad = unit == "years" && amount >= 1
@@ -134,21 +134,21 @@ object Vitals {
     fun parse(text: String): List<Pair<String, Double>> {
         val out = mutableListOf<Pair<String, Double>>()
         V.BP.find(text)?.let { m ->
-            val s = m.group(1).toInt(); val d = m.group(2).toInt()
+            val s = m.group(1).asIntOrNull() ?: 0; val d = m.group(2).asIntOrNull() ?: 0
             if (s in 60..260 && d in 30..160 && s > d) { out += "bp_sys" to s.toDouble(); out += "bp_dia" to d.toDouble() }
         }
         V.SUGAR.find(text)?.let { m ->
-            val v = (m.group(1) ?: m.group(2)).toDouble()
+            val v = (m.group(1) ?: m.group(2)).asNumber()
             if (v in 20.0..900.0) {
                 val kind = if (V.FASTING.containsMatchIn(text)) "glucose_f" else if (V.AFTER_MEAL.containsMatchIn(text)) "glucose_pp" else "glucose_r"
                 out += kind to v
             }
         }
-        V.WEIGHT.find(text)?.let { m -> val v = (m.group(1) ?: m.group(2)).toDouble(); if (v in 2.0..300.0) out += "weight" to v }
-        V.PULSE.find(text)?.let { m -> val v = m.group(1).toDouble(); if (v in 25.0..250.0) out += "hr" to v }
-        V.SPO2.find(text)?.let { m -> val v = m.group(1).toDouble(); if (v in 50.0..100.0) out += "spo2" to v }
+        V.WEIGHT.find(text)?.let { m -> val v = (m.group(1) ?: m.group(2)).asNumber(); if (v in 2.0..300.0) out += "weight" to v }
+        V.PULSE.find(text)?.let { m -> val v = m.group(1).asNumber(); if (v in 25.0..250.0) out += "hr" to v }
+        V.SPO2.find(text)?.let { m -> val v = m.group(1).asNumber(); if (v in 50.0..100.0) out += "spo2" to v }
         V.TEMP.find(text)?.let { m ->
-            var v = m.group(1).toDouble()
+            var v = m.group(1).asNumber()
             if (v in 93.0..110.0) v = pyRound((v - 32) * 5 / 9, 1)
             if (v in 30.0..44.0) out += "temp" to v
         }
@@ -236,7 +236,7 @@ object SymptomExtractor {
         for ((type, value) in Vitals.parse(norm)) vitals += Vital(type, value, X.VITAL_UNITS[type] ?: "", estimate)
         if (vitals.none { it.type == "temp" }) {
             X.FEVER_NUM.find(norm)?.let { fm ->
-                val v = fm.group(1).toDouble()
+                val v = fm.group(1).asNumber()
                 val unit = (fm.group(2) ?: "").lowercase()
                 val c = if (unit == "f" || (unit.isEmpty() && v in 93.0..110.0)) pyRound((v - 32) * 5 / 9, 1) else v
                 if (c in 34.0..44.0) {
@@ -275,7 +275,7 @@ object SymptomExtractor {
         X.HISTORY_CHRONIC.findAll(norm).forEach { history += HistoryItem("chronic_condition", it.group(1).trim().lowercase()) }
         X.SURGERY_CUE.findAll(norm).forEach { history += HistoryItem("surgery", (it.group(1) ?: "surgery").trim().lowercase()) }
 
-        val age = X.AGE_CUE.find(norm)?.let { (it.group(1) ?: it.group(2))?.toIntOrNull() }?.takeIf { it in 0..120 }?.toDouble()
+        val age = X.AGE_CUE.find(norm)?.let { (it.group(1) ?: it.group(2))?.asIntOrNull() }?.takeIf { it in 0..120 }?.toDouble()
         val occ = X.OCCUPATION_CUE.find(norm)?.let { om ->
             val g = om.group()
             if (listOf("field", "farm", "মাঠে", "খেতে", "চাষ", "কৃষক").any { it in g.lowercase() }) "agricultural / field worker" else g.trim()

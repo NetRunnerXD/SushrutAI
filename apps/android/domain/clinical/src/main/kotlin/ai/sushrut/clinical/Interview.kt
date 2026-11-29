@@ -39,9 +39,9 @@ object SubjectContext {
     private val OTHER = Rx("\\b(?:non-?binary|other|transgender|অন্যান্য|अन्य)\\b")
 
     fun parseAge(text: String): Int? {
-        AGE.find(text)?.let { m -> (m.group(1) ?: m.group(2))?.toIntOrNull()?.let { if (it in 1..120) return it } }
+        AGE.find(text)?.let { m -> (m.group(1) ?: m.group(2))?.asIntOrNull()?.let { if (it in 1..120) return it } }
         val s = text.trim()
-        return if (s.isNotEmpty() && s.all { it.isDigit() }) s.toIntOrNull()?.takeIf { it in 1..120 } else null
+        return if (s.isNotEmpty() && s.all { it.isDigit() }) s.asIntOrNull()?.takeIf { it in 1..120 } else null
     }
 
     fun parseGender(text: String): String? {

@@ -113,13 +113,13 @@ object SpecialistRouter {
             DUR_MEM.find(d)?.let { m ->
                 val u = m.group(2).lowercase()
                 val mult = if (u.startsWith("y")) 365 else if (u.startsWith("m")) 30 else if (u.startsWith("w")) 7 else 1
-                best = maxOf(best, m.group(1).toDouble() * mult)
+                best = maxOf(best, m.group(1).asNumber() * mult)
             }
         }
         DUR_EXACT.find(SpecialistKb.numberWordsToDigits(text))?.let { m ->
             val u = m.group(2).lowercase()
             val mult = if (u in setOf("month", "months", "মাস", "महीने")) 30 else if (u in setOf("week", "weeks", "সপ্তাহ", "हफ़्ते")) 7 else 1
-            best = maxOf(best, m.group(1).toDouble() * mult)
+            best = maxOf(best, m.group(1).asNumber() * mult)
         }
         return best
     }
