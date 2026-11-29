@@ -11,7 +11,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Colour tokens — calm neutral base, one healthcare teal accent, semantic tones. */
+/**
+ * Colour tokens. The default look is **Midnight**: a deep blue-black base where accents exist only as light —
+ * calm aqua (primary, "breath"), iris (the AI, secondary), warm amber / coral for attention. Tokens are opaque
+ * (pre-composited) so contrast is testable; the glass surfaces in [glass] layer translucency on top.
+ */
 @Immutable
 data class SushrutColors(
     val background: Color,
@@ -29,6 +33,9 @@ data class SushrutColors(
     val danger: Color, val dangerSoft: Color,
     val info: Color, val infoSoft: Color,
     val isDark: Boolean,
+    /** The AI's own hue (secondary accent): thinking states, possibilities, the orb's rim. */
+    val iris: Color = Color(0xFF5B4BD6),
+    val irisSoft: Color = Color(0xFFE6E2FF),
 )
 
 val LightColors = SushrutColors(
@@ -40,13 +47,15 @@ val LightColors = SushrutColors(
     dangerSoft = Color(0xFFF8DEDB), info = Color(0xFF2F5E8E), infoSoft = Color(0xFFDDE8F4), isDark = false,
 )
 
+/** Midnight — the signature dark theme (also what "System" resolves to). */
 val DarkColors = SushrutColors(
-    background = Color(0xFF0F1416), surface = Color(0xFF161D20), surfaceRaised = Color(0xFF1C2427),
-    surfaceSunken = Color(0xFF0B1012), outline = Color(0xFF2B3539), text = Color(0xFFE8ECEC),
-    textMuted = Color(0xFF9BA7AA), accent = Color(0xFF5FC9C4), accentSoft = Color(0xFF173A3A),
-    onAccent = Color(0xFF052322), ok = Color(0xFF7FD19C), okSoft = Color(0xFF16301F),
-    warn = Color(0xFFF2C06A), warnSoft = Color(0xFF33270F), danger = Color(0xFFFF8F86),
-    dangerSoft = Color(0xFF3B1A18), info = Color(0xFF93BBEB), infoSoft = Color(0xFF1A2A3E), isDark = true,
+    background = Color(0xFF060814), surface = Color(0xFF111523), surfaceRaised = Color(0xFF171C2D),
+    surfaceSunken = Color(0xFF0B0E19), outline = Color(0xFF272D42), text = Color(0xFFEEF1FF),
+    textMuted = Color(0xFFA3ABC6), accent = Color(0xFF4FE3C9), accentSoft = Color(0xFF0E2B2D),
+    onAccent = Color(0xFF03201B), ok = Color(0xFF6EE7A8), okSoft = Color(0xFF0F2A1F),
+    warn = Color(0xFFFFC26B), warnSoft = Color(0xFF2E2413), danger = Color(0xFFFF7A85),
+    dangerSoft = Color(0xFF36151B), info = Color(0xFF8FB4FF), infoSoft = Color(0xFF141F38), isDark = true,
+    iris = Color(0xFF8B7CFF), irisSoft = Color(0xFF1D1A3D),
 )
 
 /** High contrast for low vision: pure black/white text and strong outlines. */
@@ -76,6 +85,8 @@ object MotionTokens {
     const val CARD = 280
     const val SCREEN = 320
     const val SHEET = 360
+    /** Per-item delay of a staggered entrance. */
+    const val STAGGER = 60
 }
 
 @Immutable
@@ -88,4 +99,8 @@ class Motion(val reduced: Boolean) {
 
     fun <T> pressSpring(): AnimationSpec<T> =
         if (reduced) snap() else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh)
+
+    /** Lively spring for state changes (cards blooming, colour/size shifts); a little overshoot, settles fast. */
+    fun <T> stateSpring(): AnimationSpec<T> =
+        if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 380f)
 }
