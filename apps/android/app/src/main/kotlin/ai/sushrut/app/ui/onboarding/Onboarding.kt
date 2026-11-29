@@ -102,6 +102,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -111,6 +116,8 @@ class OnboardingViewModel @Inject constructor(
     private val profiles: ProfileRepository,
 ) : ViewModel() {
     val settings = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    /** False until DataStore has answered: the language page shows no pick rather than a wrong default. */
+    val loaded = settingsRepo.settings.map { true }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun update(f: (AppSettings) -> AppSettings) = viewModelScope.launch { settingsRepo.update(f) }
 
@@ -141,6 +148,7 @@ private const val P_PRIVACY = 5
 @Composable
 fun OnboardingScreen(onDone: () -> Unit, vm: OnboardingViewModel = hiltViewModel()) {
     val s by vm.settings.collectAsStateWithLifecycle()
+    val loaded by vm.loaded.collectAsStateWithLifecycle()
     var name by rememberSaveable { mutableStateOf("") }
     var age by rememberSaveable { mutableStateOf("") }
     var sex by rememberSaveable { mutableStateOf<String?>(null) }
@@ -183,7 +191,9 @@ fun OnboardingScreen(onDone: () -> Unit, vm: OnboardingViewModel = hiltViewModel
                     when (page) {
                         P_WELCOME -> Welcome()
                         P_WHAT -> WhatStep(pager.settledPage == P_WHAT)
-                        P_LANG -> { LanguageStep(s.language) { l -> haptics.play(Haptic.TAP); vm.update { it.copy(language = l) } }; CompactComfort(s, vm::update) }
+                        // Same as Settings: the chosen language is the app's and the conversation's (no stale override)
+                        P_LANG -> { LanguageStep(if (loaded) s.language else null) { l -> haptics.play(Haptic.TAP); vm.update { it.copy(language = l, speechLanguage = "", languageLock = true) } }
+                            CompactComfort(s, vm::update) }
                         P_ABOUT -> AboutStep(name, { name = it }, age, { age = it.filter(Char::isDigit).take(3) }, sex, { sex = it })
                         P_PERMS -> PermissionsStep()
                         else -> PrivacyStep(ack, { ack = it }, cloud, { cloud = it })
@@ -277,23 +287,55 @@ private fun WhatStep(active: Boolean) {
     }
 }
 
+/**
+ * The language page. v5.1 laid all 12 languages out in ONE row of equal weights: at 434 dp each tile was ~20 dp
+ * wide, so the names were clipped to a letter or two, the check mark pushed the text out, and tapping the intended
+ * language mostly hit a neighbour. Now: a two-column grid of full-width tiles (native name + English name), a
+ * clear selected state (accent border, tinted fill, check badge), radio semantics, the pick highlighted at once
+ * (before DataStore answers), English and Bengali (the languages the app's screens are written in) first.
+ */
 @Composable
-private fun LanguageStep(current: String, onPick: (String) -> Unit) {
+private fun LanguageStep(current: String?, onPick: (String) -> Unit) {
+    val c = Sushrut.colors
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    // The saved language catches up with the tap; until then the tap is what shows
+    val shown = picked ?: current
+    LaunchedEffect(current) { if (current != null && current == picked) picked = null }
     Heading(stringResource(R.string.ob_language_title), stringResource(R.string.ob_language_body))
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        ai.sushrut.conversation.Languages.ALL.forEach { l ->
-            val sel = current == l.code
-            val bg by androidx.compose.animation.animateColorAsState(if (sel) Sushrut.colors.accentSoft else Sushrut.colors.surface, Sushrut.motion.stateSpring(), label = "lang")
-            Column(Modifier.weight(1f).heightIn(min = 96.dp).clip(RoundedCornerShape(Radius.xl)).background(bg)
-                .border(if (sel) 2.dp else 1.dp, if (sel) Sushrut.colors.accent else Sushrut.colors.outline, RoundedCornerShape(Radius.xl))
-                .pressable(role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(l.code) }.padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(l.native, style = Sushrut.type.headlineSmall, color = Sushrut.colors.text, modifier = Modifier.weight(1f))
-                    if (sel) Icon(Icons.Filled.Check, contentDescription = null, tint = Sushrut.colors.accent)
-                }
-                if (l.native != l.english) Text(l.english, style = Sushrut.type.bodyMedium, color = Sushrut.colors.textMuted)
+    val ordered = remember { ai.sushrut.conversation.Languages.ALL.sortedBy { if (it.code == "en") 0 else if (it.code == "bn") 1 else 2 } }
+    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        ordered.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                row.forEach { l -> LanguageTile(l, shown == l.code, Modifier.weight(1f).fillMaxHeight()) { picked = l.code; onPick(l.code) } }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
+        }
+    }
+    Text(stringResource(R.string.settings_language_note), style = Sushrut.type.bodyMedium, color = c.textMuted)
+}
+
+@Composable
+private fun LanguageTile(l: ai.sushrut.conversation.Languages.Lang, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = Sushrut.colors
+    val shape = RoundedCornerShape(Radius.lg)
+    val bg by androidx.compose.animation.animateColorAsState(if (sel) c.accentSoft else c.surface, Sushrut.motion.stateSpring(), label = "langBg")
+    val edge by androidx.compose.animation.animateColorAsState(if (sel) c.accent else c.outline, Sushrut.motion.stateSpring(), label = "langEdge")
+    Row(modifier.heightIn(min = 64.dp).clip(shape).background(bg).border(if (sel) 2.dp else 1.dp, edge, shape)
+        .selectable(selected = sel, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Column(Modifier.weight(1f)) {
+            // Indic scripts need more line height than Latin (vowel signs above and below were clipped)
+            val t = Sushrut.type.titleMedium
+            Text(l.native, style = t.copy(lineHeight = t.fontSize * 1.5f), color = c.text, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (l.native != l.english) Text(l.english, style = Sushrut.type.bodySmall, color = c.textMuted, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        // A filled check badge on the selected tile; an empty ring otherwise (reads as a radio, never only colour)
+        Box(Modifier.size(22.dp).clip(CircleShape).background(if (sel) c.accent else androidx.compose.ui.graphics.Color.Transparent)
+            .border(1.5.dp, if (sel) c.accent else c.outline, CircleShape), contentAlignment = Alignment.Center) {
+            if (sel) Icon(Icons.Filled.Check, contentDescription = null, tint = c.onAccent, modifier = Modifier.size(16.dp))
         }
     }
 }
