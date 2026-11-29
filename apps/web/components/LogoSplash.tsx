@@ -1,53 +1,88 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mountOrb, type OrbHandle } from "@/lib/neural-orb";
 
-/** First-load logo-to-orb splash. Skipped when ?shot=1 or after it has played this session. */
-export function LogoSplash() {
-  const [phase, setPhase] = useState<"off" | "logo" | "orb" | "out">("off");
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const handle = useRef<OrbHandle | null>(null);
+/** First-load logo-to-orb splash. The mark is painted in layout HTML before React hydrates.
+ *  Skipped when ?shot= is present or after it has played this session. */
+function shouldPlay() {
+  try {
+    if (new URLSearchParams(location.search).has("shot")) return false;
+    if (sessionStorage.getItem("sushrut.splash") === "1") return false;
+  } catch { /* ignore */ }
+  return true;
+}
 
-  useEffect(() => {
-    try {
-      if (new URLSearchParams(location.search).has("shot")) return;
-      if (sessionStorage.getItem("sushrut.splash") === "1") return;
-    } catch { /* ignore */ }
-    const reduce = document.documentElement.getAttribute("data-motion") === "reduce"
-      || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    setPhase("logo");
-    if (reduce) {
-      const t = window.setTimeout(() => {
-        setPhase("off");
-        try { sessionStorage.setItem("sushrut.splash", "1"); } catch { /* ignore */ }
-      }, 350);
-      return () => clearTimeout(t);
+function markPlayed() {
+  try { sessionStorage.setItem("sushrut.splash", "1"); } catch { /* ignore */ }
+}
+
+export function LogoSplash() {
+  const handle = useRef<OrbHandle | null>(null);
+  const [phase, setPhase] = useState<"off" | "logo" | "orb" | "out">("off");
+
+  useLayoutEffect(() => {
+    const root = document.getElementById("sushrut-splash");
+    if (!root || !shouldPlay()) {
+      root?.remove();
+      return;
     }
-    const t1 = window.setTimeout(() => setPhase("orb"), 650);
-    const t2 = window.setTimeout(() => setPhase("out"), 1650);
-    const t3 = window.setTimeout(() => {
-      setPhase("off");
-      try { sessionStorage.setItem("sushrut.splash", "1"); } catch { /* ignore */ }
-    }, 2300);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    let cancelled = false;
+    const timers: number[] = [];
+    const img = root.querySelector("img");
+
+    const play = () => {
+      if (cancelled) return;
+      root.className = "logo-splash is-logo";
+      root.removeAttribute("hidden");
+      setPhase("logo");
+      const reduce = document.documentElement.getAttribute("data-motion") === "reduce"
+        || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        timers.push(window.setTimeout(() => {
+          setPhase("off");
+          markPlayed();
+          root.remove();
+        }, 350));
+        return;
+      }
+      timers.push(window.setTimeout(() => setPhase("orb"), 700));
+      timers.push(window.setTimeout(() => setPhase("out"), 1700));
+      timers.push(window.setTimeout(() => {
+        setPhase("off");
+        markPlayed();
+        root.remove();
+      }, 2350));
+    };
+
+    const ready = img && "decode" in img ? img.decode() : Promise.resolve();
+    Promise.resolve(ready).then(play).catch(play);
+
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
   }, []);
 
   useEffect(() => {
+    const root = document.getElementById("sushrut-splash");
+    if (root && phase !== "off") root.className = `logo-splash is-${phase}`;
+  }, [phase]);
+
+  useEffect(() => {
     if (phase === "off" || phase === "logo") return;
-    const cv = canvasRef.current;
-    if (!cv) return;
+    const wrap = document.querySelector("#sushrut-splash .splash-orb-wrap");
+    if (!wrap) return;
+    let cv = wrap.querySelector("canvas");
+    if (!cv) {
+      cv = document.createElement("canvas");
+      cv.width = 560;
+      cv.height = 560;
+      wrap.appendChild(cv);
+    }
     handle.current = mountOrb(cv, { state: "idle" });
     return () => { handle.current?.destroy(); handle.current = null; };
   }, [phase]);
 
-  if (phase === "off") return null;
-  return (
-    <div className={`logo-splash is-${phase}`} role="dialog" aria-label="SushrutAI" aria-live="polite">
-      <img className="splash-logo" src="/brand/logo-mark.png" alt="" width={160} height={160} />
-      <div className="splash-orb-wrap" aria-hidden>
-        <canvas ref={canvasRef} width={560} height={560} />
-      </div>
-    </div>
-  );
+  return null;
 }

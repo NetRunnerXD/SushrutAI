@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ContextGraphNavigator } from "@/components/ContextGraphNavigator";
 import { useLiveTalk } from "@/components/LiveTalkProvider";
-import { Card, CardHeader, PageTitle, Skeleton } from "@/components/ui/Card";
+import { Card, CardHeader, Skeleton } from "@/components/ui/Card";
 import { Sheet } from "@/components/ui/Sheet";
 import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { api } from "@/lib/api";
@@ -219,7 +219,7 @@ export function ContextPanel() {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle sub={t.contextPageSub}>{t.navContext}</PageTitle>
+        <p className="max-w-prose text-muted">{t.contextPageSub}</p>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

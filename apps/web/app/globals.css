@@ -1486,3 +1486,47 @@ html[data-motion="reduce"] .stage-body { view-transition-name: none; }
 .stage-search { display: flex; gap: 0.5rem; }
 .stage-search .input { border-radius: 999px; }
 
+
+
+/* Page titles stay on one row with the speaker control; shrink at 360. */
+.page-title-row {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 0.65rem; min-width: 0;
+}
+.page-title-row h1 {
+  min-width: 0; flex: 1 1 auto;
+  font-size: 1.35rem; line-height: 1.15;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (min-width: 400px) { .page-title-row h1 { font-size: 1.6rem; } }
+@media (min-width: 1024px) { .page-title-row h1 { font-size: 2.25rem; white-space: normal; overflow: visible; text-overflow: unset; } }
+@media (max-width: 639px) {
+  .page-title-row button {
+    width: 2.5rem; height: 2.5rem; min-height: 0; padding: 0;
+    display: grid; place-items: center; border-radius: 999px;
+    border: 1px solid var(--border-input); background: var(--surface);
+  }
+}
+
+/* Symptom chips: reserved row above the composer, horizontal scroll with edge fade. */
+.ask-chip-row {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0.15rem 0 0.2rem;
+}
+.ask-chip-scroller {
+  display: flex; flex-wrap: nowrap; gap: 0.5rem; align-items: center;
+  overflow-x: auto; overflow-y: hidden;
+  padding: 0.2rem 1rem 0.35rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 0.9rem, #000 calc(100% - 1.4rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.9rem, #000 calc(100% - 1.4rem), transparent);
+}
+.ask-chip-scroller::-webkit-scrollbar { display: none; }
+.ask-chip-scroller > * { flex: 0 0 auto; }
+@media (min-width: 768px) {
+  .ask-chip-scroller {
+    mask-image: none; -webkit-mask-image: none;
+    flex-wrap: wrap; overflow: visible; padding-inline: 0;
+  }
+}

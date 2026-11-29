@@ -72,7 +72,7 @@ export function Skeleton({ className = "h-5 w-full" }: { className?: string }) {
 export function PageTitle({ children, sub, read = true }: { children: ReactNode; sub?: ReactNode; read?: boolean }) {
   return (
     <div className="mb-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1>{children}</h1>{read && <ReadPageButton />}</div>
+      <div className="page-title-row"><h1>{children}</h1>{read && <ReadPageButton />}</div>
       {sub && <p className="mt-1.5 max-w-prose text-muted">{sub}</p>}
     </div>
   );

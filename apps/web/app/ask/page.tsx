@@ -677,11 +677,6 @@ function AskInner() {
             <div className="text-start">
               <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} variant="grid" />
             </div>
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
-              {SYMPTOM_CHIPS.slice(0, 5).map((c) => (
-                <Chip key={c.key} icon={c.icon} onClick={() => send(t.symptoms[c.key])}>{t.symptoms[c.key]}</Chip>
-              ))}
-            </div>
           </section>
         )}
         <section aria-live="polite" aria-label="Conversation" className="mt-4 space-y-4">
@@ -806,6 +801,16 @@ function AskInner() {
           <div ref={bottom} />
         </section>
       </div>
+
+        {turns.length === 0 && (
+          <div className="ask-chip-row" aria-label="Common symptoms">
+            <div className="ask-chip-scroller no-scrollbar">
+              {SYMPTOM_CHIPS.slice(0, 5).map((c) => (
+                <Chip key={c.key} icon={c.icon} onClick={() => send(t.symptoms[c.key])}>{t.symptoms[c.key]}</Chip>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Composer — in the Ask column, never over the thread */}
         <form ref={composer} className="composer ask-compose" onSubmit={(e) => { e.preventDefault(); send(text); }}

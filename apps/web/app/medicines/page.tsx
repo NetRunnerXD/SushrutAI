@@ -35,7 +35,7 @@ export default function Medicines() {
     try { setResults((await api<any>(`/medicines/search?q=${encodeURIComponent(q)}`)).results); } finally { setSearching(false); }
   }
 
-  const active = (mine ?? []).filter((m) => m.status === "active");
+  const active = (mine ?? []).filter((m) => !m.status || String(m.status).toLowerCase() === "active");
   return (
     <div className="stage-page space-y-5">
       <PageTitle>{t.medsTitle}</PageTitle>

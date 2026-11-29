@@ -9,6 +9,8 @@ import "./globals.css";
 import { Shell } from "@/components/Shell";
 import { PREFS_BOOT } from "@/lib/prefs-boot";
 
+const SPLASH_BOOT = `(function(){try{var s=document.getElementById("sushrut-splash");if(!s)return;if(sessionStorage.getItem("sushrut.splash")==="1"||/(?:^|[?&])shot=/.test(location.search))s.remove();else s.removeAttribute("hidden");}catch(e){}})();`;
+
 // Fraunces + Nunito are the UI faces. Noto_Sans covers Latin + Devanagari (Hindi, Marathi, etc.).
 // Remaining Indic scripts are loaded as fallbacks only (unicode-range), not as the UI family.
 // Mukta and the extra Noto_Sans_Devanagari family are no longer loaded.
@@ -49,9 +51,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={fontVars} data-palette="midnight" suppressHydrationWarning>
       <head>
+        <link rel="preload" as="image" href="/brand/logo-mark.png" fetchPriority="high" />
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />
       </head>
       <body>
+        <div id="sushrut-splash" className="logo-splash is-logo" hidden role="dialog" aria-label="SushrutAI" aria-live="polite">
+          <img className="splash-logo" src="/brand/logo-mark.png" alt="" width={160} height={160} decoding="sync" fetchPriority="high" />
+          <div className="splash-orb-wrap" aria-hidden />
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT }} />
         <Shell>{children}</Shell>
       </body>
     </html>
