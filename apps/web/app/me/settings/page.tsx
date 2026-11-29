@@ -13,7 +13,7 @@ import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
 import { api, downloadFile, setTokens } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { usePrefs } from "@/lib/prefs";
+import { usePrefs, type PaletteId } from "@/lib/prefs";
 import { useUiMode } from "@/lib/ui-mode";
 import { clearOfflineData, notificationsOn, setNotifications, swSupported } from "@/components/DoseNotifier";
 
@@ -151,6 +151,11 @@ export default function SettingsPage() {
         <Group label={t.textSize}>
           {([["md", "A"], ["lg", "A+"], ["xl", "A++"]] as const).map(([v, l]) => (
             <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })} className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
+          ))}
+        </Group>
+        <Group label="Colour">
+          {([["midnight", "Midnight Clinic"], ["original", "Original Logo"], ["ocean", "Ocean Mist"], ["wellness", "Soft Wellness"]] as const).map(([v, l]) => (
+            <Chip key={v} selected={(prefs.palette || "midnight") === v} onClick={() => setPrefs({ palette: v as PaletteId })}>{l}</Chip>
           ))}
         </Group>
         <Group label={t.theme}>

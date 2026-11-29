@@ -31,6 +31,10 @@ import { clearHeardMeta, heard, isSpeaking, langOfText, normalizeChatText, playA
 import { FrontendConversationOrchestrator } from "@/lib/orchestrator";
 import { useVoiceLoop, VOICE_INTENT_EVENT } from "@/components/VoiceLoop";
 import { discardDoc, ImageCheckBanner, uploadDoc, type ImageIssue } from "@/components/ImageCheck";
+import { WordStream } from "@/components/ask/WordStream";
+import { ToolBorn, NextDock, cardFromAnswer } from "@/components/ask/ToolBorn";
+import { OrbSlot } from "@/components/orb/OrbStage";
+import { publishOrb } from "@/lib/orb-bus";
 
 type Turn = {
   role: "user" | "assistant"; text: string; answer?: any; redFlag?: any; error?: string; photos?: string[];
@@ -63,6 +67,7 @@ function AskInner() {
   const router = useRouter();
   const { openSOS: triggerSOS } = useSOS();
   const [sosEnabled, setSosEnabled] = useState(true);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [speechMode, setSpeechMode] = useState<"general" | "elderly">("general");
   const [responseStyle, setResponseStyle] = useState<"direct" | "detailed">("direct");
   const [liveVoice, setLiveVoice] = useState<string>("Aoede");
@@ -464,6 +469,19 @@ function AskInner() {
     try { await navigator.clipboard.writeText(s); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   };
   sendRef.current = send;
+
+  useEffect(() => {
+    let next: "idle" | "listening" | "thinking" | "speaking" | "interrupted" | "error" = "idle";
+    if (busy && !draft) next = "thinking";
+    else if (busy && draft) next = "speaking";
+    else if (isSpeaking()) next = "speaking";
+    publishOrb({ state: next, placement: "dock" });
+  }, [busy, draft]);
+  useEffect(() => {
+    const on = () => voiceToggle.current?.();
+    window.addEventListener("sushrut:orb-tap", on);
+    return () => window.removeEventListener("sushrut:orb-tap", on);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.closest("input, textarea, [contenteditable]") !== null);
@@ -630,6 +648,7 @@ function AskInner() {
           </section>
         )}
 
+        <div className="ask-head mb-3 flex flex-col items-center"><OrbSlot placement="dock" /><p className="ask-status mt-1 text-[0.72rem] font-extrabold uppercase tracking-widest text-muted">{busy ? (draft ? "Speaking" : "Thinking") : "Ready"}</p></div>
         <section aria-live="polite" aria-label="Conversation" className="mt-4 space-y-4">
           {foldAt > 0 && (
             <div className="rounded-[16px] border border-dashed border-border p-3">
@@ -698,8 +717,15 @@ function AskInner() {
                 ) : m.answer?.structured || !m.redFlag?.triggered ? <AnswerCard a={m.answer} onFollowUp={(q) => editSuggestion(q ? q + " " : "")} onAsk={(q) => send(q)} question={turns[i - 1]?.role === "user" ? turns[i - 1].text : undefined}
                   answered={i < turns.length - 1 || busy} /> : null}
                 {i === turns.length - 1 && !busy && !m.error && (
-                  <div className="border-t border-border pt-3">
+                  <div className="space-y-3 border-t border-border pt-3">
+                    {cardFromAnswer(m.answer) && (
+                      <ToolBorn card={cardFromAnswer(m.answer)!} onMore={() => send(t.askSimpler ? "Tell me more about that." : "Tell me more about that.")} />
+                    )}
                     <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} />
+                    {(() => {
+                      const nextQ = String(m.answer?.clinical?.followup_question?.question || m.answer?.structured?.follow_up_questions?.[0] || "").trim();
+                      return nextQ ? <NextDock question={nextQ} onAsk={() => send(nextQ)} /> : null;
+                    })()}
                   </div>
                 )}
                 {i === turns.length - 1 && !busy && (
@@ -735,7 +761,7 @@ function AskInner() {
                 <Simmer />
                 {t.writingDraft}</p>
               {/* the draft is not announced word by word; the finished answer is (aria-live on the conversation) */}
-              <p aria-hidden className="whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{draft}<span className="ms-0.5 inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-pulse bg-text" /></p>
+              <div aria-hidden><WordStream text={draft} live /><span className="ms-0.5 inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-pulse bg-text" /></div>
             </div>
           ) : (
             <div role="status" className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-4 font-semibold shadow-[var(--rim)]">
@@ -754,7 +780,7 @@ function AskInner() {
             <div className="pointer-events-none mb-2 flex justify-center">
               <button type="button" onClick={toEnd}
                 className="pop-in pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[0.875rem] font-semibold text-brand-ink shadow-[var(--e2)] transition-transform hover:brightness-110 active:scale-95">
-                <ArrowDown aria-hidden className="h-4 w-4" />{newReply ? t.newReply : "Jump to latest"}</button>
+                <ArrowDown aria-hidden className="h-4 w-4" />{newReply ? (t.newReply ?? "Latest") : "Latest"}</button>
             </div>
           )}
           <div className={`relative rounded-[20px] border bg-surface px-2.5 py-1.5 shadow-[var(--rim),var(--e2)] transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-soft/60 ${dragging ? "border-2 border-brand" : "border-border"}`}>
@@ -903,6 +929,11 @@ function AskInner() {
                   <input id="ask-attach" name="attachments" type="file" multiple accept="image/*,application/pdf" className="sr-only" disabled={files.length >= MAX_FILES}
                     onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) attach(l); }} />
                 </label>
+                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted md:hidden"
+                  onClick={() => setMoreOpen(true)} aria-label="More options" title="More options">
+                  <span className="text-lg leading-none">⋯</span>
+                </button>
+                <div className="hidden flex-wrap items-center gap-1.5 md:flex" data-ask-extras>
                 <div role="group" aria-label={t.scopeChat} className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
                   {(["chat", "record"] as const).map((s) => (
                     <button key={s} type="button" aria-pressed={scope === s} title={s === "chat" ? t.scopeChatHelp : t.scopeRecordHelp}
@@ -946,6 +977,7 @@ function AskInner() {
                   <option value="Puck">Puck (Male)</option>
                   <option value="Fenrir">Fenrir (Male)</option>
                 </select>
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -981,6 +1013,15 @@ function AskInner() {
                 )}
               </div>
             </div>
+
+            
+            <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Chat options">
+              <div className="space-y-3">
+                <ModelSwitch value={model} onChange={setModel} options={modelOptions} />
+                <GeminiLiveButtons live={live} />
+                <p className="text-sm text-muted">Model, live voice and consultation style live here on small screens, so the composer stays clear.</p>
+              </div>
+            </Sheet>
 
             {handsFree && (
               <div className="mt-1 space-y-1 border-t border-border/50 px-1 pt-1 text-[0.8125rem]">

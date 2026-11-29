@@ -7,19 +7,18 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { askHref } from "@/components/AskAbout";
 import { DabbaTray } from "@/components/Doses";
 import {
-  CustomiseHome, FamilyStrip, SimpleHome, TipCard, TodayCard, useDataChanged, useHomeLayout, type HomeCardKey,
+  CustomiseHome, FamilyStrip, SimpleHome, TipCard, TodayCard, nextDose, useDataChanged, useDoses, useHomeLayout, type HomeCardKey,
 } from "@/components/Home";
 import { Card, CardHeader, Compartments } from "@/components/ui/Card";
 import { DisclaimerChip } from "@/components/ui/Trust";
 import { Chip, VitalCard } from "@/components/ui/Medical";
-import { VoiceOrb } from "@/components/Voice";
 import { api } from "@/lib/api";
+import { formatChatDate } from "@/lib/safe";
 import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 import { SYMPTOM_CHIPS } from "@/lib/symptoms";
 import { HouseholdToday } from "@/components/HouseholdToday";
-import { DesktopHome } from "@/components/desktop/DesktopHome";
-import { useUiMode } from "@/lib/ui-mode";
+import { OrbSlot } from "@/components/orb/OrbStage";
 
 function greeting(t: { greetingMorning: string; greetingAfternoon: string; greetingEvening: string }) {
   const h = new Date().getHours();
@@ -43,15 +42,16 @@ function useIsDesktop() {
 
 export default function Home() {
   const { prefs } = usePrefs();
-  const mode = useUiMode();
   if (prefs.simple) return <SimpleHome />;
-  return mode === "desktop" ? <DesktopHome /> : <FullHome />;
+  return <FullHome />;
 }
 
 function FullHome() {
   const { t, lang } = useI18n();
   const router = useRouter();
   const desktop = useIsDesktop();
+  const { items: doseItems } = useDoses();
+  const upcoming = nextDose(doseItems);
   const { order, hidden } = useHomeLayout();
   const [customise, setCustomise] = useState(false);
   const [typed, setTyped] = useState("");
@@ -101,6 +101,11 @@ function FullHome() {
   }, [t]);
   useEffect(() => { load(); }, [load]);
   useDataChanged(load);
+  useEffect(() => {
+    const on = () => router.push("/ask");
+    window.addEventListener("sushrut:orb-tap", on);
+    return () => window.removeEventListener("sushrut:orb-tap", on);
+  }, [router]);
 
   const bp = vitals.bp_sys && vitals.bp_dia ? `${vitals.bp_sys.value}/${vitals.bp_dia.value}` : "—";
   const labels: Record<HomeCardKey, string> = {
@@ -112,16 +117,7 @@ function FullHome() {
     family: <FamilyStrip />,
     household: <HouseholdToday />,
     today: <TodayCard />,
-    voice: (
-      <Card className="space-y-4">
-        <VoiceOrb row onText={askWith} />
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) askWith(typed); }}>
-          <label htmlFor="home-ask" className="sr-only">{t.orType}</label>
-          <input id="home-ask" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t.orType} />
-          <button className="btn btn-outline shrink-0" disabled={!typed.trim()}>{t.send}</button>
-        </form>
-      </Card>
-    ),
+    voice: null,
     attention: (
       <Card>
         <CardHeader title={t.alerts} />
@@ -195,7 +191,7 @@ function FullHome() {
               <Link href={`/ask?session=${r.id}`} className="flex min-h-12 items-center gap-2 rounded-[12px] px-2 hover:bg-surface-2">
                 <MessageCircle aria-hidden className="h-5 w-5 shrink-0 text-muted" />
                 <span className="min-w-0 flex-1 truncate">{r.title ?? t.continueChat}</span>
-                <span className="font-mono text-[0.875rem] text-muted">{new Date(r.started_at).toLocaleDateString()}</span>
+                <span className="font-mono text-[0.875rem] text-muted">{formatChatDate(r, bcp47(lang))}</span>
               </Link>
             </li>
           ))}
@@ -209,13 +205,26 @@ function FullHome() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <div>
-          <h1 className="text-[2.125rem] leading-[1.1] lg:text-[2.75rem]">{greeting(t)}</h1>
-          <p className="mt-1 text-[1.0625rem] font-semibold text-muted">{new Date().toLocaleDateString(bcp47(lang), { weekday: "long", day: "numeric", month: "long" })}</p>
-        </div>
-
-      </div>
+      <section className="flex flex-col items-center px-2 pb-2 pt-1 text-center">
+        <p className="m-0 text-[0.9rem] font-semibold tracking-wide text-muted">{new Date().toLocaleDateString(bcp47(lang), { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="display mt-1 text-[clamp(2.5rem,8vw,5rem)] leading-none">{greeting(t)}</h1>
+        <p className="mt-2 max-w-md font-medium text-muted">
+          {upcoming?.time ? `Next dose ${upcoming.name} at ${upcoming.time}.` : t.noMedsToday}
+        </p>
+        <OrbSlot placement="hero" className="my-5" />
+        <p className="m-0 font-bold">Tap and speak</p>
+        <p className="m-0 text-[0.9rem] text-muted">Any language. I&apos;ll listen, then answer.</p>
+        <ul className="mt-5 flex flex-wrap justify-center gap-2">
+          {upcoming && (
+            <li><Link href="/medicines" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border bg-surface px-4 font-semibold shadow-[var(--rim)]">
+              <span className="h-2 w-2 rounded-full bg-warn" />{upcoming.name} · {upcoming.time}</Link></li>
+          )}
+          {bp !== "—" && (
+            <li><span className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border bg-surface px-4 font-semibold">
+              <span className="h-2 w-2 rounded-full bg-brand" />BP {bp}</span></li>
+          )}
+        </ul>
+      </section>
 
       {desktop ? (
         <div className="grid grid-cols-12 gap-5">
