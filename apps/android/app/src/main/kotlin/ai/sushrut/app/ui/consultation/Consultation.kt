@@ -4,6 +4,19 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import ai.sushrut.app.R
+import ai.sushrut.app.ui.common.sharedHero
+import ai.sushrut.app.ui.common.sharedOrb
+import ai.sushrut.designsystem.glass
+import ai.sushrut.designsystem.pressable
+import ai.sushrut.designsystem.rise
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import ai.sushrut.app.ui.common.BackButton
 import ai.sushrut.app.ui.common.ConfirmDialog
 import ai.sushrut.conversation.ChatTurn
@@ -117,21 +130,63 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
     }
     // Leaving the consultation turns the microphone off
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.voice.stop() } }
+    // Per-word reveal only for replies that arrive while you watch: not the ones loaded with the screen, and not
+    // a reply that already streamed in as a draft (its words were revealed then)
+    var seenIds by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(ui.loading) { if (!ui.loading && seenIds == null) seenIds = ui.turns.map { it.id }.toSet() }
+    var streamedAt by remember { mutableStateOf(-1) }
+    androidx.compose.runtime.SideEffect { if (ui.busy && ui.draft != null) streamedAt = ui.turns.size }
     val list = rememberLazyListState()
     val count = ui.turns.size + (if (ui.busy) 1 else 0) + (if (ui.summary != null) 1 else 0)
     // Re-run when a reply replaces the "checking" row too (the item count alone doesn't change then)
     LaunchedEffect(ui.turns.size, ui.busy, ui.summary) { if (count > 0) list.animateScrollToItem(count - 1) }
 
-    Column(Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
-        // Top bar
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        // Top bar: back, the orb (flown in from Home), who you're talking to and what it's doing, SOS, more
+        var menu by remember { mutableStateOf(false) }
+        val status = when {
+            ui.busy && ui.draft != null -> R.string.chat_status_answering
+            ui.busy -> R.string.chat_status_thinking
+            else -> R.string.chat_status_ready
+        }
+        val headOrb = when {
+            voice.state == VoiceState.LISTENING || voice.state == VoiceState.SPEECH_DETECTED -> OrbState.LISTENING
+            voice.state == VoiceState.SPEAKING || (ui.busy && ui.draft != null) -> OrbState.SPEAKING
+            ui.busy || voice.state == VoiceState.UNDERSTANDING || voice.state == VoiceState.TRANSCRIBING -> OrbState.THINKING
+            else -> OrbState.IDLE
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             BackButton(onBack)
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onHistory) { Text(stringResource(R.string.nav_history), color = c.text, style = Sushrut.type.labelLarge) }
-            if (ui.turns.isNotEmpty()) TextButton(onClick = onNewChat) { Text(stringResource(R.string.chat_new), color = c.text, style = Sushrut.type.labelLarge) }
-            TextButton(onClick = onEmergency) { Text(stringResource(R.string.nav_emergency), color = c.danger, style = Sushrut.type.labelLarge) }
-            if (ui.turns.isNotEmpty() && ui.summary == null) {
-                TextButton(onClick = { confirmEnd = true }) { Text(stringResource(R.string.consult_end), color = c.accent, style = Sushrut.type.labelLarge) }
+            if (ui.turns.isNotEmpty() || ui.busy) VoiceOrb(headOrb, if (headOrb == OrbState.LISTENING) voice.level else 0f, Modifier.sharedOrb(), size = 44.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.app_name), style = Sushrut.type.titleLarge, color = c.text, maxLines = 1)
+                androidx.compose.animation.AnimatedContent(status, label = "status",
+                    transitionSpec = { (fadeIn(tween(240)) + slideInVertically { it / 2 }) togetherWith androidx.compose.animation.fadeOut(tween(160)) }) { st ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (st == R.string.chat_status_ready) c.ok else c.iris))
+                        Text(stringResource(st), style = Sushrut.type.labelMedium, color = c.textMuted)
+                    }
+                }
+            }
+            Text(stringResource(R.string.sos), style = Sushrut.type.labelLarge, color = c.danger,
+                modifier = Modifier.sharedHero("hero-sos").clip(CircleShape).background(c.dangerSoft)
+                    .pressable(haptic = ai.sushrut.designsystem.Haptic.ALERT, onClick = onEmergency)
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm))
+            Box {
+                ai.sushrut.designsystem.GlassIconButton({ menu = true }, size = 42.dp) {
+                    Icon(Icons.Filled.MoreVert, stringResource(R.string.chat_more), tint = c.text)
+                }
+                androidx.compose.material3.DropdownMenu(menu, { menu = false },
+                    shape = RoundedCornerShape(Radius.lg), containerColor = c.surfaceRaised) {
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.nav_history), color = c.text) },
+                        leadingIcon = { Icon(Icons.Filled.History, null, tint = c.accent) }, onClick = { menu = false; onHistory() })
+                    if (ui.turns.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.chat_new), color = c.text) },
+                        leadingIcon = { Icon(Icons.Filled.Add, null, tint = c.accent) }, onClick = { menu = false; onNewChat() })
+                    if (ui.turns.isNotEmpty() && ui.summary == null) androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.consult_end), color = c.text) },
+                        leadingIcon = { Icon(Icons.Filled.TaskAlt, null, tint = c.ok) }, onClick = { menu = false; confirmEnd = true })
+                }
             }
         }
         StageStrip(ui.turns.lastOrNull { it.cards != null }?.cards, ui.language)
@@ -146,15 +201,10 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
                     onSuggestion = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(it) })
             }
             turnItems(ui.turns, interactive = ui.summary == null && !ui.busy,
-                onReply = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(it) })
-            if (ui.busy) ui.draft?.let { d -> item("draft") { Bubble(d, mine = false, draft = true) } }
-            if (ui.busy) item("busy") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                    VoiceOrb(OrbState.THINKING, 0.2f, size = 40.dp)
-                    Text(stringResource(R.string.consult_thinking), style = Sushrut.type.bodyMedium, color = c.textMuted)
-                }
-            }
+                onReply = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(it) },
+                animate = { i, t -> seenIds?.let { t.id !in it } == true && i != streamedAt })
+            if (ui.busy) ui.draft?.let { d -> item("draft") { Bubble(d, mine = false, draft = true, animate = true) } }
+            if (ui.busy && ui.draft == null) item("busy") { ThinkingBubble() }
             ui.summary?.let { s -> item("summary") { SummaryCardView(s, onDone = onBack) } }
         }
 
@@ -176,20 +226,20 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
 @Composable
 private fun EmptyState(voiceOn: Boolean, onTalk: () -> Unit, onSuggestion: (String) -> Unit) {
     val c = Sushrut.colors
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally,
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.md), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        Box(Modifier.clip(CircleShape).clickable(enabled = !voiceOn, role = Role.Button, onClick = onTalk)) {
-            VoiceOrb(if (voiceOn) OrbState.LISTENING else OrbState.IDLE, 0f, size = 150.dp, label = stringResource(R.string.talk_cta))
+        Box(Modifier.sharedOrb().clip(CircleShape).pressable(enabled = !voiceOn, haptic = ai.sushrut.designsystem.Haptic.CONFIRM, onClick = onTalk)) {
+            VoiceOrb(if (voiceOn) OrbState.LISTENING else OrbState.IDLE, 0f, size = 200.dp, label = stringResource(R.string.talk_cta), halo = true)
         }
-        Text(stringResource(if (voiceOn) R.string.chat_speak_now else R.string.consult_empty), style = Sushrut.type.bodyLarge,
-            color = c.textMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Text(stringResource(R.string.chat_try), style = Sushrut.type.labelLarge, color = c.textMuted)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        Text(stringResource(if (voiceOn) R.string.chat_speak_now else R.string.consult_empty), style = Sushrut.type.headlineSmall,
+            color = c.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.rise(1, "empty-title"))
+        ai.sushrut.designsystem.SectionLabel(stringResource(R.string.chat_try), Modifier.rise(2, "empty-try"))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             listOf(R.string.sugg_fever, R.string.sugg_headache, R.string.sugg_stomach, R.string.sugg_cough, R.string.sugg_joint,
-                R.string.sugg_diet, R.string.sugg_bp, R.string.sugg_sleep).forEach { id ->
+                R.string.sugg_diet, R.string.sugg_bp, R.string.sugg_sleep).forEachIndexed { i, id ->
                 val text = stringResource(id)
-                ai.sushrut.designsystem.SushrutChip(text, false, { onSuggestion(text) })
+                ai.sushrut.designsystem.SushrutChip(text, false, { onSuggestion(text) }, Modifier.rise(3 + i, "sugg-$id"))
             }
         }
     }
@@ -257,16 +307,18 @@ private fun StageStrip(cards: TurnCards?, lang: String) {
  * The conversation with its cards. Each card is shown on the turn where it first appears or changes, so the
  * list stays readable; the latest question offers quick replies while the consultation is open.
  */
-fun LazyListScope.turnItems(turns: List<ChatTurn>, interactive: Boolean, onReply: (String) -> Unit) {
+fun LazyListScope.turnItems(turns: List<ChatTurn>, interactive: Boolean, onReply: (String) -> Unit,
+                            animate: (Int, ChatTurn) -> Boolean = { _, _ -> false }) {
     var prev: TurnCards? = null
     val lastAssistant = turns.indexOfLast { it.role == "assistant" }
     turns.forEachIndexed { i, t ->
         if (t.role == "user") {
-            item(t.id) { Bubble(t.text, mine = true) }
+            item(t.id) { Box(Modifier.rise(key = t.id, distance = 10f)) { Bubble(t.text, mine = true) } }
         } else {
             val cards = t.cards
             val before = prev
             val isLast = i == lastAssistant
+            val reveal = animate(i, t)
             item(t.id) {
                 // The reply, then each card it brings, appear one after another (a short stagger, card-tempo)
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -277,7 +329,7 @@ fun LazyListScope.turnItems(turns: List<ChatTurn>, interactive: Boolean, onReply
                     val shown = if (q != null && t.text.trimEnd().endsWith(q)) t.text.trimEnd().removeSuffix(q).trimEnd() else t.text
                     // ...and an emergency reply that is exactly the emergency card's text is shown once, in the card
                     val dupOfEmergency = cards?.emergency?.messages?.joinToString(" ")?.trim() == shown.trim()
-                    if (shown.isNotBlank() && !dupOfEmergency) step { Bubble(shown, mine = false) }
+                    if (shown.isNotBlank() && !dupOfEmergency) step { Bubble(shown, mine = false, animate = reveal) }
                     cards?.aiNote?.let { note -> step { AiNote(note) } }
                     if (cards != null) {
                         cards.emergency?.let { e -> step { EmergencyCardView(e) } }
@@ -329,19 +381,43 @@ private fun boldMarkup(s: String) = androidx.compose.ui.text.buildAnnotatedStrin
     }
 }
 
+/**
+ * Chat bubbles in organic shapes: yours is a sage gradient pebble on the right; SushrutAI's is frosted cream on the
+ * left with a small peach orb mark. Its words blur in one by one as they arrive ([animate]).
+ */
 @Composable
-private fun Bubble(text: String, mine: Boolean, draft: Boolean = false) {
+private fun Bubble(text: String, mine: Boolean, draft: Boolean = false, animate: Boolean = false) {
     val c = Sushrut.colors
+    val shape = if (mine) RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl, bottomStart = Radius.xl, bottomEnd = 8.dp)
+                else RoundedCornerShape(topStart = 8.dp, topEnd = Radius.xl, bottomStart = Radius.xl, bottomEnd = Radius.xl)
     Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
-        Text(
-            if (mine) androidx.compose.ui.text.AnnotatedString(text) else boldMarkup(text),
-            style = Sushrut.type.bodyLarge, color = if (mine) c.onAccent else if (draft) c.textMuted else c.text,
-            modifier = Modifier.widthIn(max = 520.dp)
-                .clip(RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl, bottomStart = if (mine) Radius.xl else Radius.sm, bottomEnd = if (mine) Radius.sm else Radius.xl))
-                .background(if (mine) c.accent else c.surface)
-                .then(if (mine) Modifier else Modifier.border(1.dp, c.outline, RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl, bottomStart = Radius.sm, bottomEnd = Radius.xl)))
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        )
+        if (mine) Text(text, style = Sushrut.type.bodyLarge, color = c.onAccent,
+            modifier = Modifier.widthIn(max = 300.dp)
+                .shadow(8.dp, shape, ambientColor = c.accent.copy(alpha = 0.3f), spotColor = c.accent.copy(alpha = 0.35f))
+                .clip(shape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(lerp(c.accent, androidx.compose.ui.graphics.Color.White, 0.14f), c.accent)))
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md))
+        else Column(Modifier.widthIn(max = 340.dp).glass(shape, c.blush, strength = if (draft) 0.6f else 1f).padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            ai.sushrut.designsystem.StreamingText(text, Sushrut.type.bodyLarge, c.text, animate = animate, boldColor = c.iris)
+        }
+    }
+}
+
+/** While the answer is being prepared: a breathing mini orb and a shimmering skeleton of a reply. */
+@Composable
+private fun ThinkingBubble() {
+    val c = Sushrut.colors
+    val label = stringResource(R.string.consult_thinking)
+    Row(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = label },
+        verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        VoiceOrb(OrbState.THINKING, 0.2f, size = 40.dp)
+        Column(Modifier.widthIn(max = 280.dp).fillMaxWidth()
+            .glass(RoundedCornerShape(topStart = 8.dp, topEnd = Radius.xl, bottomStart = Radius.xl, bottomEnd = Radius.xl), c.blush, strength = 0.6f)
+            .padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ai.sushrut.designsystem.SkeletonBlock(Modifier.fillMaxWidth(0.92f))
+            ai.sushrut.designsystem.SkeletonBlock(Modifier.fillMaxWidth(0.75f))
+            ai.sushrut.designsystem.SkeletonBlock(Modifier.fillMaxWidth(0.5f))
+        }
     }
 }
 
@@ -392,39 +468,45 @@ private fun VoicePanel(v: ai.sushrut.app.voice.VoiceUi, controller: ai.sushrut.a
     }
 }
 
+/**
+ * The composer: one frosted pill holding the mic (a soft gradient bubble), the text field and a send control that
+ * springs between muted, ready (sage, scales up) and stop (coral) — every press with a haptic tick.
+ */
 @Composable
 private fun InputBar(value: String, onChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit, onMic: () -> Unit,
                      busy: Boolean = false, onStop: () -> Unit = {}) {
     val c = Sushrut.colors
+    val m = Sushrut.motion
     val sendLabel = stringResource(R.string.consult_send)
     val micLabel = stringResource(R.string.consult_mic)
-    Row(Modifier.fillMaxWidth().padding(Spacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Box(Modifier.size(56.dp).clip(CircleShape).background(c.surfaceSunken).clickable(role = Role.Button, onClick = onMic)
-            .semantics { contentDescription = micLabel }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Mic, contentDescription = null, tint = c.textMuted)
+    val stopLabel = stringResource(R.string.chat_stop)
+    val canSend = enabled && value.isNotBlank()
+    val mode = when { busy -> 2; canSend -> 1; else -> 0 }
+    val bg by androidx.compose.animation.animateColorAsState(when (mode) { 2 -> c.dangerSoft; 1 -> c.accent; else -> c.surfaceSunken }, m.stateSpring(), label = "sendBg")
+    val fg by androidx.compose.animation.animateColorAsState(when (mode) { 2 -> c.danger; 1 -> c.onAccent; else -> c.textMuted }, m.stateSpring(), label = "sendFg")
+    val sc by androidx.compose.animation.core.animateFloatAsState(if (mode == 1) 1f else 0.9f, m.pressSpring(), label = "sendScale")
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)
+        .glass(RoundedCornerShape(Radius.xxl)).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Box(Modifier.size(48.dp).clip(CircleShape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c.blush, c.sage)))
+            .pressable(haptic = ai.sushrut.designsystem.Haptic.CONFIRM, onClick = onMic).semantics { contentDescription = micLabel },
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Mic, contentDescription = null, tint = c.text)
         }
-        Box(Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(Radius.xl)).background(c.surface)
-            .border(1.dp, c.outline, RoundedCornerShape(Radius.xl)).padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text(stringResource(R.string.consult_input_hint), style = Sushrut.type.bodyLarge, color = c.textMuted)
+        Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+            if (value.isEmpty()) Text(stringResource(R.string.consult_input_hint), style = Sushrut.type.bodyLarge, color = c.textMuted, maxLines = 1)
             BasicTextField(value, onChange, Modifier.fillMaxWidth(), enabled = enabled, maxLines = 5,
                 textStyle = Sushrut.type.bodyLarge.copy(color = c.text), cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { if (value.isNotBlank()) onSend() }))
         }
-        if (busy) {
-            // Stop the answer being written (the website's stop button)
-            val stopLabel = stringResource(R.string.chat_stop)
-            Box(Modifier.size(56.dp).clip(CircleShape).background(c.dangerSoft).clickable(role = Role.Button, onClick = onStop)
-                .semantics { contentDescription = stopLabel }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Stop, contentDescription = null, tint = c.danger)
+        Box(Modifier.size(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(CircleShape).background(bg)
+            .pressable(enabled = mode != 0, onClick = if (mode == 2) onStop else onSend)
+            .semantics { contentDescription = if (mode == 2) stopLabel else sendLabel }, contentAlignment = Alignment.Center) {
+            androidx.compose.animation.AnimatedContent(mode == 2, label = "sendIcon",
+                transitionSpec = { (fadeIn(tween(180)) + androidx.compose.animation.scaleIn(initialScale = 0.6f)) togetherWith androidx.compose.animation.fadeOut(tween(120)) }) { stop ->
+                Icon(if (stop) Icons.Filled.Stop else Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = fg)
             }
-            return@Row
-        }
-        val canSend = enabled && value.isNotBlank()
-        Box(Modifier.size(56.dp).clip(CircleShape).background(if (canSend) c.accent else c.surfaceSunken)
-            .clickable(enabled = canSend, role = Role.Button, onClick = onSend).semantics { contentDescription = sendLabel },
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = if (canSend) c.onAccent else c.textMuted)
         }
     }
 }
