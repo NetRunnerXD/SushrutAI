@@ -123,7 +123,7 @@ class ServerAiProvider(
                     request.history.takeLast(12).forEach { t ->
                         add(buildJsonObject { put("role", t.role); put("content", t.text.take(7900)) })
                     }
-                    add(buildJsonObject { put("role", "user"); put("content", Prompts.context(request.profile, request.facts).take(7900)) })
+                    add(buildJsonObject { put("role", "user"); put("content", (Prompts.context(request.profile, request.facts) + "\n" + Prompts.style(request.style)).take(7900)) })
                     add(buildJsonObject { put("role", "assistant"); put("content", "Understood.") })
                 })
                 put("channel", "text")

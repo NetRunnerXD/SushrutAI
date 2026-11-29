@@ -71,7 +71,7 @@ object ConsultationEngine {
         /** The AI is asked for everything except emergencies (instant fixed instructions) and plain greetings. */
         val wantsAi: Boolean get() = !emergency && !(patient.primaryCategory == "CONVERSATION" && (closing || !hasComplaint))
 
-        fun aiRequest(): AiRequest = AiRequest(
+        fun aiRequest(style: String = "direct"): AiRequest = AiRequest(
             text = text, lang = input.lang, history = input.history, profile = input.profile,
             facts = DeviceFacts(
                 symptoms = all.symptoms.distinctBy { it.name }.map { EngineText.symptom(it.name, "en") + (it.duration?.let { d -> " ($d)" } ?: "") },
@@ -80,6 +80,7 @@ object ConsultationEngine {
                 nextQuestion = interview?.question?.question ?: interview?.continuationQuestion,
             ),
             symptomatic = hasComplaint,
+            style = style,
         )
     }
 

@@ -21,6 +21,8 @@ data class AiRequest(
     val profile: ProfileFacts,
     val facts: DeviceFacts,
     val symptomatic: Boolean,
+    /** direct (short, doctor-like) or detailed (fuller explanation). */
+    val style: String = "direct",
 )
 
 /** What the device already decided this turn — given to the model so its words match the cards. */
@@ -54,6 +56,11 @@ data class ModelAnswer(
 )
 
 object Prompts {
+    /** Extra instruction for the answer style chosen in the chat. */
+    fun style(style: String): String = if (style == "detailed")
+        "ANSWER STYLE: detailed — explain the likely causes, what each would mean, home care and warning signs more fully, in clear short paragraphs."
+    else "ANSWER STYLE: direct — like a warm family doctor: the takeaway first in 2–4 short sentences, then care, no long introductions."
+
     fun system(lang: String, symptomatic: Boolean): String =
         (if (symptomatic) PromptData.SYSTEM_PROMPT else PromptData.GENERAL_PROMPT).let { it[lang] ?: it.getValue("en") }
 

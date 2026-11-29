@@ -87,7 +87,7 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 // (Its effect on latency is unmeasured: on 2026-11-29 the service itself took 70–180 s per call.)
                 thinkingConfig = thinkingConfig { thinkingBudget = THINKING_BUDGET }
             },
-            systemInstruction = content { text(Prompts.system(request.lang, request.symptomatic)) },
+            systemInstruction = content { text(Prompts.system(request.lang, request.symptomatic) + "\n\n" + Prompts.style(request.style)) },
         )
         val turns = request.history.takeLast(12).map { t -> content(if (t.role == "user") "user" else "model") { text(t.text) } } +
             content("user") { text(Prompts.context(request.profile, request.facts) + "\nPATIENT SAYS:\n" + request.text) }

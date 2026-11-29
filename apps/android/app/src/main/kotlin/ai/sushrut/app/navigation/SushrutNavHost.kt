@@ -76,7 +76,11 @@ fun SushrutNavHost(startOnboarding: Boolean) {
                 onScan = { nav.navigate(ScanRoute) },
             )
         }
-        composable<ConsultationRoute> { ConsultationScreen(onBack = nav::up, onEmergency = { nav.navigate(EmergencyRoute) }) }
+        composable<ConsultationRoute> {
+            ConsultationScreen(onBack = nav::up, onEmergency = { nav.navigate(EmergencyRoute) },
+                onNewChat = { nav.navigate(ConsultationRoute()) { popUpTo(HomeRoute) } },
+                onHistory = { nav.navigate(HistoryRoute) }, onPhoto = { nav.navigate(ScanRoute) })
+        }
         composable<HistoryRoute> { HistoryScreen(onBack = nav::up, onOpen = { nav.navigate(HistoryDetailRoute(it)) }) }
         composable<HistoryDetailRoute> {
             HistoryDetailScreen(onBack = nav::up, onContinue = { id ->

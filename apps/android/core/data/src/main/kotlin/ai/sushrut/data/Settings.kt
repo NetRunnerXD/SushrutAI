@@ -39,6 +39,12 @@ data class AppSettings(
     val liveModel: String = DEFAULT_LIVE_MODEL,
     /** Gemini Live answers by voice itself (true), or only reads the phone's checked text-model answer (false). */
     val liveNative: Boolean = true,
+    /** The language the consultation is held in (en | bn | hi); "" = the app's language. */
+    val speechLanguage: String = "",
+    /** Keep every reply, spoken or written, in [speechLanguage] even when other languages are heard. */
+    val languageLock: Boolean = true,
+    /** direct: a short doctor-like reply; detailed: fuller explanation of causes and care. */
+    val responseStyle: String = "direct",
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
@@ -93,6 +99,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val geminiModel = stringPreferencesKey("gemini_model")
         val liveModel = stringPreferencesKey("live_model")
         val liveNative = booleanPreferencesKey("live_native")
+        val speechLanguage = stringPreferencesKey("speech_language")
+        val languageLock = booleanPreferencesKey("language_lock")
+        val responseStyle = stringPreferencesKey("response_style")
         val tokens = stringPreferencesKey("server_tokens_enc")
         val activeMember = stringPreferencesKey("active_member")
     }
@@ -116,6 +125,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             geminiModel = AppSettings.usableModel(p[K.geminiModel]),
             liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
             liveNative = p[K.liveNative] ?: true,
+            speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
+            responseStyle = p[K.responseStyle] ?: "direct",
         )
     }
 
@@ -132,6 +143,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 serverCertPin = p[K.certPin] ?: "", geminiModel = AppSettings.usableModel(p[K.geminiModel]),
                 liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
                 liveNative = p[K.liveNative] ?: true,
+                speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
+                responseStyle = p[K.responseStyle] ?: "direct",
             )
             val n = f(cur)
             p[K.onboarded] = n.onboarded; p[K.language] = n.language; p[K.theme] = n.theme.name
@@ -143,6 +156,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             if (n.serverUrl.trim() != cur.serverUrl) { p.remove(K.certPin); p.remove(K.tokens) } else p[K.certPin] = n.serverCertPin
             p[K.liveModel] = AppSettings.usableLiveModel(n.liveModel, n.geminiModel)
             p[K.liveNative] = n.liveNative
+            p[K.speechLanguage] = n.speechLanguage.takeIf { it in setOf("en", "bn", "hi") }.orEmpty()
+            p[K.languageLock] = n.languageLock
+            p[K.responseStyle] = if (n.responseStyle == "detailed") "detailed" else "direct"
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
         }
     }

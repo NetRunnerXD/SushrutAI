@@ -1,5 +1,8 @@
 package ai.sushrut.app.ui.consultation
 
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
 import ai.sushrut.app.R
 import ai.sushrut.app.ui.common.BackButton
 import ai.sushrut.app.ui.common.ConfirmDialog
@@ -76,7 +79,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, vm: ConsultationViewModel = hiltViewModel()) {
+fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: () -> Unit = {}, onHistory: () -> Unit = {},
+                       onPhoto: () -> Unit = {}, vm: ConsultationViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val c = Sushrut.colors
     var input by rememberSaveable { mutableStateOf("") }
@@ -106,6 +110,11 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, vm: Consulta
         if (voice.state == VoiceState.INTERRUPTED || voice.state == VoiceState.LISTENING && voice.heard == null && voice.levels.isEmpty())
             haptics.play(ai.sushrut.designsystem.Haptic.CONFIRM)
     }
+    // Voice first: a new consultation starts listening as soon as it opens (once; typing stays one tap away)
+    var autoStarted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(ui.loading) {
+        if (!ui.loading && !autoStarted && ui.turns.isEmpty() && ui.summary == null) { autoStarted = true; startVoice() }
+    }
     // Leaving the consultation turns the microphone off
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.voice.stop() } }
     val list = rememberLazyListState()
@@ -118,6 +127,8 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, vm: Consulta
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
             Spacer(Modifier.weight(1f))
+            TextButton(onClick = onHistory) { Text(stringResource(R.string.nav_history), color = c.text, style = Sushrut.type.labelLarge) }
+            if (ui.turns.isNotEmpty()) TextButton(onClick = onNewChat) { Text(stringResource(R.string.chat_new), color = c.text, style = Sushrut.type.labelLarge) }
             TextButton(onClick = onEmergency) { Text(stringResource(R.string.nav_emergency), color = c.danger, style = Sushrut.type.labelLarge) }
             if (ui.turns.isNotEmpty() && ui.summary == null) {
                 TextButton(onClick = { confirmEnd = true }) { Text(stringResource(R.string.consult_end), color = c.accent, style = Sushrut.type.labelLarge) }
@@ -130,7 +141,10 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, vm: Consulta
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            if (ui.turns.isEmpty() && !ui.loading) item("empty") { EmptyState() }
+            if (ui.turns.isEmpty() && !ui.loading) item("empty") {
+                EmptyState(voiceOn = voice.state != VoiceState.IDLE, onTalk = ::startVoice,
+                    onSuggestion = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(it) })
+            }
             turnItems(ui.turns, interactive = ui.summary == null && !ui.busy,
                 onReply = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(it) })
             if (ui.busy) ui.draft?.let { d -> item("draft") { Bubble(d, mine = false, draft = true) } }
@@ -146,22 +160,73 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, vm: Consulta
 
         voice.message?.let { Text(it, style = Sushrut.type.labelMedium, color = c.warn, modifier = Modifier.padding(horizontal = Spacing.xl)) }
         if (ui.summary == null) {
+            ChatToolbar(ui, vm, onPhoto)
             if (voice.state != VoiceState.IDLE) VoicePanel(voice, vm.voice)
             else InputBar(input, { input = it }, enabled = !ui.busy && !ui.loading,
-                onSend = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(input); input = "" }, onMic = ::startVoice)
+                onSend = { haptics.play(ai.sushrut.designsystem.Haptic.TAP); vm.send(input); input = "" }, onMic = ::startVoice,
+                busy = ui.busy, onStop = vm::stopAnswer)
         }
     }
     if (confirmEnd) ConfirmDialog(stringResource(R.string.end_confirm_title), stringResource(R.string.end_confirm_body),
         stringResource(R.string.consult_end), { confirmEnd = false; vm.end() }, { confirmEnd = false })
 }
 
+/** Voice first: a big orb to talk, then things to tap or say (like the website's start screen). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun EmptyState() {
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.xxl), horizontalAlignment = Alignment.CenterHorizontally,
+private fun EmptyState(voiceOn: Boolean, onTalk: () -> Unit, onSuggestion: (String) -> Unit) {
+    val c = Sushrut.colors
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        VoiceOrb(OrbState.IDLE, 0f, size = 150.dp)
-        Text(stringResource(R.string.consult_empty), style = Sushrut.type.bodyLarge, color = Sushrut.colors.textMuted)
-        Text(stringResource(R.string.engine_device), style = Sushrut.type.labelSmall, color = Sushrut.colors.textMuted)
+        Box(Modifier.clip(CircleShape).clickable(enabled = !voiceOn, role = Role.Button, onClick = onTalk)) {
+            VoiceOrb(if (voiceOn) OrbState.LISTENING else OrbState.IDLE, 0f, size = 150.dp, label = stringResource(R.string.talk_cta))
+        }
+        Text(stringResource(if (voiceOn) R.string.chat_speak_now else R.string.consult_empty), style = Sushrut.type.bodyLarge,
+            color = c.textMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(stringResource(R.string.chat_try), style = Sushrut.type.labelLarge, color = c.textMuted)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            listOf(R.string.sugg_fever, R.string.sugg_headache, R.string.sugg_stomach, R.string.sugg_cough, R.string.sugg_joint,
+                R.string.sugg_diet, R.string.sugg_bp, R.string.sugg_sleep).forEach { id ->
+                val text = stringResource(id)
+                ai.sushrut.designsystem.SushrutChip(text, false, { onSuggestion(text) })
+            }
+        }
+    }
+}
+
+/**
+ * The website's composer controls, on a phone: the conversation language with its lock, General/Elderly,
+ * Direct/Detailed answers, the Live voice, a photo of a prescription or report.
+ */
+@Composable
+private fun ChatToolbar(ui: ConsultationUi, vm: ConsultationViewModel, onPhoto: () -> Unit) {
+    val c = Sushrut.colors
+    var voiceMenu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState())
+        .padding(horizontal = Spacing.md, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        ai.sushrut.conversation.Languages.SUPPORTED.forEach { code ->
+            ai.sushrut.designsystem.SushrutChip(ai.sushrut.conversation.Languages.native(code), ui.language == code, { vm.setLanguage(code) })
+        }
+        val lockLabel = stringResource(if (ui.locked) R.string.chat_lock_on else R.string.chat_lock_off)
+        ai.sushrut.designsystem.SushrutChip((if (ui.locked) "🔒 " else "🔓 ") + lockLabel, ui.locked, { vm.setLocked(!ui.locked) })
+        Spacer(Modifier.width(Spacing.sm))
+        ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_general), !ui.elderly, { vm.setElderly(false) })
+        ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_elderly), ui.elderly, { vm.setElderly(true) })
+        Spacer(Modifier.width(Spacing.sm))
+        ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_direct), ui.style != "detailed", { vm.setStyle("direct") })
+        ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_detailed), ui.style == "detailed", { vm.setStyle("detailed") })
+        Spacer(Modifier.width(Spacing.sm))
+        Box {
+            ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_voice, ui.voiceName), false, { voiceMenu = true })
+            androidx.compose.material3.DropdownMenu(voiceMenu, { voiceMenu = false }) {
+                listOf("Aoede" to "♀", "Kore" to "♀", "Leda" to "♀", "Zephyr" to "♀", "Charon" to "♂", "Puck" to "♂", "Fenrir" to "♂").forEach { (n, g) ->
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("$n $g") }, onClick = { voiceMenu = false; vm.setVoice(n) })
+                }
+            }
+        }
+        ai.sushrut.designsystem.SushrutChip("📷 " + stringResource(R.string.chat_photo), false, onPhoto)
     }
 }
 
@@ -334,7 +399,8 @@ private fun VoicePanel(v: ai.sushrut.app.voice.VoiceUi, controller: ai.sushrut.a
 }
 
 @Composable
-private fun InputBar(value: String, onChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit, onMic: () -> Unit) {
+private fun InputBar(value: String, onChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit, onMic: () -> Unit,
+                     busy: Boolean = false, onStop: () -> Unit = {}) {
     val c = Sushrut.colors
     val sendLabel = stringResource(R.string.consult_send)
     val micLabel = stringResource(R.string.consult_mic)
@@ -350,6 +416,15 @@ private fun InputBar(value: String, onChange: (String) -> Unit, enabled: Boolean
             BasicTextField(value, onChange, Modifier.fillMaxWidth(), enabled = enabled, maxLines = 5,
                 textStyle = Sushrut.type.bodyLarge.copy(color = c.text), cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { if (value.isNotBlank()) onSend() }))
+        }
+        if (busy) {
+            // Stop the answer being written (the website's stop button)
+            val stopLabel = stringResource(R.string.chat_stop)
+            Box(Modifier.size(56.dp).clip(CircleShape).background(c.dangerSoft).clickable(role = Role.Button, onClick = onStop)
+                .semantics { contentDescription = stopLabel }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Stop, contentDescription = null, tint = c.danger)
+            }
+            return@Row
         }
         val canSend = enabled && value.isNotBlank()
         Box(Modifier.size(56.dp).clip(CircleShape).background(if (canSend) c.accent else c.surfaceSunken)

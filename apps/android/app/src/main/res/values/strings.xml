@@ -433,4 +433,24 @@
     <string name="settings_live_native">Live voice answers directly</string>
     <string name="settings_live_native_on">Gemini Live talks with you itself. The phone still checks every sentence for warning signs and shows the doctor and tests.</string>
     <string name="settings_live_native_off">Gemini Live only reads out the phone\'s checked answer, written by the text model.</string>
+    <string name="chat_new">New chat</string>
+    <string name="chat_speak_now">I\'m listening — tell me what\'s bothering you, or tap below.</string>
+    <string name="chat_try">Try saying or tapping</string>
+    <string name="chat_lock_on">Language locked</string>
+    <string name="chat_lock_off">Auto language</string>
+    <string name="chat_general">General</string>
+    <string name="chat_elderly">Elderly</string>
+    <string name="chat_direct">Direct</string>
+    <string name="chat_detailed">Detailed</string>
+    <string name="chat_voice">Voice: %1$s</string>
+    <string name="chat_photo">Prescription / report</string>
+    <string name="chat_stop">Stop answer</string>
+    <string name="sugg_fever">I have a fever</string>
+    <string name="sugg_headache">I have a headache</string>
+    <string name="sugg_stomach">My stomach hurts</string>
+    <string name="sugg_cough">Cough and cold</string>
+    <string name="sugg_joint">Pain in my knee or back</string>
+    <string name="sugg_diet">What should I eat to stay healthy?</string>
+    <string name="sugg_bp">How can I keep my blood pressure normal?</string>
+    <string name="sugg_sleep">I can\'t sleep well</string>
 </resources>

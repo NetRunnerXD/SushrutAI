@@ -1,5 +1,10 @@
 package ai.sushrut.app.ui.consultation
 
+import ai.sushrut.ai.LiveTalk
+import ai.sushrut.conversation.ConditionDto
+import ai.sushrut.app.voice.LiveCards
+import ai.sushrut.app.voice.LiveOptions
+import ai.sushrut.conversation.Languages
 import ai.sushrut.conversation.TurnCards
 import ai.sushrut.conversation.EmergencyCard
 import ai.sushrut.clinical.RedFlags
@@ -51,6 +56,11 @@ data class ConsultationUi(
     val language: String = "en",
     /** The AI's reply written so far while it streams (replaced by the checked answer). */
     val draft: String? = null,
+    /** Hold every reply in [language] (otherwise each message is answered in the language it was written in). */
+    val locked: Boolean = true,
+    val style: String = "direct",
+    val elderly: Boolean = false,
+    val voiceName: String = "Aoede",
 )
 
 /**
@@ -76,13 +86,16 @@ class ConsultationViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val lang = settingsRepo.settings.first().language
+            val s = settingsRepo.settings.first()
+            val lang = s.speechLanguage.ifBlank { s.language }
             val rec = existingId?.let { repo.load(it) }
+            val base = ConsultationUi(loading = false, language = lang, locked = s.languageLock, style = s.responseStyle,
+                elderly = s.elderlyMode, voiceName = s.voiceName)
             if (rec != null) {
                 engineState = rec.state
-                _ui.value = ConsultationUi(false, rec.item.id, rec.turns,
+                _ui.value = base.copy(consultationId = rec.item.id, turns = rec.turns,
                     summary = rec.item.summary.takeIf { rec.item.endedAt != null }, language = rec.language)
-            } else _ui.value = ConsultationUi(loading = false, language = lang)
+            } else _ui.value = base
         }
     }
 
@@ -90,11 +103,12 @@ class ConsultationViewModel @Inject constructor(
     val voice = VoiceController(
         context = appContext, scope = viewModelScope, ai = ai, mic = { micSource(appContext) },
         ask = { text, aiWaitMs -> runTurn(text, aiWaitMs) },
-        settings = { settingsRepo.settings.first().let { s -> Triple(_ui.value.language, s.speechRate, s.elderlyMode) } },
+        settings = { settingsRepo.settings.first().let { s -> Triple(_ui.value.language, s.speechRate, _ui.value.elderly) } },
         liveModel = { settingsRepo.settings.first().liveModel },
         liveFallbackNote = { why -> localized(_ui.value.language).getString(R.string.voice_live_fallback, why) },
-        liveNative = { settingsRepo.settings.first().let { s -> s.liveNative to s.voiceName } },
-        recordLive = { user, spoken -> recordLiveTurn(user, spoken) },
+        liveNative = { settingsRepo.settings.first().let { s -> LiveOptions(s.liveNative, _ui.value.voiceName, _ui.value.locked, _ui.value.style) } },
+        recordLive = { user, spoken, cards -> recordLiveTurn(user, spoken, cards) },
+        liveFacts = { said -> liveFacts(said) },
         emergencyFor = { text, lang ->
             RedFlags.check(text, lang, null).takeIf { it.triggered }?.messages?.joinToString(" ")?.ifBlank { null }
         },
@@ -109,7 +123,58 @@ class ConsultationViewModel @Inject constructor(
 
     override fun onCleared() { voice.release() }
 
-    fun send(raw: String) { viewModelScope.launch { runTurn(raw) } }
+    private var sendJob: kotlinx.coroutines.Job? = null
+    fun send(raw: String) { sendJob = viewModelScope.launch { runTurn(raw) } }
+
+    /** Stop the answer being written (the question stays; nothing is saved for the unfinished answer). */
+    fun stopAnswer() {
+        sendJob?.cancel(); sendJob = null
+        _ui.update { it.copy(busy = false, draft = null) }
+    }
+
+    // ---- chat settings: change this consultation now and are remembered for the next one
+    private val settingsStore = settingsRepo
+
+    fun setLanguage(code: String) {
+        if (code !in Languages.SUPPORTED || code == _ui.value.language) return
+        _ui.update { it.copy(language = code) }
+        viewModelScope.launch { settingsStore.update { it.copy(speechLanguage = code) } }
+        restartVoice()
+    }
+    fun setLocked(on: Boolean) {
+        _ui.update { it.copy(locked = on) }
+        viewModelScope.launch { settingsStore.update { it.copy(languageLock = on) } }
+        restartVoice()
+    }
+    fun setStyle(style: String) {
+        _ui.update { it.copy(style = style) }
+        viewModelScope.launch { settingsStore.update { it.copy(responseStyle = style) } }
+        restartVoice()
+    }
+    fun setElderly(on: Boolean) {
+        _ui.update { it.copy(elderly = on) }
+        viewModelScope.launch { settingsStore.update { it.copy(elderlyMode = on, speechRate = if (on) 0.9f else it.speechRate) } }
+        restartVoice()
+    }
+    fun setVoice(name: String) {
+        _ui.update { it.copy(voiceName = name) }
+        viewModelScope.launch { settingsStore.update { it.copy(voiceName = name) } }
+        restartVoice()
+    }
+
+    /** A Live session is set up once; a changed language, lock, style or voice applies by reconnecting. */
+    private fun restartVoice() {
+        if (!voice.active) return
+        viewModelScope.launch { voice.stop(); kotlinx.coroutines.delay(300); voice.start() }
+    }
+
+    /** The turn's language: the locked one, or (unlocked) the language this message is in, which becomes the chat's. */
+    private fun turnLanguage(text: String): String {
+        val cur = _ui.value
+        val lang = Languages.forTurn(text, cur.language, cur.locked)
+        if (lang != cur.language) _ui.update { it.copy(language = lang) }
+        return lang
+    }
 
     /** One turn; returns the assistant's turn, or null when it wasn't sent (empty, busy, still loading). */
     /**
@@ -119,8 +184,9 @@ class ConsultationViewModel @Inject constructor(
      */
     suspend fun runTurn(raw: String, aiWaitMs: Long = 90_000): ChatTurn? {
         val text = raw.trim()
+        if (text.isEmpty() || _ui.value.busy || _ui.value.loading) return null
+        turnLanguage(text)
         val cur = _ui.value
-        if (text.isEmpty() || cur.busy || cur.loading) return null
         val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", text, System.currentTimeMillis())
         _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null) }
         run {
@@ -143,7 +209,7 @@ class ConsultationViewModel @Inject constructor(
                     is AiRouter.Route.Use -> {
                         val result = withTimeoutOrNull(aiWaitMs) {
                             var last: AiEvent? = null
-                            route.provider.answer(prepared.aiRequest()).collect { ev ->
+                            route.provider.answer(prepared.aiRequest(cur.style)).collect { ev ->
                                 if (ev is AiEvent.Draft) _ui.update { it.copy(draft = Prompts.guard(ev.text).first) } else last = ev
                             }
                             last
@@ -199,20 +265,54 @@ class ConsultationViewModel @Inject constructor(
      * Native Live: Gemini answered by voice. Save the exchange exactly as spoken, with the phone's own cards
      * (symptoms, doctor, tests, red flags) worked out from what the person said.
      */
-    private suspend fun recordLiveTurn(userText: String, spoken: String) {
+    /**
+     * The facts tool's answer for Gemini Live: what the phone's checked rules decided for this turn — the same facts
+     * the text model gets — so a spoken answer has the text mode's structure (explanation, the doctor and tests
+     * exactly as decided, the one next question) and style. Nothing is saved here; the turn is saved when it ends.
+     */
+    private suspend fun liveFacts(said: String): Pair<String, String?> = withContext(Dispatchers.Default) {
+        val cur = _ui.value
+        val lang = Languages.forTurn(said, cur.language, cur.locked)
+        val p = ConsultationEngine.prepare(TurnInput(said, lang, cur.turns, engineState, profiles.current().facts()))
+        val question = if (p.safety.escalateNow) null else p.aiRequest(cur.style).facts.nextQuestion
+        val text = buildString {
+            if (p.safety.escalateNow) {
+                appendLine("EMERGENCY — say only this to the person, then stop:")
+                appendLine(p.safety.messages.joinToString(" ").ifBlank { "Please call 108 or 112 now." })
+                return@buildString
+            }
+            val req = p.aiRequest(cur.style)
+            append(Prompts.context(req.profile, req.facts))
+            if (!req.symptomatic) appendLine("This is a general health question or conversation: answer it directly and ask nothing about symptoms.")
+            appendLine("Speak in ${Languages.name(lang)}.")
+            appendLine(Prompts.style(cur.style))
+            // The steps, repeated here because a tool answer is what the model follows most closely
+            appendLine("NOW: 1) call ${LiveTalk.CARDS_TOOL} with the possible conditions, self-care steps and warning signs you will mention" +
+                (if (req.symptomatic) "" else " (empty lists are fine for a general question)") + ".")
+            appendLine("2) Then speak your answer" + (req.facts.doctor?.let { ", say the doctor exactly as given ($it)" } ?: "") +
+                (if (req.facts.tests.isNotEmpty()) " and the tests exactly as given" else "") + ".")
+            req.facts.nextQuestion?.let { appendLine("3) You MUST finish by asking this question aloud, in natural words — it is the last thing you say: \"$it\"") }
+            appendLine("Do not add a disclaimer such as 'this is not medical advice' — the app already shows one.")
+        }
+        text to question
+    }
+
+    private suspend fun recordLiveTurn(userText: String, spoken: String, cards: LiveCards = LiveCards()) {
+        turnLanguage(userText)
         val cur = _ui.value
         val id = cur.consultationId ?: repo.start(cur.language, "live").also { nid -> _ui.update { it.copy(consultationId = nid) } }
         val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", userText, System.currentTimeMillis())
         val out = runCatching {
             withContext(Dispatchers.Default) {
                 val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts()))
-                ConsultationEngine.compose(p, ModelAnswer(spoken, provider = "live"))
+                // The same cards as text mode: the phone's (symptoms, doctor, tests, question) plus what Live explained
+                ConsultationEngine.compose(p, ModelAnswer(spoken, cards.conditions.map { ConditionDto(it) }, cards.selfCare,
+                    cards.watchFor, provider = "live"))
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
-        // The card for the next question is dropped: Gemini asked its own question aloud
         val a = ChatTurn(UUID.randomUUID().toString(), "assistant", spoken, System.currentTimeMillis(),
-            out?.cards?.copy(question = null, answeredBy = "live"), out?.assistantClassification)
+            out?.cards?.copy(answeredBy = "live"), out?.assistantClassification)
         out?.let { engineState = it.state }
         repo.appendTurn(id, u); repo.appendTurn(id, a)
         out?.let { repo.saveState(id, it.state, it.emergency); profiles.offer(it.suggestions, id) }

@@ -424,4 +424,24 @@
     <string name="settings_live_native">লাইভ ভয়েস সরাসরি উত্তর দেবে</string>
     <string name="settings_live_native_on">Gemini Live নিজেই আপনার সঙ্গে কথা বলে। ফোন তবুও প্রতিটি কথায় বিপদের লক্ষণ দেখে এবং ডাক্তার ও পরীক্ষা দেখায়।</string>
     <string name="settings_live_native_off">Gemini Live কেবল টেক্সট মডেলের লেখা, ফোনে যাচাই করা উত্তর পড়ে শোনায়।</string>
+    <string name="chat_new">নতুন চ্যাট</string>
+    <string name="chat_speak_now">আমি শুনছি — কী সমস্যা বলুন, বা নিচে ট্যাপ করুন।</string>
+    <string name="chat_try">বলে দেখুন বা ট্যাপ করুন</string>
+    <string name="chat_lock_on">ভাষা লক করা</string>
+    <string name="chat_lock_off">ভাষা নিজে বুঝবে</string>
+    <string name="chat_general">সাধারণ</string>
+    <string name="chat_elderly">বয়স্ক</string>
+    <string name="chat_direct">সংক্ষেপে</string>
+    <string name="chat_detailed">বিস্তারিত</string>
+    <string name="chat_voice">কণ্ঠ: %1$s</string>
+    <string name="chat_photo">প্রেসক্রিপশন / রিপোর্ট</string>
+    <string name="chat_stop">উত্তর থামান</string>
+    <string name="sugg_fever">আমার জ্বর হয়েছে</string>
+    <string name="sugg_headache">আমার মাথাব্যথা</string>
+    <string name="sugg_stomach">আমার পেটে ব্যথা</string>
+    <string name="sugg_cough">কাশি আর সর্দি</string>
+    <string name="sugg_joint">হাঁটু বা কোমরে ব্যথা</string>
+    <string name="sugg_diet">সুস্থ থাকতে কী খাব?</string>
+    <string name="sugg_bp">প্রেশার কীভাবে স্বাভাবিক রাখব?</string>
+    <string name="sugg_sleep">আমার ঘুম ভালো হয় না</string>
 </resources>
