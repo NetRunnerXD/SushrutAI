@@ -1,0 +1,21 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+# Firebase config is per developer / per project — never commit
+app/google-services.json
+# release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+# The repo root ignores "data/" (the server's data folder); these are Kotlin modules, not data
+!core/data/
+!data/
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log
