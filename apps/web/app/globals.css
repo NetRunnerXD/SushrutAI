@@ -1251,7 +1251,10 @@ html { --nav-h: 72px; --rail-w: 88px; }
   width: var(--rail-w); padding: 20px 0 16px;
   border-right: 1px solid var(--border); background: var(--rail); color: var(--rail-text);
   position: relative; height: 100dvh; z-index: 30;
+  /* Very short windows: the icons scroll inside the rail (no visible bar) instead of stretching the page */
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
+.orb-rail::-webkit-scrollbar { display: none; }
 .orb-rail nav, .orb-rail ul { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0 10px; list-style: none; gap: 4px; }
 .orb-rail .nav-item {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
