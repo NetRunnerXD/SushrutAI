@@ -46,6 +46,11 @@ class ContrastTest {
 
     @Test fun `light theme meets AA`() = check("light", LightColors, 4.5)
     @Test fun `dark theme meets AA`() = check("dark", DarkColors, 4.5)
+    @Test fun `every palette meets AA in light and dark`() {
+        val bad = AppPalette.entries.flatMap { p -> listOf(false, true).mapNotNull { d ->
+            runCatching { check("${p.name} ${if (d) "dark" else "light"}", p.colors(d), 4.5) }.exceptionOrNull()?.message } }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
     @Test fun `high contrast meets AAA for body text`() {
         val c = HighContrastColors
         listOf(c.text to c.background, c.text to c.surface, c.textMuted to c.background, c.onAccent to c.accent)

@@ -63,7 +63,7 @@ fun Modifier.glass(
         SurfaceStyle.FLAT -> this.clip(shape).background(c.surface).border(if (glow > 0f) 2.dp else 1.dp, if (glow > 0f && accent != null) accent else c.outline, shape)
         SurfaceStyle.SOFT -> this
             .then(if (glow > 0f && accent != null) Modifier.accentGlow(accent, glow, shape) else Modifier)
-            .shadow(14.dp * strength, shape, ambientColor = Color(0xFF8A5A2B).copy(alpha = 0.10f), spotColor = Color(0xFF8A5A2B).copy(alpha = 0.16f))
+            .shadow(14.dp * strength, shape, ambientColor = c.shadow.copy(alpha = 0.10f), spotColor = c.shadow.copy(alpha = 0.16f))
             .clip(shape)
             .background(c.surface.copy(alpha = 0.86f))
             .then(if (accent != null) Modifier.background(Brush.linearGradient(listOf(accent.copy(alpha = 0.13f * strength), Color.Transparent),

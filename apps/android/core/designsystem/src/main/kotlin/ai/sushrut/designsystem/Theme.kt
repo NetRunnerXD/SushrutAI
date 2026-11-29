@@ -19,7 +19,34 @@ import androidx.compose.ui.unit.sp
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK, HIGH_CONTRAST }
 
-val LocalSushrutColors = staticCompositionLocalOf { LightColors }
+/**
+ * The four app palettes (Settings > Appearance). [ORIGINAL] follows the logo exactly and is the default;
+ * [MIDNIGHT] is dark-first (System resolves to its dark scheme); [WELLNESS] is the earlier Soft Wellness look.
+ */
+enum class AppPalette(val code: String, val darkFirst: Boolean = false) {
+    ORIGINAL("P1"), MIDNIGHT("P2", darkFirst = true), OCEAN("P4"), WELLNESS("Soft Wellness");
+
+    fun colors(dark: Boolean): SushrutColors = when (this) {
+        ORIGINAL -> if (dark) OriginalDark else OriginalLight
+        MIDNIGHT -> if (dark) MidnightDark else MidnightLight
+        OCEAN -> if (dark) OceanDark else OceanLight
+        WELLNESS -> if (dark) DarkColors else LightColors
+    }
+}
+
+/** Which colours a palette + mode resolve to (System follows the phone, except dark-first palettes stay dark). */
+fun resolveColors(palette: AppPalette, mode: ThemeMode, systemDark: Boolean): SushrutColors = when (mode) {
+    ThemeMode.HIGH_CONTRAST -> HighContrastColors
+    ThemeMode.DARK -> palette.colors(true)
+    ThemeMode.LIGHT -> palette.colors(false)
+    ThemeMode.SYSTEM -> palette.colors(systemDark || palette.darkFirst)
+}
+
+/** The orb's look (Settings > Appearance). Neural seed is the default. */
+enum class OrbStyle { NEURAL, CLASSIC }
+val LocalOrbStyle = staticCompositionLocalOf { OrbStyle.NEURAL }
+
+val LocalSushrutColors = staticCompositionLocalOf { OriginalLight }
 val LocalMotion = staticCompositionLocalOf { Motion(reduced = false) }
 
 /** Display and headings: Fraunces, a soft optical-size serif (variable font, SOFT axis at its softest). */
@@ -66,21 +93,19 @@ private fun systemReducedMotion(): Boolean {
 }
 
 /**
- * SushrutAI theme. Soft Wellness (warm cream, sage, peach) is the signature look and what "System" resolves to;
- * Dark gives the same family after dark ("Wellness Night"); High contrast stays for low vision.
+ * Sushrut AI theme: one of four palettes ([AppPalette], Original Logo by default), each with a light and a dark
+ * scheme picked by [mode]; High contrast stays for low vision. The orb's colours come from the palette too.
  */
 @Composable
 fun SushrutTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
+    palette: AppPalette = AppPalette.ORIGINAL,
+    orbStyle: OrbStyle = OrbStyle.NEURAL,
     textScale: Float = 1f,
     reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colors = when (mode) {
-        ThemeMode.HIGH_CONTRAST -> HighContrastColors
-        ThemeMode.DARK -> DarkColors
-        ThemeMode.LIGHT, ThemeMode.SYSTEM -> LightColors
-    }
+    val colors = resolveColors(palette, mode, androidx.compose.foundation.isSystemInDarkTheme())
     val m3 = if (colors.isDark) {
         darkColorScheme(primary = colors.accent, onPrimary = colors.onAccent, secondary = colors.iris, background = colors.background,
             surface = colors.surface, onSurface = colors.text, onBackground = colors.text, error = colors.danger,
@@ -92,7 +117,7 @@ fun SushrutTheme(
             outline = colors.outline, surfaceVariant = colors.surfaceSunken, onSurfaceVariant = colors.textMuted)
     }
     val motion = Motion(reduced = reducedMotion || systemReducedMotion())
-    CompositionLocalProvider(LocalSushrutColors provides colors, LocalMotion provides motion) {
+    CompositionLocalProvider(LocalSushrutColors provides colors, LocalMotion provides motion, LocalOrbStyle provides orbStyle) {
         MaterialTheme(colorScheme = m3, typography = typography(textScale.coerceIn(1f, 1.6f)), content = content)
     }
 }

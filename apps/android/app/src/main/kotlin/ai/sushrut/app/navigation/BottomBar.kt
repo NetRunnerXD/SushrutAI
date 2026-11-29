@@ -97,9 +97,9 @@ fun BottomBar(current: Tab?, onTab: (Tab) -> Unit, onAsk: () -> Unit, modifier: 
             .padding(top = 18.dp, bottom = BottomBarGap)) {
             val slotW = maxWidth / 5
             Box(Modifier.fillMaxWidth().height(BottomBarHeight)
-                .shadow(18.dp, CircleShape, ambientColor = Color(0xFF8A5A2B).copy(alpha = 0.14f), spotColor = Color(0xFF8A5A2B).copy(alpha = 0.22f))
+                .shadow(18.dp, CircleShape, ambientColor = c.shadow.copy(alpha = 0.14f), spotColor = c.shadow.copy(alpha = 0.22f))
                 .clip(CircleShape).background(c.surface)
-                .border(1.dp, Brush.verticalGradient(listOf(Color.White, c.outline.copy(alpha = 0.6f))), CircleShape)) {
+                .border(1.dp, Brush.verticalGradient(listOf(if (c.isDark) c.outline else Color.White, c.outline.copy(alpha = 0.6f))), CircleShape)) {
                 // Sliding selection pill (drawn, moved in the draw phase)
                 Box(Modifier.width(slotW).fillMaxHeight().padding(6.dp)
                     .graphicsLayer { translationX = pos * slotW.toPx() }
