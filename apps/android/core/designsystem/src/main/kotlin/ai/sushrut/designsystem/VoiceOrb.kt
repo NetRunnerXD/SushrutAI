@@ -85,22 +85,22 @@ fun ecg(u: Float): Float {
 }
 
 /**
- * SushrutAI's living orb ("Prana"): a liquid aqua core with an iris rim, slow inner currents, a specular highlight
- * and drifting motes. [amplitude] (0–1) comes from real audio: the microphone while listening, the reply's playback
- * level while speaking. With [heartbeat] a pulse trace travels round it (the home hero); its tempo rises while
- * listening and thinking. Colours spring between states (aqua → iris while thinking → sky while speaking → amber on
- * error). Reduced motion keeps every frame still. Geometry stays within [OrbMath]'s tested bounds.
+ * SushrutAI's living hero: three soft pastel blobs (peach, sage, lilac) that breathe and drift around each other
+ * like watercolour, with a gentle highlight. [amplitude] (0–1) comes from real audio — the microphone while
+ * listening, the reply's playback level while speaking — and makes the blobs swell and ripple. With [halo], calm
+ * breathing rings expand from it in a 4-second rhythm (the home hero). Colours spring between states: sage leads
+ * while listening, lilac and peach swirl faster while thinking, peach warms while speaking, coral/amber on error.
+ * Reduced motion keeps every frame still. Geometry stays within [OrbMath]'s tested bounds.
  */
 @Composable
 fun VoiceOrb(state: OrbState, amplitude: Float, modifier: Modifier = Modifier, size: Dp = 200.dp, label: String = "Voice",
-             heartbeat: Boolean = false) {
+             halo: Boolean = false) {
     val c = Sushrut.colors
     val m = Sushrut.motion
     val reduced = m.reduced
     val loop = rememberInfiniteTransition(label = "orb")
-    val breath by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 3200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
+    val breath by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 4000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     val phase by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 1400, easing = LinearEasing)), label = "phase")
-    // A free-running clock (seconds, wraps every 10 min) for currents, motes and the heartbeat
     val clock by loop.animateFloat(0f, 600f, infiniteRepeatable(tween(if (reduced) 1 else 600_000, easing = LinearEasing)), label = "clock")
     val t = if (reduced) 0f else clock
     val level by animateFloatAsState(amplitude.coerceIn(0f, 1f), m.gentleSpring(), label = "level")
@@ -108,83 +108,63 @@ fun VoiceOrb(state: OrbState, amplitude: Float, modifier: Modifier = Modifier, s
     LaunchedEffect(state) {
         if (state == OrbState.INTERRUPTED && !reduced) { kick.snapTo(1f); kick.animateTo(0f, tween(MotionTokens.CARD)) } else kick.snapTo(0f)
     }
-    val (coreTarget, rimTarget) = when (state) {
-        OrbState.ERROR, OrbState.INTERRUPTED -> c.warn to c.danger
-        OrbState.THINKING -> c.iris to c.accent
-        OrbState.SPEAKING -> c.accent to c.info
-        else -> c.accent to c.iris
+    val (t1, t2, t3) = when (state) {
+        OrbState.ERROR, OrbState.INTERRUPTED -> Triple(c.danger, c.warn, c.blush)
+        OrbState.LISTENING -> Triple(c.sage, c.blush, c.lilac)
+        OrbState.THINKING -> Triple(c.lilac, c.blush, c.sage)
+        OrbState.SPEAKING -> Triple(c.blush, c.sage, c.lilac)
+        OrbState.IDLE -> Triple(c.blush, c.sage, c.lilac)
     }
-    val core by animateColorAsState(coreTarget, m.stateSpring(), label = "core")
-    val rim by animateColorAsState(rimTarget, m.stateSpring(), label = "rim")
-    val bpm = when (state) { OrbState.THINKING -> 96f; OrbState.LISTENING -> 84f; else -> 66f }
-    val motes = remember { List(18) { i -> Triple((i * 2.39996f) % 6.2832f, 0.66f + (i * 37 % 30) / 100f, ((i * 53) % 100) / 100f) } }
+    val c1 by animateColorAsState(t1, m.stateSpring(), label = "c1")
+    val c2 by animateColorAsState(t2, m.stateSpring(), label = "c2")
+    val c3 by animateColorAsState(t3, m.stateSpring(), label = "c3")
+    val swirl = if (state == OrbState.THINKING) 2.4f else 1f
     Canvas(modifier.size(size).semantics { contentDescription = label }) {
         val r = this.size.minDimension / 2f
         val ctr = Offset(r, r)
         val f = OrbMath.frame(state, level, breath, phase, kick.value, reduced)
-        val beat = if (reduced) 0f else (t * bpm / 60f)
-        val pulse = ecg(beat % 1f).coerceAtLeast(0f)
-        // Core radius: OrbMath's core (0.56–0.82 of r) scaled down to leave room for the glow and the ring
-        val coreR = r * f.core * (if (heartbeat) 0.6f else 0.78f) * (1f + 0.04f * pulse)
-        // Glow
-        drawCircle(Brush.radialGradient(listOf(core.copy(alpha = 0.40f), rim.copy(alpha = 0.16f), Color.Transparent), ctr,
+        val scale = if (halo) 0.56f else 0.8f
+        val coreR = r * f.core * scale
+        // Warm diffuse light behind
+        drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.40f), c2.copy(alpha = 0.14f), Color.Transparent), ctr,
             r * f.outerGlow.coerceAtMost(1f)), radius = r * f.outerGlow.coerceAtMost(1f), center = ctr)
-        // Motes
-        if (!reduced) motes.forEach { (a0, rr, z) ->
-            val a = a0 + t * (0.05f + 0.1f * z) * (if (state == OrbState.THINKING) 3f else 1f) * (if (z > 0.5f) 1f else -1f)
-            val d = r * (rr + 0.03f * sin(t * 2f + z * 9f)).coerceAtMost(0.97f)
-            drawCircle(lerpColor(core, rim, z).copy(alpha = 0.25f + 0.5f * z), radius = r * (0.008f + 0.012f * z),
-                center = Offset(r + cos(a) * d, r + sin(a) * d * 0.92f))
+        // Breathing halo rings (home hero): calm 4 s rhythm, three rings offset in phase
+        if (halo) for (k in 0 until 3) {
+            val p = if (reduced) 0.35f + k * 0.2f else ((breath * 0.5f + t * 0.125f + k / 3f) % 1f)
+            val rr = coreR * (1.15f + 0.75f * p)
+            if (rr < r) drawCircle(c2.copy(alpha = 0.32f * (1f - p)), radius = rr, center = ctr, style = Stroke(r * 0.006f + r * 0.01f * (1f - p)))
         }
         // Listening ripple (only while the voice is loud — never a fake loop)
-        f.ripple?.let { rr -> drawCircle(core.copy(alpha = 0.35f * (1f - phase)), radius = r * rr.coerceAtMost(1f), center = ctr, style = Stroke(r * 0.02f)) }
-        // Liquid core
-        val blob = Path()
-        val n = 72
-        for (i in 0..n) {
-            val a = i / n.toFloat() * 6.2832f
-            val w = 1f + (if (reduced) 0f else 0.022f * sin(3 * a + t * 1.3f) + 0.016f * sin(5 * a - t * 1.9f) + 0.014f * sin(2 * a + t * 0.7f) +
-                level * 0.06f * sin(7 * a + t * 6f))
-            val x = r + cos(a) * coreR * w; val y = r + sin(a) * coreR * w
-            if (i == 0) blob.moveTo(x, y) else blob.lineTo(x, y)
-        }
-        blob.close()
-        drawPath(blob, Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), lerpColor(core, Color.White, 0.25f), core.copy(alpha = 0.95f), rim.copy(alpha = 0.9f)),
-            center = Offset(r - coreR * 0.35f, r - coreR * 0.4f), radius = coreR * 1.25f))
-        clipPath(blob) {
-            for (j in 0 until 3) {
-                val a = t * (0.4f + j * 0.17f) + j * 2.1f
-                val cc = Offset(r + cos(a) * coreR * 0.45f, r + sin(a * 1.3f) * coreR * 0.4f)
-                drawCircle(Brush.radialGradient(listOf((if (j % 2 == 1) rim else Color(0xFFC8FFF5)).copy(alpha = 0.4f), Color.Transparent), cc, coreR * 0.8f),
-                    radius = coreR * 0.8f, center = cc)
+        f.ripple?.let { rr -> drawCircle(c1.copy(alpha = 0.35f * (1f - phase)), radius = (r * rr * scale * 1.25f).coerceAtMost(r), center = ctr, style = Stroke(r * 0.015f)) }
+        // Three watercolour blobs
+        val blobs = listOf(Triple(c3, Offset(0f, 0.16f), 0.78f), Triple(c2, Offset(0.14f, 0.02f), 0.92f), Triple(c1, Offset(-0.12f, -0.06f), 1f))
+        blobs.forEachIndexed { j, (col, off, sz) ->
+            val ph = j * 2f
+            val cx = r + (off.x + 0.04f * sin(t * 0.5f * swirl + ph)) * coreR * 1.6f
+            val cy = r + (off.y + 0.04f * cos(t * 0.4f * swirl + ph)) * coreR * 1.6f
+            val br = (1f + (if (reduced) 0f else 0.05f * sin(t * 1.2f + ph)) + 0.12f * level) * sz * coreR * 0.95f
+            val path = Path()
+            val n = 60
+            for (i in 0..n) {
+                val a = i / n.toFloat() * 6.2832f
+                val w = 1f + (if (reduced) 0f else 0.07f * sin(3 * a + t * 0.8f * swirl + ph) + 0.045f * sin(2 * a - t * 0.6f + ph)) +
+                    level * 0.06f * sin(6 * a + t * 5f)
+                val x = cx + cos(a) * br * w; val y = cy + sin(a) * br * w
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawCircle(Brush.radialGradient(listOf(Color.Transparent, rim.copy(alpha = 0.55f)), ctr, coreR * 1.05f), radius = coreR * 1.1f, center = ctr)
-            val hl = Offset(r - coreR * 0.38f, r - coreR * 0.45f)
-            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.7f), Color.Transparent), hl, coreR * 0.38f), radius = coreR * 0.38f, center = hl)
+            path.close()
+            drawPath(path, Brush.radialGradient(listOf(col.copy(alpha = 0.85f), col.copy(alpha = 0.5f)), Offset(cx - br * 0.3f, cy - br * 0.3f), br * 1.3f))
         }
-        // Thinking: a bright arc sweeping round the core
+        // Soft highlight
+        val hl = Offset(r - coreR * 0.35f, r - coreR * 0.5f)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), hl, coreR * 0.42f), radius = coreR * 0.42f, center = hl)
+        // Thinking: a soft dotted orbit
         f.arcStart?.let { start ->
-            val d = 2 * coreR * 1.14f
-            drawArc(Color.White.copy(alpha = 0.55f), startAngle = start, sweepAngle = 80f, useCenter = false,
-                topLeft = Offset(r - d / 2, r - d / 2), size = Size(d, d), style = Stroke(width = r * 0.025f, cap = StrokeCap.Round))
-        }
-        // Heartbeat ring: an ECG trace that travels round the orb, its tail fading
-        if (heartbeat) {
-            val ringR = coreR + r * 0.2f
-            val head = if (reduced) 0.12f else (beat * 0.25f) % 1f
-            val seg = 200
-            fun pt(u: Float): Offset { val a = u * 6.2832f - PI.toFloat() / 2; val rr = ringR + ecg(u * 6f) * r * 0.075f; return Offset(r + cos(a) * rr, r + sin(a) * rr) }
-            drawCircle(Color.White.copy(alpha = 0.06f), radius = ringR, center = ctr, style = Stroke(r * 0.004f))
-            for (i in 0 until seg) {
-                val u0 = i / seg.toFloat(); val u1 = (i + 1) / seg.toFloat()
-                val d = ((head - u1) + 1f) % 1f
-                val tail = (1f - d).let { it * it }.let { if (reduced) 0.5f else it }
-                if (tail < 0.02f) continue
-                drawLine(lerpColor(rim, core, tail).copy(alpha = 0.85f * tail), pt(u0), pt(u1), strokeWidth = r * (0.006f + 0.012f * tail), cap = StrokeCap.Round)
+            val d = coreR * 1.45f
+            for (k in 0 until 6) {
+                val a = Math.toRadians((start + k * 14f).toDouble()).toFloat()
+                drawCircle(c1.copy(alpha = 0.9f - k * 0.13f), radius = r * (0.022f - k * 0.0025f), center = Offset(r + cos(a) * d, r + sin(a) * d))
             }
-            val h = pt(head)
-            drawCircle(Brush.radialGradient(listOf(core.copy(alpha = 0.9f), Color.Transparent), h, r * 0.07f), radius = r * 0.07f, center = h)
-            drawCircle(Color.White, radius = r * 0.012f, center = h)
         }
     }
 }
@@ -192,7 +172,7 @@ fun VoiceOrb(state: OrbState, amplitude: Float, modifier: Modifier = Modifier, s
 private fun lerpColor(a: Color, b: Color, t: Float) = Color(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t, a.alpha + (b.alpha - a.alpha) * t)
 
 /**
- * Live waveform of real audio levels (newest on the right), drawn as rounded bars lit aqua → iris. Draws exactly
+ * Live waveform of real audio levels (newest on the right), drawn as rounded bars shading peach → sage. Draws exactly
  * what it is given — the microphone's recent levels — so silence looks flat.
  */
 @Composable
@@ -207,7 +187,7 @@ fun VoiceWaveform(levels: List<Float>, modifier: Modifier = Modifier, height: Dp
             val l = lv.coerceIn(0f, 1f)
             val bh = (h * (0.08f + 0.92f * l))
             val x = (start + i) * slot + slot * 0.25f
-            val col = lerpColor(c.iris, c.accent, (start + i) / bars.toFloat())
+            val col = lerpColor(c.blush, c.accent, (start + i) / bars.toFloat())
             drawRoundRect(col.copy(alpha = 0.3f + 0.7f * l), topLeft = Offset(x, (h - bh) / 2),
                 size = Size(slot * 0.5f, bh), cornerRadius = CornerRadius(slot * 0.25f))
         }

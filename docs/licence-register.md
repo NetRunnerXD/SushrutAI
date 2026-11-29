@@ -39,5 +39,6 @@ Review before any commercial launch.
 | ICMR Standard Treatment Workflows | 27 specialty PDFs → 956 KB chunks | `data/sources/icmr_stw/` | Government of India public guidance | Retrieval with attribution | Keep "source: ICMR STW" citations |
 | MedMCQA (validation split) | Model accuracy eval | `data/eval/medmcqa/` | Apache-2.0 (per dataset card; verify) | Evaluation | — |
 | Google Noto Sans Gurmukhi, Noto Nastaliq Urdu (via next/font, self-hosted) | Punjabi and Urdu interface text | `apps/web` build | SIL OFL 1.1 | Any | — |
+| Fraunces (variable), Nunito (variable) — github.com/google/fonts | Android app display and body typefaces (Soft Wellness redesign) | `apps/android/core/designsystem/src/main/res/font/` | SIL OFL 1.1 | Any | — |
 | OpenStreetMap data via the Overpass API (nearby hospitals) | Emergency sheet | queried live, last list cached on the device | ODbL 1.0 (attribution: "© OpenStreetMap contributors") | Any, with attribution | Shown as "From OpenStreetMap" |
 | Google Gemini API, Google Places API (New), Sarvam AI, ElevenLabs | Optional cloud answers / voice / phone numbers | cloud services, only when a key is set and the person chooses them | Service terms of each provider (not open licences) | Per provider terms; Gemini free tier may use inputs to improve Google products | Disclosed in the consent text and docs/API_KEYS.md |

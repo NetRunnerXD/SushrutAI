@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -40,9 +41,12 @@ import androidx.compose.ui.graphics.addOutline
 import kotlin.math.sin
 
 /**
- * Frosted glass: a translucent fill lit from above, an optional accent wash in the top-left corner, and a
- * hairline that is bright on the top edge and fades towards the bottom. On light / high-contrast themes it
- * falls back to an opaque surface with a normal outline, so readability never depends on what is behind it.
+ * The app's surface. Three renderings from one call, chosen by the theme's [SurfaceStyle]:
+ * - SOFT (Wellness, default): frosted cream over the backdrop, a warm diffuse shadow, a white hairline that catches
+ *   light on the top edge, and an optional pastel wash of [accent] from the top-left corner.
+ * - GLASS (Wellness Night): translucent warm glass, light-from-above hairline, accent wash.
+ * - FLAT (high contrast): opaque surface with a strong outline, so legibility never depends on the backdrop.
+ * [glow] (0–1) adds a soft halo in the accent (used while the AI is talking about that card).
  */
 fun Modifier.glass(
     shape: Shape = RoundedCornerShape(Radius.xl),
@@ -51,20 +55,28 @@ fun Modifier.glass(
     glow: Float = 0f,
 ): Modifier = composed {
     val c = Sushrut.colors
-    if (!c.isDark) {
-        return@composed this.clip(shape).background(accent?.let { lerpSoft(c.surface, it, 0.10f) } ?: c.surface)
-            .border(1.dp, if (glow > 0f && accent != null) accent else c.outline, shape)
+    when (c.surfaceStyle) {
+        SurfaceStyle.FLAT -> this.clip(shape).background(c.surface).border(if (glow > 0f) 2.dp else 1.dp, if (glow > 0f && accent != null) accent else c.outline, shape)
+        SurfaceStyle.SOFT -> this
+            .then(if (glow > 0f && accent != null) Modifier.accentGlow(accent, glow, shape) else Modifier)
+            .shadow(14.dp * strength, shape, ambientColor = Color(0xFF8A5A2B).copy(alpha = 0.10f), spotColor = Color(0xFF8A5A2B).copy(alpha = 0.16f))
+            .clip(shape)
+            .background(c.surface.copy(alpha = 0.86f))
+            .then(if (accent != null) Modifier.background(Brush.linearGradient(listOf(accent.copy(alpha = 0.13f * strength), Color.Transparent),
+                start = Offset.Zero, end = Offset(800f, 700f))) else Modifier)
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f),
+                (accent ?: c.outline).copy(alpha = if (accent != null) 0.18f + 0.45f * glow else 0.55f))), shape)
+        SurfaceStyle.GLASS -> this
+            .then(if (glow > 0f && accent != null) Modifier.accentGlow(accent, glow, shape) else Modifier)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f * strength), Color.White.copy(alpha = 0.025f * strength))))
+            .background(c.surface.copy(alpha = 0.5f))
+            .then(if (accent != null) Modifier.background(Brush.linearGradient(listOf(accent.copy(alpha = 0.14f * strength), Color.Transparent),
+                start = Offset.Zero, end = Offset(900f, 900f))) else Modifier)
+            .border(1.dp, Brush.verticalGradient(listOf(
+                (accent ?: Color.White).copy(alpha = if (accent != null) 0.38f + 0.4f * glow else 0.14f),
+                Color.White.copy(alpha = 0.03f))), shape)
     }
-    this
-        .then(if (glow > 0f && accent != null) Modifier.accentGlow(accent, glow, shape) else Modifier)
-        .clip(shape)
-        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.075f * strength), Color.White.copy(alpha = 0.03f * strength))))
-        .background(c.surface.copy(alpha = 0.42f))
-        .then(if (accent != null) Modifier.background(Brush.linearGradient(listOf(accent.copy(alpha = 0.16f * strength), Color.Transparent),
-            start = Offset.Zero, end = Offset(900f, 900f))) else Modifier)
-        .border(1.dp, Brush.verticalGradient(listOf(
-            (accent ?: Color.White).copy(alpha = if (accent != null) 0.42f + 0.4f * glow else 0.16f),
-            Color.White.copy(alpha = 0.03f))), shape)
 }
 
 private fun lerpSoft(a: Color, b: Color, t: Float) = Color(
@@ -77,7 +89,7 @@ fun Modifier.accentGlow(color: Color, intensity: Float, shape: Shape = RoundedCo
     val steps = 6
     for (i in steps downTo 1) {
         val spread = i * 3.dp.toPx()
-        val a = 0.07f * intensity * (1f - i / (steps + 1f))
+        val a = 0.06f * intensity * (1f - i / (steps + 1f))
         val path = androidx.compose.ui.graphics.Path().apply { addOutline(o) }
         drawPath(path, color.copy(alpha = a), style = androidx.compose.ui.graphics.drawscope.Stroke(width = spread * 2))
     }
@@ -113,32 +125,34 @@ fun GlassIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp
 }
 
 /**
- * Midnight backdrop: slow-drifting light blooms (aqua, iris, a warm ember at the bottom) with a vignette. The
- * bloom colours spring to [primary]/[secondary] so the whole screen re-tints with state (listening, thinking,
- * emergency). Static under reduced motion; plain background on light themes.
+ * Living backdrop: slow-drifting pastel light (peach top-left, sage right, lilac at the bottom) over cream — or over
+ * warm umber at night. [primary]/[secondary] spring to new hues so the whole screen re-tints with state (listening,
+ * thinking, an emergency warms it to coral). Static under reduced motion; plain in high contrast.
  */
 @Composable
-fun AuroraBackground(modifier: Modifier = Modifier, primary: Color = Sushrut.colors.accent, secondary: Color = Sushrut.colors.iris,
-                     ember: Color = Sushrut.colors.danger, intensity: Float = 1f) {
+fun AuroraBackground(modifier: Modifier = Modifier, primary: Color = Sushrut.colors.blush, secondary: Color = Sushrut.colors.sage,
+                     ember: Color = Sushrut.colors.lilac, intensity: Float = 1f) {
     val c = Sushrut.colors
-    if (!c.isDark) { Box(modifier.fillMaxSize().background(c.background)); return }
+    if (c.surfaceStyle == SurfaceStyle.FLAT) { Box(modifier.fillMaxSize().background(c.background)); return }
     val m = Sushrut.motion
-    val a by animateColorAsState(primary, m.tween(1200), label = "auroraA")
-    val b by animateColorAsState(secondary, m.tween(1200), label = "auroraB")
-    val e by animateColorAsState(ember, m.tween(1200), label = "auroraE")
+    val a by animateColorAsState(primary, m.tween(1400), label = "auroraA")
+    val b by animateColorAsState(secondary, m.tween(1400), label = "auroraB")
+    val e by animateColorAsState(ember, m.tween(1400), label = "auroraE")
     val k by animateFloatAsState(intensity, m.tween(900), label = "auroraK")
     val loop = rememberInfiniteTransition(label = "aurora")
-    val tt by loop.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(if (m.reduced) 1 else 52_000, easing = LinearEasing)), label = "t")
+    val tt by loop.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(if (m.reduced) 1 else 60_000, easing = LinearEasing)), label = "t")
     val t = if (m.reduced) 0f else tt
+    val dark = c.isDark
     Canvas(modifier.fillMaxSize()) {
         drawRect(c.background)
         val w = size.width; val h = size.height
         fun bloom(col: Color, cx: Float, cy: Float, r: Float, alpha: Float) = drawCircle(
-            Brush.radialGradient(listOf(col.copy(alpha = alpha), col.copy(alpha = alpha * 0.32f), Color.Transparent), Offset(cx, cy), r),
+            Brush.radialGradient(listOf(col.copy(alpha = alpha), col.copy(alpha = alpha * 0.35f), Color.Transparent), Offset(cx, cy), r),
             radius = r, center = Offset(cx, cy))
-        bloom(a, w * (0.18f + 0.08f * sin(t)), h * (0.16f + 0.04f * cos(t * 1.3f)), w * 0.98f, 0.26f * k)
-        bloom(b, w * (0.92f + 0.06f * cos(t * 0.8f)), h * (0.40f + 0.05f * sin(t * 1.1f)), w * 0.88f, 0.22f * k)
-        bloom(e, w * (0.25f + 0.1f * cos(t * 0.6f)), h * (0.98f + 0.02f * sin(t)), w * 0.92f, 0.10f * k)
-        drawRect(Brush.radialGradient(listOf(Color.Transparent, c.background.copy(alpha = 0.8f)), Offset(w / 2f, h * 0.42f), h * 0.8f))
+        val g = if (dark) 0.42f else 1f
+        bloom(a, w * (0.12f + 0.06f * sin(t)), h * (0.10f + 0.03f * cos(t * 1.3f)), w * 0.95f, 0.50f * k * g)
+        bloom(b, w * (0.96f + 0.05f * cos(t * 0.8f)), h * (0.44f + 0.04f * sin(t * 1.1f)), w * 0.85f, 0.42f * k * g)
+        bloom(e, w * (0.2f + 0.08f * cos(t * 0.6f)), h * (0.98f + 0.02f * sin(t)), w * 0.95f, 0.32f * k * g)
+        if (dark) drawRect(Brush.radialGradient(listOf(Color.Transparent, c.background.copy(alpha = 0.7f)), Offset(w / 2f, h * 0.42f), h * 0.8f))
     }
 }

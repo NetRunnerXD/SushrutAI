@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -63,12 +64,11 @@ fun SushrutButton(
     }
     val surface: Modifier = when {
         !enabled -> Modifier.clip(shape).background(c.surfaceSunken)
-        tone == ButtonTone.PRIMARY -> Modifier.accentGlow(c.accent, if (c.isDark) 0.9f else 0f, shape).clip(shape)
-            .background(if (c.isDark) Brush.linearGradient(listOf(lighten(c.accent, 0.35f), c.accent, darken(c.accent, 0.12f)), Offset.Zero, Offset(700f, 300f))
-                        else Brush.linearGradient(listOf(c.accent, c.accent)))
-        tone == ButtonTone.DANGER -> Modifier.accentGlow(c.danger, if (c.isDark) 0.9f else 0f, shape).clip(shape)
-            .background(if (c.isDark) Brush.linearGradient(listOf(lighten(c.danger, 0.25f), c.danger), Offset.Zero, Offset(700f, 300f))
-                        else Brush.linearGradient(listOf(c.danger, c.danger)))
+        // Gentle gradients with a soft tinted shadow (none in high contrast)
+        tone == ButtonTone.PRIMARY -> Modifier.softShadow(c.accent, c.surfaceStyle != SurfaceStyle.FLAT, shape).clip(shape)
+            .background(Brush.linearGradient(listOf(lighten(c.accent, 0.18f), c.accent), Offset.Zero, Offset(700f, 300f)))
+        tone == ButtonTone.DANGER -> Modifier.softShadow(c.danger, c.surfaceStyle != SurfaceStyle.FLAT, shape).clip(shape)
+            .background(Brush.linearGradient(listOf(lighten(c.danger, 0.15f), c.danger), Offset.Zero, Offset(700f, 300f)))
         tone == ButtonTone.SECONDARY -> Modifier.glass(shape)
         else -> Modifier.clip(shape)
     }
@@ -88,6 +88,9 @@ fun SushrutButton(
         Text(text, style = Sushrut.type.labelLarge, color = fg, textAlign = TextAlign.Center)
     }
 }
+
+internal fun Modifier.softShadow(color: Color, on: Boolean, shape: androidx.compose.ui.graphics.Shape): Modifier =
+    if (!on) this else this.shadow(10.dp, shape, ambientColor = color.copy(alpha = 0.35f), spotColor = color.copy(alpha = 0.45f))
 
 internal fun lighten(c: Color, t: Float) = Color(c.red + (1 - c.red) * t, c.green + (1 - c.green) * t, c.blue + (1 - c.blue) * t, c.alpha)
 internal fun darken(c: Color, t: Float) = Color(c.red * (1 - t), c.green * (1 - t), c.blue * (1 - t), c.alpha)
@@ -119,7 +122,7 @@ fun SushrutCard(
     Column(
         modifier
             .then(if (onClick != null) Modifier.pressable(pressedScale = 0.98f, onClick = onClick) else Modifier)
-            .then(if (c.isDark || tint == null) Modifier.glass(shape, acc) else Modifier.clip(shape).background(tint).border(1.dp, c.outline, shape))
+            .then(if (c.surfaceStyle != SurfaceStyle.FLAT || tint == null) Modifier.glass(shape, acc) else Modifier.clip(shape).background(tint).border(1.dp, c.outline, shape))
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         content = content,
@@ -176,7 +179,7 @@ fun SushrutChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: 
         modifier
             .defaultMinSize(minHeight = 44.dp)
             .pressable(pressedScale = 0.93f, onClick = onClick)
-            .then(if (sel > 0.01f) Modifier.accentGlow(c.accent, sel * (if (c.isDark) 0.8f else 0f), CircleShape) else Modifier)
+            .then(if (sel > 0.01f) Modifier.accentGlow(c.accent, sel * 0.6f, CircleShape) else Modifier)
             .glass(CircleShape)
             .background(c.accent.copy(alpha = sel), CircleShape)
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
@@ -205,7 +208,7 @@ fun ScreenHeading(title: String, kicker: String? = null, modifier: Modifier = Mo
 /** Icon in a softly lit rounded square (list rows, quick actions). */
 @Composable
 fun IconMedallion(icon: ImageVector, accent: Color, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 44.dp) {
-    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.42f)).background(accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(size * 0.5f))
     }
 }

@@ -12,49 +12,47 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK, HIGH_CONTRAST }
 
-val LocalSushrutColors = staticCompositionLocalOf { DarkColors }
+val LocalSushrutColors = staticCompositionLocalOf { LightColors }
 val LocalMotion = staticCompositionLocalOf { Motion(reduced = false) }
 
-/** Display / headings / labels: geometric, a little technical. Bundled (offline-first, no font download). */
-val SpaceGrotesk = FontFamily(
-    Font(R.font.space_grotesk_regular, FontWeight.Normal),
-    Font(R.font.space_grotesk_medium, FontWeight.Medium),
-    Font(R.font.space_grotesk_semibold, FontWeight.SemiBold),
-    Font(R.font.space_grotesk_bold, FontWeight.Bold),
-)
+/** Display and headings: Fraunces, a soft optical-size serif (variable font, SOFT axis at its softest). */
+@OptIn(ExperimentalTextApi::class)
+private fun fraunces(w: FontWeight) = Font(R.font.fraunces, w, variationSettings = FontVariation.Settings(
+    FontVariation.weight(w.weight), FontVariation.Setting("SOFT", 100f), FontVariation.Setting("opsz", 48f)))
+val Fraunces = FontFamily(fraunces(FontWeight.Normal), fraunces(FontWeight.Medium), fraunces(FontWeight.SemiBold))
 
-/** Reading text: Inter. Indic scripts fall back to the system font automatically. */
-val Inter = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-)
+/** Reading text and labels: Nunito, rounded and friendly (variable font). Indic scripts fall back to the system font. */
+@OptIn(ExperimentalTextApi::class)
+private fun nunito(w: FontWeight) = Font(R.font.nunito, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+val Nunito = FontFamily(nunito(FontWeight.Normal), nunito(FontWeight.Medium), nunito(FontWeight.SemiBold), nunito(FontWeight.Bold))
 
 /** Type scale; every size is multiplied by the user's text scale (1.0–1.6) from Settings. */
 private fun typography(scale: Float): Typography {
     fun s(v: Float): TextUnit = (v * scale).sp
-    val sg = SpaceGrotesk; val inter = Inter
+    val serif = Fraunces; val round = Nunito
     return Typography(
-        displayLarge = TextStyle(fontFamily = sg, fontSize = s(40f), lineHeight = s(44f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp),
-        displayMedium = TextStyle(fontFamily = sg, fontSize = s(32f), lineHeight = s(37f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp),
-        displaySmall = TextStyle(fontFamily = sg, fontSize = s(28f), lineHeight = s(33f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp),
-        headlineMedium = TextStyle(fontFamily = sg, fontSize = s(25f), lineHeight = s(31f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
-        headlineSmall = TextStyle(fontFamily = sg, fontSize = s(22f), lineHeight = s(28f), fontWeight = FontWeight.SemiBold),
-        titleLarge = TextStyle(fontFamily = sg, fontSize = s(20f), lineHeight = s(26f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
-        titleMedium = TextStyle(fontFamily = sg, fontSize = s(17f), lineHeight = s(23f), fontWeight = FontWeight.Medium),
-        titleSmall = TextStyle(fontFamily = sg, fontSize = s(15f), lineHeight = s(20f), fontWeight = FontWeight.Medium),
-        bodyLarge = TextStyle(fontFamily = inter, fontSize = s(17f), lineHeight = s(25f)),
-        bodyMedium = TextStyle(fontFamily = inter, fontSize = s(15f), lineHeight = s(22f)),
-        bodySmall = TextStyle(fontFamily = inter, fontSize = s(13f), lineHeight = s(18f)),
-        labelLarge = TextStyle(fontFamily = inter, fontSize = s(15.5f), lineHeight = s(20f), fontWeight = FontWeight.SemiBold),
-        labelMedium = TextStyle(fontFamily = inter, fontSize = s(13.5f), lineHeight = s(18f), fontWeight = FontWeight.Medium),
-        // Kickers / section labels: tracked-out Space Grotesk caps
-        labelSmall = TextStyle(fontFamily = sg, fontSize = s(11.5f), lineHeight = s(15f), fontWeight = FontWeight.Medium, letterSpacing = 1.8.sp),
+        displayLarge = TextStyle(fontFamily = serif, fontSize = s(40f), lineHeight = s(46f), fontWeight = FontWeight.Medium, letterSpacing = (-0.4).sp),
+        displayMedium = TextStyle(fontFamily = serif, fontSize = s(33f), lineHeight = s(39f), fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp),
+        displaySmall = TextStyle(fontFamily = serif, fontSize = s(29f), lineHeight = s(35f), fontWeight = FontWeight.Medium, letterSpacing = (-0.2).sp),
+        headlineMedium = TextStyle(fontFamily = serif, fontSize = s(25f), lineHeight = s(31f), fontWeight = FontWeight.Medium),
+        headlineSmall = TextStyle(fontFamily = serif, fontSize = s(22f), lineHeight = s(28f), fontWeight = FontWeight.Medium),
+        titleLarge = TextStyle(fontFamily = serif, fontSize = s(20f), lineHeight = s(26f), fontWeight = FontWeight.SemiBold),
+        titleMedium = TextStyle(fontFamily = round, fontSize = s(17f), lineHeight = s(23f), fontWeight = FontWeight.Bold),
+        titleSmall = TextStyle(fontFamily = round, fontSize = s(15f), lineHeight = s(20f), fontWeight = FontWeight.Bold),
+        bodyLarge = TextStyle(fontFamily = round, fontSize = s(17f), lineHeight = s(25f)),
+        bodyMedium = TextStyle(fontFamily = round, fontSize = s(15f), lineHeight = s(22f)),
+        bodySmall = TextStyle(fontFamily = round, fontSize = s(13f), lineHeight = s(18f)),
+        labelLarge = TextStyle(fontFamily = round, fontSize = s(16f), lineHeight = s(20f), fontWeight = FontWeight.Bold),
+        labelMedium = TextStyle(fontFamily = round, fontSize = s(14f), lineHeight = s(18f), fontWeight = FontWeight.SemiBold),
+        // Kickers / section labels: tracked caps
+        labelSmall = TextStyle(fontFamily = round, fontSize = s(11.5f), lineHeight = s(15f), fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
     )
 }
 
@@ -68,8 +66,8 @@ private fun systemReducedMotion(): Boolean {
 }
 
 /**
- * SushrutAI theme. Midnight (dark) is the signature look and what "System" resolves to; Light and High contrast
- * stay available in Settings for people who read better on a bright screen.
+ * SushrutAI theme. Soft Wellness (warm cream, sage, peach) is the signature look and what "System" resolves to;
+ * Dark gives the same family after dark ("Wellness Night"); High contrast stays for low vision.
  */
 @Composable
 fun SushrutTheme(
@@ -80,8 +78,8 @@ fun SushrutTheme(
 ) {
     val colors = when (mode) {
         ThemeMode.HIGH_CONTRAST -> HighContrastColors
-        ThemeMode.LIGHT -> LightColors
-        ThemeMode.DARK, ThemeMode.SYSTEM -> DarkColors
+        ThemeMode.DARK -> DarkColors
+        ThemeMode.LIGHT, ThemeMode.SYSTEM -> LightColors
     }
     val m3 = if (colors.isDark) {
         darkColorScheme(primary = colors.accent, onPrimary = colors.onAccent, secondary = colors.iris, background = colors.background,
