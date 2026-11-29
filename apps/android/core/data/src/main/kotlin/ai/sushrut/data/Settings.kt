@@ -1,0 +1,153 @@
+package ai.sushrut.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class AiEngine { FIREBASE, SERVER }
+enum class ThemeChoice { SYSTEM, LIGHT, DARK, HIGH_CONTRAST }
+
+/** Device settings (no health data — that lives encrypted in Room). */
+data class AppSettings(
+    val onboarded: Boolean = false,
+    val language: String = "en",          // en | bn
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val textScale: Float = 1f,            // 1.0–1.6
+    val speechRate: Float = 1f,           // 0.8–1.2 (used by voice in Phase 5)
+    val elderlyMode: Boolean = false,
+    val reducedMotion: Boolean = false,
+    val engine: AiEngine = AiEngine.FIREBASE,
+    val serverUrl: String = "",
+    val voiceName: String = "Aoede",
+    val cloudAiConsent: Boolean = false,  // explicit consent to send consultation text/audio to Gemini or the server
+    val notifications: Boolean = true,
+    /** SHA-256 of the server's TLS certificate the user confirmed (self-signed LAN certificate), "" = none yet. */
+    val serverCertPin: String = "",
+    val geminiModel: String = DEFAULT_GEMINI_MODEL,
+    /** The voice model (Gemini Live); it only works over a live audio connection, never for text. */
+    val liveModel: String = DEFAULT_LIVE_MODEL,
+) {
+    companion object {
+        const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+        const val DEFAULT_LIVE_MODEL = "gemini-3.8-live"
+        /** Models Google has retired for new projects; a stored one is replaced by the default on read. */
+        val RETIRED_GEMINI_MODELS = setOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
+        /** Live / native-audio models answer only over a streaming voice connection. */
+        fun isLiveModel(name: String): Boolean = name.trim().lowercase().let { "live" in it || "native-audio" in it }
+
+        /**
+         * Model ids are lower case with dashes ("gemini-3.8-live"). Typed forms such as "Gemini 3.8-live",
+         * "models/gemini-3.8-live" or a trailing space are tidied; anything else is not a model id (Google closes
+         * a Live connection at setup with "unexpected model name format").
+         */
+        fun normaliseModel(raw: String?): String? {
+            val s = raw?.trim()?.lowercase()?.removePrefix("models/")?.replace(Regex("\\s+"), "-") ?: return null
+            return s.takeIf { Regex("^[a-z0-9][a-z0-9.\\-]*[a-z0-9]$").matches(it) }
+        }
+
+        /** The text model to use: never a retired, malformed or voice-only (Live) model. */
+        fun usableModel(stored: String?): String =
+            normaliseModel(stored)?.takeIf { it !in RETIRED_GEMINI_MODELS && !isLiveModel(it) } ?: DEFAULT_GEMINI_MODEL
+
+        /** The voice model to use: only a well-formed Live model. A Live name typed in the text box before is moved here. */
+        fun usableLiveModel(stored: String?, textStored: String? = null): String =
+            normaliseModel(stored)?.takeIf { isLiveModel(it) }
+                ?: normaliseModel(textStored)?.takeIf { isLiveModel(it) } ?: DEFAULT_LIVE_MODEL
+    }
+
+    /** Elderly mode never shows text smaller than 1.3×. */
+    val effectiveTextScale: Float get() = if (elderlyMode) maxOf(textScale, 1.3f) else textScale
+}
+
+private val Context.store: DataStore<Preferences> by preferencesDataStore("settings")
+
+@Singleton
+class SettingsRepository @Inject constructor(@ApplicationContext private val ctx: Context) {
+    private object K {
+        val onboarded = booleanPreferencesKey("onboarded")
+        val language = stringPreferencesKey("language")
+        val theme = stringPreferencesKey("theme")
+        val textScale = floatPreferencesKey("text_scale")
+        val speechRate = floatPreferencesKey("speech_rate")
+        val elderly = booleanPreferencesKey("elderly")
+        val reducedMotion = booleanPreferencesKey("reduced_motion")
+        val engine = stringPreferencesKey("engine")
+        val serverUrl = stringPreferencesKey("server_url")
+        val voice = stringPreferencesKey("voice")
+        val cloudConsent = booleanPreferencesKey("cloud_consent")
+        val notifications = booleanPreferencesKey("notifications")
+        val certPin = stringPreferencesKey("server_cert_pin")
+        val geminiModel = stringPreferencesKey("gemini_model")
+        val liveModel = stringPreferencesKey("live_model")
+        val tokens = stringPreferencesKey("server_tokens_enc")
+        val activeMember = stringPreferencesKey("active_member")
+    }
+
+    val settings: Flow<AppSettings> = ctx.store.data.map { p ->
+        val d = AppSettings()
+        AppSettings(
+            onboarded = p[K.onboarded] ?: d.onboarded,
+            language = p[K.language] ?: d.language,
+            theme = p[K.theme]?.let { runCatching { ThemeChoice.valueOf(it) }.getOrNull() } ?: d.theme,
+            textScale = p[K.textScale] ?: d.textScale,
+            speechRate = p[K.speechRate] ?: d.speechRate,
+            elderlyMode = p[K.elderly] ?: d.elderlyMode,
+            reducedMotion = p[K.reducedMotion] ?: d.reducedMotion,
+            engine = p[K.engine]?.let { runCatching { AiEngine.valueOf(it) }.getOrNull() } ?: d.engine,
+            serverUrl = p[K.serverUrl] ?: d.serverUrl,
+            voiceName = p[K.voice] ?: d.voiceName,
+            cloudAiConsent = p[K.cloudConsent] ?: d.cloudAiConsent,
+            notifications = p[K.notifications] ?: d.notifications,
+            serverCertPin = p[K.certPin] ?: d.serverCertPin,
+            geminiModel = AppSettings.usableModel(p[K.geminiModel]),
+            liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
+        )
+    }
+
+    suspend fun update(f: (AppSettings) -> AppSettings) {
+        ctx.store.edit { p ->
+            val cur = AppSettings(
+                onboarded = p[K.onboarded] ?: false, language = p[K.language] ?: "en",
+                theme = p[K.theme]?.let { runCatching { ThemeChoice.valueOf(it) }.getOrNull() } ?: ThemeChoice.SYSTEM,
+                textScale = p[K.textScale] ?: 1f, speechRate = p[K.speechRate] ?: 1f, elderlyMode = p[K.elderly] ?: false,
+                reducedMotion = p[K.reducedMotion] ?: false,
+                engine = p[K.engine]?.let { runCatching { AiEngine.valueOf(it) }.getOrNull() } ?: AiEngine.FIREBASE,
+                serverUrl = p[K.serverUrl] ?: "", voiceName = p[K.voice] ?: "Aoede",
+                cloudAiConsent = p[K.cloudConsent] ?: false, notifications = p[K.notifications] ?: true,
+                serverCertPin = p[K.certPin] ?: "", geminiModel = AppSettings.usableModel(p[K.geminiModel]),
+                liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
+            )
+            val n = f(cur)
+            p[K.onboarded] = n.onboarded; p[K.language] = n.language; p[K.theme] = n.theme.name
+            p[K.textScale] = n.textScale.coerceIn(1f, 1.6f); p[K.speechRate] = n.speechRate.coerceIn(0.8f, 1.2f)
+            p[K.elderly] = n.elderlyMode; p[K.reducedMotion] = n.reducedMotion; p[K.engine] = n.engine.name
+            p[K.serverUrl] = n.serverUrl.trim(); p[K.voice] = n.voiceName; p[K.cloudConsent] = n.cloudAiConsent
+            p[K.notifications] = n.notifications
+            // A new server address means a new certificate to confirm and a new login there
+            if (n.serverUrl.trim() != cur.serverUrl) { p.remove(K.certPin); p.remove(K.tokens) } else p[K.certPin] = n.serverCertPin
+            p[K.liveModel] = AppSettings.usableLiveModel(n.liveModel, n.geminiModel)
+            p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
+        }
+    }
+
+    /** Whose health the app is showing: "self" or a family member's id. */
+    val activeMember: Flow<String> = ctx.store.data.map { it[K.activeMember] ?: SELF }
+    suspend fun setActiveMember(id: String) { ctx.store.edit { it[K.activeMember] = id } }
+
+    /** Server login tokens (guest account on the user's own SushrutAI server), stored encrypted. */
+    suspend fun serverTokens(): String? = ctx.store.data.first()[K.tokens]
+    suspend fun setServerTokens(enc: String?) { ctx.store.edit { if (enc == null) it.remove(K.tokens) else it[K.tokens] = enc } }
+
+    suspend fun clear() { ctx.store.edit { it.clear() } }
+}
