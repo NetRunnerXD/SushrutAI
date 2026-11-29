@@ -45,6 +45,12 @@ data class SushrutColors(
     val sage: Color = Color(0xFF9CC7A9),
     val lilac: Color = Color(0xFFCDB8E6),
     val surfaceStyle: SurfaceStyle = SurfaceStyle.SOFT,
+    /** A lighter step of [accent] for gradients and hover/pressed light. */
+    val accent2: Color = Color(0xFF5A9473),
+    /** Tint of soft shadows (warm brown on Wellness, navy on the logo themes). */
+    val shadow: Color = Color(0xFF8A5A2B),
+    /** The orb's darkest ink (constellation nodes, rims): navy on the logo palette. */
+    val orbInk: Color = Color(0xFF5B4A3C),
 )
 
 /** Soft Wellness — the default (System and Light). */
@@ -67,6 +73,7 @@ val DarkColors = SushrutColors(
     dangerSoft = Color(0xFF3D221D), info = Color(0xFFA9C8E0), infoSoft = Color(0xFF1D2A35), isDark = true,
     iris = Color(0xFFF3B58C), irisSoft = Color(0xFF3A2A20),
     blush = Color(0xFFE8A27A), sage = Color(0xFF8CBF9C), lilac = Color(0xFFB9A3D6), surfaceStyle = SurfaceStyle.GLASS,
+    accent2 = Color(0xFFBEE0C9), shadow = Color(0xFF000000), orbInk = Color(0xFFE8D8C8),
 )
 
 /** High contrast for low vision: pure black/white text and strong outlines, flat surfaces. */
