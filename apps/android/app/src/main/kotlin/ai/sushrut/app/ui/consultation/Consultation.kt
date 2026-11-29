@@ -206,12 +206,6 @@ private fun ChatToolbar(ui: ConsultationUi, vm: ConsultationViewModel, onPhoto: 
     Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState())
         .padding(horizontal = Spacing.md, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        ai.sushrut.conversation.Languages.SUPPORTED.forEach { code ->
-            ai.sushrut.designsystem.SushrutChip(ai.sushrut.conversation.Languages.native(code), ui.language == code, { vm.setLanguage(code) })
-        }
-        val lockLabel = stringResource(if (ui.locked) R.string.chat_lock_on else R.string.chat_lock_off)
-        ai.sushrut.designsystem.SushrutChip((if (ui.locked) "🔒 " else "🔓 ") + lockLabel, ui.locked, { vm.setLocked(!ui.locked) })
-        Spacer(Modifier.width(Spacing.sm))
         ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_general), !ui.elderly, { vm.setElderly(false) })
         ai.sushrut.designsystem.SushrutChip(stringResource(R.string.chat_elderly), ui.elderly, { vm.setElderly(true) })
         Spacer(Modifier.width(Spacing.sm))

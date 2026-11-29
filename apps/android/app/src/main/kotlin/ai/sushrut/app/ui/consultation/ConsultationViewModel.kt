@@ -87,9 +87,10 @@ class ConsultationViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val s = settingsRepo.settings.first()
-            val lang = s.speechLanguage.ifBlank { s.language }
+            // The language chosen in Settings is the conversation's language; replies always stay in it
+            val lang = s.language
             val rec = existingId?.let { repo.load(it) }
-            val base = ConsultationUi(loading = false, language = lang, locked = s.languageLock, style = s.responseStyle,
+            val base = ConsultationUi(loading = false, language = lang, locked = true, style = s.responseStyle,
                 elderly = s.elderlyMode, voiceName = s.voiceName)
             if (rec != null) {
                 engineState = rec.state

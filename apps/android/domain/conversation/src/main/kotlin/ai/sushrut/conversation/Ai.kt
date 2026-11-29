@@ -56,6 +56,18 @@ data class ModelAnswer(
 )
 
 object Prompts {
+    /**
+     * The reply language. For languages without the phone's own sentences the AI writes everything — the doctor and
+     * tests sentence and the closing question included — because the phone can't add them in that language.
+     */
+    fun language(lang: String): String {
+        val name = Languages.name(lang)
+        return if (Languages.hasEngineText(lang)) "LANGUAGE: write the reply ONLY in $name, even if the person mixes in other languages."
+        else "LANGUAGE: write the whole reply ONLY in $name (never mix in English sentences), even if the person mixes languages. " +
+            "Include, in $name, the doctor and tests from the app's facts exactly as given, and end with the app's next question " +
+            "translated into $name."
+    }
+
     /** Extra instruction for the answer style chosen in the chat. */
     fun style(style: String): String = if (style == "detailed")
         "ANSWER STYLE: detailed — explain the likely causes, what each would mean, home care and warning signs more fully, in clear short paragraphs."

@@ -194,6 +194,13 @@ object ConsultationEngine {
             } else if (generalQuestion) {
                 // The model may end with its own relevant question; the device adds none
                 reply = parts.joinToString(" ").trim()
+            } else if (modelReply != null && !Languages.hasEngineText(lang)) {
+                // Tamil, Telugu …: the AI wrote the doctor, tests and question in that language; adding the phone's
+                // English sentences would mix languages. The cards still carry the phone's decisions.
+                reply = parts.joinToString(" ").trim()
+                interview?.question?.let { q ->
+                    question = QuestionCard(q.key, q.question, q.answerType, q.reason, EngineText.quickReplies(q.answerType, lang))
+                }
             } else {
                 var body = parts.joinToString(" ")
                 val (line, said) = Differential.routingLine(routing, tests, lang, body, routingSaid)

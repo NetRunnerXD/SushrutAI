@@ -205,7 +205,10 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
         }
 
         SectionLabel(stringResource(R.string.settings_language))
-        ChoiceChips(listOf("bn" to "বাংলা", "en" to "English"), s.language, { l -> vm.update { it.copy(language = l) } })
+        // The conversation language (and the app's screens where translated); replies always stay in it
+        ChoiceChips(ai.sushrut.conversation.Languages.ALL.map { it.code to it.native }, s.language,
+            { l -> vm.update { it.copy(language = l, speechLanguage = "", languageLock = true) } })
+        Text(stringResource(R.string.settings_language_note), style = Sushrut.type.bodyMedium, color = c.textMuted)
 
         SectionLabel(stringResource(R.string.settings_voice))
         Text(stringResource(R.string.settings_voice_name), style = Sushrut.type.titleMedium, color = c.text)

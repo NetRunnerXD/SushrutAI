@@ -87,7 +87,7 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 // (Its effect on latency is unmeasured: on 2026-11-29 the service itself took 70–180 s per call.)
                 thinkingConfig = thinkingConfig { thinkingBudget = THINKING_BUDGET }
             },
-            systemInstruction = content { text(Prompts.system(request.lang, request.symptomatic) + "\n\n" + Prompts.style(request.style)) },
+            systemInstruction = content { text(Prompts.system(request.lang, request.symptomatic) + "\n\n" + Prompts.style(request.style) + "\n" + Prompts.language(request.lang)) },
         )
         val turns = request.history.takeLast(12).map { t -> content(if (t.role == "user") "user" else "model") { text(t.text) } } +
             content("user") { text(Prompts.context(request.profile, request.facts) + "\nPATIENT SAYS:\n" + request.text) }
@@ -113,7 +113,7 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
             if (!configured) throw SpeechUnavailable("Firebase is not set up in this build")
             val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(modelName = modelName,
                 generationConfig = generationConfig { temperature = 0f })
-            val langName = mapOf("bn" to "Bengali", "hi" to "Hindi").getOrDefault(lang, "English")
+            val langName = ai.sushrut.conversation.Languages.name(lang)
             val r = model.generateContent(content {
                 inlineData(Pcm.wav(pcm), "audio/wav")
                 text("Transcribe exactly what the patient says in this audio. They usually speak $langName or English, sometimes " +
