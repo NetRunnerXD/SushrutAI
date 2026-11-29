@@ -81,12 +81,18 @@ export function BackendGate() {
   }, [shouldShow, phase]);
 
   // Handoff when the real backend is healthy, unless a shot is holding the mid-state.
+  // One step per phase: show → success → out → idle. (When this was one effect, setPhase("success") re-ran it,
+  // its cleanup cleared the timers and the re-run returned early, so the gate stayed on screen for good.)
   useEffect(() => {
     if (hold || force === "timeout" || force === "offline") return;
     if (!wake.ready || phase !== "show") return;
-    const reduce = reducedMotion();
     setPhase("success");
     publishOrb({ state: "idle", placement: "gate" });
+  }, [wake.ready, phase, hold, force]);
+
+  useEffect(() => {
+    if (phase !== "success") return;
+    const reduce = reducedMotion();
     const t1 = window.setTimeout(() => setHandoff(1), reduce ? 0 : 80);
     const t2 = window.setTimeout(() => {
       const go = () => setPhase("out");
@@ -94,9 +100,14 @@ export function BackendGate() {
         document.startViewTransition(() => go());
       } else go();
     }, reduce ? 280 : 900);
-    const t3 = window.setTimeout(() => setPhase("idle"), reduce ? 500 : 1500);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, [wake.ready, phase, hold, force]);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "out") return;
+    const t = window.setTimeout(() => setPhase("idle"), reducedMotion() ? 220 : 600);
+    return () => clearTimeout(t);
+  }, [phase]);
 
 
   useEffect(() => {
