@@ -1,5 +1,8 @@
 package ai.sushrut.app.ui.home
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import ai.sushrut.ai.AiRouter
 import ai.sushrut.app.R
 import ai.sushrut.app.ui.common.ScreenScaffold
@@ -56,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -99,6 +103,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -149,7 +155,7 @@ fun HomeScreen(
     val c = Sushrut.colors
     var i = 0   // stagger index for the entrance
     Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ai.sushrut.designsystem.ContentMaxWidth).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
             .padding(bottom = BottomBarSpace),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
@@ -165,19 +171,23 @@ fun HomeScreen(
         val part = stringResource(when (LocalTime.now().hour) { in 5..11 -> R.string.greeting_morning; in 12..16 -> R.string.greeting_afternoon; else -> R.string.greeting_evening })
         Column(Modifier.padding(horizontal = Spacing.xl).rise(i++, "home-greet"), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text((if (first.isNotEmpty()) "$part, $first" else part).uppercase(), style = Sushrut.type.labelSmall, color = c.textMuted)
-            Text(stringResource(R.string.home_prompt), style = Sushrut.type.displayMedium, color = c.text, modifier = Modifier.semantics { heading() })
+            val prompt = if (first.isNotEmpty()) stringResource(R.string.home_prompt_named, first) else stringResource(R.string.home_prompt)
+            Text(accentWord(prompt, stringResource(R.string.home_prompt_accent), c.accent), style = Sushrut.type.displayMedium, color = c.text,
+                modifier = Modifier.semantics { heading() })
         }
         // Hero: the living orb, breathing — tap to talk. It flies into the consultation (shared element).
-        Box(Modifier.fillMaxWidth().height(240.dp).rise(i++, "home-hero"), contentAlignment = Alignment.Center) {
-            VoiceOrb(OrbState.IDLE, 0f, size = 250.dp, label = stringResource(R.string.talk_cta), halo = true,
-                modifier = Modifier.sharedOrb().pressable(pressedScale = 0.94f, haptic = Haptic.CONFIRM, onClick = onTalk))
-            EngineBadge(st, Modifier.align(Alignment.TopStart).padding(start = Spacing.xl, top = Spacing.lg))
-            if (st.pendingSuggestions > 0) FloatPill(stringResource(R.string.chip_profile).uppercase(), "${st.pendingSuggestions}", c.info, onProfile,
-                Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = Spacing.xl))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().rise(i++, "home-hero"), contentAlignment = Alignment.Center) {
+            // Scales with the phone: ~70% of the width, capped so tall text or a tablet never crowds it
+            val orbSize = (maxWidth * 0.7f).coerceIn(220.dp, 320.dp)
+            Box(Modifier.fillMaxWidth().height(orbSize * 0.86f), contentAlignment = Alignment.Center) {
+                VoiceOrb(OrbState.IDLE, 0f, size = orbSize, label = stringResource(R.string.talk_cta), halo = true,
+                    modifier = Modifier.wrapContentSize(unbounded = true).sharedOrb().pressable(pressedScale = 0.94f, haptic = Haptic.CONFIRM, onClick = onTalk))
+                if (st.pendingSuggestions > 0) FloatPill(stringResource(R.string.chip_profile).uppercase(), "${st.pendingSuggestions}", c.info, onProfile,
+                    Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl))
+            }
         }
         AskBar(onTalk, onScan, Modifier.padding(horizontal = Spacing.lg).rise(i++, "home-ask"))
-        Text(stringResource(R.string.talk_hint), style = Sushrut.type.bodySmall, color = c.textMuted, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl))
+        TryLine(onTalk, Modifier.rise(i++, "home-try"))
 
         // Today: what needs you, as glanceable cards (only real items; an all-clear state otherwise)
         HomeSection(stringResource(R.string.home_today), Modifier.rise(i++, "home-today-h"))
@@ -234,8 +244,8 @@ private fun Wordmark(modifier: Modifier = Modifier) {
             Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
         }
         Text(androidx.compose.ui.text.buildAnnotatedString {
-            append("sushrut ")
-            pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("ai"); pop()
+            append("Sushrut ")
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = c.accent)); append("AI"); pop()
         }, style = Sushrut.type.titleLarge, color = c.text)
     }
 }
@@ -260,21 +270,39 @@ fun SosPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** [text] with [word] (if present) set in italic accent — the greeting's one expressive touch. */
+private fun accentWord(text: String, word: String, accent: androidx.compose.ui.graphics.Color) = androidx.compose.ui.text.buildAnnotatedString {
+    val at = if (word.isBlank()) -1 else text.indexOf(word)
+    if (at < 0) { append(text); return@buildAnnotatedString }
+    append(text.substring(0, at))
+    pushStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)); append(word); pop()
+    append(text.substring(at + word.length))
+}
+
+/**
+ * Under the ask bar: a calm line that rotates through things you can say ("Try “I have a fever”"), then what the app
+ * can take (voice, text, a photo) and that it stays private. Tap it to start.
+ */
 @Composable
-private fun EngineBadge(st: HomeState, modifier: Modifier = Modifier) {
+private fun TryLine(onTalk: () -> Unit, modifier: Modifier = Modifier) {
     val c = Sushrut.colors
-    val (label, on) = when {
-        !st.settings.cloudAiConsent -> "ON-DEVICE" to false
-        st.settings.engine == AiEngine.FIREBASE && !st.firebaseReady -> "ON-DEVICE" to false
-        st.settings.engine == AiEngine.FIREBASE -> "GEMINI" to true
-        else -> "SERVER" to true
-    }
-    Column(modifier.glass(RoundedCornerShape(16.dp)).padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
-        Text("AI ENGINE", style = Sushrut.type.labelSmall, color = c.textMuted)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ai.sushrut.designsystem.AccentDot(if (on) c.ok else c.warn)
-            Text(label, style = Sushrut.type.titleSmall, color = c.text)
-        }
+    val lines = listOf(
+        stringResource(R.string.home_try, stringResource(R.string.sugg_fever)),
+        stringResource(R.string.home_try, stringResource(R.string.sugg_headache)),
+        stringResource(R.string.home_hint_private),
+        stringResource(R.string.home_try, stringResource(R.string.sugg_stomach)),
+    )
+    var n by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val reduced = Sushrut.motion.reduced
+    androidx.compose.runtime.LaunchedEffect(reduced) { if (!reduced) while (true) { kotlinx.coroutines.delay(3600); n = (n + 1) % lines.size } }
+    Row(modifier.fillMaxWidth().padding(horizontal = Spacing.xl).defaultMinSize(minHeight = 32.dp).clip(CircleShape)
+        .pressable(pressedScale = 0.98f, onClick = onTalk), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.AutoAwesome, null, tint = c.accent, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        androidx.compose.animation.AnimatedContent(n, label = "try", transitionSpec = {
+            (androidx.compose.animation.fadeIn(tween(320, 120)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f)) { it / 2 }) togetherWith
+                (androidx.compose.animation.fadeOut(tween(160)) + androidx.compose.animation.slideOutVertically(tween(200)) { -it / 2 })
+        }) { k -> Text(lines[k % lines.size], style = Sushrut.type.bodyMedium, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -315,7 +343,7 @@ private fun HomeSection(title: String, modifier: Modifier = Modifier) {
 @Composable
 private fun GlanceCard(kicker: String, title: String, sub: String, accent: androidx.compose.ui.graphics.Color, icon: ImageVector, onClick: () -> Unit) {
     val c = Sushrut.colors
-    Column(Modifier.width(172.dp).height(132.dp).pressable(pressedScale = 0.96f, onClick = onClick)
+    Column(Modifier.widthIn(min = 164.dp, max = 220.dp).heightIn(min = 132.dp).pressable(pressedScale = 0.96f, onClick = onClick)
         .glass(RoundedCornerShape(Radius.xl), accent).padding(Spacing.lg)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ai.sushrut.designsystem.AccentDot(accent)

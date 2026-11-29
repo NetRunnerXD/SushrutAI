@@ -1,5 +1,7 @@
 package ai.sushrut.app.ui.common
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import ai.sushrut.app.R
 import ai.sushrut.designsystem.ButtonTone
 import ai.sushrut.designsystem.Radius
@@ -68,7 +70,7 @@ fun ScreenScaffold(
     val inTab = LocalInTab.current
     Column(
         Modifier
-            .fillMaxSize()
+            .fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ai.sushrut.designsystem.ContentMaxWidth).fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(horizontal = Spacing.xl, vertical = Spacing.lg)
