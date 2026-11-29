@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* Colour tokens interpolate when the palette or theme changes (live crossfade). */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #070D1F; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #101A33; }
+@property --surface-2 { syntax: "<color>"; inherits: true; initial-value: #0B1328; }
+@property --border { syntax: "<color>"; inherits: true; initial-value: #1E2B4D; }
+@property --text { syntax: "<color>"; inherits: true; initial-value: #E8EEF8; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #93A3C0; }
+@property --brand { syntax: "<color>"; inherits: true; initial-value: #4FD1D9; }
+@property --brand-strong { syntax: "<color>"; inherits: true; initial-value: #8BE6EB; }
+@property --brand-ink { syntax: "<color>"; inherits: true; initial-value: #04131A; }
+@property --brand-soft { syntax: "<color>"; inherits: true; initial-value: #0F3140; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #A99CFF; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: #252048; }
+
+
 /* SushrutAI "Orb Stage" design tokens.
    One system replaces Steel & Spice, the desktop clinical-blue override, and Soft Wellness.
    Palettes from the Android handoff (brand/v2/palettes.json):
@@ -9,10 +24,21 @@
      wellness  — P6 Soft Wellness / Living Teal
    Light/dark, high contrast and reduced motion still apply on top. */
 
-html.palette-ready, html.palette-ready body {
+html.palette-ready, html.palette-ready body, html.palette-ready .app-shell,
+html.palette-ready .stage-main, html.palette-ready .stage-top, html.palette-ready .bottom-nav,
+html.palette-ready .orb-rail, html.palette-ready .logo-splash {
   transition: background-color 0.55s ease, color 0.45s ease, border-color 0.45s ease,
     scrollbar-color 0.45s ease;
 }
+html[data-motion="reduce"].palette-ready,
+html[data-motion="reduce"].palette-ready body,
+html[data-motion="reduce"].palette-ready .app-shell {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.palette-ready, html.palette-ready body, html.palette-ready .app-shell { transition: none; }
+}
+
 
 /* ===== Orb Stage palettes (brand/v2) — Midnight Clinic is the default ===== */
 :root, :root[data-palette="midnight"][data-theme="dark"], :root[data-palette="midnight"]:not([data-theme="light"]) {
@@ -1348,3 +1374,115 @@ html[data-motion="reduce"] .tool-card { animation: none; }
   font-size: 0.7rem; letter-spacing: 0.04em; gap: 0.25rem;
 }
 .sos-compact button svg { width: 0.9rem; height: 0.9rem; }
+
+
+/* ---------- Phase 2: Orb Stage pages, splash, view transitions, palettes ---------- */
+
+/* No blur on scrolling lists or sticky chrome over them. */
+.stage-top { background: var(--bg); backdrop-filter: none; }
+.ask-thread, .stage-body, .orb-tabs { filter: none; backdrop-filter: none; }
+
+.stage-page { max-width: 72rem; }
+.stage-page > .mb-5:first-child { margin-bottom: 1rem; }
+
+/* Compact Ask title row: title + speaker + history + overflow stay on one line. */
+.ask-title-row { flex-wrap: nowrap; min-width: 0; }
+.ask-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 560;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+@media (min-width: 400px) { .ask-title { font-size: 1.4rem; } }
+@media (min-width: 1024px) {
+  .ask-title { font-size: 1.875rem; }
+  .ask-title-row { flex-wrap: wrap; row-gap: 0.5rem; }
+}
+
+/* Records / section pills */
+.orb-tabs {
+  display: flex; gap: 0.4rem; overflow-x: auto; padding: 0.15rem;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.orb-tabs::-webkit-scrollbar { display: none; }
+.orb-tab {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.5rem; padding: 0 0.85rem;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted);
+  font-size: 0.8rem; font-weight: 800; white-space: nowrap;
+}
+.orb-tab[aria-selected="true"], .orb-tab.is-on {
+  background: var(--brand-soft); color: var(--text); border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
+}
+
+/* Palette swatches */
+.palette-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+@media (min-width: 640px) { .palette-row { grid-template-columns: repeat(4, 1fr); } }
+.palette-swatch {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem;
+  min-height: 4.5rem; padding: 0.7rem 0.8rem; text-align: start;
+  border-radius: 18px; border: 1.5px solid var(--border); background: var(--surface);
+}
+.palette-swatch.is-on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.palette-dots { display: flex; gap: 0.28rem; }
+.palette-dots i { display: block; width: 1.15rem; height: 1.15rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 18%); }
+.palette-name { font-size: 0.78rem; font-weight: 800; line-height: 1.2; }
+
+/* Welcome onboarding — same tokens as the rest of Orb Stage */
+.welcome-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+.welcome-hero { position: relative; padding: 1.75rem 1.25rem 1.5rem; }
+.welcome-hero h1 { font-size: clamp(1.85rem, 6vw, 3.1rem); max-width: 18ch; }
+.welcome-benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 1.5rem; list-style: none; margin-inline: 0; padding: 0; }
+.welcome-benefits li {
+  display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center;
+  padding: 0.85rem 0.4rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
+  font-size: 0.8rem; font-weight: 700; line-height: 1.25;
+}
+.welcome-benefits span.ico {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px;
+  background: var(--brand-soft); color: var(--brand);
+}
+
+/* Logo-to-orb splash (transform + opacity only) */
+.logo-splash {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+  background: var(--bg); pointer-events: auto;
+}
+.splash-logo, .splash-orb-wrap {
+  grid-area: 1 / 1; width: min(42vw, 160px); height: min(42vw, 160px);
+  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.splash-logo { object-fit: contain; }
+.splash-orb-wrap { opacity: 0; transform: scale(0.72); }
+.splash-orb-wrap canvas { width: 100%; height: 100%; display: block; }
+.logo-splash.is-logo .splash-logo { opacity: 1; transform: scale(1); }
+.logo-splash.is-logo .splash-orb-wrap { opacity: 0; transform: scale(0.72); }
+.logo-splash.is-orb .splash-logo { opacity: 0; transform: scale(0.82); }
+.logo-splash.is-orb .splash-orb-wrap { opacity: 1; transform: scale(1); }
+.logo-splash.is-out { opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
+html[data-motion="reduce"] .splash-logo,
+html[data-motion="reduce"] .splash-orb-wrap,
+html[data-motion="reduce"] .logo-splash.is-out {
+  transition: opacity 0.25s ease; transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .splash-orb-wrap, .logo-splash.is-out { transition: opacity 0.25s ease; transform: none; }
+}
+
+/* View Transitions: only the stage body crossfades; orb, rail, and nav stay put. */
+.stage-body { view-transition-name: stage-page; }
+.orb-layer, .logo-splash, .orb-rail, .bottom-nav, .stage-top { view-transition-name: none; }
+::view-transition-old(stage-page) { animation: vt-out 200ms var(--ease-in, ease-in) both; }
+::view-transition-new(stage-page) { animation: vt-in 280ms var(--ease-out, ease-out) both; }
+html[data-motion="reduce"] .stage-body { view-transition-name: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(stage-page), ::view-transition-new(stage-page) { animation: none; }
+}
+
+.stage-search { display: flex; gap: 0.5rem; }
+.stage-search .input { border-radius: 999px; }
+

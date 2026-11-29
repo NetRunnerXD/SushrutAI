@@ -18,6 +18,7 @@ import { ServiceAlert } from "./ServiceAlert";
 import { MobileFrame, useReportPathToFrame } from "./desktop/MobileFrame";
 import { useUiMode } from "@/lib/ui-mode";
 import { OrbLayer } from "./orb/OrbStage";
+import { LogoSplash } from "./LogoSplash";
 
 const NAV: { href: string; key: "navHome" | "navAsk" | "navMedicines" | "navRecords" | "navMe"; icon: LucideIcon }[] = [
   { href: "/", key: "navHome", icon: Home },
@@ -111,7 +112,38 @@ function Inner({ children }: { children: ReactNode }) {
     if (!chosen && !isWelcome) router.replace("/welcome");
   }, [chosen, isWelcome, router]);
 
-  if (isWelcome) return <main id="main" className="min-h-dvh">{children}</main>;
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      let url: URL;
+      try { url = new URL(a.href, location.href); } catch { return; }
+      if (url.origin !== location.origin) return;
+      if (url.pathname === location.pathname && url.search === location.search) return;
+      const reduce = document.documentElement.getAttribute("data-motion") === "reduce"
+        || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduce || typeof document.startViewTransition !== "function") return;
+      e.preventDefault();
+      const href = url.pathname + url.search + url.hash;
+      document.startViewTransition(async () => {
+        router.push(href);
+        const want = url.pathname + url.search;
+        const t0 = performance.now();
+        await new Promise<void>((resolve) => {
+          const tick = () => {
+            if (location.pathname + location.search === want || performance.now() - t0 > 1200) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [router]);
+
+  if (isWelcome) return <><LogoSplash /><main id="main" className="min-h-dvh">{children}</main></>;
 
   const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
   const content = error ? (
@@ -142,7 +174,7 @@ function Inner({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="stage-main">
-        <header className="stage-top sticky top-0 z-20 print:hidden border-b border-border/60 bg-bg/80 backdrop-blur-md">
+        <header className="stage-top sticky top-0 z-20 print:hidden border-b border-border/60 bg-bg">
           <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-3 py-2 sm:px-4 lg:px-8">
             <Link href="/" className="flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-[14px] lg:hidden" aria-label="SushrutAI home">
               <LogoMark className="h-10 w-10" />
@@ -174,6 +206,7 @@ function Inner({ children }: { children: ReactNode }) {
       </div>
 
       <OrbLayer />
+      <LogoSplash />
       <DoseNotifier />
       <ServiceAlert />
     </div>

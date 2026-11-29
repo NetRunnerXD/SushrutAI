@@ -13,6 +13,7 @@ import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
 import { api, downloadFile, setTokens } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { PalettePicker } from "@/components/PalettePicker";
 import { usePrefs, type PaletteId } from "@/lib/prefs";
 import { useUiMode } from "@/lib/ui-mode";
 import { clearOfflineData, notificationsOn, setNotifications, swSupported } from "@/components/DoseNotifier";
@@ -47,7 +48,7 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
   const desktop = useUiMode() === "desktop";
-  const SECTIONS: [string, string][] = [["s-lang", t.langVoice], ["s-display", t.display], ["reminders", t.reminders],
+  const SECTIONS: [string, string][] = [["s-colour", "Colour"], ["s-lang", t.langVoice], ["s-display", t.display], ["reminders", t.reminders],
     ["s-ai", "AI Backend"], ["s-privacy", t.privacy], ["s-help", t.help]];
   const [current, setCurrent] = useState("s-lang");
   useEffect(() => {  // the section in view is marked in the desktop section list
@@ -108,7 +109,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 desk:max-w-[1120px]">
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1120px]">
       <PageTitle>{t.settingsTitle}</PageTitle>
       <div className="desk:grid desk:grid-cols-[240px_minmax(0,1fr)] desk:gap-8">
       {desktop && (
@@ -122,6 +123,19 @@ export default function SettingsPage() {
         </nav>
       )}
       <div className="min-w-0 space-y-4">
+
+      <Card id="s-colour" className="scroll-mt-28 space-y-3">
+        <CardHeader title="Colour" sub="The palette updates live — try a few." />
+        <PalettePicker />
+        <div>
+          <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">Light or dark</p>
+          <div className="flex flex-wrap gap-2">
+            {([["auto", t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const).map(([v, l]) => (
+              <Chip key={v} selected={prefs.theme === v} onClick={() => setPrefs({ theme: v })}>{l}</Chip>
+            ))}
+          </div>
+        </div>
+      </Card>
 
       <Card id="s-lang" className="scroll-mt-28">
         <CardHeader icon={Languages} title={t.langVoice} />
@@ -151,16 +165,6 @@ export default function SettingsPage() {
         <Group label={t.textSize}>
           {([["md", "A"], ["lg", "A+"], ["xl", "A++"]] as const).map(([v, l]) => (
             <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })} className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
-          ))}
-        </Group>
-        <Group label="Colour">
-          {([["midnight", "Midnight Clinic"], ["original", "Original Logo"], ["ocean", "Ocean Mist"], ["wellness", "Soft Wellness"]] as const).map(([v, l]) => (
-            <Chip key={v} selected={(prefs.palette || "midnight") === v} onClick={() => setPrefs({ palette: v as PaletteId })}>{l}</Chip>
-          ))}
-        </Group>
-        <Group label={t.theme}>
-          {([["auto", t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const).map(([v, l]) => (
-            <Chip key={v} selected={prefs.theme === v} onClick={() => setPrefs({ theme: v })}>{l}</Chip>
           ))}
         </Group>
         <Toggle label={t.highContrast} help="Black text and borders for low vision." checked={prefs.contrast === "high"} onChange={(v) => setPrefs({ contrast: v ? "high" : "normal" })} />
