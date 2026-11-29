@@ -34,7 +34,7 @@ object LiveTalk {
     const val EMPTY_REPLY = "I didn't hear a question. Wait for the patient."
     const val WAIT_REPLY = "Please wait a moment, then listen again."
 
-    private val langNames = mapOf("en" to "English", "hi" to "Hindi", "bn" to "Bengali")
+    private val langNames = ai.sushrut.conversation.Languages.ALL.associate { it.code to it.english }
 
     fun instruction(lang: String, elderly: Boolean, context: String): String = buildString {
         append(

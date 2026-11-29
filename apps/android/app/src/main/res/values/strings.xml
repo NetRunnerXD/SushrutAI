@@ -453,4 +453,5 @@
     <string name="sugg_diet">What should I eat to stay healthy?</string>
     <string name="sugg_bp">How can I keep my blood pressure normal?</string>
     <string name="sugg_sleep">I can\'t sleep well</string>
+    <string name="settings_language_note">Replies, spoken and written, always stay in this language. The app\'s screens are in English or Bengali; the conversation follows your choice.</string>
 </resources>

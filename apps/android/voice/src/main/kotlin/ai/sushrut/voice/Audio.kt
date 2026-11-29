@@ -149,7 +149,7 @@ class DeviceSpeaker(context: Context) : Speaker {
         var waited = 0
         while (ready == null && waited < 3000) { kotlinx.coroutines.delay(50); waited += 50 }
         if (ready != true) return true
-        tts.language = when (lang) { "bn" -> Locale("bn", "IN"); "hi" -> Locale("hi", "IN"); else -> Locale("en", "IN") }
+        tts.language = Locale(lang.takeIf { it.length == 2 } ?: "en", "IN")
         tts.setSpeechRate(rate)
         // Same route as the other replies, so the echo canceller removes it from the microphone
         tts.setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())

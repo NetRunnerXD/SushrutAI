@@ -444,4 +444,5 @@
     <string name="sugg_diet">সুস্থ থাকতে কী খাব?</string>
     <string name="sugg_bp">প্রেশার কীভাবে স্বাভাবিক রাখব?</string>
     <string name="sugg_sleep">আমার ঘুম ভালো হয় না</string>
+    <string name="settings_language_note">কথোপকথনের উত্তর — বলা ও লেখা — সবসময় এই ভাষাতেই থাকবে। অ্যাপের পাতা ইংরেজি বা বাংলায়; কথোপকথন আপনার বেছে নেওয়া ভাষায়।</string>
 </resources>

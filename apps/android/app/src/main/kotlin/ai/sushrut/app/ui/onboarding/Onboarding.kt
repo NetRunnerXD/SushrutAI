@@ -160,11 +160,14 @@ private fun Welcome() {
 @Composable
 private fun LanguageStep(current: String, onPick: (String) -> Unit) {
     Heading(stringResource(R.string.ob_language_title), stringResource(R.string.ob_language_body))
-    listOf("bn" to "বাংলা", "en" to "English").forEach { (code, label) ->
-        val sel = current == code
-        SushrutCard(Modifier.fillMaxWidth(), tint = if (sel) Sushrut.colors.accentSoft else null, onClick = { onPick(code) }) {
+    ai.sushrut.conversation.Languages.ALL.forEach { l ->
+        val sel = current == l.code
+        SushrutCard(Modifier.fillMaxWidth(), tint = if (sel) Sushrut.colors.accentSoft else null, onClick = { onPick(l.code) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = Sushrut.type.headlineMedium, color = Sushrut.colors.text, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(l.native, style = Sushrut.type.headlineMedium, color = Sushrut.colors.text)
+                    if (l.native != l.english) Text(l.english, style = Sushrut.type.bodyMedium, color = Sushrut.colors.textMuted)
+                }
                 if (sel) androidx.compose.material3.Icon(Icons.Filled.Check, contentDescription = null, tint = Sushrut.colors.accent)
             }
         }
