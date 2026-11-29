@@ -84,13 +84,15 @@ export function EmergencyProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function SOSButton() {
+export function SOSButton({ compact = false }: { compact?: boolean } = {}) {
   const { t } = useI18n();
   const { openSOS } = useSOS();
   return (
     <button onClick={openSOS} aria-label={t.sosOpen}
-      className="inline-flex min-h-12 items-center gap-1.5 shrink-0 rounded-full bg-emergency px-3 font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgb(255_255_255/25%),0_0_0_2px_rgb(255_255_255/14%)] hover:brightness-110 sm:px-4">
-      <Siren aria-hidden className="h-5 w-5" />{t.sos}
+      className={compact
+        ? "inline-flex h-9 min-h-9 shrink-0 items-center gap-1 rounded-full bg-emergency px-2.5 text-[0.7rem] font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgb(255_255_255/25%),0_0_0_2px_rgb(255_255_255/14%)] hover:brightness-110"
+        : "inline-flex min-h-12 items-center gap-1.5 shrink-0 rounded-full bg-emergency px-3 font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgb(255_255_255/25%),0_0_0_2px_rgb(255_255_255/14%)] hover:brightness-110 sm:px-4"}>
+      <Siren aria-hidden className={compact ? "h-3.5 w-3.5" : "h-5 w-5"} />{t.sos}
     </button>
   );
 }

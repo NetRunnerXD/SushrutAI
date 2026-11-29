@@ -1215,17 +1215,16 @@ html[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-r
 /* ================================================================ Orb Stage chrome
    Locked column on mobile so the bottom bar never covers content; icon rail on desktop. */
 html { --nav-h: 72px; --rail-w: 88px; }
-.app-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
-@media (min-width: 1024px) {
-  .app-shell { flex-direction: row; }
-  .orb-rail { display: flex; }
-  .bottom-nav { display: none !important; }
+.app-shell {
+  height: 100dvh;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
 }
 .orb-rail {
   display: none; flex-direction: column; align-items: center; flex-shrink: 0;
   width: var(--rail-w); padding: 20px 0 16px;
   border-right: 1px solid var(--border); background: var(--rail); color: var(--rail-text);
-  position: sticky; top: 0; height: 100dvh; z-index: 30;
+  position: relative; height: 100dvh; z-index: 30;
 }
 .orb-rail nav, .orb-rail ul { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0 10px; list-style: none; gap: 4px; }
 .orb-rail .nav-item {
@@ -1238,13 +1237,12 @@ html { --nav-h: 72px; --rail-w: 88px; }
   width: 3rem; height: 3rem; padding: 0; justify-content: center; font-size: 0; gap: 0;
 }
 .rail-sos button svg { width: 1.25rem; height: 1.25rem; }
-.stage-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.stage-body { flex: 1; min-height: 0; }
+.stage-main { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.stage-body { flex: 1; min-height: 0; overflow: auto; }
 .bottom-nav {
-  flex-shrink: 0; position: sticky; bottom: 0; z-index: 30;
+  flex-shrink: 0; position: relative; z-index: 30;
   border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(16px);
+  background: var(--surface);
   padding-bottom: env(safe-area-inset-bottom);
 }
 html[data-kb] .bottom-nav { display: none; }
@@ -1257,8 +1255,31 @@ html[data-kb] .bottom-nav { display: none; }
 .bottom-nav .nav-item[aria-current="page"] { color: var(--brand); }
 .bottom-nav .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Persistent orb — position is only transform + scale */
-.orb-layer { position: fixed; inset: 0; pointer-events: none; z-index: 25; }
+@media (min-width: 1024px) {
+  .app-shell { flex-direction: row; }
+  .orb-rail { display: flex; }
+  .bottom-nav { display: none !important; }
+}
+
+/* Ask: fill the stage, thread scrolls, composer is in normal flow and never covers the list */
+.ask-page { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; }
+.ask-top { flex-shrink: 0; }
+.ask-top .mb-5 { margin-bottom: 0; }
+.ask-thread { flex: 1; min-height: 0; overflow: auto; padding-bottom: 0.75rem; }
+.ask-page .composer {
+  position: relative !important; bottom: auto !important;
+  flex-shrink: 0; margin-top: 0; z-index: 5;
+  padding-top: 0.35rem; padding-bottom: 0.35rem;
+  background: var(--bg);
+}
+.ask-tools { display: none; }
+@media (min-width: 1024px) {
+  .ask-tools { display: flex; }
+  .ask-tools-mobile { display: none !important; }
+}
+
+/* Persistent orb — position is only transform + scale. Lives in a body portal. */
+.orb-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
 .orb-layer .orb-host { pointer-events: auto; position: absolute; top: 0; left: 0;
   width: 280px; height: 280px; transform-origin: 50% 50%;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
@@ -1277,20 +1298,19 @@ html[data-motion="reduce"] .orb-layer .orb-host { transition: none; }
   .orb-slot-dock { width: 72px; height: 72px; }
 }
 
-/* Per-word blur-in (Ask streaming) */
+/* Per-word fade-in (Ask streaming) — opacity/transform only */
 .words .w {
   display: inline-block;
-  filter: blur(8px);
   opacity: 0;
   transform: translateY(0.3em);
   animation: wordIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   animation-delay: calc(var(--i, 0) * 28ms);
 }
-@keyframes wordIn { to { filter: blur(0); opacity: 1; transform: none; } }
-.words .w.is-in { filter: none; opacity: 1; transform: none; animation: none; }
-html[data-motion="reduce"] .words .w,
+@keyframes wordIn { to { opacity: 1; transform: none; } }
+.words .w.is-in { opacity: 1; transform: none; animation: none; }
+html[data-motion="reduce"] .words .w { animation: none; opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .words .w { animation: none; filter: none; opacity: 1; transform: none; }
+  .words .w { animation: none; opacity: 1; transform: none; }
 }
 
 /* Tool card born from the orb */
@@ -1300,7 +1320,7 @@ html[data-motion="reduce"] .words .w,
 }
 .tool-card { animation: born 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: top center; }
 .tool-card:active { transform: rotate3d(1, 0, 0, 6deg) scale(0.98); }
-html[data-motion="reduce"] .tool-card,
+html[data-motion="reduce"] .tool-card { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tool-card { animation: none; } }
 
 .latest-pill {
@@ -1321,4 +1341,10 @@ html[data-motion="reduce"] .tool-card,
     radial-gradient(50% 40% at 50% 18%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 60%),
     radial-gradient(40% 35% at 78% 80%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%);
 }
-.stage-main, .stage-top, .bottom-nav, .orb-rail { position: relative; z-index: 1; }
+.stage-top { position: relative; z-index: 30; }
+.stage-top .sos-compact button,
+.sos-compact button {
+  min-height: 2.25rem; height: 2.25rem; padding-inline: 0.65rem;
+  font-size: 0.7rem; letter-spacing: 0.04em; gap: 0.25rem;
+}
+.sos-compact button svg { width: 0.9rem; height: 0.9rem; }

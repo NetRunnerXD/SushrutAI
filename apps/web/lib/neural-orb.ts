@@ -151,8 +151,8 @@ function drawNeural(g: CanvasRenderingContext2D, S: number, state: OrbVisualStat
 
 function fitCanvas(cv: HTMLCanvasElement) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const css = cv.clientWidth || 160;
-  const S = Math.round(css * dpr);
+  const css = cv.clientWidth || Math.round(cv.getBoundingClientRect().width) || 280;
+  const S = Math.max(2, Math.round(css * dpr));
   if (cv.width !== S || cv.height !== S) { cv.width = S; cv.height = S; }
   return S;
 }

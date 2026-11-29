@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { mountOrb, type OrbHandle, type OrbVisualState } from "@/lib/neural-orb";
 import { getOrbSnapshot, onOrb, publishOrb, readOrbLevel, type OrbPlacement } from "@/lib/orb-bus";
 import { useVoiceLoop } from "@/components/VoiceLoop";
@@ -26,29 +27,34 @@ export function OrbLayer() {
   const path = usePathname();
   const loop = useVoiceLoop();
   const [hidden, setHidden] = useState(true);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   useEffect(() => {
+    if (!ready) return;
     const cv = canvasRef.current;
     if (!cv) return;
     handle.current = mountOrb(cv, { getLevel: readOrbLevel });
     return () => { handle.current?.destroy(); handle.current = null; };
-  }, []);
+  }, [ready]);
+
+  const slotRo = useRef<ResizeObserver | null>(null);
 
   const place = useCallback(() => {
     const host = hostRef.current;
     if (!host) return;
     const welcome = path?.startsWith("/welcome");
-    const slot = document.querySelector<HTMLElement>(
-      path === "/ask" || path?.startsWith("/ask/") ? "[data-orb-slot=dock]" : "[data-orb-slot=hero]",
-    );
+    const kind = path === "/ask" || path?.startsWith("/ask/") ? "dock" : "hero";
+    const slot = document.querySelector<HTMLElement>(`[data-orb-slot="${kind}"]`);
     if (welcome || !slot) {
       setHidden(true);
       host.style.opacity = "0";
       host.style.pointerEvents = "none";
       publishOrb({ placement: "hidden" });
-      return;
+      return false;
     }
     const r = slot.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
     const size = Math.max(48, Math.min(r.width, r.height));
     const scale = size / BASE;
     const x = r.left + r.width / 2 - BASE / 2;
@@ -57,18 +63,34 @@ export function OrbLayer() {
     host.style.opacity = "1";
     host.style.pointerEvents = "auto";
     setHidden(false);
-    publishOrb({ placement: path === "/ask" || path?.startsWith("/ask/") ? "dock" : "hero" });
+    publishOrb({ placement: kind });
+    if (slotRo.current) {
+      slotRo.current.disconnect();
+      slotRo.current.observe(slot);
+    }
+    return true;
   }, [path]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     place();
-    const ro = new ResizeObserver(place);
+    slotRo.current = new ResizeObserver(() => place());
+    const ro = slotRo.current;
     ro.observe(document.documentElement);
+    const onSlot = () => place();
+    window.addEventListener("sushrut:orb-slot", onSlot);
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, { passive: true });
-    // slots may mount a frame later
-    const id = requestAnimationFrame(place);
-    return () => { ro.disconnect(); window.removeEventListener("resize", place); window.removeEventListener("scroll", place); cancelAnimationFrame(id); };
+    window.addEventListener("scroll", place, { capture: true, passive: true });
+    let n = 0, raf = 0;
+    const tick = () => { place(); if (++n < 24) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      ro.disconnect();
+      slotRo.current = null;
+      window.removeEventListener("sushrut:orb-slot", onSlot);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      cancelAnimationFrame(raf);
+    };
   }, [place]);
 
   // Aggregate state: speech playback > ask stage > voice loop > idle
@@ -99,7 +121,7 @@ export function OrbLayer() {
     window.dispatchEvent(ev);
   };
 
-  return (
+  const node = (
     <div className="orb-layer" aria-hidden={hidden}>
       <div ref={hostRef} className="orb-host" style={{ opacity: 0 }}>
         <button type="button" onClick={onActivate} className="h-full w-full rounded-full focus:outline-none"
@@ -109,10 +131,16 @@ export function OrbLayer() {
       </div>
     </div>
   );
+  if (!ready) return null;
+  return createPortal(node, document.body);
 }
 
 /** Invisible target the persistent orb morphs onto. */
 export function OrbSlot({ placement, className = "", children }: { placement: OrbPlacement; className?: string; children?: ReactNode }) {
+  useEffect(() => {
+    window.dispatchEvent(new Event("sushrut:orb-slot"));
+    return () => { window.dispatchEvent(new Event("sushrut:orb-slot")); };
+  }, [placement]);
   return (
     <div data-orb-slot={placement} className={`orb-slot orb-slot-${placement} ${className}`} aria-hidden="true">
       {children}

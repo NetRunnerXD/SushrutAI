@@ -152,7 +152,7 @@ function Inner({ children }: { children: ReactNode }) {
             <div className="flex-1" />
             <ProfileSwitcher />
             <LanguageButton />
-            <span className="lg:hidden"><SOSButton /></span>
+            <span className="sos-compact lg:hidden"><SOSButton compact /></span>
           </div>
           <div className="mx-auto max-w-[1200px]"><FamilyTiers /></div>
           <ProfileBanner />
