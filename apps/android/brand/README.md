@@ -24,7 +24,7 @@ python3 tools/gen_icons.py /path/to/new-logo.png      # PNG, ideally >= 1024 px,
 | `mipmap-*/ic_launcher_foreground.png` | adaptive icon foreground: 108 dp canvas, mark fitted to the 66 dp safe circle |
 | `mipmap-*/ic_launcher_monochrome.png` | Android 13 themed icon (silhouette from the alpha; leaves and light gaps cut out) |
 | `mipmap-*/ic_launcher.png`, `ic_launcher_round.png` | legacy 48 dp square/round icons |
-| `drawable-*/splash_mark.png` (+ `drawable/splash_icon.xml`) | Android 12+ SplashScreen icon (inside the 192 dp circle) |
+| `drawable-*/splash_mark.png` (+ `drawable/splash_icon.xml`) | Android 12+ SplashScreen icon (240 dp canvas, mark inside the visible 160 dp circle) |
 | `drawable-*/brand_mark.png` | in-app header / onboarding mark (sharpened at small sizes) |
 | `drawable-*/ic_stat_sushrut.png` | notification small icon |
 | `brand/play-icon-512.png` | Play Store icon |
