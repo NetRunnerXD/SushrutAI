@@ -2,7 +2,10 @@ package ai.sushrut.voice
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
+import android.util.Log
 import java.util.concurrent.LinkedBlockingQueue
 
 /**
@@ -15,7 +18,8 @@ import java.util.concurrent.LinkedBlockingQueue
  * was being spoken. A dedicated audio thread owns the writes; it feeds the track in 20 ms slices so a
  * barge-in is noticed between slices.
  */
-class PcmStreamPlayer {
+class PcmStreamPlayer(private val context: android.content.Context? = null) {
+    private companion object { const val TAG = "SushrutAudio" }
     private class Chunk(val samples: ShortArray, val rate: Int, val gen: Int)
 
     private val queue = LinkedBlockingQueue<Chunk>()
@@ -70,6 +74,7 @@ class PcmStreamPlayer {
         level = 0f
         synchronized(lock) {
             val t = track ?: return
+            Log.i(TAG, "stop (barge-in/interrupt): dropping queued audio")
             runCatching { t.pause(); t.flush() }   // frees a write that is waiting for room; nothing more is heard
             if (!busy) releaseLocked()              // otherwise the audio thread releases it after its slice
         }
@@ -96,8 +101,11 @@ class PcmStreamPlayer {
                     // A reply that has played out is no longer "playing": the flag used to stay up, so the microphone
                     // kept being held back from Live (the person's next words never reached it) and the orb froze
                     // on the last level
+                    // Only once the track has really played everything it was given (head position), so a reply is
+                    // never cut: nothing is paused, flushed or released here, only the flag goes down.
                     if (playing && System.nanoTime() - lastWriteAt > 150_000_000L && queue.isEmpty() && playedOut()) {
                         playing = false; level = 0f; rms = 0f
+                        Log.i(TAG, "reply played out (${synchronized(lock) { written }} frames)")
                     }
                     continue
                 }
@@ -114,7 +122,7 @@ class PcmStreamPlayer {
                         if (n > 0) written += n
                         if (c.gen != gen) releaseLocked()     // a barge-in happened during the write
                     }
-                    if (n <= 0) break
+                    if (n <= 0) { Log.w(TAG, "AudioTrack.write returned $n"); break }
                     off += n
                 }
             }
@@ -136,6 +144,15 @@ class PcmStreamPlayer {
         written = 0
     }
 
+    private fun logRoute(t: AudioTrack, sampleRate: Int) {
+        val am = context?.getSystemService(AudioManager::class.java)
+        val stream = if (ConversationAudio.usage == AudioAttributes.USAGE_VOICE_COMMUNICATION) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
+        val vol = am?.getStreamVolume(stream); val max = am?.getStreamMaxVolume(stream)
+        Log.i(TAG, "track up: ${sampleRate} Hz mono PCM16, usage=${ConversationAudio.usage}, buffer=${t.bufferSizeInFrames} frames, " +
+            "mode=${am?.mode}, volume=$vol/$max, device=${t.routedDevice?.type}")
+        if (vol == 0) Log.w(TAG, "the reply stream's volume is 0: nothing will be heard")
+    }
+
     private fun ensureLocked(sampleRate: Int): AudioTrack? {
         track?.let { t ->
             if (rate == sampleRate) {
@@ -145,7 +162,7 @@ class PcmStreamPlayer {
             releaseLocked()
         }
         val min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        if (min <= 0) return null
+        if (min <= 0) { Log.w(TAG, "no AudioTrack buffer size for $sampleRate Hz"); return null }
         val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
@@ -155,10 +172,16 @@ class PcmStreamPlayer {
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         if (t.state != AudioTrack.STATE_INITIALIZED) {
+            Log.w(TAG, "AudioTrack failed to initialise ($sampleRate Hz, usage ${ConversationAudio.usage})")
             t.release()
             return null
         }
+        // Start as soon as ~60 ms are queued. The default start threshold can be the whole (1 s) buffer, which held
+        // short replies back and made the first words late.
+        if (Build.VERSION.SDK_INT >= 31) runCatching { t.setStartThresholdInFrames(maxOf(sampleRate * 6 / 100, 1)) }
+        t.setVolume(AudioTrack.getMaxVolume())
         t.play()
+        logRoute(t, sampleRate)
         track = t
         rate = sampleRate
         written = 0
