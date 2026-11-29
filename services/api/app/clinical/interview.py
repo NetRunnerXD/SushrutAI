@@ -299,6 +299,59 @@ class AdaptiveClinicalInterviewEngine:
                     hi="क्या दर्द सिर के एक तरफ़ धड़कता हुआ है, या पूरे माथे और दोनों तरफ़ दबाव जैसा लगता है?",
                 ))
 
+        # Cardiac: chest discomfort / palpitations / breathlessness with swelling
+        is_cardiac = any(s in pos_set for s in ("chest pain", "palpitations", "palpitation")) or any(
+            w in full_signal for w in ("chest discomfort", "chest tightness", "chest pressure", "palpitation", "heart racing",
+                                       "swollen ankles", "leg swelling", "বুক ধড়ফড়", "বুকে ব্যথা", "सीने में दर्द", "धड़कन")
+        )
+        if is_cardiac:
+            if not re.search(r"walk|stairs|exert|exercise|rest|lying|sitting|হাঁট|সিঁড়ি|বিশ্রাম|चलने|सीढ़ी|आराम", answered_text):
+                candidates.append(InterviewGap(
+                    key="cardiac_exertion_vs_rest",
+                    dimension="aggravating",
+                    priority=1,
+                    reason="Exertional vs rest symptoms separate stable heart-related causes from urgent ones and from non-cardiac causes",
+                    en="Does this come on when you walk, climb stairs or exert yourself, or does it also happen while you are resting?",
+                    bn="এটা কি হাঁটলে, সিঁড়ি ভাঙলে বা পরিশ্রম করলে হয়, নাকি বিশ্রামের সময়ও হয়?",
+                    hi="क्या यह चलने, सीढ़ियाँ चढ़ने या मेहनत करने पर होता है, या आराम करते समय भी होता है?",
+                ))
+            if not mem.long_term.get("conditions") and not re.search(
+                    r"diabet|sugar|bp|pressure|hypertens|heart|stent|cholesterol|no (?:diabetes|bp)|ডায়াবেটিস|প্রেসার|हृदय|शुगर", answered_text):
+                candidates.append(InterviewGap(
+                    key="cardiac_risk_history",
+                    dimension="pmh",
+                    priority=2,
+                    reason="Diabetes, high BP, smoking and previous heart disease change cardiac risk and the right specialist",
+                    en="Do you have diabetes, high blood pressure, high cholesterol, or any previous heart problem?",
+                    bn="আপনার কি ডায়াবেটিস, উচ্চ রক্তচাপ, কোলেস্টেরল বা আগে কোনো হার্টের সমস্যা আছে?",
+                    hi="क्या आपको शुगर, हाई बीपी, कोलेस्ट्रॉल या पहले कभी दिल की कोई समस्या रही है?",
+                ))
+
+        # Neurological: numbness / tingling / weakness / tremor / seizure
+        is_neuro = any(w in full_signal for w in ("numb", "tingl", "weakness in", "weak arm", "weak leg", "tremor", "seizure",
+                                                  "fits", "convuls", "ঝিঁঝিঁ", "অবশ", "झुनझुनी", "सुन्न", "दौरा"))
+        if is_neuro:
+            if not re.search(r"one side|both side|left|right|both hands|both feet|একপাশ|দুই পাশ|বাঁ|ডান|एक तरफ|दोनों", answered_text):
+                candidates.append(InterviewGap(
+                    key="neuro_side",
+                    dimension="location",
+                    priority=1,
+                    reason="One-sided symptoms raise concern for stroke/TIA; symmetrical hand-foot symptoms suggest a nerve (neuropathy) cause",
+                    en="Is this affecting one side of your body, or both sides equally — for example both feet or both hands?",
+                    bn="এটা কি শরীরের এক পাশে হচ্ছে, নাকি দুই পাশেই সমানভাবে — যেমন দুই পায়ে বা দুই হাতে?",
+                    hi="क्या यह शरीर के एक तरफ़ हो रहा है, या दोनों तरफ़ बराबर — जैसे दोनों पैरों या दोनों हाथों में?",
+                ))
+            if not re.search(r"sudden|suddenly|gradual|slowly|হঠাৎ|ধীরে|अचानक|धीरे", answered_text):
+                candidates.append(InterviewGap(
+                    key="neuro_onset",
+                    dimension="onset",
+                    priority=1,
+                    reason="Sudden onset of neurological symptoms needs emergency care; gradual onset is evaluated by a Neurologist",
+                    en="When did it first begin, and did it start suddenly within minutes or come on slowly over days or weeks?",
+                    bn="এটা প্রথম কবে শুরু হয়েছিল, আর কয়েক মিনিটের মধ্যে হঠাৎ শুরু হয়েছিল নাকি দিন বা সপ্তাহ ধরে ধীরে ধীরে?",
+                    hi="यह पहली बार कब शुरू हुआ, और क्या यह कुछ मिनटों में अचानक हुआ या दिनों-हफ़्तों में धीरे-धीरे?",
+                ))
+
         # GI / Abdominal pain / Acidity / Diarrhea / Nausea / Vomiting
         is_gi = any(s in pos_set for s in ("abdominal pain", "nausea", "vomiting", "diarrhea", "acidity", "constipation")) or any(
             w in full_signal for w in ("stomach", "belly", "abdom", "acidity", "heartburn", "bloat", "stool", "pet", "পেট", "অম্বল", "पेट")
@@ -486,6 +539,28 @@ class AdaptiveClinicalInterviewEngine:
                     en="To personalize your health profile, what is your gender?",
                     bn="আপনার প্রোফাইল অনুযায়ী সঠিক পরামর্শ দিতে, আপনার লিঙ্গ (পুরুষ/মহিলা) জানাবেন?",
                     hi="आपकी प्रोफ़ाइल के अनुसार सही सलाह देने के लिए, आपका जेंडर (पुरुष/महिला) क्या है?",
+                ))
+            if not demo.get("name") and "profile_gap_name" not in already_keys and len(already_keys) >= 2:
+                # Asked gently, only after the clinical picture is underway — never as an up-front form
+                candidates.append(InterviewGap(
+                    key="profile_gap_name",
+                    dimension="profile_gap",
+                    priority=4,
+                    reason="Full name helps keep the consultation record and doctor summary accurate",
+                    en="So I can prepare a clear summary for your doctor, may I know your full name?",
+                    bn="আপনার ডাক্তারের জন্য একটি পরিষ্কার সারাংশ তৈরি করতে, আপনার পুরো নাম জানতে পারি?",
+                    hi="आपके डॉक्टर के लिए एक साफ़ सारांश बनाने के लिए, क्या मैं आपका पूरा नाम जान सकता हूँ?",
+                ))
+            if has_signal and not mem.long_term.get("medications") and not extraction.medications and "ortho_bp_sugar_meds" not in [c.key for c in candidates] \
+                    and "intake_current_meds" not in already_keys and not re.search(r"no medic|not taking|কোনো ওষুধ|कोई दवा नहीं|tablet|medicine|দবা|दवा", answered_text):
+                candidates.append(InterviewGap(
+                    key="intake_current_meds",
+                    dimension="meds",
+                    priority=3,
+                    reason="Current medicines affect safe advice, interactions and which tests are needed",
+                    en="Are you currently taking any medicines regularly, including BP, sugar, or painkiller tablets?",
+                    bn="আপনি কি এখন নিয়মিত কোনো ওষুধ খান — যেমন প্রেসার, সুগার বা ব্যথার ওষুধ?",
+                    hi="क्या आप अभी नियमित रूप से कोई दवा लेते हैं — जैसे बीपी, शुगर या दर्द की गोली?",
                 ))
             if is_resp and not demo.get("smoking") and "profile_gap_smoking" not in already_keys:
                 candidates.append(InterviewGap(

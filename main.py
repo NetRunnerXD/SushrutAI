@@ -298,9 +298,29 @@ def start_web(procs: Procs, prod: bool, lan: list[str]) -> bool:
     return wait_for(lambda: http_ok(f"http://127.0.0.1:{WEB_PORT}/", timeout=30) is not None, 180, "Web app", p)
 
 
+def cert_fingerprint(pem_path: Path) -> str | None:
+    """SHA-256 of the LAN certificate, as the Android app shows it before you trust the server (no extra deps)."""
+    import base64
+    import hashlib
+
+    try:
+        pem = pem_path.read_text(encoding="ascii")
+        der = base64.b64decode("".join(l for l in pem.splitlines() if l and not l.startswith("-----")))
+    except (OSError, ValueError):
+        return None
+    return ":".join(f"{b:02X}" for b in hashlib.sha256(der).digest())
+
+
+def say_fingerprint() -> None:
+    fp = cert_fingerprint(ROOT / "data" / "tls" / "lan-cert.pem")
+    if fp:
+        say("tls", f"Android app: confirm this certificate fingerprint when it asks → {fp}")
+
+
 def start_tls(procs: Procs, lan: list[str]) -> bool:
     if port_open(TLS_PORT):
         say("tls", f"HTTPS phone proxy already running on :{TLS_PORT}")
+        say_fingerprint()
         return True
     py = API_DIR / ".venv" / ("Scripts/python.exe" if IS_WIN else "bin/python")
     if not py.exists():
@@ -315,7 +335,10 @@ def start_tls(procs: Procs, lan: list[str]) -> bool:
     ]
     say("tls", f"starting HTTPS + WSS phone proxy on :{TLS_PORT}")
     p = procs.start("tls", cmd, API_DIR, env={"PYTHONIOENCODING": "utf-8"})
-    return wait_for(lambda: port_open(TLS_PORT), 20, "HTTPS phone proxy", p)
+    ok = wait_for(lambda: port_open(TLS_PORT), 20, "HTTPS phone proxy", p)
+    if ok:
+        say_fingerprint()
+    return ok
 
 
 # ---------------------------------------------------------------- main

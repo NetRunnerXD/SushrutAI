@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clinical.bmi import bmi_category
 from app.config import get_settings
 from app.llm import intent as intent_mod
-from app.llm.providers import LlmResult, clinical_chat, full_cloud_allowed
+from app.llm.providers import LlmResult, ProviderUnavailable, clinical_chat, full_cloud_allowed
 from app.models import Allergy, Condition, Medication, PatientProfile, Vital
 from app.rag.store import Hit, search
 from app.safety import guard, red_flags
@@ -779,8 +779,11 @@ Rules:
 - Rank possible conditions from most to least likely; give at most 5. Mark urgency honestly; fever for 3 or more
   days, or any condition that needs tests (dengue, malaria, typhoid, TB…), is at least `see_doctor_24h`.
 - `name_en` is the condition's standard English name; `name` is in the user's language.
-- `specialist` must be one of the allowed values; use "General Physician" when unsure.
-- When advising what doctor to see, respect Indian medical qualification tiers: recommend MBBS primary care for initial undifferentiated assessment, MD/MS/DNB for specialist evaluation, and DM/MCh only when advanced subspecialty care is genuinely indicated. Never invent a doctor's name, registration number, hospital, or test reference range, and never advise delaying emergency care for routine tests.
+- `specialist` must be one of the allowed values. Targeted care: always pick the most fitting organ specialist (cough + wheeze → Pulmonologist; exertional chest discomfort → Cardiologist; one-sided numbness → Neurologist; rash → Dermatologist; fever → Infectious Disease; tiredness → Endocrinologist), even when the evidence is still thin. Do not send the person to a "General Physician" first. In `reply`, name that specialist and the 1–3 most useful tests in plain words.
+- Doctor qualifications in India — never confuse them: MBBS = basic medical degree; MD = postgraduate medical speciality; MS = postgraduate surgical speciality; DNB = NBEMS equivalent of MD/MS; DM = medical super-speciality after MD; MCh = surgical super-speciality after MS; DrNB = NBEMS equivalent of DM/MCh. Cardiologists, Neurologists, Nephrologists, Gastroenterologists, Endocrinologists and Haematologists hold DM/DrNB (there is no "MD Cardiology" or "MD Neurology"); Pulmonologists, Dermatologists, Psychiatrists and Paediatricians hold MD/DNB; Orthopaedic, ENT and Eye surgeons hold MS/DNB; Urologists and Neurosurgeons hold MCh/DrNB. A super-specialist is not automatically "better" — suggest one only when the problem needs that depth, and say whether a General Physician can see the patient first.
+- Never invent a doctor's name, registration number, hospital, or test reference range, and never advise delaying emergency care for routine tests.
+- `suggested_tests`: only tests justified by THIS patient's symptoms, duration and history — never a standard package. No CT, MRI, endoscopy, biopsy or other radiation/invasive test unless the description clearly justifies it, and label it as decided by the specialist after examination.
+- `possible_conditions` are possibilities to be ruled out, never confirmed diagnoses. When symptoms span more than one body system (e.g. breathlessness + leg swelling + fatigue), name which system to evaluate first and why, and which findings would justify a second specialist.
 - Personalise to the patient context (age, sex, pregnancy, allergies, conditions, current medicines). Flag allergy or interaction concerns.
 - Plain words first: when a medical idea is needed, explain it with everyday words or a comparison familiar in
   India FIRST, and only then, optionally, "doctors call this …".
@@ -799,6 +802,7 @@ Rules:
 - `doctor_note` (optional, 1 short sentence): what the patient should mention if they visit a clinic today.
 - `self_care`: 3-6 concrete things to do at home (rest, fluids or ORS, food, hygiene, position, a warm compress for cramps or muscle pain, a cold one for a fresh injury or swelling, what to avoid) — no medicines. `watch_for`: 2-5 warning signs that mean seeing a doctor urgently. Say when and which doctor to see.
 - If key information is missing, ask ONLY 1 natural, high-value follow-up question in `follow_up_questions` (never a 3-question list; keep it conversational like a doctor asking one question at a time).
+- You are the doctor running this consultation: keep the question-answer loop going. End `reply` with exactly ONE question that moves the visit to its next step (more symptom detail, medical history, possible causes, tests, which doctor, care at home, a summary). Never end on a statement and never close or wrap up the conversation yourself — only the patient ends it (when they say thanks/goodbye, end warmly without a question).
 - Do not guess unidentified medicines from vague descriptions ("white pill"); if the person cannot read the strip, ask them to share a photo or ask a pharmacist/health worker.
 - Clearly distinguish patient-reported information vs confirmed diagnoses; never fabricate past consultations or missing dates.
 - Do not repeat generic self-introductions or boilerplate disclaimers during an ongoing conversation; address the patient's exact question, correction, or causal hypothesis using CLINICAL REASONING STATE and THEIR HEALTH MEMORY directly.
@@ -975,7 +979,8 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
                  on_delta: Callable[[str], None] | None = None, model_pref: str = "balanced",
                  spoken_prefix: str | None = None, force_english: bool = False,
                  use_record: bool = True, sos_enabled: bool = True, live_mode: bool = False,
-                 speech_mode: str = "general", response_style: str | None = None) -> TurnResult:
+                 speech_mode: str = "general", response_style: str | None = None,
+                 chat_flow_enabled: bool = True) -> TurnResult:
     """context: records attached with 'Ask about this'; hint_kind: the kind of question that record implies.
     on_delta: receives the reply text written so far while the model is writing (a draft: the final TurnResult
     is authoritative, after every guard has run)."""
@@ -1068,7 +1073,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
             pass
     # In the middle of the chat's questions: "yes" / "no" / "not sure" answer the pending question
     diff = None
-    if session_id and not images and CHAT_DIFFERENTIAL:
+    if session_id and not images and CHAT_DIFFERENTIAL and chat_flow_enabled:
         from app.triage import chat_flow
         eng0 = await to_english(text, lang) if lang in PIVOT_LANGS and not text.isascii() else ""
         step = await chat_flow.handle_reply(db, cu, session_id, text, eng0, lang if lang in chat_flow.T else "en")
@@ -1133,7 +1138,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         kind = "symptoms"
     symptomatic = kind == "symptoms"
     speed = effective_model_pref(model_pref, kind, bool(images))
-    if (symptomatic and diff is None and session_id and CHAT_DIFFERENTIAL and not images and not context
+    if (symptomatic and diff is None and session_id and CHAT_DIFFERENTIAL and chat_flow_enabled and not images and not context
             and not rf.triggered and not live_mode):
         from app.triage import chat_flow
         complaint_en = english if (english or "").strip() and (english or "").strip() != text.strip() else text
@@ -1353,10 +1358,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
     elif eff_response_style == "direct":
         try:
             from app.clinical.investigations import recommend_for_turn
-            from app.clinical.routing import MedicalCategoryClassifier, SpecialistRoutingEngine
-            from app.clinical.extract import extract_deterministic
-            from app.memory.context import PatientContext
-            from app.safety.clinical_safety import evaluate_safety
+            from app.clinical.routing import classify_and_route
 
             sig_txt = f"{text} {english}".strip()
             if not structured.get("suggested_tests"):
@@ -1364,15 +1366,12 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
                 if inv_items:
                     structured["suggested_tests"] = [it["investigation_name"] for it in inv_items if it.get("investigation_name")][:4]
             if not structured.get("specialist") or str(structured.get("specialist")).strip().lower() in ("doctor", "physician", "general physician"):
-                det_ex = extract_deterministic(sig_txt, patient_id=cu.id if cu else "anon", encounter_id=session_id, language=lang, raw_transcript=text)
-                mem_empty = PatientContext()
-                saf = evaluate_safety(sig_txt, lang=lang, extraction=det_ex)
-                clf = MedicalCategoryClassifier().classify(user_text=sig_txt, extraction=det_ex, mem=mem_empty, safety=saf)
-                rt = SpecialistRoutingEngine().route(classification=clf, user_text=sig_txt, safety=saf, mem=mem_empty)
-                if rt.get("recommended_title"):
-                    structured["specialist"] = rt["recommended_title"]
-        except Exception:  # noqa: BLE001
-            pass
+                rt = classify_and_route(sig_txt, lang=lang)
+                # Keep the schema's specialist enum value; the full title/qualification travels in clinical.specialist_routing
+                if rt.legacy_specialist:
+                    structured["specialist"] = rt.legacy_specialist
+        except Exception:  # noqa: BLE001 — enrichment must never break an answer
+            log.exception("direct-mode specialist/test enrichment failed")
     structured["kind"] = kind
     structured["suggest_check"] = symptomatic
     warnings = _sanitize(structured, len(hits))

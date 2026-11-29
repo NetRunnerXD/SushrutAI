@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 from contextvars import ContextVar
 from collections.abc import AsyncIterator
@@ -71,6 +72,15 @@ def parse_json_loose(text: str) -> Any:
                 return json.loads(t[start:end + 1])
             except json.JSONDecodeError:
                 pass
+            # Small models sometimes write an apostrophe as a raw double quote inside a string ("doesn"t"), which
+            # would otherwise be "salvaged" as a reply cut off mid-word. A quote between two letters is never JSON
+            # syntax, so turn it back into an apostrophe and try again.
+            fixed = re.sub(r'(?<=[A-Za-z])"(?=[A-Za-z])', "'", t[start:end + 1])
+            if fixed != t[start:end + 1]:
+                try:
+                    return json.loads(fixed)
+                except json.JSONDecodeError:
+                    pass
         salvaged = _salvage_truncated(t)
         if salvaged is not None:
             return salvaged

@@ -112,6 +112,8 @@ class PatientContextBuilder:
         if not encounter_only:
             p = await db.get(PatientProfile, cu.id)
             if p:
+                if getattr(p, "name_enc", None) and (nm := _dec(cu, p.name_enc)):
+                    demographics["name"] = nm
                 if dob := _dec(cu, p.dob_enc):
                     demographics["dob"] = dob
                 if p.sex:

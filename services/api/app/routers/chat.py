@@ -93,6 +93,7 @@ class NewSession(BaseModel):
 class HistoryItem(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(max_length=8000)
+    classification: dict | None = None  # earlier turn's category/stage, when the client keeps history itself
 
 
 class MessageIn(BaseModel):
@@ -109,6 +110,9 @@ class MessageIn(BaseModel):
     spoken_prefix: str | None = None  # assistant prefix spoken aloud before patient barge-in
     force_english: bool = False  # spoken question: answer in English, then translate back to the heard language
     context_scope: Literal["chat", "record"] = "chat"  # chat: isolated session DB only. record: read and update the global patient record
+    # The Android app runs its own clinical interview on the phone; skip the server's question-first triage
+    # (chat_flow) so the patient is not asked two sets of questions. Web clients leave this False.
+    client_interview: bool = False
 
 
 @router.post("/sessions", status_code=201)
@@ -195,7 +199,8 @@ async def get_session(sid: str, cu: CurrentUser = Depends(current_user), db: Asy
     msgs = await db.scalars(select(Message).where(Message.session_id == sid).order_by(Message.created_at))
     return {"id": s.id, "lang": s.lang, "messages": [
         {"id": m.id, "role": m.role, "content": cu.cipher.dec(m.content_enc), "structured": m.structured,
-         "citations": m.citations, "safety": m.safety, "created_at": m.created_at} for m in msgs]}
+         "citations": m.citations, "safety": m.safety, "classification": m.classification,
+         "created_at": m.created_at} for m in msgs]}
 
 
 async def medicine_photo_reply(db: AsyncSession, cu: CurrentUser, b64: str, text: str, lang: str,
@@ -367,11 +372,23 @@ async def _persist_clinical_turn(
             call_numbers=nums,
         )
 
+    # Routing, tests and the interview read the whole consultation so far (earlier turns in this chat),
+    # not just this message; facts above are still persisted per turn only.
+    from app.clinical.session_context import prior_patient_text, with_context
+
+    prior = await prior_patient_text(db, cu, sid, current=user_text)
+    ctx_input = with_context(prior, nlp_input)
+    ctx_extraction = extraction if not prior else await extract_clinical_turn(
+        ctx_input, patient_id=cu.id, encounter_id=enc.id, language=det_lang,
+        raw_transcript=ctx_input, source="voice_transcript" if body.channel == "voice" else "chat_text",
+        use_llm=False,
+    )
+
     mem_ctx = await PatientContextBuilder().build(
         db,
         cu,
-        query_text=nlp_input,
-        current_symptoms=[s.name for s in extraction.symptoms],
+        query_text=ctx_input,
+        current_symptoms=[s.name for s in ctx_extraction.symptoms],
         encounter_id=enc.id,
         encounter_only=isolated,
     )
@@ -392,21 +409,21 @@ async def _persist_clinical_turn(
     if result.structured is not None and (result.kind or "") not in MEMORY_SKIP_KINDS:
         diffs = assessment_info.get("differentials") if isinstance(assessment_info, dict) else None
         specialty_classification = MedicalCategoryClassifier().classify(
-            user_text=nlp_input,
-            extraction=extraction,
+            user_text=ctx_input,
+            extraction=ctx_extraction,
             mem=mem_ctx,
             safety=safety,
             differentials=diffs,
         )
         specialist_routing = SpecialistRoutingEngine().route(
             classification=specialty_classification,
-            user_text=nlp_input,
+            user_text=ctx_input,
             safety=safety,
             mem=mem_ctx,
         )
         specialty_classification = {k: v for k, v in specialty_classification.items() if not k.startswith("_")}
         investigations = await InvestigationRecommendationEngine().recommend(
-            db, cu, encounter_id=enc.id, mem=mem_ctx, safety=safety, user_text=nlp_input, differentials=diffs
+            db, cu, encounter_id=enc.id, mem=mem_ctx, safety=safety, user_text=ctx_input, differentials=diffs
         )
 
     interview_res = {"outcome": "SUFFICIENT_INFORMATION", "question": None, "candidates_remaining": 0}
@@ -416,7 +433,7 @@ async def _persist_clinical_turn(
             cu,
             encounter_id=enc.id,
             user_text=norm_text,
-            extraction=extraction,
+            extraction=ctx_extraction,
             mem=mem_ctx,
             safety=safety,
             lang=body.lang,
@@ -424,6 +441,9 @@ async def _persist_clinical_turn(
             allow_emergency_interrupt=sos_enabled,
         )
     followup_q = interview_res.get("question")
+
+    # Targeted care: the specialist is named from the first symptom turn (no "preliminary" doctor suggestion);
+    # follow-up questions refine it, and a change is announced in the reply when it happens.
 
     if isinstance(result.structured, dict) and (result.kind or "") not in MEMORY_SKIP_KINDS:
         pcs = result.structured.get("possible_conditions") or []
@@ -542,6 +562,17 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
 
 
+def _classify_safely(user_text: str, reply: str, lang: str, history: list[dict], **kw) -> dict | None:
+    """Conversation category / consultation stage / response type; never allowed to break an answer."""
+    from app.conversation.classification import classify_exchange
+
+    try:
+        return classify_exchange(user_text=user_text, reply=reply, lang=lang, history=history or [], **kw)
+    except Exception:  # noqa: BLE001
+        log.exception("conversation classification failed")
+        return None
+
+
 @router.post("/sessions/{sid}/messages")
 async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(current_user),
                        db: AsyncSession = Depends(get_db)):
@@ -570,7 +601,8 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
     if store:
         prior_rows = list(await db.scalars(select(Message).where(Message.session_id == sid).order_by(Message.created_at)))
         stored = [{"role": m.role, "content": cu.cipher.dec(m.content_enc),
-                   **({"structured": m.structured} if m.role == "assistant" and m.structured else {})} for m in prior_rows]
+                   **({"structured": m.structured} if m.role == "assistant" and m.structured else {}),
+                   **({"classification": m.classification} if m.classification else {})} for m in prior_rows]
         # Edit / Answer again sends the thread still on screen. Drop the saved tail so the model does not
         # answer the question the person just replaced, and so the old copy is not stored a second time.
         if body.replace_history and _history_prefix(client_history, stored):
@@ -603,10 +635,18 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                     reply = structured["reply"]
                     payload = {"reply": reply, "structured": structured, "citations": [], "disclaimer": "",
                                "stored": store}
+                    cls = _classify_safely(text, reply, body.lang, history,
+                                           kind="medicine" if structured.get("kind") == "medicine_photo" else "lab_report"
+                                           if structured.get("kind") in ("lab_report", "report") else structured.get("kind"),
+                                           structured=structured)
+                    if cls:
+                        payload["classification"] = cls
                     if store:
-                        wdb.add(Message(session_id=sid, role="user", content_enc=cu.cipher.enc(text), lang=body.lang))
+                        wdb.add(Message(session_id=sid, role="user", content_enc=cu.cipher.enc(text), lang=body.lang,
+                                        classification=(cls or {}).get("patient")))
                         m = Message(session_id=sid, role="assistant", content_enc=cu.cipher.enc(reply), lang=body.lang,
-                                    structured=structured, citations=[], safety={})
+                                    structured=structured, citations=[], safety={},
+                                    classification=(cls or {}).get("assistant"))
                         wdb.add(m)
                         await wdb.commit()
                         payload["message_id"] = m.id
@@ -635,7 +675,8 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                                                            spoken_prefix=body.spoken_prefix,
                                                            force_english=body.force_english,
                                                            use_record=body.context_scope == "record",
-                                                           sos_enabled=sos_on))
+                                                           sos_enabled=sos_on,
+                                                           chat_flow_enabled=not body.client_interview))
             try:
                 # "delta" carries the whole reply written so far (a draft; "answer" replaces it). Only the newest
                 # draft is sent, at most ~8 times a second; a comment line keeps quiet connections open.
@@ -681,7 +722,8 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                        "disclaimer": r.disclaimer, "provider": r.provider, "model": r.model, "tier": r.tier, "speed": r.speed, "auto": model_pref == "auto",
                        "latency_ms": r.latency_ms, "stored": store}
             if store:
-                wdb.add(Message(session_id=sid, role="user", content_enc=cu.cipher.enc(text), lang=body.lang))
+                user_m = Message(session_id=sid, role="user", content_enc=cu.cipher.enc(text), lang=body.lang)
+                wdb.add(user_m)
                 m = Message(session_id=sid, role="assistant", content_enc=cu.cipher.enc(r.reply), lang=body.lang,
                             structured=r.structured, citations=r.citations, safety={**r.red_flag, "warnings": r.warnings},
                             provider=r.provider, model=r.model, privacy_tier=r.tier, latency_ms=r.latency_ms)
@@ -705,6 +747,68 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                         r.structured["follow_up_questions"] = [q for q in existing_fqs if q != fq_q]
                 except Exception:  # noqa: BLE001 — clinical persistence never breaks delivery of answer
                     log.exception("clinical turn persistence failed")
+            # Category · stage · response type for this exchange (with or without stored history)
+            cls = _classify_safely(text, r.reply, body.lang, history, kind=r.kind, structured=r.structured,
+                                   red_flag=bool(sos_on and r.red_flag.get("triggered")),
+                                   clinical=payload.get("clinical"))
+            # Working differential: the specific conditions the symptoms match, updated at every stage
+            from app.conversation.differential import build_working_differential, differential_line, weave_into_reply
+
+            wd = build_working_differential(r.structured, history,
+                                            stage=((cls or {}).get("assistant") or {}).get("consultation_stage"))
+            if wd:
+                payload["working_differential"] = wd
+                if isinstance(r.structured, dict):
+                    r.structured["working_differential"] = wd
+                    if store:
+                        m.structured = dict(r.structured)
+                line = differential_line(wd, body.lang, r.reply)
+                if line:
+                    r.reply = weave_into_reply(r.reply, line)
+                    payload["reply"] = r.reply
+                    if store:
+                        m.content_enc = cu.cipher.enc(r.reply)
+            # Targeted care in the readout: name the specialist and key tests when first known or changed
+            clin = payload.get("clinical") if isinstance(payload.get("clinical"), dict) else {}
+            if clin.get("specialist_routing"):
+                from app.conversation.differential import routing_line
+
+                r_line, said = routing_line(clin["specialist_routing"], clin.get("investigations"), body.lang,
+                                            r.reply, history)
+                if said and isinstance(r.structured, dict):
+                    r.structured["routing_said"] = said
+                    if store:
+                        m.structured = dict(r.structured)
+                if r_line:
+                    r.reply = weave_into_reply(r.reply, r_line)
+                    payload["reply"] = r.reply
+                    if store:
+                        m.content_enc = cu.cipher.enc(r.reply)
+            # Keep the question-answer loop going: the assistant never ends a turn on a statement and never closes
+            # the consultation itself (only the patient does). The interview's prioritised question is shown in its
+            # own box, so a stage question is added to the reply only when none is pending.
+            if not (isinstance(payload.get("clinical"), dict) and payload["clinical"].get("followup_question")):
+                from app.conversation.question_loop import ensure_question_turn
+
+                pc = (cls or {}).get("patient") or {}
+                closing = pc.get("primary_category") == "CONVERSATION" and (cls or {}).get("assistant", {}).get(
+                    "consultation_stage") == "CONSULTATION_COMPLETED"
+                new_reply, asked_q = ensure_question_turn(
+                    r.reply, lang=body.lang, stage=((cls or {}).get("assistant") or {}).get("consultation_stage"),
+                    patient_closing=closing,
+                    asked_texts=[str(h.get("content") or "") for h in history if h.get("role") == "assistant"],
+                )
+                if asked_q:
+                    payload["reply"] = new_reply
+                    payload["next_question"] = asked_q
+                    if store:
+                        m.content_enc = cu.cipher.enc(new_reply)
+            if cls:
+                payload["classification"] = cls
+                if store:
+                    user_m.classification = cls["patient"]
+                    m.classification = cls["assistant"]
+                    await wdb.commit()
             yield _sse("answer", payload)
             yield _sse("done", {})
             if (store and body.context_scope == "record" and r.structured is not None

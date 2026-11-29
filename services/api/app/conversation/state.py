@@ -202,12 +202,14 @@ def classify_interruption(
     except Exception:
         pass
     low = t.lower()
+    # A correction often opens with a pause word ("No no, wait — it's actually a month"): the corrected fact
+    # matters more than the hesitation, so correction is checked before thinking-pause.
+    if any(p in low for p in _CORRECTION_PHRASES):
+        return InterruptionType.CORRECTION
     if any(p in low for p in _THINKING_PHRASES):
         return InterruptionType.THINKING_PAUSE
     if not ai_is_asking_question and is_acknowledgement(t):
         return InterruptionType.ACKNOWLEDGEMENT
-    if any(p in low for p in _CORRECTION_PHRASES):
-        return InterruptionType.CORRECTION
     if any(p in low for p in _ADDED_SYMPTOM_PHRASES):
         return InterruptionType.ADDED_SYMPTOM
     return InterruptionType.GENERAL_BARGE_IN
