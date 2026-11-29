@@ -61,6 +61,12 @@ data class ConsultationUi(
     val style: String = "direct",
     val elderly: Boolean = false,
     val voiceName: String = "Aoede",
+    /** The id the reply being written will have (its cards keep their place when the checked answer lands). */
+    val draftId: String? = null,
+    /** Cards known before the reply is finished: the device's at once, then each AI list as it completes. */
+    val draftCards: TurnCards? = null,
+    /** Live voice: the device's cards for what is being said right now (before the exchange is saved). */
+    val livePreview: TurnCards? = null,
 )
 
 /**
@@ -130,7 +136,7 @@ class ConsultationViewModel @Inject constructor(
     /** Stop the answer being written (the question stays; nothing is saved for the unfinished answer). */
     fun stopAnswer() {
         sendJob?.cancel(); sendJob = null
-        _ui.update { it.copy(busy = false, draft = null) }
+        _ui.update { it.copy(busy = false, draft = null, draftCards = null, draftId = null) }
     }
 
     // ---- chat settings: change this consultation now and are remembered for the next one
@@ -189,7 +195,8 @@ class ConsultationViewModel @Inject constructor(
         turnLanguage(text)
         val cur = _ui.value
         val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", text, System.currentTimeMillis())
-        _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null) }
+        val replyId = UUID.randomUUID().toString()
+        _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null, draftId = replyId, draftCards = null) }
         run {
             // A consultation row is created with the first message, so History never fills with empty visits
             val id = cur.consultationId ?: repo.start(cur.language, "device").also { nid -> _ui.update { it.copy(consultationId = nid) } }
@@ -204,14 +211,34 @@ class ConsultationViewModel @Inject constructor(
             }
             var model: ModelAnswer? = null
             var note: String? = null
+            // The device's cards show at once (emergency, what you told us, doctor, tests, plan); the reply follows
+            val previousCards = cur.turns.lastOrNull { it.role == "assistant" && it.cards != null }?.cards
+            val early = runCatching { ConsultationEngine.early(prepared, previousCards) }.getOrNull()
+            _ui.update { it.copy(draftCards = early) }
             if (prepared.wantsAi) {
                 when (val route = ai.route()) {
                     is AiRouter.Route.None -> note = failureNote(route.reason, route.detail, cur.language)
                     is AiRouter.Route.Use -> {
                         val result = withTimeoutOrNull(aiWaitMs) {
                             var last: AiEvent? = null
+                            var raw = ""
                             route.provider.answer(prepared.aiRequest(cur.style)).collect { ev ->
-                                if (ev is AiEvent.Draft) _ui.update { it.copy(draft = Prompts.guard(ev.text).first) } else last = ev
+                                when (ev) {
+                                    is AiEvent.Draft -> {
+                                        // Gemini sends the text so far; a server may send pieces — both become the text so far
+                                        raw = if (ev.text.startsWith(raw)) ev.text else raw + ev.text
+                                        val shown = Prompts.guard(raw).first
+                                        _ui.update { it.copy(draft = shown) }
+                                    }
+                                    is AiEvent.Partial -> _ui.update { u ->
+                                        val base = u.draftCards ?: TurnCards()
+                                        u.copy(draftCards = base.copy(
+                                            conditions = ev.conditions?.map { c -> ConditionDto(c.name, c.nameEn, c.likelihood, "new", "active", c.supporting) } ?: base.conditions,
+                                            selfCare = ev.selfCare?.take(6) ?: base.selfCare,
+                                            watchFor = ev.watchFor?.take(5) ?: base.watchFor))
+                                    }
+                                    else -> last = ev
+                                }
                             }
                             last
                         }
@@ -224,13 +251,13 @@ class ConsultationViewModel @Inject constructor(
                 }
             }
             val out = try {
-                withContext(Dispatchers.Default) { ConsultationEngine.compose(prepared, model, note) }
+                withContext(Dispatchers.Default) { ConsultationEngine.compose(prepared, model, note, concise = true) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 return engineFailed(id, userTurn, text, cur.language, profile.ageYears, e)
             }
             val u = userTurn.copy(classification = out.patientClassification)
-            val a = ChatTurn(UUID.randomUUID().toString(), "assistant", out.reply, System.currentTimeMillis(), out.cards, out.assistantClassification)
+            val a = ChatTurn(replyId, "assistant", out.reply, System.currentTimeMillis(), out.cards, out.assistantClassification)
             engineState = out.state
             repo.appendTurn(id, u)
             repo.appendTurn(id, a)
@@ -238,7 +265,7 @@ class ConsultationViewModel @Inject constructor(
             profiles.offer(out.suggestions, id)
             val turns = _ui.value.turns.dropLast(1) + u + a
             repo.updateSummary(id, ConsultationEngine.summarize(turns, cur.language))
-            _ui.update { it.copy(turns = turns, busy = false, draft = null) }
+            _ui.update { it.copy(turns = turns, busy = false, draft = null, draftCards = null, draftId = null) }
             return a
         }
     }
@@ -258,7 +285,7 @@ class ConsultationViewModel @Inject constructor(
         val a = ChatTurn(UUID.randomUUID().toString(), "assistant", reply, System.currentTimeMillis(),
             TurnCards(emergency = emergency))
         runCatching { repo.appendTurn(id, userTurn); repo.appendTurn(id, a) }
-        _ui.update { it.copy(turns = it.turns + a, busy = false, draft = null) }
+        _ui.update { it.copy(turns = it.turns + a, busy = false, draft = null, draftCards = null, draftId = null) }
         return a
     }
 
@@ -275,6 +302,9 @@ class ConsultationViewModel @Inject constructor(
         val cur = _ui.value
         val lang = Languages.forTurn(said, cur.language, cur.locked)
         val p = ConsultationEngine.prepare(TurnInput(said, lang, cur.turns, engineState, profiles.current().facts()))
+        // The device's cards for what is being said appear mid-conversation, before the exchange is saved
+        runCatching { ConsultationEngine.early(p, cur.turns.lastOrNull { it.cards != null }?.cards) }.getOrNull()
+            ?.let { early -> _ui.update { it.copy(livePreview = early) } }
         val question = if (p.safety.escalateNow) null else p.aiRequest(cur.style).facts.nextQuestion
         val text = buildString {
             if (p.safety.escalateNow) {
@@ -308,7 +338,7 @@ class ConsultationViewModel @Inject constructor(
                 val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts()))
                 // The same cards as text mode: the phone's (symptoms, doctor, tests, question) plus what Live explained
                 ConsultationEngine.compose(p, ModelAnswer(spoken, cards.conditions.map { ConditionDto(it) }, cards.selfCare,
-                    cards.watchFor, provider = "live"))
+                    cards.watchFor, provider = "live"), concise = true)
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
@@ -319,7 +349,7 @@ class ConsultationViewModel @Inject constructor(
         out?.let { repo.saveState(id, it.state, it.emergency); profiles.offer(it.suggestions, id) }
         val turns = _ui.value.turns + u + a
         repo.updateSummary(id, ConsultationEngine.summarize(turns, cur.language))
-        _ui.update { it.copy(turns = turns) }
+        _ui.update { it.copy(turns = turns, livePreview = null) }
     }
 
     private fun localized(lang: String) = appContext.createConfigurationContext(Configuration(appContext.resources.configuration)
