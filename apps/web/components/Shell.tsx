@@ -9,7 +9,6 @@ import { I18nProvider, useI18n } from "@/lib/i18n";
 import { PrefsProvider, usePrefs } from "@/lib/prefs";
 import { EmergencyProvider, SOSButton } from "./Emergency";
 import { FamilyTiers, ProfileBanner, ProfileSwitcher } from "./Family";
-import { SearchButton } from "./Search";
 import { LanguageButton } from "./LanguagePicker";
 import { LiveTalkProvider } from "./LiveTalkProvider";
 import { VoiceLoopProvider } from "./VoiceLoop";
@@ -187,11 +186,11 @@ function Inner({ children }: { children: ReactNode }) {
       <div className="stage-main">
         <header className="stage-top sticky top-0 z-20 print:hidden border-b border-border/60 bg-bg">
           <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-3 py-2 sm:px-4 lg:px-8">
-            <Link href="/" className="flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-[14px] lg:hidden" aria-label="SushrutAI home">
-              <LogoMark className="h-10 w-10" />
-              <span className="display truncate text-[1.25rem] max-[479px]:sr-only">SushrutAI</span>
+            {/* The name on every screen size (the rail already shows the mark on desktop) */}
+            <Link href="/" className="flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-[14px]" aria-label="Sushrut AI home">
+              <LogoMark className="h-10 w-10 lg:hidden" />
+              <span className="display truncate text-[1.25rem] lg:text-[1.5rem]">Sushrut AI</span>
             </Link>
-            {!isAsk && <SearchButton />}
             <div className="flex-1" />
             <ProfileSwitcher />
             <LanguageButton />
