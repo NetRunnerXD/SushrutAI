@@ -151,11 +151,16 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
         Log.i(TAG, "track up: ${sampleRate} Hz mono PCM16, usage=${ConversationAudio.usage}, buffer=${t.bufferSizeInFrames} frames, " +
             "mode=${am?.mode}, volume=$vol/$max, device=${t.routedDevice?.type}")
         if (vol == 0) Log.w(TAG, "the reply stream's volume is 0: nothing will be heard")
+        Log.i(TAG, "reply route: ${ConversationAudio.route}")
+        ConversationAudio.ensureNotEarpiece(t.routedDevice?.type)
     }
+
+    private var trackUsage = -1
 
     private fun ensureLocked(sampleRate: Int): AudioTrack? {
         track?.let { t ->
-            if (rate == sampleRate) {
+            // The conversation route may have switched from call to media mode (speaker fallback): rebuild the track
+            if (rate == sampleRate && trackUsage == ConversationAudio.usage) {
                 if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
                 return t
             }
@@ -181,7 +186,14 @@ class PcmStreamPlayer(private val context: android.content.Context? = null) {
         if (Build.VERSION.SDK_INT >= 31) runCatching { t.setStartThresholdInFrames(maxOf(sampleRate * 6 / 100, 1)) }
         t.setVolume(AudioTrack.getMaxVolume())
         t.play()
+        trackUsage = ConversationAudio.usage
         logRoute(t, sampleRate)
+        // The real device is often known only after play(): check again whenever the track's route changes
+        t.addOnRoutingChangedListener({ r ->
+            val type = r.routedDevice?.type
+            Log.i(TAG, "reply track routed to device type $type (${ConversationAudio.route})")
+            ConversationAudio.ensureNotEarpiece(type)
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
         track = t
         rate = sampleRate
         written = 0
