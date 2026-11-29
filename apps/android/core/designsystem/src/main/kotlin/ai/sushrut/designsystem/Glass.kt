@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import androidx.compose.ui.graphics.addOutline
 import kotlin.math.sin
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 
 /**
  * The app's surface. Three renderings from one call, chosen by the theme's [SurfaceStyle]:
@@ -87,10 +91,10 @@ fun Modifier.accentGlow(color: Color, intensity: Float, shape: Shape = RoundedCo
     if (intensity <= 0.01f) return@drawBehind
     val o = shape.createOutline(size, layoutDirection, this)
     val steps = 6
+    val path = androidx.compose.ui.graphics.Path().apply { addOutline(o) }
     for (i in steps downTo 1) {
         val spread = i * 3.dp.toPx()
         val a = 0.06f * intensity * (1f - i / (steps + 1f))
-        val path = androidx.compose.ui.graphics.Path().apply { addOutline(o) }
         drawPath(path, color.copy(alpha = a), style = androidx.compose.ui.graphics.drawscope.Stroke(width = spread * 2))
     }
 }
@@ -140,10 +144,11 @@ fun AuroraBackground(modifier: Modifier = Modifier, primary: Color = Sushrut.col
     val e by animateColorAsState(ember, m.tween(1400), label = "auroraE")
     val k by animateFloatAsState(intensity, m.tween(900), label = "auroraK")
     val loop = rememberInfiniteTransition(label = "aurora")
-    val tt by loop.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(if (m.reduced) 1 else 60_000, easing = LinearEasing)), label = "t")
-    val t = if (m.reduced) 0f else tt
+    // Read only in the draw block: the slow drift redraws the backdrop without recomposing anything
+    val tt = loop.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(if (m.reduced) 1 else 60_000, easing = LinearEasing)), label = "t")
     val dark = c.isDark
     Canvas(modifier.fillMaxSize()) {
+        val t = if (m.reduced) 0f else tt.value
         drawRect(c.background)
         val w = size.width; val h = size.height
         fun bloom(col: Color, cx: Float, cy: Float, r: Float, alpha: Float) = drawCircle(
@@ -155,4 +160,52 @@ fun AuroraBackground(modifier: Modifier = Modifier, primary: Color = Sushrut.col
         bloom(e, w * (0.2f + 0.08f * cos(t * 0.6f)), h * (0.98f + 0.02f * sin(t)), w * 0.95f, 0.32f * k * g)
         if (dark) drawRect(Brush.radialGradient(listOf(Color.Transparent, c.background.copy(alpha = 0.7f)), Offset(w / 2f, h * 0.42f), h * 0.8f))
     }
+}
+
+
+/**
+ * 3D press for cards: the surface tips toward the finger (up to [maxDeg]° on both axes, with a little perspective),
+ * sinks to 97 % and springs back with an overshoot on release; a light haptic tick on touch-down. All values live in
+ * Animatables read inside graphicsLayer, so the tilt never recomposes the card. Taps still reach clickable children.
+ */
+fun Modifier.tiltPress(enabled: Boolean = true, maxDeg: Float = 6f, haptic: Haptic? = Haptic.TAP): Modifier = composed {
+    if (!enabled || Sushrut.motion.reduced) return@composed this
+    val rx = remember { androidx.compose.animation.core.Animatable(0f) }
+    val ry = remember { androidx.compose.animation.core.Animatable(0f) }
+    val sc = remember { androidx.compose.animation.core.Animatable(1f) }
+    val haptics = rememberHaptics()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.45f, stiffness = 380f)
+    val fast = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.9f, stiffness = 1400f)
+    this
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                haptic?.let { haptics.play(it) }
+                fun aim(p: Offset) {
+                    val nx = ((p.x / size.width) - 0.5f).coerceIn(-0.5f, 0.5f) * 2f
+                    val ny = ((p.y / size.height) - 0.5f).coerceIn(-0.5f, 0.5f) * 2f
+                    scope.launch { ry.animateTo(nx * maxDeg, fast) }
+                    scope.launch { rx.animateTo(-ny * maxDeg, fast) }
+                }
+                aim(down.position)
+                scope.launch { sc.animateTo(0.97f, fast) }
+                while (true) {
+                    val e = awaitPointerEvent()
+                    val ch = e.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!ch.pressed) break
+                    // a scroll gesture takes over: let the card settle instead of following the finger
+                    if ((ch.position - down.position).getDistance() > viewConfiguration.touchSlop * 2) break
+                    aim(ch.position)
+                }
+                scope.launch { rx.animateTo(0f, spring) }
+                scope.launch { ry.animateTo(0f, spring) }
+                scope.launch { sc.animateTo(1f, spring) }
+            }
+        }
+        .graphicsLayer {
+            rotationX = rx.value; rotationY = ry.value
+            scaleX = sc.value; scaleY = sc.value
+            cameraDistance = 14f * density
+        }
 }

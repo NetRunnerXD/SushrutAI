@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -95,15 +96,28 @@ fun ecg(u: Float): Float {
 @Composable
 fun VoiceOrb(state: OrbState, amplitude: Float, modifier: Modifier = Modifier, size: Dp = 200.dp, label: String = "Voice",
              halo: Boolean = false) {
+    val amp = rememberUpdatedState(amplitude)
+    VoiceOrb(state, { amp.value }, modifier, size, label, halo)
+}
+
+/**
+ * The same orb, with the audio level read through [amplitude] in the draw phase: a level that changes 30–50 times a
+ * second redraws only the orb's canvas, never recomposes the screen around it. Every animated value (breath, phase,
+ * clock, level, colours) is read inside the Canvas block and the three blob paths are reused frame to frame, so the
+ * orb allocates almost nothing per frame.
+ */
+@Composable
+fun VoiceOrb(state: OrbState, amplitude: () -> Float, modifier: Modifier = Modifier, size: Dp = 200.dp, label: String = "Voice",
+             halo: Boolean = false) {
     val c = Sushrut.colors
     val m = Sushrut.motion
     val reduced = m.reduced
     val loop = rememberInfiniteTransition(label = "orb")
-    val breath by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 4000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
-    val phase by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 1400, easing = LinearEasing)), label = "phase")
-    val clock by loop.animateFloat(0f, 600f, infiniteRepeatable(tween(if (reduced) 1 else 600_000, easing = LinearEasing)), label = "clock")
-    val t = if (reduced) 0f else clock
-    val level by animateFloatAsState(amplitude.coerceIn(0f, 1f), m.gentleSpring(), label = "level")
+    val breathS = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 4000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
+    val phaseS = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduced) 1 else 1400, easing = LinearEasing)), label = "phase")
+    val clockS = loop.animateFloat(0f, 600f, infiniteRepeatable(tween(if (reduced) 1 else 600_000, easing = LinearEasing)), label = "clock")
+    // Smoothed level: follows the raw amplitude with a light low-pass in the draw loop (no spring per sample)
+    val smooth = remember { floatArrayOf(0f) }
     val kick = remember { Animatable(0f) }
     LaunchedEffect(state) {
         if (state == OrbState.INTERRUPTED && !reduced) { kick.snapTo(1f); kick.animateTo(0f, tween(MotionTokens.CARD)) } else kick.snapTo(0f)
@@ -115,36 +129,43 @@ fun VoiceOrb(state: OrbState, amplitude: Float, modifier: Modifier = Modifier, s
         OrbState.SPEAKING -> Triple(c.blush, c.sage, c.lilac)
         OrbState.IDLE -> Triple(c.blush, c.sage, c.lilac)
     }
-    val c1 by animateColorAsState(t1, m.stateSpring(), label = "c1")
-    val c2 by animateColorAsState(t2, m.stateSpring(), label = "c2")
-    val c3 by animateColorAsState(t3, m.stateSpring(), label = "c3")
+    val c1S = animateColorAsState(t1, m.stateSpring(), label = "c1")
+    val c2S = animateColorAsState(t2, m.stateSpring(), label = "c2")
+    val c3S = animateColorAsState(t3, m.stateSpring(), label = "c3")
     val swirl = if (state == OrbState.THINKING) 2.4f else 1f
+    val paths = remember { Array(3) { Path() } }
     Canvas(modifier.size(size).semantics { contentDescription = label }) {
+        val breath = breathS.value; val phase = phaseS.value
+        val t = if (reduced) 0f else clockS.value
+        val target = if (state == OrbState.LISTENING || state == OrbState.SPEAKING) amplitude().coerceIn(0f, 1f) else 0f
+        smooth[0] += (target - smooth[0]) * (if (reduced) 1f else 0.22f)
+        val level = smooth[0]
+        val c1 = c1S.value; val c2 = c2S.value; val c3 = c3S.value
         val r = this.size.minDimension / 2f
         val ctr = Offset(r, r)
         val f = OrbMath.frame(state, level, breath, phase, kick.value, reduced)
         val scale = if (halo) 0.56f else 0.8f
         val coreR = r * f.core * scale
-        // Warm diffuse light behind
-        drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.40f), c2.copy(alpha = 0.14f), Color.Transparent), ctr,
-            r * f.outerGlow.coerceAtMost(1f)), radius = r * f.outerGlow.coerceAtMost(1f), center = ctr)
-        // Breathing halo rings (home hero): calm 4 s rhythm, three rings offset in phase
+        val og = r * f.outerGlow.coerceAtMost(1f)
+        drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.40f), c2.copy(alpha = 0.14f), Color.Transparent), ctr, og), radius = og, center = ctr)
         if (halo) for (k in 0 until 3) {
             val p = if (reduced) 0.35f + k * 0.2f else ((breath * 0.5f + t * 0.125f + k / 3f) % 1f)
             val rr = coreR * (1.15f + 0.75f * p)
             if (rr < r) drawCircle(c2.copy(alpha = 0.32f * (1f - p)), radius = rr, center = ctr, style = Stroke(r * 0.006f + r * 0.01f * (1f - p)))
         }
-        // Listening ripple (only while the voice is loud — never a fake loop)
         f.ripple?.let { rr -> drawCircle(c1.copy(alpha = 0.35f * (1f - phase)), radius = (r * rr * scale * 1.25f).coerceAtMost(r), center = ctr, style = Stroke(r * 0.015f)) }
-        // Three watercolour blobs
-        val blobs = listOf(Triple(c3, Offset(0f, 0.16f), 0.78f), Triple(c2, Offset(0.14f, 0.02f), 0.92f), Triple(c1, Offset(-0.12f, -0.06f), 1f))
-        blobs.forEachIndexed { j, (col, off, sz) ->
+        for (j in 0 until 3) {
+            val col = when (j) { 0 -> c3; 1 -> c2; else -> c1 }
+            val ox = when (j) { 0 -> 0f; 1 -> 0.14f; else -> -0.12f }
+            val oy = when (j) { 0 -> 0.16f; 1 -> 0.02f; else -> -0.06f }
+            val sz = when (j) { 0 -> 0.78f; 1 -> 0.92f; else -> 1f }
             val ph = j * 2f
-            val cx = r + (off.x + 0.04f * sin(t * 0.5f * swirl + ph)) * coreR * 1.6f
-            val cy = r + (off.y + 0.04f * cos(t * 0.4f * swirl + ph)) * coreR * 1.6f
+            val cx = r + (ox + 0.04f * sin(t * 0.5f * swirl + ph)) * coreR * 1.6f
+            val cy = r + (oy + 0.04f * cos(t * 0.4f * swirl + ph)) * coreR * 1.6f
             val br = (1f + (if (reduced) 0f else 0.05f * sin(t * 1.2f + ph)) + 0.12f * level) * sz * coreR * 0.95f
-            val path = Path()
-            val n = 60
+            val path = paths[j]
+            path.rewind()
+            val n = 48
             for (i in 0..n) {
                 val a = i / n.toFloat() * 6.2832f
                 val w = 1f + (if (reduced) 0f else 0.07f * sin(3 * a + t * 0.8f * swirl + ph) + 0.045f * sin(2 * a - t * 0.6f + ph)) +
@@ -155,10 +176,8 @@ fun VoiceOrb(state: OrbState, amplitude: Float, modifier: Modifier = Modifier, s
             path.close()
             drawPath(path, Brush.radialGradient(listOf(col.copy(alpha = 0.85f), col.copy(alpha = 0.5f)), Offset(cx - br * 0.3f, cy - br * 0.3f), br * 1.3f))
         }
-        // Soft highlight
         val hl = Offset(r - coreR * 0.35f, r - coreR * 0.5f)
         drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), hl, coreR * 0.42f), radius = coreR * 0.42f, center = hl)
-        // Thinking: a soft dotted orbit
         f.arcStart?.let { start ->
             val d = coreR * 1.45f
             for (k in 0 until 6) {
@@ -177,14 +196,23 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(a.red + (b.red - a.r
  */
 @Composable
 fun VoiceWaveform(levels: List<Float>, modifier: Modifier = Modifier, height: Dp = 40.dp, bars: Int = 40) {
+    val lv = rememberUpdatedState(levels)
+    VoiceWaveform({ lv.value }, modifier, height, bars)
+}
+
+/** [levels] is read in the draw phase, so new microphone samples redraw only this canvas. */
+@Composable
+fun VoiceWaveform(levels: () -> List<Float>, modifier: Modifier = Modifier, height: Dp = 40.dp, bars: Int = 40) {
     val c = Sushrut.colors
     Canvas(modifier.fillMaxWidth().height(height).semantics { }) {
         val w = this.size.width; val h = this.size.height
         val slot = w / bars
-        val shown = levels.takeLast(bars)
-        val start = bars - shown.size
-        shown.forEachIndexed { i, lv ->
-            val l = lv.coerceIn(0f, 1f)
+        val all = levels()
+        val from = (all.size - bars).coerceAtLeast(0)
+        val count = all.size - from
+        val start = bars - count
+        for (i in 0 until count) {
+            val l = all[from + i].coerceIn(0f, 1f)
             val bh = (h * (0.08f + 0.92f * l))
             val x = (start + i) * slot + slot * 0.25f
             val col = lerpColor(c.blush, c.accent, (start + i) / bars.toFloat())
