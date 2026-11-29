@@ -1264,7 +1264,11 @@ html { --nav-h: 72px; --rail-w: 88px; }
 }
 .rail-sos button svg { width: 1.25rem; height: 1.25rem; }
 .stage-main { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-.stage-body { flex: 1; min-height: 0; overflow: auto; }
+/* position: relative — the scroller must contain its absolutely positioned children. Without it, the hidden
+   "Today's medicines" heading (sr-only, absolute) was placed against the page, not clipped by this scroller, and
+   stretched the page below the window: the page scrolled as well as this box (two scrollbars) and the rail slid
+   away with it. */
+.stage-body { flex: 1; min-height: 0; overflow: auto; position: relative; }
 .bottom-nav {
   flex-shrink: 0; position: relative; z-index: 30;
   border-top: 1px solid var(--border);
