@@ -123,7 +123,8 @@ class VoiceController(
     private var turnJob: Job? = null
     private val player = WavPlayer()
     private val device by lazy { DeviceSpeaker(context) }
-    private val focus by lazy { Focus(context) { android.util.Log.w(AUDIO_TAG, "audio focus lost (a call or another app); pausing"); pause() } }
+    // Only a call (or a permanent loss) pauses; after a call the conversation picks up again by itself
+    private val focus by lazy { Focus(context, onLost = { pause() }, onRegained = { if (_ui.value.state == VoiceState.PAUSED) resume() }) }
     private var transcriber: Transcriber? = null
     private var synthesizer: Synthesizer? = null
     @Volatile private var deviceSpeaking = false

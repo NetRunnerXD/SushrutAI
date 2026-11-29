@@ -172,16 +172,49 @@ class DeviceSpeaker(context: Context) : Speaker {
     override fun release() { tts.shutdown() }
 }
 
-/** Takes audio focus while the assistant speaks; tells the caller when another app (a call) takes it away. */
-class Focus(context: Context, private val onLost: () -> Unit) {
+/**
+ * Takes audio focus while the assistant speaks.
+ *
+ * v5.1 bug (from Sounak's phone log: `dispatching onAudioFocusChange(-2)` to the app during both Live sessions):
+ * every AUDIOFOCUS_LOSS_TRANSIENT paused the whole conversation. Pausing closes the audio gate, stops playback and
+ * ignores the microphone, and nothing resumed it when focus came back, so after the first transient loss (any app or
+ * system sound asking for focus for a moment) every later reply was silent. Now only a real phone call (or a
+ * permanent loss to another player) pauses; the session resumes by itself when focus returns after a call; any other
+ * transient loss is logged and ignored, and focus is asked for again with the next reply.
+ */
+class Focus(context: Context, private val onLost: () -> Unit, private val onRegained: () -> Unit = {}) {
+    private companion object { const val TAG = "SushrutAudio" }
     private val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    @Volatile private var pausedForCall = false
     private val listener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) onLost()
+        val mode = am.mode
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                android.util.Log.w(TAG, "audio focus lost for good (mode=$mode): pausing")
+                onLost()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (inCall(mode)) {
+                android.util.Log.w(TAG, "audio focus lost to a phone call (mode=$mode): pausing until it ends")
+                pausedForCall = true
+                onLost()
+            } else {
+                android.util.Log.i(TAG, "audio focus lost for a moment (mode=$mode, not a call): conversation continues")
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> android.util.Log.i(TAG, "audio focus: another app ducks us briefly")
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                android.util.Log.i(TAG, "audio focus back (pausedForCall=$pausedForCall)")
+                if (pausedForCall) { pausedForCall = false; onRegained() }
+            }
+        }
     }
     private val req = if (Build.VERSION.SDK_INT >= 26) AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(ConversationAudio.usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         .setOnAudioFocusChangeListener(listener).build() else null
 
     fun acquire(): Boolean = req?.let { am.requestAudioFocus(it) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED } ?: true
-    fun release() { req?.let { am.abandonAudioFocusRequest(it) } }
+    fun release() { pausedForCall = false; req?.let { am.abandonAudioFocusRequest(it) } }
+
+    /** A cellular call is ringing or active (our own conversation uses MODE_IN_COMMUNICATION, never these). */
+    private fun inCall(mode: Int) = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE ||
+        (Build.VERSION.SDK_INT >= 33 && mode == AudioManager.MODE_CALL_REDIRECT)
 }
