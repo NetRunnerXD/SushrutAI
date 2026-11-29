@@ -22,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -87,7 +89,19 @@ fun SushrutNavHost(startOnboarding: Boolean) {
         val route: Any = when (t) { Tab.TODAY -> HomeRoute; Tab.HEALTH -> HealthRoute; Tab.MEDS -> MedicinesRoute; Tab.ME -> ProfileRoute }
         nav.navigate(route) { popUpTo(HomeRoute) { saveState = true }; launchSingleTop = true; restoreState = true }
     }
-    Box(Modifier.fillMaxSize()) {
+    // Hide the tab bar while you scroll down to read; any scroll up (or a new tab) brings it back
+    var barShown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(tab) { barShown = true }
+    val barScroll = androidx.compose.runtime.remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset,
+                                      source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (consumed.y < -6f) barShown = false else if (consumed.y > 6f || available.y > 0f) barShown = true
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().nestedScroll(barScroll)) {
         // One living backdrop behind every screen; screens are transparent over it
         AuroraBackground()
         SharedTransitionLayout {
@@ -149,13 +163,12 @@ fun SushrutNavHost(startOnboarding: Boolean) {
             }
         }
         AnimatedVisibility(
-            visible = tab != null,
+            visible = tab != null && barShown,
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = if (reduced) fadeIn(tween(0)) else slideInVertically(spring(dampingRatio = 0.75f, stiffness = 380f)) { it } + fadeIn(),
-            exit = if (reduced) fadeOut(tween(0)) else slideOutVertically(tween(MotionTokens.CARD)) { it } + fadeOut(),
+            enter = if (reduced) fadeIn(tween(0)) else slideInVertically(spring(dampingRatio = 0.8f, stiffness = 420f)) { it } + fadeIn(tween(160)),
+            exit = if (reduced) fadeOut(tween(0)) else slideOutVertically(tween(220, easing = EmphasizedDecelerate)) { it } + fadeOut(tween(180)),
         ) {
-            BottomBar(tab, ::openTab, onAsk = { nav.navigate(ConsultationRoute()) },
-                Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+            BottomBar(tab, ::openTab, onAsk = { nav.navigate(ConsultationRoute()) })
         }
     }
 }

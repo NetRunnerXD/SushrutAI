@@ -95,7 +95,7 @@ object MotionTokens {
     const val ICON = 180
     const val MICRO = 200
     const val CARD = 280
-    const val SCREEN = 320
+    const val SCREEN = 280
     const val SHEET = 360
     /** Per-item delay of a staggered entrance. */
     const val STAGGER = 60
@@ -116,3 +116,6 @@ class Motion(val reduced: Boolean) {
     fun <T> stateSpring(): AnimationSpec<T> =
         if (reduced) snap() else spring(dampingRatio = 0.8f, stiffness = 260f)
 }
+
+/** Widest a reading column gets (tablets, landscape, foldables): content centres beyond this. */
+val ContentMaxWidth = 720.dp
