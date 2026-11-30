@@ -97,8 +97,8 @@ internal class FirebaseLiveSession(
                 mapOf("question" to Schema.string("The person's question, in their words.")),
             )))),
             systemInstruction = content {
-                text(if (config.native) LiveTalk.nativeInstruction(config.lang, config.elderly, config.context, config.lockLanguage, config.style)
-                     else LiveTalk.instruction(config.lang, config.elderly, config.context))
+                text(if (config.native) LiveTalk.nativeInstruction(config.lang, config.elderly, config.context, config.lockLanguage, config.style, config.introDone)
+                     else LiveTalk.instruction(config.lang, config.elderly, config.context, config.introDone))
             },
         )
         model = m

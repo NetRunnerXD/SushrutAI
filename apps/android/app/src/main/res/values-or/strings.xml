@@ -20,7 +20,7 @@
     <string name="next">ପରବର୍ତ୍ତୀ</string>
     <string name="skip">ବାଦ୍ ଦିଅନ୍ତୁ</string>
     <string name="add">ଯୋଡ଼ନ୍ତୁ</string>
-    <string name="disclaimer">କେବଳ ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା — ରୋଗ ନିର୍ଣ୍ଣୟ ନୁହେଁ। ଜରୁରୀକାଳୀନ ପରିସ୍ଥିତିରେ 108 / 112 କଲ୍ କରନ୍ତୁ।</string>
+    <string name="disclaimer">ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା ଓ ପରାମର୍ଶ। ଜରୁରୀକାଳୀନ ପରିସ୍ଥିତିରେ 108 / 112 କଲ୍ କରନ୍ତୁ।</string>
     <string name="emergency_title">ଜରୁରୀକାଳୀନ ସହାୟତା</string>
     <string name="emergency_body">ଯଦି କାହାର ଛାତିରେ ଯନ୍ତ୍ରଣା ହେଉଛି, ନିଶ୍ୱାସ ନେବାରେ ଅସୁବିଧା ହେଉଛି, ଅଚେତ ହୋଇଯାଇଛନ୍ତି, ଶରୀରର ଗୋଟିଏ ପାର୍ଶ୍ୱରେ ହଠାତ୍ ଦୁର୍ବଳତା ଦେଖାଦେଇଛି, କିମ୍ବା ବହୁତ ରକ୍ତସ୍ରାବ ହେଉଛି — ଏବେ ହିଁ କଲ୍ କରନ୍ତୁ।</string>
     <string name="call_ambulance">ଆମ୍ବୁଲାନ୍ସ · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">ରକ୍ତ ଗ୍ରୁପ୍</string>
     <string name="pdf_none">କୌଣସି ରେକର୍ଡ ନାହିଁ</string>
     <string name="pdf_conversation">କଥାବାର୍ତ୍ତା</string>
-    <string name="pdf_footer">ରୋଗୀଙ୍କ ଫୋନରେ Sushrut AI ଦ୍ୱାରା ପ୍ରସ୍ତୁତ। ଏହା କୌଣସି ରୋଗ ନିର୍ଣ୍ଣୟ ନୁହେଁ — ଡାକ୍ତରଙ୍କ ସହ ଆଲୋଚନା ପାଇଁ।</string>
+    <string name="pdf_footer">ରୋଗୀଙ୍କ ଫୋନରେ Sushrut AI ଦ୍ୱାରା ପ୍ରସ୍ତୁତ — ଡାକ୍ତରଙ୍କ ସହ ଆଲୋଚନା ପାଇଁ।</string>
     <string name="pdf_age_sex">ବୟସ / ଲିଙ୍ଗ</string>
     <string name="pdf_recent">ସାମ୍ପ୍ରତିକ ପରାମର୍ଶ</string>
     <string name="share_with">ସହ ସେୟାର କରନ୍ତୁ</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">ବର୍ତ୍ତମାନ — ଜରୁରୀକାଳୀନ</string>
     <string name="when_priority">୨୪–୪୮ ଘଣ୍ଟା ମଧ୍ୟରେ</string>
     <string name="when_routine">ଗୋଟିଏ ସପ୍ତାହ ମଧ୍ୟରେ</string>
-    <string name="chat_more_note">ଡକ୍ଟରଙ୍କ ସହିତ ପରାମର୍ଶ କରିବା ପାଇଁ ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା — ଏହା ରୋଗ ନିର୍ଣ୍ଣୟ ନୁହେଁ।</string>
+    <string name="chat_more_note">ଡକ୍ଟରଙ୍କ ସହିତ ପରାମର୍ଶ କରିବା ପାଇଁ ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା।</string>
     <string name="chat_card_updated">ଅପଡେଟ୍ ହୋଇଛି</string>
     <string name="chat_answer_aloud">ଜୋରରେ କୁହନ୍ତୁ — Sushrut AI ଶୁଣୁଛି</string>
 </resources>

@@ -20,7 +20,7 @@
     <string name="next">আগলৈ</string>
     <string name="skip">বাদ দিয়ক</string>
     <string name="add">যোগ কৰক</string>
-    <string name="disclaimer">কেৱল স্বাস্থ্যৰ তথ্য — ৰোগ নিৰ্ণয় নহয়। জৰুৰীকালীন অৱস্থাত 108 / 112 ত ফোন কৰক।</string>
+    <string name="disclaimer">স্বাস্থ্যৰ তথ্য আৰু পৰামৰ্শ। জৰুৰীকালীন অৱস্থাত 108 / 112 ত ফোন কৰক।</string>
     <string name="emergency_title">জৰুৰীকালীন সাহায্য</string>
     <string name="emergency_body">কাৰোবাৰ যদি বুকুৰ বিষ হয়, উশাহ ল\'বলৈ অসুবিধা হয়, অচেতন হৈ পৰে, এফালে হঠাতে দুৰ্বলতা আহে, বা প্ৰচুৰ তেজস্ৰাৱ হয় — এতিয়াই ফোন কৰক।</string>
     <string name="call_ambulance">এম্বুলেঞ্চ · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">তেজৰ গ্ৰুপ</string>
     <string name="pdf_none">কোনো তথ্য নাই</string>
     <string name="pdf_conversation">কথাবতৰা</string>
-    <string name="pdf_footer">ৰোগীৰ ফোনত Sushrut AI দ্বাৰা তৈয়াৰ কৰা হৈছে। ৰোগ নিৰ্ণয় নহয় — ডাক্তৰৰ লগত আলোচনা কৰিবলৈহে।</string>
+    <string name="pdf_footer">ৰোগীৰ ফোনত Sushrut AI দ্বাৰা তৈয়াৰ কৰা হৈছে — ডাক্তৰৰ লগত আলোচনা কৰিবলৈ।</string>
     <string name="pdf_age_sex">বয়স / লিংগ</string>
     <string name="pdf_recent">শেহতীয়া পৰামৰ্শসমূহ</string>
     <string name="share_with">কাৰ লগত শ্বেয়াৰ কৰিব</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">এতিয়াই — জৰুৰী</string>
     <string name="when_priority">২৪–৪৮ ঘণ্টাৰ ভিতৰত</string>
     <string name="when_routine">এ সপ্তাহৰ ভিতৰত</string>
-    <string name="chat_more_note">ডাক্তৰৰ সৈতে আলোচনা কৰিবলগীয়া স্বাস্থ্যৰ কথা — কোনো ৰোগ নিৰ্ণয় নহয়।</string>
+    <string name="chat_more_note">ডাক্তৰৰ সৈতে আলোচনা কৰিবলগীয়া স্বাস্থ্যৰ কথা।</string>
     <string name="chat_card_updated">আপডেটেড</string>
     <string name="chat_answer_aloud">জোৰেৰে উত্তৰ দিয়ক — Sushrut AI শুন আছে</string>
 </resources>

@@ -86,7 +86,6 @@ internal object EngineText {
             "পরামর্শ: $doctor${timing?.let { " — $it" } ?: ""}।", "सुझाया गया डॉक्टर: $doctor${timing?.let { " — $it" } ?: ""}।")
         if (tests.isNotEmpty()) parts += pick(lang, "Tests to discuss: ${tests.joinToString(", ")}.",
             "যে পরীক্ষাগুলো নিয়ে কথা বলবেন: ${tests.joinToString(", ")}।", "जिन जाँचों पर बात करें: ${tests.joinToString(", ")}।")
-        parts += pick(lang, "This is health information, not a diagnosis.", "এটা স্বাস্থ্য তথ্য, রোগ নির্ণয় নয়।", "यह स्वास्थ्य जानकारी है, निदान नहीं।")
         return parts.joinToString(" ")
     }
 }

@@ -20,7 +20,7 @@
     <string name="next">ಮುಂದೆ</string>
     <string name="skip">ಬಿಟ್ಟುಬಿಡಿ</string>
     <string name="add">ಸೇರಿಸಿ</string>
-    <string name="disclaimer">ಆರೋಗ್ಯ ಮಾಹಿತಿ ಮಾತ್ರ — ಇದು ವೈದ್ಯಕೀಯ ನಿರ್ಣಯವಲ್ಲ. ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಲ್ಲಿ 108 / 112 ಗೆ ಕರೆ ಮಾಡಿ.</string>
+    <string name="disclaimer">ಆರೋಗ್ಯ ಮಾಹಿತಿ ಮತ್ತು ಮಾರ್ಗದರ್ಶನ. ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಲ್ಲಿ 108 / 112 ಗೆ ಕರೆ ಮಾಡಿ.</string>
     <string name="emergency_title">ತುರ್ತು ಸಹಾಯ</string>
     <string name="emergency_body">ಯಾರಿಗಾದರೂ ಎದೆ ನೋವು, ಉಸಿರಾಟದ ತೊಂದರೆ, ಪ್ರಜ್ಞೆ ತಪ್ಪುವುದು, ದೇಹದ ಒಂದು ಬದಿಯಲ್ಲಿ ಹಠಾತ್ ದೌರ್ಬಲ್ಯ ಅಥವಾ ತೀವ್ರ ರಕ್ತಸ್ರಾವವಾಗಿದ್ದರೆ — ಈಗಲೇ ಕರೆ ಮಾಡಿ.</string>
     <string name="call_ambulance">ಅಂಬುಲೆನ್ಸ್ · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">ರಕ್ತದ ಗುಂಪು</string>
     <string name="pdf_none">ಯಾವುದೂ ದಾಖಲಾಗಿಲ್ಲ</string>
     <string name="pdf_conversation">ಸಂಭಾಷಣೆ</string>
-    <string name="pdf_footer">ರೋಗಿಯ ಫೋನ್‌ನಲ್ಲಿ Sushrut AI ನಿಂದ ಮಾಡಲಾಗಿದೆ. ಇದು ರೋಗನಿರ್ಣಯವಲ್ಲ — ಡಾಕ್ಟರ್ ಜೊತೆ ಚರ್ಚಿಸಲು ಮಾತ್ರ.</string>
+    <string name="pdf_footer">ರೋಗಿಯ ಫೋನ್‌ನಲ್ಲಿ Sushrut AI ನಿಂದ ಮಾಡಲಾಗಿದೆ — ಡಾಕ್ಟರ್ ಜೊತೆ ಚರ್ಚಿಸಲು.</string>
     <string name="pdf_age_sex">ವಯಸ್ಸು / ಲಿಂಗ</string>
     <string name="pdf_recent">ಇತ್ತೀಚಿನ ಸಮಾಲೋಚನೆಗಳು</string>
     <string name="share_with">ಹಂಚಿಕೊಳ್ಳಿ</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">ಈಗ — ತುರ್ತು</string>
     <string name="when_priority">೨೪-೪೮ ಗಂಟೆಗಳ ಒಳಗೆ</string>
     <string name="when_routine">ಒಂದು ವಾರದ ಒಳಗೆ</string>
-    <string name="chat_more_note">ಡಾಕ್ಟರ್ ಜೊತೆ ಮಾತನಾಡಲು ಆರೋಗ್ಯದ ಮಾಹಿತಿ — ಇದು ರೋಗನಿರ್ಣಯವಲ್ಲ.</string>
+    <string name="chat_more_note">ಡಾಕ್ಟರ್ ಜೊತೆ ಮಾತನಾಡಲು ಆರೋಗ್ಯದ ಮಾಹಿತಿ.</string>
     <string name="chat_card_updated">ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="chat_answer_aloud">ಜೋರಾಗಿ ಉತ್ತರಿಸಿ — ಸುಶ್ರುತ್ AI ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ</string>
 </resources>

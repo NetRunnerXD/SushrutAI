@@ -20,7 +20,7 @@
     <string name="next">ਅੱਗੇ</string>
     <string name="skip">ਛੱਡੋ</string>
     <string name="add">ਜੋੜੋ</string>
-    <string name="disclaimer">ਸਿਰਫ਼ ਸਿਹਤ ਜਾਣਕਾਰੀ — ਕੋਈ ਬਿਮਾਰੀ ਦੀ ਪੱਕੀ ਪਛਾਣ ਨਹੀਂ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 108 / 112 ਉੱਤੇ ਫੋਨ ਕਰੋ।</string>
+    <string name="disclaimer">ਸਿਹਤ ਜਾਣਕਾਰੀ ਅਤੇ ਸਲਾਹ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 108 / 112 ਉੱਤੇ ਫੋਨ ਕਰੋ।</string>
     <string name="emergency_title">ਐਮਰਜੈਂਸੀ ਮਦਦ</string>
     <string name="emergency_body">ਜੇ ਕਿਸੇ ਨੂੰ ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੈ, ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ, ਬੇਹੋਸ਼ ਹੈ, ਇੱਕ ਪਾਸੇ ਕਮਜ਼ੋਰੀ ਆ ਗਈ ਹੈ, ਜਾਂ ਬਹੁਤ ਖੂਨ ਵਗ ਰਿਹਾ ਹੈ — ਤਾਂ ਹੁਣੇ ਫੋਨ ਕਰੋ।</string>
     <string name="call_ambulance">ਐਂਬੂਲੈਂਸ · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">ਖੂਨ ਦਾ ਗਰੁੱਪ</string>
     <string name="pdf_none">ਕੋਈ ਰਿਕਾਰਡ ਨਹੀਂ</string>
     <string name="pdf_conversation">ਗੱਲਬਾਤ</string>
-    <string name="pdf_footer">ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ \'ਤੇ Sushrut AI ਦੁਆਰਾ ਬਣਾਇਆ ਗਿਆ। ਕੋਈ ਨਿਦਾਨ ਨਹੀਂ - ਡਾਕਟਰ ਨਾਲ ਚਰਚਾ ਲਈ।</string>
+    <string name="pdf_footer">ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ \'ਤੇ Sushrut AI ਦੁਆਰਾ ਬਣਾਇਆ ਗਿਆ — ਡਾਕਟਰ ਨਾਲ ਚਰਚਾ ਲਈ।</string>
     <string name="pdf_age_sex">ਉਮਰ / ਲਿੰਗ</string>
     <string name="pdf_recent">ਹਾਲ ਹੀ ਦੇ ਸਲਾਹ-ਮਸ਼ਵਰੇ</string>
     <string name="share_with">ਨਾਲ ਸਾਂਝਾ ਕਰੋ</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">ਹੁਣੇ — ਐਮਰਜੈਂਸੀ</string>
     <string name="when_priority">24-48 ਘੰਟਿਆਂ ਵਿੱਚ</string>
     <string name="when_routine">ਇੱਕ ਹਫ਼ਤੇ ਵਿੱਚ</string>
-    <string name="chat_more_note">ਡਾਕਟਰ ਨਾਲ ਗੱਲ ਕਰਨ ਲਈ ਸਿਹਤ ਜਾਣਕਾਰੀ — ਇਹ ਕੋਈ ਨਿਦਾਨ ਨਹੀਂ ਹੈ।</string>
+    <string name="chat_more_note">ਡਾਕਟਰ ਨਾਲ ਗੱਲ ਕਰਨ ਲਈ ਸਿਹਤ ਜਾਣਕਾਰੀ।</string>
     <string name="chat_card_updated">ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ</string>
     <string name="chat_answer_aloud">ਉੱਚੀ ਆਵਾਜ਼ ਵਿੱਚ ਜਵਾਬ ਦਿਓ — Sushrut AI ਸੁਣ ਰਿਹਾ ਹੈ</string>
 </resources>

@@ -20,7 +20,7 @@
     <string name="next">পরবর্তী</string>
     <string name="skip">বাদ দিন</string>
     <string name="add">যোগ করুন</string>
-    <string name="disclaimer">শুধু স্বাস্থ্য তথ্য — রোগ নির্ণয় নয়। জরুরি অবস্থায় ১০৮ / ১১২-এ ফোন করুন।</string>
+    <string name="disclaimer">স্বাস্থ্য তথ্য ও পরামর্শ। জরুরি অবস্থায় ১০৮ / ১১২-এ ফোন করুন।</string>
     <string name="emergency_title">জরুরি সাহায্য</string>
     <string name="emergency_body">কারও বুকে ব্যথা, শ্বাস নিতে না পারা, অজ্ঞান হয়ে যাওয়া, হঠাৎ শরীরের এক পাশ দুর্বল হওয়া বা খুব রক্তপাত হলে — এখনই ফোন করুন।</string>
     <string name="call_ambulance">অ্যাম্বুলেন্স · ১০৮</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">রক্তের গ্রুপ</string>
     <string name="pdf_none">কিছু লেখা নেই</string>
     <string name="pdf_conversation">কথোপকথন</string>
-    <string name="pdf_footer">রোগীর ফোনে Sushrut AI তৈরি করেছে। এটি রোগনির্ণয় নয় — ডাক্তারের সঙ্গে আলোচনার জন্য।</string>
+    <string name="pdf_footer">রোগীর ফোনে Sushrut AI তৈরি করেছে — ডাক্তারের সঙ্গে আলোচনার জন্য।</string>
     <string name="pdf_age_sex">বয়স / লিঙ্গ</string>
     <string name="pdf_recent">সাম্প্রতিক কনসালটেশন</string>
     <string name="share_with">শেয়ার করুন</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">এখনই — জরুরি</string>
     <string name="when_priority">২৪–৪৮ ঘণ্টার মধ্যে</string>
     <string name="when_routine">এক সপ্তাহের মধ্যে</string>
-    <string name="chat_more_note">ডাক্তারের সাথে আলোচনার জন্য স্বাস্থ্য তথ্য — রোগ নির্ণয় নয়।</string>
+    <string name="chat_more_note">ডাক্তারের সাথে আলোচনার জন্য স্বাস্থ্য তথ্য।</string>
     <string name="chat_card_updated">আপডেট হয়েছে</string>
     <string name="chat_answer_aloud">জোরে উত্তর দিন — Sushrut AI শুনছে</string>
 </resources>

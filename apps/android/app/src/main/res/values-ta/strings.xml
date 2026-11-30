@@ -20,7 +20,7 @@
     <string name="next">அடுத்து</string>
     <string name="skip">தவிர்த்துவிடு</string>
     <string name="add">சேர்</string>
-    <string name="disclaimer">உடல்நலம் பற்றிய தகவல் மட்டுமே — நோய் கண்டறிதல் அல்ல. அவசர காலத்தில் 108 / 112-ஐ அழைக்கவும்.</string>
+    <string name="disclaimer">உடல்நலத் தகவலும் வழிகாட்டலும். அவசர காலத்தில் 108 / 112-ஐ அழைக்கவும்.</string>
     <string name="emergency_title">அவசர உதவி</string>
     <string name="emergency_body">யாருக்காவது நெஞ்சு வலி, மூச்சுத் திணறல், மயக்கம், ஒரு பக்கத்தில் திடீர் பலவீனம் அல்லது அதிக ரத்தப்போக்கு இருந்தால் — உடனே அழைக்கவும்.</string>
     <string name="call_ambulance">ஆம்புலன்ஸ் · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">ரத்த வகை</string>
     <string name="pdf_none">பதிவு செய்யப்படவில்லை</string>
     <string name="pdf_conversation">உரையாடல்</string>
-    <string name="pdf_footer">Sushrut AI மூலம் நோயாளியின் ஃபோனில் உருவாக்கப்பட்டது. இது நோய் கண்டறிதல் அல்ல — doctor உடன் விவாதிக்க.</string>
+    <string name="pdf_footer">Sushrut AI மூலம் நோயாளியின் ஃபோனில் உருவாக்கப்பட்டது — மருத்துவருடன் விவாதிக்க.</string>
     <string name="pdf_age_sex">வயது / பாலினம்</string>
     <string name="pdf_recent">சமீபத்திய கலந்தாலோசனைகள்</string>
     <string name="share_with">இவருடன் பகிரவும்</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">இப்போது — அவசர நிலை</string>
     <string name="when_priority">24 முதல் 48 மணி நேரத்திற்குள்</string>
     <string name="when_routine">ஒரு வாரத்திற்குள்</string>
-    <string name="chat_more_note">டாக்டரிடம் பேச வேண்டிய மருத்துவத் தகவல்கள் — இது நோயறிதல் அல்ல.</string>
+    <string name="chat_more_note">டாக்டரிடம் பேச வேண்டிய மருத்துவத் தகவல்கள்.</string>
     <string name="chat_card_updated">புதுப்பிக்கப்பட்டது</string>
     <string name="chat_answer_aloud">சத்தமாகப் பதில் சொல்லுங்கள் — சுஸ்ருத் AI கேட்கிறது</string>
 </resources>

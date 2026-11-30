@@ -20,7 +20,7 @@
     <string name="next">આગળ</string>
     <string name="skip">છોડો</string>
     <string name="add">ઉમેરો</string>
-    <string name="disclaimer">ફક્ત આરોગ્યની માહિતી — નિદાન નથી. કટોકટીમાં 108 / 112 પર ફોન કરો.</string>
+    <string name="disclaimer">આરોગ્યની માહિતી અને માર્ગદર્શન. કટોકટીમાં 108 / 112 પર ફોન કરો.</string>
     <string name="emergency_title">કટોકટી મદદ</string>
     <string name="emergency_body">જો કોઈને છાતીમાં દુખાવો હોય, શ્વાસ ન લેવાતો હોય, બેભાન હોય, એક બાજુ અચાનક નબળાઈ આવી ગઈ હોય, કે ખૂબ લોહી વહેતું હોય — તો અત્યારે જ ફોન કરો.</string>
     <string name="call_ambulance">એમ્બ્યુલન્સ · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">બ્લડ ગ્રુપ</string>
     <string name="pdf_none">કોઈ નોંધ નથી</string>
     <string name="pdf_conversation">વાતચીત</string>
-    <string name="pdf_footer">દર્દીના ફોન પર Sushrut AI દ્વારા બનાવેલ. નિદાન નથી — ડૉક્ટર સાથે ચર્ચા માટે.</string>
+    <string name="pdf_footer">દર્દીના ફોન પર Sushrut AI દ્વારા બનાવેલ — ડૉક્ટર સાથે ચર્ચા માટે.</string>
     <string name="pdf_age_sex">ઉંમર / જાતિ</string>
     <string name="pdf_recent">તાજેતરની મુલાકાતો</string>
     <string name="share_with">સાથે શેર કરો</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">હમણાં — કટોકટી</string>
     <string name="when_priority">૨૪ થી ૪૮ કલાકમાં</string>
     <string name="when_routine">એક અઠવાડિયામાં</string>
-    <string name="chat_more_note">ડૉક્ટર સાથે વાત કરવાની તબિયતની માહિતી — કોઈ બીમારીનું નામ નથી.</string>
+    <string name="chat_more_note">ડૉક્ટર સાથે વાત કરવાની તબિયતની માહિતી.</string>
     <string name="chat_card_updated">અપડેટ કર્યું</string>
     <string name="chat_answer_aloud">મોટેથી બોલો — સુશ્રુત AI સાંભળી રહ્યું છે</string>
 </resources>

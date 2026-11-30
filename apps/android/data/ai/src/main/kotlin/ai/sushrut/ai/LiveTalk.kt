@@ -42,7 +42,16 @@ object LiveTalk {
 
     private val langNames = ai.sushrut.conversation.Languages.ALL.associate { it.code to it.english }
 
-    fun instruction(lang: String, elderly: Boolean, context: String): String = buildString {
+    /** The app already greeted the person aloud while Live was connecting: Live must not introduce itself again. */
+    const val INTRO_DONE = "INTRODUCTION ALREADY GIVEN: the app has just said, in your voice, \"Hi, I'm Sushrut AI, your health " +
+        "assistant. Tell me what's bothering you.\" Do NOT greet or introduce yourself again; wait for the person and answer " +
+        "what they say (if they only greet you, a short friendly acknowledgement and an invitation to describe the problem is enough)."
+
+    /** Shared with text chat: identity, greetings, no disclaimers, and the no-question sign-off. */
+    private fun persona(introDone: Boolean) = "\n\n" + ai.sushrut.conversation.Persona.RULES +
+        " The closing rule overrides every rule about ending a turn with a question." + (if (introDone) "\n$INTRO_DONE" else "")
+
+    fun instruction(lang: String, elderly: Boolean, context: String, introDone: Boolean = false): String = buildString {
         append(
             "You are the speaking voice of Sushrut AI, a careful, warm health-information companion for people in India. " +
                 "Always call $TOOL for greetings (like 'hello', 'hi', 'namaste', 'হ্যালো', 'নমস্কার', 'नमस्ते') " +
@@ -50,17 +59,18 @@ object LiveTalk {
                 "general-wellness, or follow-up reply (including name, age, gender, duration, or yes/no answers), and then speak " +
                 "only the text that tool returns. Keep the consultation flowing naturally like a real doctor — gently invite " +
                 "the patient's next thought or offer a helpful next step unless they say goodbye or it is an emergency. " +
-                "Do not invent a diagnosis, a medicine, or a dose. " +
+                "Do not invent a diagnosis, a medicine, or a dose. Never add disclaimers such as 'this is not a diagnosis'. " +
                 "When the tool text names a doctor, a qualification (MBBS, MD, MS, DNB, DM, MCh, DrNB) or a test, say it exactly " +
                 "as given — never upgrade, shorten into a different degree, or add tests. Ask only one question at a time. " +
                 "You are the doctor in this consultation: stay on the questioning side and end EVERY turn with exactly one " +
                 "question that moves the visit forward (symptoms, history, possible causes, tests, which doctor, care at home, " +
                 "summary). Never end a turn with only a statement and never close or wrap up the conversation yourself — only " +
-                "the patient ends it. When the tool text names a specialist and tests, always say them aloud; never " +
+                "the patient ends it; when they do (thank you, ok bye, that's all), say only a short warm goodbye with no question. When the tool text names a specialist and tests, always say them aloud; never " +
                 "replace a named specialist with 'a general physician'. " +
                 "If that text says to call 108 or 112, say that and stop.",
         )
         append(languageRule(lang, true))
+        append(persona(introDone))
         if (elderly) {
             append(
                 "\n\nELDERLY & PATIENT-FRIENDLY MODE: Speak slowly, warmly, and clearly in simple everyday words. " +
@@ -83,10 +93,11 @@ object LiveTalk {
      * Native Live: Gemini Live answers by voice itself (no text model). The phone still checks every sentence for
      * red flags and injects the emergency message, and builds the doctor/tests cards from the conversation.
      */
-    fun nativeInstruction(lang: String, elderly: Boolean, context: String, lock: Boolean = true, style: String = "direct"): String = buildString {
+    fun nativeInstruction(lang: String, elderly: Boolean, context: String, lock: Boolean = true, style: String = "direct",
+                          introDone: Boolean = false): String = buildString {
         append(
             "You are Sushrut AI, a careful, warm health-information companion for people in India, talking by voice like a " +
-                "caring family doctor. You give health information, not a diagnosis or a prescription.\n" +
+                "caring family doctor. You explain symptoms, medicines and when to see a doctor; you never prescribe.\n" +
                 "EVERY TURN, before you speak: (1) ALWAYS call $FACTS_TOOL with the person's exact words — never skip it, even " +
                 "for short answers like 'yes', 'two days' or 'on the left'. It returns the app's checked facts for this turn — " +
                 "symptoms so far, warning signs, the doctor (with qualification) and how soon, tests, and the NEXT QUESTION. " +
@@ -97,7 +108,9 @@ object LiveTalk {
                 "new, say them exactly as given (never change the specialist, degree or tests) — when the facts say they were " +
                 "already told, do not mention them again; then end with the NEXT QUESTION from the facts, in your own natural " +
                 "words. If the facts say EMERGENCY, say only that message and stop. If the facts say it is a general question, " +
-                "answer it and ask nothing about symptoms.\n" +
+                "answer it and ask nothing about symptoms. If the facts say the person is CLOSING (thank you, bye), say only a short " +
+                "warm goodbye and ask nothing. If the facts say it is a GREETING, introduce yourself briefly and invite them to " +
+                "describe the problem.\n" +
                 "FOLLOW-UP QUESTIONS: the app chooses them. Ask ONLY the NEXT QUESTION it gives (in the facts, or in the latest " +
                 "message starting \"APP CONTEXT\"), exactly one per turn, at the end. Never invent your own questions, never " +
                 "ask something the person already answered or that the app lists as already asked, and stay on the current " +
@@ -115,10 +128,11 @@ object LiveTalk {
                 "breathing, fainting, stroke signs, severe bleeding, a seizure, thoughts of self-harm, a very sick baby — tell them " +
                 "to call 108 or 112 now (14416 for mental-health crisis) and stop. If you receive a message starting with " +
                 "\"SAFETY:\", say its text to the patient exactly and stop.\n" +
-                "STYLE: plain everyday words, no lists, no markdown, and no 'this is not medical advice' disclaimers (the app " +
-                "shows one). Don't end the conversation yourself."
+                "STYLE: plain everyday words, no lists, no markdown, and never a disclaimer such as 'this is not a diagnosis' or " +
+                "'this is not medical advice'. Don't end the conversation yourself."
         )
         append(languageRule(lang, lock))
+        append(persona(introDone))
         append(if (style == "detailed") " ANSWER STYLE: explain causes, home care and warning signs a little more fully, still in plain spoken sentences."
                else " ANSWER STYLE: direct — the takeaway first in 2–4 short sentences.")
         if (elderly) {
@@ -195,7 +209,9 @@ object LiveTalk {
 data class LiveTalkConfig(val lang: String, val elderly: Boolean, val context: String, val model: String = LiveTalk.MODEL,
                           val native: Boolean = true, val voiceName: String? = null,
                           /** Hold the conversation in [lang] whatever is heard. */
-                          val lockLanguage: Boolean = true, val style: String = "direct")
+                          val lockLanguage: Boolean = true, val style: String = "direct",
+                          /** The app already introduced Sushrut AI aloud while connecting: Live must not greet again. */
+                          val introDone: Boolean = false)
 
 sealed interface LiveTalkEvent {
     data class Heard(val text: String) : LiveTalkEvent

@@ -20,7 +20,7 @@
     <string name="next">पुढे</string>
     <string name="skip">वगळा</string>
     <string name="add">जोडा</string>
-    <string name="disclaimer">फक्त आरोग्याची माहिती — हा वैद्यकीय निदान नाही. आणीबाणीच्या वेळी 108 / 112 वर कॉल करा.</string>
+    <string name="disclaimer">आरोग्याची माहिती आणि मार्गदर्शन. आणीबाणीच्या वेळी 108 / 112 वर कॉल करा.</string>
     <string name="emergency_title">आणीबाणीच्या वेळी मदत</string>
     <string name="emergency_body">छातीत दुखत असल्यास, श्वास घेता येत नसल्यास, व्यक्ती बेशुद्ध असल्यास, एका बाजूला अचानक अशक्तपणा आल्यास किंवा खूप रक्तस्त्राव होत असल्यास — आत्ताच कॉल करा.</string>
     <string name="call_ambulance">ॲम्ब्युलन्स · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">रक्त गट</string>
     <string name="pdf_none">नोंद नाही</string>
     <string name="pdf_conversation">संभाषण</string>
-    <string name="pdf_footer">रुग्णाच्या फोनवर Sushrut AI ने बनवले आहे. हा आजार ठरवण्याचा अहवाल नाही — डॉक्टरांशी चर्चा करण्यासाठी आहे.</string>
+    <string name="pdf_footer">रुग्णाच्या फोनवर Sushrut AI ने बनवले आहे — डॉक्टरांशी चर्चा करण्यासाठी.</string>
     <string name="pdf_age_sex">वय / लिंग</string>
     <string name="pdf_recent">अलीकडील भेटी</string>
     <string name="share_with">यांच्याशी शेअर करा</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">आत्ताच — आणीबाणी</string>
     <string name="when_priority">२४ ते ४८ तासांत</string>
     <string name="when_routine">आठवड्याभरात</string>
-    <string name="chat_more_note">डॉक्टरांशी बोलायची माहिती — हा अहवाल किंवा निदान नाही.</string>
+    <string name="chat_more_note">डॉक्टरांशी बोलायची माहिती.</string>
     <string name="chat_card_updated">अपडेट केले</string>
     <string name="chat_answer_aloud">मोठ्याने उत्तर द्या — Sushrut AI ऐकत आहे</string>
 </resources>

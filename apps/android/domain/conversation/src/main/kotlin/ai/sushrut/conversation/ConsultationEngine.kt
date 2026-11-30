@@ -64,7 +64,14 @@ object ConsultationEngine {
         internal val closing: Boolean,
         internal val interview: ai.sushrut.clinical.InterviewResult?,
         internal val askedKeys: Set<String>,
+        /** Only a greeting or "who are you" (no symptom): answered with who Sushrut AI is, no cards, no question. */
+        val greetingTurn: Boolean = false,
     ) {
+        /** The person is ending the conversation ("thank you", "ok bye"): a sign-off, no cards and no question. */
+        val closerTurn: Boolean get() = closing && !emergency
+        /** A greeting or a sign-off: the phone answers it itself and adds no cards. */
+        val smallTalk: Boolean get() = !emergency && (closerTurn || greetingTurn)
+
         val emergency: Boolean get() = safety.escalateNow
         val hasComplaint: Boolean get() = all.symptoms.isNotEmpty()
 
@@ -80,7 +87,7 @@ object ConsultationEngine {
             Regex("\\b(which|what|whom|who) (kind of )?(doctor|specialist)|\\btests?\\b|ডাক্তার|পরীক্ষা|डॉक्टर|जाँच|जांच", RegexOption.IGNORE_CASE).containsMatchIn(text)
 
         /** The AI is asked for everything except emergencies (instant fixed instructions) and plain greetings. */
-        val wantsAi: Boolean get() = !emergency && !(patient.primaryCategory == "CONVERSATION" && (closing || !hasComplaint))
+        val wantsAi: Boolean get() = !emergency && !smallTalk && !(patient.primaryCategory == "CONVERSATION" && (closing || !hasComplaint))
 
         fun aiRequest(style: String = "direct"): AiRequest = AiRequest(
             text = text, lang = input.lang, history = input.history, profile = input.profile,
@@ -129,20 +136,23 @@ object ConsultationEngine {
             safetySeverity = saf.severity, symptoms = ext.symptoms.map { it.name })
 
         // Next question: the interview's prioritised clinical gap; stage question otherwise
-        val closing = patient.primaryCategory == "CONVERSATION" && patient.consultationStage == "CONSULTATION_COMPLETED"
+        val noNewSymptom = ext.symptoms.isEmpty() && !saf.escalateNow
+        val closing = noNewSymptom && ((patient.primaryCategory == "CONVERSATION" && patient.consultationStage == "CONSULTATION_COMPLETED") ||
+            Persona.isCloser(text))
+        val greetingTurn = noNewSymptom && !closing && Persona.isGreeting(text)
         // A new complaint ("now my knee hurts" after a stomach ache) gets the next questions; the earlier ones stay in
         // the record, routing and summary, but asking about the belly again would ignore what the person just said.
         val earlier = if (priorPatient.isEmpty()) emptySet()
             else SymptomExtractor.extract(priorPatient.joinToString(". "), input.now).symptoms.map { it.name }.toSet()
         val newComplaint = earlier.isNotEmpty() && ext.symptoms.any { it.name !in earlier }
         val interviewMemory = if (newComplaint) memory(ext, emptyList(), input.profile) else memory(all, priorPatient, input.profile)
-        val interview = if (hasComplaint || saf.escalateNow) InterviewEngine.nextQuestion(
+        val interview = if (!closing && !greetingTurn && (hasComplaint || saf.escalateNow)) InterviewEngine.nextQuestion(
             norm, ext, saf, interviewMemory, input.state.askedKeys, lang, isSymptomTurn = ext.symptoms.isNotEmpty())
         else null
         val askedKeys = input.state.askedKeys.toMutableSet()
         interview?.question?.let { askedKeys += it.key }
         interview?.continuationKey?.let { askedKeys += it }
-        return Prepared(input, text, ext, saf, all, routing, tests, history, patient, closing, interview, askedKeys)
+        return Prepared(input, text, ext, saf, all, routing, tests, history, patient, closing, interview, askedKeys, greetingTurn)
     }
 
     /**
@@ -177,7 +187,12 @@ object ConsultationEngine {
         // Concise chat: a long reply (the server route, or a model that ignored the length rule) keeps its first
         // sentences; the rest moves under "Tell me more"
         val (modelReply, overflow) = if (concise && guarded != null) Prompts.shorten(guarded) else guarded to null
-        if (saf.escalateNow) {
+        val small = p.smallTalk
+        if (small) {
+            // A greeting gets who Sushrut AI is; a "thank you" gets a sign-off. Live's own spoken words are kept.
+            reply = modelReply?.takeIf { model?.provider == "live" }
+                ?: if (p.closerTurn) Persona.closingReply(lang) else Persona.greetingReply(lang)
+        } else if (saf.escalateNow) {
             reply = saf.messages.joinToString(" ").ifEmpty {
                 ai.sushrut.clinical.RedFlags.check(text, lang, input.profile.ageYears?.toDouble()).messages.joinToString(" ")
             }
@@ -248,7 +263,8 @@ object ConsultationEngine {
         val facts = ReplyFacts(
             kind = when {
                 saf.escalateNow -> "emergency"
-                patient.primaryCategory == "CONVERSATION" -> if (p.closing) "thanks_bye" else "greeting"
+                p.closerTurn -> "thanks_bye"
+                p.greetingTurn || patient.primaryCategory == "CONVERSATION" -> if (p.closing) "thanks_bye" else "greeting"
                 p.ext.symptoms.isNotEmpty() -> "symptoms"
                 else -> null
             },
@@ -266,16 +282,16 @@ object ConsultationEngine {
             emergency = if (saf.escalateNow) EmergencyCard(saf.severity, saf.messages, saf.callNumbers.ifEmpty { listOf("108", "112") })
             else if (saf.severity == "mental_health") EmergencyCard("mental_health", saf.messages, saf.callNumbers.ifEmpty { listOf("14416") })
             else null,
-            symptoms = p.all.symptoms.distinctBy { it.name }.map {
+            symptoms = if (small) emptyList() else p.all.symptoms.distinctBy { it.name }.map {
                 SymptomChip(it.name, EngineText.symptom(it.name, lang), it.duration, it.severity.takeIf { s -> s != "unknown" })
             },
             question = question,
             conditions = conditions,
-            doctor = routing?.let(::doctorCard),
-            tests = tests.map { TestDto(it.name, it.priority, it.whyRelevant, it.interpretedBy, it.safetyNote) },
-            carePlan = routing?.let { r -> listOf(r.consultTiming) + r.nextSteps } ?: emptyList(),
-            selfCare = if (saf.escalateNow) emptyList() else model?.selfCare?.map { Prompts.guard(it).first }?.filter { it.isNotBlank() }?.take(6) ?: emptyList(),
-            watchFor = if (saf.escalateNow) emptyList() else model?.watchFor?.take(5) ?: emptyList(),
+            doctor = if (small) null else routing?.let(::doctorCard),
+            tests = if (small) emptyList() else tests.map { TestDto(it.name, it.priority, it.whyRelevant, it.interpretedBy, it.safetyNote) },
+            carePlan = if (small) emptyList() else routing?.let { r -> listOf(r.consultTiming) + r.nextSteps } ?: emptyList(),
+            selfCare = if (saf.escalateNow || small) emptyList() else model?.selfCare?.map { Prompts.guard(it).first }?.filter { it.isNotBlank() }?.take(6) ?: emptyList(),
+            watchFor = if (saf.escalateNow || small) emptyList() else model?.watchFor?.take(5) ?: emptyList(),
             stagesVisited = progress.visited,
             activeStage = progress.active,
             answeredBy = if (modelReply != null) model!!.provider else "device",
@@ -302,6 +318,7 @@ object ConsultationEngine {
     fun early(p: Prepared, previous: TurnCards? = null): TurnCards {
         val saf = p.safety
         val lang = p.input.lang
+        if (p.smallTalk) return TurnCards(stagesVisited = previous?.stagesVisited.orEmpty(), activeStage = previous?.activeStage)
         return TurnCards(
             emergency = if (saf.escalateNow) EmergencyCard(saf.severity, saf.messages, saf.callNumbers.ifEmpty { listOf("108", "112") })
             else if (saf.severity == "mental_health") EmergencyCard("mental_health", saf.messages, saf.callNumbers.ifEmpty { listOf("14416") })

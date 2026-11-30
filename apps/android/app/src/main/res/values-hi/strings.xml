@@ -20,7 +20,7 @@
     <string name="next">आगे</string>
     <string name="skip">छोड़ें</string>
     <string name="add">जोड़ें</string>
-    <string name="disclaimer">यह केवल स्वास्थ्य जानकारी है — डॉक्टर की जांच नहीं। इमरजेंसी में 108 / 112 पर फोन करें।</string>
+    <string name="disclaimer">स्वास्थ्य जानकारी और मार्गदर्शन। इमरजेंसी में 108 / 112 पर फोन करें।</string>
     <string name="emergency_title">इमरजेंसी में मदद</string>
     <string name="emergency_body">अगर किसी के सीने में दर्द हो, सांस न आ रही हो, बेहोश हो, शरीर का एक हिस्सा अचानक कमजोर हो गया हो या बहुत खून बह रहा हो — तुरंत फोन करें।</string>
     <string name="call_ambulance">एम्बुलेंस · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">ब्लड ग्रुप</string>
     <string name="pdf_none">दर्ज नहीं है</string>
     <string name="pdf_conversation">बातचीत</string>
-    <string name="pdf_footer">मरीज के फोन पर Sushrut AI द्वारा बनाया गया। यह कोई निदान नहीं है — डॉक्टर से चर्चा के लिए है।</string>
+    <string name="pdf_footer">मरीज के फोन पर Sushrut AI द्वारा बनाया गया — डॉक्टर से चर्चा के लिए।</string>
     <string name="pdf_age_sex">आयु / लिंग</string>
     <string name="pdf_recent">हाल की सलाह</string>
     <string name="share_with">इसके साथ शेयर करें</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">अभी — इमरजेंसी</string>
     <string name="when_priority">24–48 घंटे के अंदर</string>
     <string name="when_routine">एक हफ्ते के अंदर</string>
-    <string name="chat_more_note">डॉक्टर से बात करने की हेल्थ जानकारी — यह कोई बीमारी की पक्की जाँच नहीं है।</string>
+    <string name="chat_more_note">डॉक्टर से बात करने की हेल्थ जानकारी।</string>
     <string name="chat_card_updated">अपडेट हो गया</string>
     <string name="chat_answer_aloud">बोलकर जवाब दें — Sushrut AI सुन रहा है</string>
 </resources>

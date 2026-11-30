@@ -17,10 +17,10 @@ class TranslationsTest {
     private fun strings(dir: String): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(res, "$dir/strings.xml"))
         val nodes = doc.getElementsByTagName("string")
-        return (0 until nodes.length).associate { i ->
-            val e = nodes.item(i) as org.w3c.dom.Element
-            e.getAttribute("name") to e.textContent
-        }
+        // Product names (translatable="false") are the same in every language
+        return (0 until nodes.length).map { nodes.item(it) as org.w3c.dom.Element }
+            .filter { it.getAttribute("translatable") != "false" }
+            .associate { e -> e.getAttribute("name") to e.textContent }
     }
 
     private val placeholder = Regex("%(?:\\d+\\$)?[sdf]|%%")

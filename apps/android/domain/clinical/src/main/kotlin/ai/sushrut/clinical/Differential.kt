@@ -19,7 +19,7 @@ data class WorkingDifferential(
     val updatedThisTurn: Boolean,
     val changed: Boolean,
     val stage: String?,
-    val note: String = "Possibilities that match your symptoms so far — not a diagnosis. A doctor confirms after examination.",
+    val note: String = "Possibilities that match your symptoms so far. A doctor confirms after examination.",
 )
 
 /** What doctor/tests were last spoken, stored with the assistant turn so they are only repeated on change. */
@@ -100,9 +100,9 @@ object Differential {
             "bn" -> "${names[0]} বা ${names[1]}"; "hi" -> "${names[0]} या ${names[1]}"; else -> "${names[0]} or ${names[1]}"
         }
         return when (lang) {
-            "bn" -> "এখন পর্যন্ত যা বলেছেন, তাতে সবচেয়ে কাছাকাছি মিল $joined-এর সাথে — তবে এটা নিশ্চিত নির্ণয় নয়।"
-            "hi" -> "अब तक की बातों से यह सबसे ज़्यादा $joined से मेल खाता है — लेकिन यह पक्का निदान नहीं है।"
-            else -> "From what you've told me so far, this most closely matches $joined — but that is not a confirmed diagnosis."
+            "bn" -> "এখন পর্যন্ত যা বলেছেন, তাতে সবচেয়ে কাছাকাছি মিল $joined-এর সাথে। ডাক্তার পরীক্ষা করে নিশ্চিত করবেন।"
+            "hi" -> "अब तक की बातों से यह सबसे ज़्यादा $joined से मेल खाता है। डॉक्टर जांच करके पक्का करेंगे।"
+            else -> "From what you've told me so far, this most closely matches $joined. A doctor can confirm it after an examination."
         }
     }
 

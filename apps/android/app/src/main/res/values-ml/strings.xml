@@ -20,7 +20,7 @@
     <string name="next">അടുത്തത്</string>
     <string name="skip">ഒഴിവാക്കുക</string>
     <string name="add">ചേർക്കുക</string>
-    <string name="disclaimer">ആരോഗ്യ വിവരങ്ങൾ മാത്രം — രോഗനിർണ്ണയമല്ല. അത്യാഹിതങ്ങളിൽ 108 / 112 വിളിക്കുക.</string>
+    <string name="disclaimer">ആരോഗ്യ വിവരങ്ങളും മാർഗ്ഗനിർദ്ദേശവും. അത്യാഹിതങ്ങളിൽ 108 / 112 വിളിക്കുക.</string>
     <string name="emergency_title">അടിയന്തര സഹായം</string>
     <string name="emergency_body">നെഞ്ചുവേദന, ശ്വാസതടസ്സം, ബോധക്ഷയം, ശരീരത്തിന്റെ ഒരു വശത്ത് പെട്ടെന്ന് ബലക്ഷയം അല്ലെങ്കിൽ വലിയ രീതിയിൽ രക്തസ്രാവം എന്നിവ ഉണ്ടെങ്കിൽ — ഉടൻ വിളിക്കുക.</string>
     <string name="call_ambulance">ആംബുലൻസ് · 108</string>
@@ -339,7 +339,7 @@
     <string name="pdf_blood">രക്തഗ്രൂപ്പ്</string>
     <string name="pdf_none">രേഖപ്പെടുത്തിയിട്ടില്ല</string>
     <string name="pdf_conversation">സംഭാഷണം</string>
-    <string name="pdf_footer">രോഗിയുടെ ഫോണിൽ Sushrut AI നിർമ്മിച്ചത്. രോഗനിർണ്ണയമല്ല — ഡോക്ടറുമായി ചർച്ച ചെയ്യുന്നതിനുള്ളതാണ്.</string>
+    <string name="pdf_footer">രോഗിയുടെ ഫോണിൽ Sushrut AI നിർമ്മിച്ചത് — ഡോക്ടറുമായി ചർച്ച ചെയ്യുന്നതിനുള്ളതാണ്.</string>
     <string name="pdf_age_sex">വയസ്സ് / ലിംഗം</string>
     <string name="pdf_recent">സമീപകാല സന്ദർശനങ്ങൾ</string>
     <string name="share_with">ഇതുമായി പങ്കിടുക</string>
@@ -543,7 +543,7 @@
     <string name="when_emergency">ഇപ്പോൾ — അത്യാഹിതം</string>
     <string name="when_priority">24–48 മണിക്കൂറിനുള്ളിൽ</string>
     <string name="when_routine">ഒരു ആഴ്ചയ്ക്കുള്ളിൽ</string>
-    <string name="chat_more_note">ഡോക്ടറോട് സംസാരിക്കാനുള്ള ആരോഗ്യ വിവരങ്ങൾ — രോഗനിർണ്ണയമല്ല.</string>
+    <string name="chat_more_note">ഡോക്ടറോട് സംസാരിക്കാനുള്ള ആരോഗ്യ വിവരങ്ങൾ.</string>
     <string name="chat_card_updated">മാറ്റങ്ങൾ വരുത്തി</string>
     <string name="chat_answer_aloud">ശബ്‌ദത്തിൽ മറുപടി പറയുക — സുശ്രുത് AI കേൾക്കുന്നുണ്ട്</string>
 </resources>
