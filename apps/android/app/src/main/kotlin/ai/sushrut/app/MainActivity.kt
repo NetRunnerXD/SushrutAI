@@ -57,12 +57,14 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { vm.settings.value == null }
-        splash.setOnExitAnimationListener { view ->
-            val icon = view.iconView
+        splash.setOnExitAnimationListener { screen ->
             val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
-            icon.animate().scaleX(0.42f).scaleY(0.42f).alpha(0f).setDuration(460).setInterpolator(ease).start()
-            view.view.animate().alpha(0f).setStartDelay(140).setDuration(380).setInterpolator(ease)
-                .withEndAction { view.remove() }.start()
+            // core-splashscreen 1.0.1 reads iconView with !!, but Android 17 on this phone hands over a
+            // splash with no icon view. Touching it crashed every launch. Fade the splash either way.
+            val icon = runCatching { screen.iconView }.getOrNull()
+            icon?.animate()?.scaleX(0.42f)?.scaleY(0.42f)?.alpha(0f)?.setDuration(460)?.setInterpolator(ease)?.start()
+            screen.view.animate().alpha(0f).setStartDelay(if (icon == null) 0L else 140L).setDuration(380)
+                .setInterpolator(ease).withEndAction { screen.remove() }.start()
         }
         // Fully transparent system bars, also with 3-button navigation: the app draws its own scrim behind the tab bar
         enableEdgeToEdge(
@@ -121,8 +123,10 @@ fun ai.sushrut.data.PaletteChoice.toPalette(): ai.sushrut.designsystem.AppPalett
 @Composable
 private fun Localized(language: String, content: @Composable () -> Unit) {
     val base = LocalContext.current
-    val ctx = remember(base, language) {
-        val conf = Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+    // Start from Compose's configuration (it follows font size, dark mode and rotation), then set the language
+    val current = LocalConfiguration.current
+    val ctx = remember(base, current, language) {
+        val conf = Configuration(current).apply { setLocale(Locale.forLanguageTag(language)) }
         val res = base.createConfigurationContext(conf).resources
         LocaleContext(base, res)
     }

@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 enum class AiEngine { FIREBASE, SERVER }
 enum class ThemeChoice { SYSTEM, LIGHT, DARK, HIGH_CONTRAST }
-/** App palette (Settings > Appearance): Original Logo (default), Midnight Clinic, Ocean Mist, Soft Wellness. */
+/** App palette (Settings > Appearance): Sushrut Healing (default), Midnight Clinic, Ocean Mist, Soft Wellness. */
 enum class PaletteChoice { ORIGINAL, MIDNIGHT, OCEAN, WELLNESS }
 /** The orb's look: Neural seed (default) or the classic living orb. */
 enum class OrbChoice { NEURAL, CLASSIC }
@@ -53,10 +53,14 @@ data class AppSettings(
     val orb: OrbChoice = OrbChoice.NEURAL,
 ) {
     companion object {
-        const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+        const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
         const val DEFAULT_LIVE_MODEL = "gemini-3.8-live"
-        /** Models Google has retired for new projects; a stored one is replaced by the default on read. */
-        val RETIRED_GEMINI_MODELS = setOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
+        /** Gemini 3 Flash Live. Google's id for that voice model. */
+        const val FLASH_LIVE_MODEL = "gemini-3.1-flash-live-preview"
+        /** Written answers and photo reads. Anything else stored earlier falls back to the default. */
+        val TEXT_MODELS = listOf(DEFAULT_GEMINI_MODEL)
+        /** Voice. Order is the Settings dropdown order; the first is the default. */
+        val LIVE_MODELS = listOf(DEFAULT_LIVE_MODEL, FLASH_LIVE_MODEL)
         /** Live / native-audio models answer only over a streaming voice connection. */
         fun isLiveModel(name: String): Boolean = name.trim().lowercase().let { "live" in it || "native-audio" in it }
 
@@ -70,14 +74,14 @@ data class AppSettings(
             return s.takeIf { Regex("^[a-z0-9][a-z0-9.\\-]*[a-z0-9]$").matches(it) }
         }
 
-        /** The text model to use: never a retired, malformed or voice-only (Live) model. */
+        /** The text model to use: only a model offered in Settings. */
         fun usableModel(stored: String?): String =
-            normaliseModel(stored)?.takeIf { it !in RETIRED_GEMINI_MODELS && !isLiveModel(it) } ?: DEFAULT_GEMINI_MODEL
+            normaliseModel(stored)?.takeIf { it in TEXT_MODELS } ?: DEFAULT_GEMINI_MODEL
 
-        /** The voice model to use: only a well-formed Live model. A Live name typed in the text box before is moved here. */
+        /** The voice model to use: only a Live model offered in Settings. A Live name saved in the text field is moved here. */
         fun usableLiveModel(stored: String?, textStored: String? = null): String =
-            normaliseModel(stored)?.takeIf { isLiveModel(it) }
-                ?: normaliseModel(textStored)?.takeIf { isLiveModel(it) } ?: DEFAULT_LIVE_MODEL
+            normaliseModel(stored)?.takeIf { it in LIVE_MODELS }
+                ?: normaliseModel(textStored)?.takeIf { it in LIVE_MODELS } ?: DEFAULT_LIVE_MODEL
     }
 
     /** Elderly mode never shows text smaller than 1.3×. */

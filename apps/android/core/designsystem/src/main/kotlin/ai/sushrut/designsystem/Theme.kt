@@ -93,7 +93,7 @@ private fun systemReducedMotion(): Boolean {
 }
 
 /**
- * Sushrut AI theme: one of four palettes ([AppPalette], Original Logo by default), each with a light and a dark
+ * Sushrut AI theme: one of four palettes ([AppPalette], Sushrut Healing by default), each with a light and a dark
  * scheme picked by [mode]; High contrast stays for low vision. The orb's colours come from the palette too.
  */
 @Composable

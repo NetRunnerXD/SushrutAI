@@ -2,10 +2,10 @@ package ai.sushrut.designsystem
 
 import androidx.compose.ui.graphics.Color
 
-// Generated from brand/v2/palettes.json (P1 Original Logo, P2 Midnight Clinic, P4 Ocean Mist): exact tokens.
+// Generated from brand/v2/palettes.json (P1 Sushrut Healing, P2 Midnight Clinic, P4 Ocean Mist): exact tokens.
 // orb1/orb2/orb3 are the orb's three lights; they also drive the soft washes (blush/sage/lilac slots).
 
-/** P1 Original Logo (light): Exactly the logo: navy ink, teal primary, aqua glow, leaf-green accent on the logo's off-white. */
+/** P1 Sushrut Healing (light): Exactly the logo: navy ink, teal primary, aqua glow, leaf-green accent on the logo's off-white. */
 internal val OriginalLight = SushrutColors(
     background = Color(0xFFF7F9F8), surface = Color(0xFFFFFFFF), surfaceRaised = Color(0xFFFFFFFF), surfaceSunken = Color(0xFFEDF2F1),
     outline = Color(0xFFDCE5E4), text = Color(0xFF1B2D5A), textMuted = Color(0xFF52627E),
@@ -18,7 +18,7 @@ internal val OriginalLight = SushrutColors(
     orbInk = Color(0xFF1B2D5A),
 )
 
-/** P1 Original Logo (dark): Exactly the logo: navy ink, teal primary, aqua glow, leaf-green accent on the logo's off-white. */
+/** P1 Sushrut Healing (dark): Exactly the logo: navy ink, teal primary, aqua glow, leaf-green accent on the logo's off-white. */
 internal val OriginalDark = SushrutColors(
     background = Color(0xFF0B1530), surface = Color(0xFF13213F), surfaceRaised = Color(0xFF1F2C49), surfaceSunken = Color(0xFF0F1B37),
     outline = Color(0xFF24365C), text = Color(0xFFEAF2F4), textMuted = Color(0xFF9FB1C8),

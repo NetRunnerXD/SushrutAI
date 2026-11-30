@@ -5,7 +5,7 @@
     <string name="greeting_name">নমস্কার, %1$s</string>
     <string name="home_prompt">আজ আপনি কেমন আছেন?</string>
     <string name="talk_cta">Sushrut AI-এর সাথে কথা বলুন</string>
-    <string name="talk_hint">বাংলা বা ইংরেজিতে আপনার সমস্যা বলুন</string>
+    <string name="talk_hint">আপনার ভাষায় আপনার সমস্যা বলুন</string>
     <string name="nav_history">ইতিহাস</string>
     <string name="nav_profile">প্রোফাইল</string>
     <string name="nav_settings">সেটিংস</string>
@@ -21,7 +21,6 @@
     <string name="skip">বাদ দিন</string>
     <string name="add">যোগ করুন</string>
     <string name="disclaimer">শুধু স্বাস্থ্য তথ্য — রোগ নির্ণয় নয়। জরুরি অবস্থায় ১০৮ / ১১২-এ ফোন করুন।</string>
-
     <string name="emergency_title">জরুরি সাহায্য</string>
     <string name="emergency_body">কারও বুকে ব্যথা, শ্বাস নিতে না পারা, অজ্ঞান হয়ে যাওয়া, হঠাৎ শরীরের এক পাশ দুর্বল হওয়া বা খুব রক্তপাত হলে — এখনই ফোন করুন।</string>
     <string name="call_ambulance">অ্যাম্বুলেন্স · ১০৮</string>
@@ -34,7 +33,6 @@
     <string name="first_aid_3">শ্বাস না নিলে বা সাড়া না দিলে: ১০৮-এ ফোন করে CPR-এর নির্দেশ মেনে চলুন।</string>
     <string name="first_aid_4">খুব রক্তপাত: পরিষ্কার কাপড় দিয়ে ক্ষতস্থানে জোরে চেপে ধরে রাখুন।</string>
     <string name="first_aid_5">নিজের ক্ষতি করার চিন্তা: আপনি একা নন — এখনই টেলি-মানস ১৪৪১৬-এ ফোন করুন, এটি বিনামূল্যে ও গোপনীয়।</string>
-
     <string name="ob_welcome_title">আপনার স্বাস্থ্য সঙ্গী</string>
     <string name="ob_welcome_body">কী সমস্যা হচ্ছে Sushrut AI-কে বলুন — কথা বলে বা লিখে। এটি বিপদের লক্ষণ দেখে, ডাক্তারের মতো প্রশ্ন করে, আর কোন ডাক্তার ও পরীক্ষা উপযুক্ত তা জানায়।</string>
     <string name="ob_start">শুরু করুন</string>
@@ -61,7 +59,6 @@
     <string name="ob_cloud_consent_body">AI ইঞ্জিন যুক্ত হলে, আপনার কথা উত্তর তৈরির জন্য Google Gemini (Firebase) বা আপনার Sushrut AI সার্ভারে পাঠানো হবে। যেকোনো সময় বন্ধ করতে পারেন।</string>
     <string name="ob_finish">শেষ করুন</string>
     <string name="step_of">ধাপ %1$d / %2$d</string>
-
     <string name="size_standard">সাধারণ</string>
     <string name="size_large">বড়</string>
     <string name="size_xl">খুব বড়</string>
@@ -76,13 +73,11 @@
     <string name="sex_female">মহিলা</string>
     <string name="sex_male">পুরুষ</string>
     <string name="sex_other">অন্যান্য</string>
-
     <string name="last_consultation">শেষ কনসালটেশন</string>
     <string name="suggestions_banner">আপনার কথোপকথন থেকে %1$dটি তথ্য নিশ্চিত করুন</string>
     <string name="engine_device">ফোনের ক্লিনিক্যাল ইঞ্জিন</string>
     <string name="engine_badge_firebase">AI ইঞ্জিন: Gemini (Firebase)</string>
     <string name="engine_badge_server">AI ইঞ্জিন: Sushrut AI সার্ভার</string>
-
     <string name="consult_title">কনসালটেশন</string>
     <string name="consult_input_hint">কেমন লাগছে লিখুন…</string>
     <string name="consult_send">পাঠান</string>
@@ -116,7 +111,6 @@
     <string name="summary_symptoms">উপসর্গ</string>
     <string name="end_confirm_title">কনসালটেশন শেষ করবেন?</string>
     <string name="end_confirm_body">একটি সারাংশ দেখাবে। এটি এই ফোনের ইতিহাসে সেভ থাকবে।</string>
-
     <string name="history_empty">এখনো কোনো কনসালটেশন নেই। Sushrut AI-এর সাথে কথা বললে এখানে দেখাবে।</string>
     <string name="history_delete_all">সব মুছুন</string>
     <string name="history_delete_all_title">সব কনসালটেশন মুছবেন?</string>
@@ -128,7 +122,6 @@
     <string name="history_emergency">জরুরি পরামর্শ দেওয়া হয়েছে</string>
     <string name="history_transcript">কথোপকথন</string>
     <string name="history_continue">চালিয়ে যান</string>
-
     <string name="profile_title">আপনার স্বাস্থ্য প্রোফাইল</string>
     <string name="profile_body">এখানে শুধু আপনিই তথ্য যোগ বা নিশ্চিত করেন। এই ফোনে এনক্রিপ্ট করে রাখা হয়।</string>
     <string name="profile_conditions">দীর্ঘমেয়াদি অসুখ</string>
@@ -147,7 +140,6 @@
     <string name="confirm">হ্যাঁ, যোগ করুন</string>
     <string name="dismiss">না</string>
     <string name="remove">%1$s সরান</string>
-
     <string name="settings_engine">AI ইঞ্জিন</string>
     <string name="settings_engine_firebase">Firebase-এর মাধ্যমে Gemini (এই ফোনে)</string>
     <string name="settings_engine_firebase_body">ফোন থেকে সরাসরি Google Gemini-র সাথে কথা বলে। ইন্টারনেট লাগবে।</string>
@@ -165,6 +157,21 @@
     <string name="settings_voice_name">কণ্ঠস্বর</string>
     <string name="settings_accessibility">সহজ ব্যবহার</string>
     <string name="settings_theme">চেহারা</string>
+    <string name="appearance_theme">থিম</string>
+    <string name="appearance_mode">হালকা বা অন্ধকার</string>
+    <string name="appearance_orb">সহকারী গোলক</string>
+    <string name="palette_original">সুশ্রুত হিলিং</string>
+    <string name="palette_original_line">লোগো থেকে নেওয়া নেভি, টিল এবং পাতা সবুজ</string>
+    <string name="palette_midnight">মিডনাইট ক্লিনিক</string>
+    <string name="palette_midnight_line">অ্যাকোয়া আভা সহ কালচে নেভি, প্রথমে অন্ধকার</string>
+    <string name="palette_ocean">ওশান মিস্ট</string>
+    <string name="palette_ocean_line">শীতল নীল-ধূসর কাচ, শান্ত ও হালকা</string>
+    <string name="palette_wellness">সফট ওয়েলনেস</string>
+    <string name="palette_wellness_line">উষ্ণ ক্রিম, সেজ এবং পিচ</string>
+    <string name="orb_neural">নিউরাল বীজ</string>
+    <string name="orb_neural_line">একটি ঘূর্ণয়মান নক্ষত্রমণ্ডল; শোনার সময় সিগন্যাল চলে</string>
+    <string name="orb_classic">জীবন্ত গোলক</string>
+    <string name="orb_classic_line">নরম বল যা শ্বাস নেয় এবং ঘোরে</string>
     <string name="theme_system">সিস্টেম</string>
     <string name="theme_light">হালকা</string>
     <string name="theme_dark">গাঢ়</string>
@@ -198,7 +205,6 @@
     <string name="settings_trusted">সার্ভার নিশ্চিত হয়েছে</string>
     <string name="settings_not_encrypted">সংযুক্ত, কিন্তু http:// এনক্রিপ্টেড নয় — এই Wi-Fi-এর যে কেউ কথোপকথন পড়তে পারে। বরং https:// ঠিকানা (পোর্ট 3443) ব্যবহার করুন।</string>
     <string name="settings_cloud_off_warning">ক্লাউড AI বন্ধ আছে, তাই নিচে \"ক্লাউড AI-এর অনুমতি\" চালু না করা পর্যন্ত এই ইঞ্জিন ব্যবহার হবে না।</string>
-    <!-- Phase 5: voice -->
     <string name="voice_unavailable">ভয়েস চালু করা যাচ্ছে না: %1$s</string>
     <string name="voice_listening">শুনছি — যখন প্রস্তুত, বলুন</string>
     <string name="voice_no_speech">ঠিক বুঝতে পারিনি — আবার বলুন</string>
@@ -444,7 +450,74 @@
     <string name="sugg_diet">সুস্থ থাকতে কী খাব?</string>
     <string name="sugg_bp">প্রেশার কীভাবে স্বাভাবিক রাখব?</string>
     <string name="sugg_sleep">আমার ঘুম ভালো হয় না</string>
-    <string name="settings_language_note">কথোপকথনের উত্তর — বলা ও লেখা — সবসময় এই ভাষাতেই থাকবে। অ্যাপের পাতা ইংরেজি বা বাংলায়; কথোপকথন আপনার বেছে নেওয়া ভাষায়।</string>
+    <string name="settings_language_note">অ্যাপের পাতা আর উত্তর — বলা ও লেখা — এই ভাষাতেই থাকবে।</string>
+    <string name="tab_today">আজ</string>
+    <string name="tab_health">স্বাস্থ্য</string>
+    <string name="tab_meds">ওষুধ</string>
+    <string name="tab_me">আমি</string>
+    <string name="home_ask_hint">একটি লক্ষণ বর্ণনা করুন...</string>
+    <string name="home_today">আজ</string>
+    <string name="home_quick">দ্রুত কাজ</string>
+    <string name="home_all_clear">আজ সব ঠিক আছে</string>
+    <string name="home_all_clear_body">কোনো ওষুধের ডোজ বা চেক-আপ বাকি নেই। আপনার শরীর খারাপ লাগলে যেকোনো সময় গোলকটিতে ট্যাপ করুন।</string>
+    <string name="home_continue">চালিয়ে যান</string>
+    <string name="greeting_morning">শুভ সকাল</string>
+    <string name="greeting_afternoon">শুভ দুপুর</string>
+    <string name="greeting_evening">শুভ সন্ধ্যা</string>
+    <string name="chip_next_dose">পরবর্তী ডোজ</string>
+    <string name="chip_checkin">চেক-ইন</string>
+    <string name="chip_due">বাকি আছে</string>
+    <string name="chip_profile">নিশ্চিত করতে হবে</string>
+    <string name="checkin_cta">আজ আপনার শরীর কেমন আছে?</string>
+    <string name="checkin_sub">১০ সেকেন্ডের চেক-ইন</string>
+    <string name="quick_scan">প্রেসক্রিপশন পড়ুন</string>
+    <string name="quick_care">টিকা</string>
+    <string name="quick_history">ইতিহাস</string>
+    <string name="quick_sos">জরুরি অবস্থা</string>
+    <string name="sos">SOS</string>
+    <string name="chat_status_ready">প্রস্তুত</string>
+    <string name="chat_status_thinking">ভাবছি</string>
+    <string name="chat_status_answering">উত্তর দিচ্ছি</string>
+    <string name="chat_more">আরও</string>
+    <string name="history_empty_title">এখনো কোনো পরামর্শ নেওয়া হয়নি</string>
+    <string name="history_empty_body">আপনি যখন Sushrut AI-এর সাথে কথা বলেন, প্রতিটি ভিজিট এখানে এই ফোনে এনক্রিপ্ট করে সেভ করা থাকে।</string>
+    <string name="chat_care_board">যত্নের বোর্ড</string>
+    <string name="chat_care_board_hint">এই পরামর্শ থেকে যা যা ঠিক করা হয়েছে, সবসময় আপডেট থাকে।</string>
+    <string name="chat_tell_more">আমাকে আরও বলুন</string>
+    <string name="chat_show_less">কম দেখান</string>
+    <string name="chat_copy">কপি করুন</string>
+    <string name="chat_copied">কপি করা হয়েছে</string>
+    <string name="chat_next_question">পরবর্তী প্রশ্ন</string>
+    <string name="chat_type_answer">একটি উত্তর টাইপ করুন</string>
+    <string name="chat_tune">উত্তর সেটিংস</string>
+    <string name="chat_tune_who">এটি কার জন্য</string>
+    <string name="chat_tune_style">উত্তর যেভাবে লেখা হয়</string>
+    <string name="chat_tune_voice">লাইভ ভয়েস</string>
+    <string name="chat_attach">একটি ছবি যোগ করুন</string>
+    <string name="chat_attach_doc">প্রেসক্রিপশন বা রিপোর্টের ছবি</string>
+    <string name="chat_you">আপনি</string>
+    <string name="chat_status_listening">শুনছি</string>
+    <string name="chat_status_speaking">কথা বলছি</string>
+    <string name="chat_stage">পর্যায়: %1$s</string>
+    <string name="card_remind">মনে করিয়ে দিন</string>
+    <string name="card_nearby">কাছাকাছি</string>
+    <string name="card_share">শেয়ার করুন</string>
+    <string name="card_ask_about">%1$s সম্পর্কে আমাকে আরও বলুন</string>
+    <string name="card_ask">জিজ্ঞাসা করুন</string>
+    <string name="card_steps_done">%2$dটির মধ্যে %1$dটি সম্পন্ন</string>
+    <string name="card_n_tests">%1$dটি পরীক্ষা</string>
+    <string name="card_n_steps">%1$dটি ধাপ</string>
+    <string name="card_n_signs">%1$dটি সতর্ক সংকেত</string>
+    <string name="card_visit_title">%1$s-এর কাছে যান</string>
+    <string name="card_tests_title">পরীক্ষা করান: %1$s</string>
+    <string name="card_share_subject">আমার Sushrut AI পরামর্শ থেকে</string>
+    <string name="card_hospitals">আমার কাছের হাসপাতাল</string>
+    <string name="card_expand">বিস্তারিত দেখান</string>
+    <string name="card_collapse">বিস্তারিত লুকান</string>
+    <string name="card_no_app">এই ফোনের কোনো অ্যাপ এটি করতে পারে না</string>
+    <string name="live_end">লাইভ কথা বলা শেষ করুন</string>
+    <string name="live_keyboard">পরিবর্তে টাইপ করুন</string>
+    <string name="live_said">Sushrut AI</string>
     <string name="home_prompt_named">%1$s, আজ আপনি কেমন আছেন?</string>
     <string name="home_prompt_accent">কেমন</string>
     <string name="home_try">বলে দেখুন “%1$s”</string>
