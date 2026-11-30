@@ -10,10 +10,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/triage", destination: "/ask/check", permanent: false },
       { source: "/prescriptions", destination: "/medicines/rx", permanent: false },
-      { source: "/reports", destination: "/records", permanent: false },
+      { source: "/reports", destination: "/health", permanent: false },
       { source: "/profile", destination: "/me", permanent: false },
-      { source: "/context", destination: "/records?view=context", permanent: false },
-      { source: "/me/settings", destination: "/me?panel=settings", permanent: false },
+      { source: "/records", destination: "/health", permanent: false },
+      { source: "/context", destination: "/health?view=context", permanent: false },
+      { source: "/chats", destination: "/history", permanent: false },
+      { source: "/sos", destination: "/emergency", permanent: false },
     ];
   },
   async headers() {

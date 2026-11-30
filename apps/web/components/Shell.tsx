@@ -1,14 +1,14 @@
 "use client";
 
-import { Home, MessageCircle, Pill, FolderHeart, UserRound, WifiOff, type LucideIcon } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode, Suspense } from "react";
 import { api, ensureSession } from "@/lib/api";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { PrefsProvider, usePrefs } from "@/lib/prefs";
 import { EmergencyProvider, SOSButton } from "./Emergency";
-import { FamilyTiers, ProfileBanner, ProfileSwitcher } from "./Family";
+import { ProfileBanner } from "./Family";
 import { LanguageButton } from "./LanguagePicker";
 import { LiveTalkProvider } from "./LiveTalkProvider";
 import { VoiceLoopProvider } from "./VoiceLoop";
@@ -20,14 +20,9 @@ import { OrbLayer } from "./orb/OrbStage";
 import { LogoSplash } from "./LogoSplash";
 import { BackendGate } from "./BackendGate";
 import { useBackendReady } from "@/lib/backend-ready";
+import { BottomBar, RailNav } from "./nav/BottomBar";
+import { isTabScreen, tabIdOf } from "@/lib/nav";
 
-const NAV: { href: string; key: "navHome" | "navAsk" | "navMedicines" | "navRecords" | "navMe"; icon: LucideIcon }[] = [
-  { href: "/", key: "navHome", icon: Home },
-  { href: "/ask", key: "navAsk", icon: MessageCircle },
-  { href: "/medicines", key: "navMedicines", icon: Pill },
-  { href: "/records", key: "navRecords", icon: FolderHeart },
-  { href: "/me", key: "navMe", icon: UserRound },
-];
 
 function useOnline() {
   const [online, setOnline] = useState(true);
@@ -39,28 +34,6 @@ function useOnline() {
     return () => { window.removeEventListener("online", up); window.removeEventListener("offline", up); };
   }, []);
   return online;
-}
-
-function NavItems({ nav, active, t, className = "" }: {
-  nav: typeof NAV; active: (href: string) => boolean;
-  t: Record<string, string>; className?: string;
-}) {
-  return (
-    <ul className={className}>
-      {nav.map((n) => {
-        const on = active(n.href);
-        return (
-          <li key={n.href}>
-            <Link href={n.href} aria-current={on ? "page" : undefined} title={t[n.key]}
-              className={`nav-item ${on ? "is-on" : ""}`}>
-              <n.icon aria-hidden className="h-[1.375rem] w-[1.375rem]" strokeWidth={on ? 2.4 : 2} />
-              <span>{t[n.key]}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
 }
 
 function Inner({ children }: { children: ReactNode }) {
@@ -92,7 +65,35 @@ function Inner({ children }: { children: ReactNode }) {
     return () => { vv.removeEventListener("resize", on); document.documentElement.removeAttribute("data-kb"); };
   }, []);
 
-  const nav = prefs.simple ? NAV.filter((n) => ["/", "/ask", "/medicines"].includes(n.href)) : NAV;
+  const search = useSearchParams();
+  const searchStr = search?.toString() ? `?${search.toString()}` : "";
+  const tab = tabIdOf(path, searchStr);
+  const onTab = isTabScreen(path, searchStr);
+  const [barAway, setBarAway] = useState(false);
+
+  useEffect(() => { setBarAway(false); }, [tab, onTab]);
+  useEffect(() => {
+    const sc = document.querySelector(".stage-body");
+    if (!sc) return;
+    let last = sc.scrollTop;
+    const on = () => {
+      const y = sc.scrollTop;
+      if (y > last + 6 && y > 24) setBarAway(true);
+      else if (y < last - 6) setBarAway(false);
+      last = y;
+    };
+    sc.addEventListener("scroll", on, { passive: true });
+    return () => sc.removeEventListener("scroll", on);
+  }, [tab]);
+
+  useEffect(() => {
+    const on = () => {
+      if (path === "/ask" || path.startsWith("/ask/")) return;
+      router.push("/ask");
+    };
+    window.addEventListener("sushrut:orb-tap", on);
+    return () => window.removeEventListener("sushrut:orb-tap", on);
+  }, [path, router]);
 
   useEffect(() => {
     if (!wake.ready) return;
@@ -155,7 +156,6 @@ function Inner({ children }: { children: ReactNode }) {
     </>
   );
 
-  const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
   const content = error ? (
     <div role="alert" className="rounded-[16px] border-[1.5px] border-danger bg-danger-soft p-4 text-danger">
       Cannot reach the SushrutAI server ({error}). Start it with: python main.py
@@ -177,26 +177,21 @@ function Inner({ children }: { children: ReactNode }) {
         <Link href="/" className="mb-6 grid h-12 w-12 place-items-center" aria-label="SushrutAI home">
           <LogoMark className="h-10 w-10" />
         </Link>
-        <nav aria-label="Main" className="w-full flex-1">
-          <NavItems nav={nav} active={active} t={t as any} />
-        </nav>
+        <RailNav tab={tab} />
         <div className="rail-sos"><SOSButton /></div>
       </aside>
 
       <div className="stage-main">
         <header className="stage-top sticky top-0 z-20 print:hidden border-b border-border/60 bg-bg">
           <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-3 py-2 sm:px-4 lg:px-8">
-            {/* The name on every screen size (the rail already shows the mark on desktop) */}
             <Link href="/" className="flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-[14px]" aria-label="Sushrut AI home">
               <LogoMark className="h-10 w-10 lg:hidden" />
               <span className="display truncate text-[1.25rem] lg:text-[1.5rem]">Sushrut AI</span>
             </Link>
             <div className="flex-1" />
-            <ProfileSwitcher />
-            <LanguageButton />
+            {path !== "/" && <LanguageButton />}
             <span className="sos-compact lg:hidden"><SOSButton compact /></span>
           </div>
-          <div className="mx-auto max-w-[1200px]"><FamilyTiers /></div>
           <ProfileBanner />
           {!online && (
             <p role="status" className="flex items-center justify-center gap-2 bg-warn-soft px-4 py-1.5 text-[0.9375rem] font-semibold text-warn">
@@ -206,17 +201,15 @@ function Inner({ children }: { children: ReactNode }) {
         </header>
 
         {/* The scroller spans the full width so its scrollbar sits at the window edge; the content column is
-            centred inside it */}
+            centred inside it. Padding keeps the floating tab bar from covering content. */}
         <main id="main" tabIndex={-1}
-          className={`stage-body w-full flex-1 print:p-0 ${isAsk ? "ask-screen pb-0" : "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12"}`}>
+          className={`stage-body w-full flex-1 print:p-0 ${isAsk ? "ask-screen pb-0" : onTab ? "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12" : "pb-8 lg:pb-12"}`}>
           <div className={`mx-auto w-full max-w-[1200px] px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-            {content}
+            <TabKeep tab={tab}>{content}</TabKeep>
           </div>
         </main>
 
-        <nav aria-label="Main" className="bottom-nav print:hidden lg:hidden">
-          <NavItems nav={nav} active={active} t={t as any} />
-        </nav>
+        <BottomBar tab={tab} hidden={!onTab || barAway} />
       </div>
 
       <OrbLayer />
@@ -233,12 +226,32 @@ export function LogoMark({ className = "" }: { className?: string }) {
   return <img src="/brand/logo-mark.png" alt="" aria-hidden width={96} height={96} className={`shrink-0 object-contain ${className}`} />;
 }
 
+/** Keep visited tab roots mounted so returning to Today/Health/Meds/Me restores scroll and form state. */
+function TabKeep({ tab, children }: { tab: string | null; children: ReactNode }) {
+  const cache = useRef<Map<string, ReactNode>>(new Map());
+  if (tab && !cache.current.has(tab)) cache.current.set(tab, children);
+  if (!tab) return <>{children}</>;
+  return (
+    <>
+      {[...cache.current.entries()].map(([k, node]) => (
+        <div key={k} hidden={k !== tab} style={{ display: k === tab ? undefined : "none" }}>
+          {node}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   return (
     <PrefsProvider>
       <I18nProvider>
         <EmergencyProvider>
-          <VoiceLoopProvider><LiveTalkProvider><Inner>{children}</Inner></LiveTalkProvider></VoiceLoopProvider>
+          <VoiceLoopProvider><LiveTalkProvider>
+            <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+              <Inner>{children}</Inner>
+            </Suspense>
+          </LiveTalkProvider></VoiceLoopProvider>
         </EmergencyProvider>
       </I18nProvider>
     </PrefsProvider>

@@ -1240,7 +1240,7 @@ html[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-r
 
 /* ================================================================ Orb Stage chrome
    Locked column on mobile so the bottom bar never covers content; icon rail on desktop. */
-html { --nav-h: 72px; --rail-w: 88px; }
+html { --nav-h: 88px; --rail-w: 88px; }
 .app-shell {
   height: 100dvh;
   display: flex; flex-direction: column;
@@ -1288,6 +1288,85 @@ html[data-kb] .bottom-nav { display: none; }
 .bottom-nav .nav-item[aria-current="page"] { color: var(--brand); }
 .bottom-nav .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+
+/* Floating frosted tab bar — selected tab is a sliding spring pill that grows to show its label. */
+.tab-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;
+  pointer-events: none;
+  padding: 0 10px calc(8px + env(safe-area-inset-bottom));
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
+}
+.tab-bar.is-away { transform: translate3d(0, calc(100% + 12px), 0); opacity: 0; }
+html[data-motion="reduce"] .tab-bar { transition: opacity 160ms ease; }
+html[data-motion="reduce"] .tab-bar.is-away { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tab-bar { transition: opacity 160ms ease; }
+  .tab-bar.is-away { transform: none; }
+}
+.tab-bar-shell {
+  pointer-events: auto;
+  max-width: 420px; margin: 0 auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 10%);
+  border: 1px solid var(--border);
+  padding: 6px 6px;
+}
+.tab-bar-slots {
+  position: relative; display: flex; align-items: flex-end; list-style: none;
+  margin: 0; padding: 0; min-height: 56px;
+}
+.tab-pill {
+  position: absolute; top: 0; left: 0; height: 56px; width: 64px;
+  border-radius: 999px; background: var(--brand); color: var(--brand-ink);
+  pointer-events: none; z-index: 0; opacity: 0;
+  transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), width 320ms cubic-bezier(0.34, 1.4, 0.64, 1), opacity 160ms ease;
+}
+html[data-motion="reduce"] .tab-pill { transition: opacity 160ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill { transition: opacity 160ms ease; }
+}
+.tab-slot { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+.tab-slot.is-on { flex: 1.55 1 0; }
+.tab-item {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 56px; width: 100%; border-radius: 999px;
+  color: var(--muted); font-size: 0.72rem; font-weight: 800;
+}
+.tab-item.is-on { color: var(--brand-ink); }
+.tab-item .tab-label {
+  max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width 280ms cubic-bezier(0.34, 1.2, 0.64, 1), opacity 180ms ease;
+}
+.tab-item.is-on .tab-label { max-width: 5.5rem; opacity: 1; }
+html[data-motion="reduce"] .tab-item .tab-label { transition: none; }
+.tab-ico { width: 1.35rem; height: 1.35rem; flex-shrink: 0; }
+.tab-orb-slot { position: relative; z-index: 2; flex: 0 0 auto; display: flex; justify-content: center; width: 68px; }
+.tab-orb-disc {
+  width: 62px; height: 62px; margin-top: -18px; border-radius: 50%;
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 14%);
+  border: 1px solid var(--border);
+  display: grid; place-items: center; padding: 0;
+}
+.orb-slot-bar { width: 52px; height: 52px; margin: 0; }
+.orb-slot-rail { width: 52px; height: 52px; margin: 0; }
+.rail-orb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; min-height: 72px; padding: 8px 0; border-radius: 18px;
+  color: var(--rail-muted); font-size: 0.62rem; font-weight: 800;
+}
+.rail-orb:hover, .rail-orb:focus-visible { background: var(--rail-on); color: var(--rail-on-ink); }
+.rail-nav ul { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0; list-style: none; gap: 4px; }
+
+html[data-kb] .tab-bar { display: none; }
+
+@media (min-width: 1024px) {
+  .tab-bar { display: none !important; }
+}
+
 @media (min-width: 1024px) {
   .app-shell { flex-direction: row; }
   .orb-rail { display: flex; }
@@ -1321,10 +1400,10 @@ html[data-motion="reduce"] .orb-layer .orb-host { transition: none; }
 @media (prefers-reduced-motion: reduce) { .orb-layer .orb-host { transition: none; } }
 .orb-layer canvas { width: 100%; height: 100%; display: block; }
 .orb-slot { display: block; }
-.orb-slot-hero { width: min(58vw, 340px, 48vh); height: min(58vw, 340px, 48vh); margin-inline: auto; }
+.orb-slot-hero { width: min(70vw, 420px, 58vh); height: min(70vw, 420px, 58vh); margin-inline: auto; }
 .orb-slot-dock { width: 96px; height: 96px; margin-inline: auto; }
 @media (min-width: 1024px) {
-  .orb-slot-hero { width: 380px; height: 380px; }
+  .orb-slot-hero { width: min(42vw, 460px); height: min(42vw, 460px); }
   .orb-slot-dock { width: 120px; height: 120px; }
 }
 @media (max-width: 1023px) {
@@ -1668,3 +1747,19 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
 
 /* Keep the persistent orb out of the document VT snapshot so it can glide on its own transform. */
 .backend-gate, .orb-slot-gate, .orb-slot-welcome { view-transition-name: none; }
+
+
+.home-accent { color: var(--brand); font-style: italic; font-synthesis: none; }
+.home-askbar { position: relative; display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center;
+  margin: 1.25rem auto 0; max-width: 420px; }
+.home-askbar-input {
+  grid-column: 1; grid-row: 1; min-height: 52px; width: 100%;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  padding: 0 1rem; color: var(--text); box-shadow: var(--rim);
+}
+.home-askbar-btn, .home-askbar-mic {
+  grid-row: 1; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--muted); background: transparent;
+}
+.home-askbar-mic { background: var(--brand); color: var(--brand-ink); }
+.home-askbar-try { grid-column: 1 / -1; margin: 0.4rem 0 0; text-align: center; }

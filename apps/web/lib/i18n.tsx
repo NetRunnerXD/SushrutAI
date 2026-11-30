@@ -25,8 +25,23 @@ export type Lang = (typeof LANGS)[number]["code"];
 
 const en = {
   // brand & nav
-  appTagline: "Health help in your language", navHome: "Home", navAsk: "Ask", navContext: "Context", navMedicines: "Medicines",
-  navRecords: "Records", navMe: "Me", skipToContent: "Skip to main content", language: "Language",
+  appTagline: "Health help in your language", navHome: "Today", navToday: "Today", navAsk: "Ask", navContext: "Context", navMedicines: "Medicines",
+  navMeds: "Meds", navHealth: "Health", navRecords: "Health", navMe: "Me", skipToContent: "Skip to main content", language: "Language",
+  homeAllClear: "You are all caught up", homeAllClearBody: "No doses, care items or follow-ups are due right now.",
+  homeQuick: "Quick actions", homeTodaySection: "Today",
+  homePrompt: "How are you feeling today?", homePromptNamed: "How are you feeling today, {name}?", homePromptAccent: "feeling",
+  homeAskHint: "Describe a symptom…", homeTryPrefix: "Try",
+  quickHealth: "Health", quickMeds: "Medicines", quickCare: "Care", quickScan: "Scan prescription or report", quickHistory: "History",
+  healthTitle: "Health", healthSummary: "Your records and check-ins, in one place.",
+  healthTalk: "Talk", lastConsults: "Past consultations", continueConsult: "Continue", openConsult: "Open",
+  noConsults: "No consultations yet. Start by talking to Sushrut AI.",
+  recordsSections: "Your records", catTitle: "Medicine prices", catBody: "Search for a medicine to compare prices and Jan Aushadhi alternatives.",
+  medAdherence: "Today’s adherence", appearance: "Appearance", assistantOrb: "Assistant orb",
+  orbNeural: "Neural seed", orbClassic: "Classic", orbNeuralHelp: "A 54-node constellation that listens and speaks with you.",
+  orbClassicHelp: "A simple glowing orb. Easier if motion feels like a lot.",
+  themeSystem: "System",
+  settingsGear: "Settings",
+
   collapseSidebar: "Collapse sidebar", expandSidebar: "Expand sidebar", newReply: "New reply",
   newChat: "New chat", chatHistory: "Your chats", searchChats: "Search your chats", noChats: "Your chats will appear here.",
   noChatsFound: "No chats match", renameChat: "Rename", pinChat: "Pin", unpinChat: "Unpin", deleteChat: "Delete",
@@ -367,8 +382,23 @@ const en = {
 };
 
 const hi: Partial<typeof en> = {
-  appTagline: "आपकी भाषा में स्वास्थ्य सहायता", navHome: "होम", navAsk: "पूछें", navMedicines: "दवाइयाँ", navRecords: "रिकॉर्ड",
+  appTagline: "आपकी भाषा में स्वास्थ्य सहायता", navHome: "आज", navToday: "आज", navAsk: "पूछें", navMedicines: "दवाइयाँ", navMeds: "दवा", navHealth: "स्वास्थ्य", navRecords: "स्वास्थ्य",
   navMe: "मैं", skipToContent: "मुख्य सामग्री पर जाएँ", language: "भाषा",
+  homeAllClear: "आज सब ठीक है", homeAllClearBody: "अभी कोई खुराक, देखभाल या फ़ॉलो-अप बाकी नहीं है।",
+  homeQuick: "तेज़ काम", homeTodaySection: "आज",
+  homePrompt: "आज आप कैसा महसूस कर रहे हैं?", homePromptNamed: "आज आप कैसा महसूस कर रहे हैं, {name}?", homePromptAccent: "महसूस",
+  homeAskHint: "लक्षण बताएँ…", homeTryPrefix: "कोशिश करें",
+  quickHealth: "स्वास्थ्य", quickMeds: "दवाइयाँ", quickCare: "देखभाल", quickScan: "पर्ची या रिपोर्ट स्कैन करें", quickHistory: "इतिहास",
+  healthTitle: "स्वास्थ्य", healthSummary: "आपके रिकॉर्ड और चेक-इन, एक जगह।",
+  healthTalk: "बात करें", lastConsults: "पिछली बातचीत", continueConsult: "जारी रखें", openConsult: "खोलें",
+  noConsults: "अभी कोई बातचीत नहीं है। सुश्रुत AI से बात करके शुरू करें।",
+  recordsSections: "आपके रिकॉर्ड", catTitle: "दवाई की कीमतें", catBody: "कीमत और जन औषधि विकल्प देखने के लिए दवा खोजें।",
+  medAdherence: "आज का पालन", appearance: "रूप", assistantOrb: "सहायक orb",
+  orbNeural: "न्यूरल सीड", orbClassic: "क्लासिक", orbNeuralHelp: "चौवन बिंदुओं का तारामंडल, जो आपके साथ सुनता और बोलता है।",
+  orbClassicHelp: "एक सरल चमकता orb। कम हलचल पसंद हो तो यह चुनें।",
+  themeSystem: "सिस्टम",
+  settingsGear: "सेटिंग्स",
+
   collapseSidebar: "साइडबार छोटा करें", expandSidebar: "साइडबार बड़ा करें", newReply: "नया जवाब",
   newChat: "नई बातचीत", chatHistory: "आपकी बातचीत", searchChats: "बातचीत खोजें", noChats: "आपकी बातचीत यहाँ दिखेगी।",
   noChatsFound: "कोई बातचीत नहीं मिली", renameChat: "नाम बदलें", pinChat: "पिन करें", unpinChat: "पिन हटाएँ", deleteChat: "मिटाएँ",
