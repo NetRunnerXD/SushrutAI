@@ -1240,7 +1240,8 @@ html[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-r
 
 /* ================================================================ Orb Stage chrome
    Locked column on mobile so the bottom bar never covers content; icon rail on desktop. */
-html { --nav-h: 72px; --rail-w: 88px; }
+html { --nav-h: 88px; --rail-w: 88px; overflow-x: clip; }
+body { overflow-x: clip; }
 .app-shell {
   height: 100dvh;
   display: flex; flex-direction: column;
@@ -1288,22 +1289,134 @@ html[data-kb] .bottom-nav { display: none; }
 .bottom-nav .nav-item[aria-current="page"] { color: var(--brand); }
 .bottom-nav .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+
+/* Floating frosted tab bar — selected tab is a sliding spring pill that grows to show its label. */
+.tab-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;
+  pointer-events: none;
+  padding: 0 10px calc(8px + env(safe-area-inset-bottom));
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
+}
+.tab-bar.is-away { transform: translate3d(0, calc(100% + 12px), 0); opacity: 0; }
+html[data-motion="reduce"] .tab-bar { transition: opacity 160ms ease; }
+html[data-motion="reduce"] .tab-bar.is-away { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tab-bar { transition: opacity 160ms ease; }
+  .tab-bar.is-away { transform: none; }
+}
+.tab-bar-shell {
+  pointer-events: auto;
+  max-width: 420px; margin: 0 auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 10%);
+  border: 1px solid var(--border);
+  padding: 6px 6px;
+}
+.tab-bar-slots {
+  position: relative; display: flex; align-items: flex-end; list-style: none;
+  margin: 0; padding: 0; min-height: 56px;
+}
+.tab-pill {
+  position: absolute; top: 0; left: 0; height: 56px; width: 64px;
+  border-radius: 999px; background: var(--brand); color: var(--brand-ink);
+  pointer-events: none; z-index: 0; opacity: 0;
+  transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), width 320ms cubic-bezier(0.34, 1.4, 0.64, 1), opacity 160ms ease;
+}
+html[data-motion="reduce"] .tab-pill { transition: opacity 160ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill { transition: opacity 160ms ease; }
+}
+.tab-slot { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+.tab-slot.is-on { flex: 1.55 1 0; }
+.tab-item {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 56px; width: 100%; border-radius: 999px;
+  color: var(--muted); font-size: 0.72rem; font-weight: 800;
+}
+.tab-item.is-on { color: var(--brand-ink); }
+.tab-item .tab-label {
+  max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width 280ms cubic-bezier(0.34, 1.2, 0.64, 1), opacity 180ms ease;
+}
+.tab-item.is-on .tab-label { max-width: 5.5rem; opacity: 1; }
+html[data-motion="reduce"] .tab-item .tab-label { transition: none; }
+.tab-ico { width: 1.35rem; height: 1.35rem; flex-shrink: 0; }
+.tab-orb-slot { position: relative; z-index: 2; flex: 0 0 auto; display: flex; justify-content: center; width: 68px; }
+.tab-orb-disc {
+  width: 62px; height: 62px; margin-top: -18px; border-radius: 50%;
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 14%);
+  border: 1px solid var(--border);
+  display: grid; place-items: center; padding: 0;
+}
+.orb-slot-bar { width: 52px; height: 52px; margin: 0; }
+.orb-slot-rail { width: 52px; height: 52px; margin: 0; }
+.rail-orb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; min-height: 72px; padding: 8px 0; border-radius: 18px;
+  color: var(--rail-muted); font-size: 0.62rem; font-weight: 800;
+}
+.rail-orb:hover, .rail-orb:focus-visible { background: var(--rail-on); color: var(--rail-on-ink); }
+.rail-nav ul { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0; list-style: none; gap: 4px; }
+
+html[data-kb] .tab-bar { display: none; }
+
+@media (min-width: 1024px) {
+  .tab-bar { display: none !important; }
+}
+
 @media (min-width: 1024px) {
   .app-shell { flex-direction: row; }
   .orb-rail { display: flex; }
   .bottom-nav { display: none !important; }
 }
 
-/* Ask: fill the stage, thread scrolls, composer is in normal flow and never covers the list */
-.ask-page { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; }
-.ask-top { flex-shrink: 0; }
+/* Ask: fill the stage, thread scrolls, composer is in normal flow and never covers the list.
+   min-width:0 + overflow-x:clip keeps the column from blowing out past the stage
+   (flex min-content width of chips/tools), so chips can fade-scroll and the composer
+   rounded edge stays fully on-screen. */
+.ask-page {
+  display: flex; flex-direction: column; flex: 1;
+  min-height: 0; min-width: 0; width: 100%; max-width: 100%;
+  height: 100%; overflow-x: visible; box-sizing: border-box;
+}
+.ask-top { flex-shrink: 0; min-width: 0; max-width: 100%; }
 .ask-top .mb-5 { margin-bottom: 0; }
-.ask-thread { flex: 1; min-height: 0; overflow: auto; padding-bottom: 0.75rem; }
-.ask-page .composer {
+.ask-thread { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding-bottom: 0.75rem; }
+.ask-page .composer,
+.ask-compose {
   position: relative !important; bottom: auto !important;
   flex-shrink: 0; margin-top: 0; z-index: 5;
   padding-top: 0.35rem; padding-bottom: 0.35rem;
   background: var(--bg);
+  min-width: 0; width: 100%; max-width: 100%;
+  box-sizing: border-box;
+  overflow: visible;
+}
+@media (max-width: 1023px) {
+  /* Tab bar is hidden on Ask; leave room so the composer radius/shadow are not flush-clipped. */
+  .ask-page .composer,
+  .ask-compose { padding-bottom: 1.15rem; }
+}
+.ask-page .composer > *,
+.ask-compose > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 479px) {
+  /* Keep the empty-state prompt on one line; short copy is swapped in via i18n. */
+  .ask-page .composer textarea.ask-prompt:placeholder-shown,
+  .ask-compose textarea.ask-prompt:placeholder-shown {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ask-page .composer textarea.ask-prompt:placeholder-shown::placeholder,
+  .ask-compose textarea.ask-prompt:placeholder-shown::placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 .ask-tools { display: none; }
 @media (min-width: 1024px) {
@@ -1312,7 +1425,7 @@ html[data-kb] .bottom-nav { display: none; }
 }
 
 /* Persistent orb — position is only transform + scale. Lives in a body portal. */
-.orb-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+.orb-layer { position: fixed; inset: 0; pointer-events: none; z-index: 32; }
 .orb-layer .orb-host { pointer-events: auto; position: absolute; top: 0; left: 0;
   width: 280px; height: 280px; transform-origin: 50% 50%;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
@@ -1321,10 +1434,10 @@ html[data-motion="reduce"] .orb-layer .orb-host { transition: none; }
 @media (prefers-reduced-motion: reduce) { .orb-layer .orb-host { transition: none; } }
 .orb-layer canvas { width: 100%; height: 100%; display: block; }
 .orb-slot { display: block; }
-.orb-slot-hero { width: min(58vw, 340px, 48vh); height: min(58vw, 340px, 48vh); margin-inline: auto; }
+.orb-slot-hero { width: min(70vw, 420px, 58vh); height: min(70vw, 420px, 58vh); margin-inline: auto; }
 .orb-slot-dock { width: 96px; height: 96px; margin-inline: auto; }
 @media (min-width: 1024px) {
-  .orb-slot-hero { width: 380px; height: 380px; }
+  .orb-slot-hero { width: min(42vw, 460px); height: min(42vw, 460px); }
   .orb-slot-dock { width: 120px; height: 120px; }
 }
 @media (max-width: 1023px) {
@@ -1361,10 +1474,23 @@ html[data-motion="reduce"] .tool-card { animation: none; }
   z-index: 15; margin: 0 auto; display: flex; width: max-content;
 }
 
-.ask-compose { flex-shrink: 0; }
+.ask-compose { flex-shrink: 0; min-width: 0; max-width: 100%; box-sizing: border-box; }
 @media (max-width: 1023px) {
-  main.ask-screen { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0 !important; }
-  .ask-thread { flex: 1; min-height: 0; overflow: auto; }
+  main.ask-screen {
+    display: flex; flex-direction: column;
+    min-height: 0; min-width: 0;
+    padding-bottom: 0 !important;
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: none;
+    box-sizing: border-box;
+  }
+  main.ask-screen::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  main.ask-screen > div {
+    min-width: 0; max-width: 100%; width: 100%;
+    overflow-x: clip; box-sizing: border-box;
+  }
+  .ask-thread { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
 }
 
 /* Aurora wash behind Midnight (decorative, no scroll blur) */
@@ -1668,3 +1794,431 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
 
 /* Keep the persistent orb out of the document VT snapshot so it can glide on its own transform. */
 .backend-gate, .orb-slot-gate, .orb-slot-welcome { view-transition-name: none; }
+
+
+/* ---- Docked Ribbon (Today home + slim Ask chips) ---- */
+.home-accent {
+  color: var(--brand);
+  font-style: italic;
+  font-synthesis: none;
+  margin-inline-end: 0.16em;
+}
+
+.stage-body.today-screen {
+  padding-bottom: 0;
+  overflow: hidden;
+  overflow-x: clip;
+  scrollbar-width: none;
+}
+.stage-body.today-screen::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.stage-body.today-screen > div,
+.stage-body:has(.today-page) > div,
+.stage-body :has(> .today-page) {
+  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.today-page {
+  /* Dock is overlaid at the bottom; stage padding matches its height so
+     Quick actions never sit under the chips/composer. */
+  --today-dock-h: calc(0.55rem + 3.45rem + 3.5rem + 1.15rem + var(--nav-h) + env(safe-area-inset-bottom, 0px) + 0.35rem);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  /* overflow-y:clip contains the stage without forcing overflow-x to auto
+     (which would cut composer shadows at the column edge and leave a right-edge strip). */
+  overflow-x: visible;
+  overflow-y: clip;
+  position: relative;
+  box-sizing: border-box;
+}
+.today-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1rem;
+  padding-bottom: var(--today-dock-h);
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+.today-stage::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.today-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.today-prompt {
+  margin: 0;
+  font-size: clamp(1.75rem, 4.2vw, 2.85rem);
+  line-height: 1.12;
+  max-width: 16ch;
+}
+.today-orb {
+  display: block;
+  width: 100%;
+  max-width: min(52vw, 200px);
+  margin: 0.35rem auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.today-orb:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.today-page .orb-slot-hero {
+  width: min(52vw, 200px);
+  height: min(52vw, 200px);
+  margin-inline: auto;
+}
+@media (max-height: 820px) and (max-width: 1023px) {
+  .today-page .orb-slot-hero,
+  .today-orb { width: min(46vw, 168px); height: min(46vw, 168px); max-width: min(46vw, 168px); }
+  .today-prompt { font-size: 1.7rem; }
+  .today-stage { gap: 0.75rem; }
+}
+@media (max-width: 500px) {
+  .today-page {
+    --today-dock-h: calc(0.35rem + 3.45rem + 3.5rem + 1.15rem + var(--nav-h) + env(safe-area-inset-bottom, 0px) + 0.35rem);
+  }
+  .today-page .orb-slot-hero,
+  .today-orb { width: 128px; height: 128px; max-width: 128px; margin-top: 0.1rem; }
+  .today-prompt { font-size: 1.65rem; }
+  .today-kicker { margin-bottom: 0.2rem; }
+  .today-stage { gap: 0.5rem; }
+  .today-glance { gap: 0.85rem; }
+  .today-label { margin-bottom: 0.4rem; }
+  .today-card { padding: 0.6rem 0.85rem; }
+  .today-actions { gap: 0.35rem; }
+  .today-action { min-height: 3.75rem; padding: 0.4rem 0.2rem 0.35rem; border-radius: 14px; gap: 0.28rem; }
+  .today-dock { padding-top: 0.35rem; }
+}
+.today-glance {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+.today-section { min-width: 0; }
+.today-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.today-cards { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
+.today-card {
+  display: block;
+  padding: 0.8rem 1rem;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--rim);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.today-card:hover { background: var(--surface-2); }
+.today-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.today-card-kicker {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.today-card-title {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.today-card-sub {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.today-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.today-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 4.4rem;
+  padding: 0.45rem 0.2rem 0.4rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--rim);
+  color: inherit;
+  text-decoration: none;
+  text-align: center;
+}
+.today-action:hover { background: var(--surface-2); }
+.today-action:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.today-action-ico {
+  width: 1.75rem; height: 1.75rem; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--text); color: var(--bg);
+}
+.today-action-lab {
+  font-size: 0.6875rem;
+  font-weight: 750;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dock: overlaid at the bottom of .today-page, above the tab bar.
+   .today-stage padding-bottom equals --today-dock-h so nothing scrolls under it. */
+.today-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 100%;
+  flex-shrink: 0;
+  z-index: 16;
+  padding: 0.55rem 0 calc(1.15rem + var(--nav-h) + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--bg) 12px);
+  box-sizing: border-box;
+  overflow: visible;
+}
+html[data-kb] .today-dock { padding-bottom: 0.75rem; }
+html[data-kb] .today-page { --today-dock-h: calc(0.55rem + 3.45rem + 3.5rem + 0.75rem + 0.35rem); }
+
+/* Slim suggestion chips (Home + Ask). */
+.suggest-row {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 0.55rem;
+  overflow: hidden;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+.suggest-scroller {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 2rem 0.25rem 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  box-sizing: border-box;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 2rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 2rem), transparent);
+}
+.suggest-scroller::-webkit-scrollbar { display: none; }
+.suggest-scroller > * { flex: 0 0 auto; }
+.suggest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--rim);
+}
+.suggest-chip:hover { background: var(--surface-2); }
+.suggest-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.suggest-chip svg { color: var(--brand); flex-shrink: 0; }
+.suggest-chip.is-skeleton {
+  width: 6.5rem;
+  pointer-events: none;
+  color: transparent;
+}
+
+/* Premium composer pill. */
+.home-composer {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  height: 3.5rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.35rem;
+  border-radius: 999px;
+  position: relative;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--brand) 70%, transparent),
+      color-mix(in srgb, var(--brand) 20%, #8E7CFF) 52%,
+      color-mix(in srgb, var(--brand) 28%, transparent)) border-box;
+  border: 1.5px solid transparent;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand) 8%, transparent),
+    0 10px 28px rgb(0 0 0 / 22%);
+  transition: box-shadow 180ms ease;
+}
+.home-composer:focus-within {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--brand) 12%, transparent),
+    0 0 32px color-mix(in srgb, var(--brand) 26%, transparent),
+    0 10px 28px rgb(0 0 0 / 22%);
+}
+.home-composer-btn,
+.home-composer-mic {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+.home-composer-btn:hover { color: var(--text); }
+.home-composer-btn:focus-visible,
+.home-composer-mic:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.home-composer-mic { background: var(--brand); color: var(--brand-ink); }
+.home-composer-field {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.home-composer-field input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0 0.4rem;
+}
+.home-composer-hint {
+  position: absolute;
+  inset: 0 0.4rem;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.95rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.home-composer-hint-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: composer-hint 4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes composer-hint {
+  0% { opacity: 0; transform: translateY(6px); }
+  14%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+html[data-motion="reduce"] .home-composer-hint-word,
+html[data-motion="reduce"] .home-composer { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-composer-hint-word { animation: none !important; opacity: 1; transform: none; }
+  .home-composer { transition: none; }
+}
+html[data-motion="reduce"] .home-composer-hint-word {
+  animation: none !important; opacity: 1; transform: none;
+}
+
+@media (min-width: 1024px) {
+  .today-page { --today-dock-h: calc(0.75rem + 3.45rem + 3.75rem + 2.5rem + 0.35rem); }
+  .today-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 3.5rem;
+    align-items: start;
+    padding-bottom: var(--today-dock-h);
+  }
+  .today-lead { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .today-glance {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    gap: 1.75rem;
+  }
+  .today-orb { margin: 0.75rem 0 0; max-width: min(38vw, 380px); }
+  .today-page .orb-slot-hero {
+    width: min(38vw, 380px);
+    height: min(38vw, 380px);
+    margin-inline: 0;
+  }
+  .today-prompt { font-size: 2.75rem; }
+  .today-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .today-action { min-height: 4.75rem; }
+  .today-action-lab { font-size: 0.8125rem; }
+  .today-dock { padding: 0.75rem 0 2.5rem; }
+  .home-composer { height: 3.75rem; }
+}
+
+
+/* Classic assistant orb: a simple glowing sphere instead of the neural constellation. */
+html[data-orb="classic"] .orb-host { position: absolute; }
+html[data-orb="classic"] .orb-host canvas { opacity: 0; }
+html[data-orb="classic"] .orb-host::before {
+  content: "";
+  position: absolute; inset: 16%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,
+    color-mix(in srgb, var(--brand) 92%, white),
+    var(--brand) 48%,
+    color-mix(in srgb, var(--brand) 35%, #04101c));
+  box-shadow: 0 0 36px color-mix(in srgb, var(--brand) 45%, transparent);
+  pointer-events: none;
+}
+html[data-motion="reduce"][data-orb="classic"] .orb-host::before { box-shadow: none; }

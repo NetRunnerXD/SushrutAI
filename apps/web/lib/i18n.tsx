@@ -25,8 +25,23 @@ export type Lang = (typeof LANGS)[number]["code"];
 
 const en = {
   // brand & nav
-  appTagline: "Health help in your language", navHome: "Home", navAsk: "Ask", navContext: "Context", navMedicines: "Medicines",
-  navRecords: "Records", navMe: "Me", skipToContent: "Skip to main content", language: "Language",
+  appTagline: "Health help in your language", navHome: "Today", navToday: "Today", navAsk: "Ask", navContext: "Context", navMedicines: "Medicines",
+  navMeds: "Meds", navHealth: "Health", navRecords: "Health", navMe: "Me", skipToContent: "Skip to main content", language: "Language",
+  homeAllClear: "You are all caught up", homeAllClearBody: "No doses, care items or follow-ups are due right now.",
+  homeQuick: "Quick actions", homeTodaySection: "Today",
+  homePrompt: "How are you feeling today?", homePromptNamed: "How are you feeling today, {name}?", homePromptAccent: "feeling",
+  homeAskHint: "Describe a symptom…", homeTryPrefix: "Try",
+  quickHealth: "Health", quickMeds: "Medicines", quickCare: "Care", quickScan: "Scan prescription or report", quickScanShort: "Scan", quickHistory: "History",
+  healthTitle: "Health", healthSummary: "Your records and check-ins, in one place.",
+  healthTalk: "Talk", lastConsults: "Past consultations", continueConsult: "Continue", openConsult: "Open",
+  noConsults: "No consultations yet. Start by talking to Sushrut AI.",
+  recordsSections: "Your records", catTitle: "Medicine prices", catBody: "Search for a medicine to compare prices and Jan Aushadhi alternatives.",
+  medAdherence: "Today’s adherence", appearance: "Appearance", assistantOrb: "Assistant orb",
+  orbNeural: "Neural seed", orbClassic: "Classic", orbNeuralHelp: "A 54-node constellation that listens and speaks with you.",
+  orbClassicHelp: "A simple glowing orb. Easier if motion feels like a lot.",
+  themeSystem: "System",
+  settingsGear: "Settings",
+
   collapseSidebar: "Collapse sidebar", expandSidebar: "Expand sidebar", newReply: "New reply",
   newChat: "New chat", chatHistory: "Your chats", searchChats: "Search your chats", noChats: "Your chats will appear here.",
   noChatsFound: "No chats match", renameChat: "Rename", pinChat: "Pin", unpinChat: "Unpin", deleteChat: "Delete",
@@ -105,7 +120,7 @@ const en = {
   symptoms: { fever: "Fever", cough: "Cough", headache: "Headache", stomach: "Stomach pain", sugar: "Diabetes check",
               bp: "Blood pressure", child: "Child unwell", women: "Women's health" } as Record<string, string>,
   // assistant
-  askTitle: "Ask SushrutAI", askPlaceholder: "Describe your symptoms or ask about a medicine…",
+  askTitle: "Ask SushrutAI", askPlaceholder: "Describe your symptoms or ask about a medicine…", askPlaceholderShort: "Ask about a symptom or medicine",
   send: "Send", speak: "Tap to speak", listening: "Listening… tap to stop", thinking: "Thinking carefully…",
   checkingSources: "Checking trusted sources…", transcribing: "Understanding your voice…",
   didIHear: "Did I hear this right?", yesGoAhead: "Yes, go ahead", reminderVoiceHint: "Say taken, remind me later, or cancel the reminder", reminderSnoozed: "Okay, I will remind you in 15 minutes.", reminderCancelled: "Okay, no more reminders for this dose today.", didItWork: "Did it work for you?", workedBetter: "Better", workedSame: "Same", workedWorse: "Worse", thanksNoted: "Noted — thank you", voiceCareSetting: "Notice how I sound", voiceCareHelp: "Learns your usual speaking pace and energy on this device only, and asks gently if you sound much more tired than usual.", voiceTired: "You sound more tired than usual today — is the weakness stronger? Should we pause?", modelGemini: "Gemini", modelGeminiHelp: "Google's Gemini model over the internet: stronger reasoning. Your questions, the health details needed and photos are sent to Google.", modelGeminiFast: "Gemini Flash-Lite", modelGeminiFastHelp: "A faster Gemini with a larger free daily quota. Same data is sent to Google.", geminiConsent: "Gemini runs on Google's servers outside India. Your questions, the health details needed to answer them and any photos will be sent to Google, whose free tier may use them to improve its products. Offline mode stops this at any time. Continue?", cloudVoiceConsent: "Your voice recordings and the text read aloud will be sent to this service. Offline mode stops this at any time. Continue?", voiceEngine: "Voice engine (listening and read-aloud)", voiceEngineLocal: "This device", voiceEngineNoKeys: "Add a SARVAM_API_KEY or ELEVENLABS_API_KEY to .env to offer cloud voices (see docs/API_KEYS.md).", thisComputer: "This computer", modelsLoaded: "Loaded now", nearbyTitle: "Hospitals near you", findNearby: "Find near me", refresh: "Refresh", locationDenied: "Location is off. Allow location for this site, or call 108 / 112.", nearbyFailed: "Could not look up nearby hospitals. Call 108 / 112.", hasEmergency: "emergency", noNumber: "no number", nearbyNone: "No hospitals found nearby. Call 108 / 112.", nearbyUnavailable: "The map service is not answering right now. Call 108 / 112.", playResponderSummary: "Play summary to the responder", nearbyNote: "From OpenStreetMap; numbers can be out of date. Your location is used only to find these places.", willCall: "I will call {name} on {phone}.", playToDoctor: "Play to doctor", visitEpisodes: "Health episodes (symptom timeline)", visitMedsTried: "Medicines tried and how they went", visitDocs: "Documents and photos", saltUnverified: "please check the strip", sameSaltOptions: "Same salt, cheaper", yourChoice: "Your choice", questionNofM: "Question {n} of {m}", orJustSay: "Or just say your answer.", event_episode: "Health episode", event_health: "Health notes", savingFacts: "Saved to your health record", undoFact: "Remove", feverF: "°F", resumeVoice: "Continue", voicePaused: "Paused — say “continue” when ready", voiceLoopOn: "Listening — just speak", voiceLoopOff: "Hands-free off", handsFreeSetting: "Hands-free voice", handsFreeHelp: "Keep listening between answers on every page. Say “pause” or “stop” any time.", autoLangSetting: "Detect the spoken language", autoLangHelp: "Off: the app listens in the language you chose (faster, uses less memory). On: it works out which language you speak each time.", askSimpler: "Please explain that more simply, in one or two short sentences.", edit: "Edit", readAloud: "Listen", stop: "Stop", handsFree: "Hands-free",
@@ -367,8 +382,23 @@ const en = {
 };
 
 const hi: Partial<typeof en> = {
-  appTagline: "आपकी भाषा में स्वास्थ्य सहायता", navHome: "होम", navAsk: "पूछें", navMedicines: "दवाइयाँ", navRecords: "रिकॉर्ड",
+  appTagline: "आपकी भाषा में स्वास्थ्य सहायता", navHome: "आज", navToday: "आज", navAsk: "पूछें", navMedicines: "दवाइयाँ", navMeds: "दवा", navHealth: "स्वास्थ्य", navRecords: "स्वास्थ्य",
   navMe: "मैं", skipToContent: "मुख्य सामग्री पर जाएँ", language: "भाषा",
+  homeAllClear: "आज सब ठीक है", homeAllClearBody: "अभी कोई खुराक, देखभाल या फ़ॉलो-अप बाकी नहीं है।",
+  homeQuick: "तेज़ काम", homeTodaySection: "आज",
+  homePrompt: "आज आप कैसा महसूस कर रहे हैं?", homePromptNamed: "आज आप कैसा महसूस कर रहे हैं, {name}?", homePromptAccent: "महसूस",
+  homeAskHint: "लक्षण बताएँ…", homeTryPrefix: "कोशिश करें",
+  quickHealth: "स्वास्थ्य", quickMeds: "दवाइयाँ", quickCare: "देखभाल", quickScan: "पर्ची या रिपोर्ट स्कैन करें", quickScanShort: "स्कैन", quickHistory: "इतिहास",
+  healthTitle: "स्वास्थ्य", healthSummary: "आपके रिकॉर्ड और चेक-इन, एक जगह।",
+  healthTalk: "बात करें", lastConsults: "पिछली बातचीत", continueConsult: "जारी रखें", openConsult: "खोलें",
+  noConsults: "अभी कोई बातचीत नहीं है। सुश्रुत AI से बात करके शुरू करें।",
+  recordsSections: "आपके रिकॉर्ड", catTitle: "दवाई की कीमतें", catBody: "कीमत और जन औषधि विकल्प देखने के लिए दवा खोजें।",
+  medAdherence: "आज का पालन", appearance: "रूप", assistantOrb: "सहायक orb",
+  orbNeural: "न्यूरल सीड", orbClassic: "क्लासिक", orbNeuralHelp: "चौवन बिंदुओं का तारामंडल, जो आपके साथ सुनता और बोलता है।",
+  orbClassicHelp: "एक सरल चमकता orb। कम हलचल पसंद हो तो यह चुनें।",
+  themeSystem: "सिस्टम",
+  settingsGear: "सेटिंग्स",
+
   collapseSidebar: "साइडबार छोटा करें", expandSidebar: "साइडबार बड़ा करें", newReply: "नया जवाब",
   newChat: "नई बातचीत", chatHistory: "आपकी बातचीत", searchChats: "बातचीत खोजें", noChats: "आपकी बातचीत यहाँ दिखेगी।",
   noChatsFound: "कोई बातचीत नहीं मिली", renameChat: "नाम बदलें", pinChat: "पिन करें", unpinChat: "पिन हटाएँ", deleteChat: "मिटाएँ",
@@ -442,7 +472,7 @@ const hi: Partial<typeof en> = {
   continueChat: "पिछली बातचीत जारी रखें", healthSnapshot: "स्वास्थ्य झलक", addReading: "रीडिंग जोड़ें",
   symptoms: { fever: "बुखार", cough: "खांसी", headache: "सिरदर्द", stomach: "पेट दर्द", sugar: "शुगर जाँच",
               bp: "ब्लड प्रेशर", child: "बच्चा बीमार", women: "महिला स्वास्थ्य" },
-  askTitle: "SushrutAI से पूछें", askPlaceholder: "अपने लक्षण बताएँ या किसी दवा के बारे में पूछें…", send: "भेजें",
+  askTitle: "SushrutAI से पूछें", askPlaceholder: "अपने लक्षण बताएँ या किसी दवा के बारे में पूछें…", askPlaceholderShort: "लक्षण या दवा के बारे में पूछें…", send: "भेजें",
   speak: "बोलने के लिए दबाएँ", listening: "सुन रहे हैं… रोकने के लिए दबाएँ", thinking: "ध्यान से सोच रहे हैं…",
   checkingSources: "भरोसेमंद स्रोत देख रहे हैं…", transcribing: "आपकी आवाज़ समझ रहे हैं…", yesGoAhead: "हाँ, आगे बढ़ें", reminderVoiceHint: "कहें ले ली, बाद में याद दिलाना, या रिमाइंडर बंद करो", reminderSnoozed: "ठीक है, 15 मिनट में फिर याद दिलाऊँगा।", reminderCancelled: "ठीक है, आज इस खुराक की याद नहीं दिलाऊँगा।", didItWork: "क्या इससे फ़ायदा हुआ?", workedBetter: "बेहतर", workedSame: "वैसा ही", workedWorse: "बदतर", thanksNoted: "नोट कर लिया — धन्यवाद", voiceCareSetting: "मेरी आवाज़ पर ध्यान दें", voiceCareHelp: "सिर्फ़ इसी डिवाइस पर आपकी सामान्य बोलने की गति और ऊर्जा सीखता है, और अगर आप बहुत ज़्यादा थके लगें तो धीरे से पूछता है।", voiceTired: "आज आप सामान्य से ज़्यादा थके लग रहे हैं — क्या कमज़ोरी बढ़ी है? क्या हम रुकें?", modelGeminiHelp: "इंटरनेट पर Google का Gemini मॉडल: बेहतर तर्क। आपके सवाल, ज़रूरी स्वास्थ्य जानकारी और फ़ोटो Google को भेजे जाते हैं।", geminiConsent: "Gemini भारत के बाहर Google के सर्वर पर चलता है। आपके सवाल, उत्तर के लिए ज़रूरी स्वास्थ्य जानकारी और फ़ोटो Google को भेजी जाएँगी; Google का मुफ़्त स्तर इनका उपयोग अपने उत्पाद सुधारने में कर सकता है। ऑफ़लाइन मोड इसे कभी भी रोक देता है। जारी रखें?", cloudVoiceConsent: "आपकी आवाज़ की रिकॉर्डिंग और पढ़कर सुनाया जाने वाला पाठ इस सेवा को भेजा जाएगा। ऑफ़लाइन मोड इसे कभी भी रोक देता है। जारी रखें?", voiceEngine: "आवाज़ इंजन (सुनना और पढ़कर सुनाना)", voiceEngineLocal: "यह डिवाइस", thisComputer: "यह कंप्यूटर", modelsLoaded: "अभी लोड", nearbyTitle: "आपके पास के अस्पताल", findNearby: "पास में खोजें", refresh: "फिर से खोजें", locationDenied: "लोकेशन बंद है। इस साइट को लोकेशन की अनुमति दें, या 108 / 112 पर कॉल करें।", nearbyFailed: "पास के अस्पताल नहीं मिल सके। 108 / 112 पर कॉल करें।", hasEmergency: "इमरजेंसी", noNumber: "नंबर नहीं", nearbyNone: "पास में कोई अस्पताल नहीं मिला। 108 / 112 पर कॉल करें।", nearbyUnavailable: "नक्शा सेवा अभी जवाब नहीं दे रही। 108 / 112 पर कॉल करें।", playResponderSummary: "जवाब देने वाले को सारांश सुनाएँ", nearbyNote: "OpenStreetMap से; नंबर पुराने हो सकते हैं। आपकी लोकेशन सिर्फ़ इन जगहों को खोजने में इस्तेमाल होती है।", willCall: "मैं {name} को {phone} पर कॉल करूँगा।", playToDoctor: "डॉक्टर को सुनाएँ", visitEpisodes: "स्वास्थ्य प्रसंग (लक्षणों का क्रम)", visitMedsTried: "ली गई दवाएँ और उनका असर", visitDocs: "दस्तावेज़ और फ़ोटो", saltUnverified: "पत्ते पर जाँच लें", sameSaltOptions: "वही साल्ट, सस्ता", yourChoice: "आपकी पसंद", questionNofM: "सवाल {n} / {m}", orJustSay: "या बस अपना जवाब बोलिए।", event_episode: "स्वास्थ्य प्रसंग", event_health: "स्वास्थ्य नोट", savingFacts: "आपके स्वास्थ्य रिकॉर्ड में सहेजा", undoFact: "हटाएँ", feverF: "°F", resumeVoice: "जारी रखें", voicePaused: "रुका हुआ है — तैयार हों तो “चलो” कहें", voiceLoopOn: "सुन रहा हूँ — बस बोलिए", voiceLoopOff: "हैंड्स-फ़्री बंद", handsFreeSetting: "हैंड्स-फ़्री आवाज़", handsFreeHelp: "हर पेज पर जवाबों के बीच सुनता रहे। कभी भी “रुको” या “बस” कहें।", autoLangSetting: "बोली जाने वाली भाषा पहचानें", autoLangHelp: "बंद: ऐप आपकी चुनी भाषा में सुनता है (तेज़, कम मेमोरी)। चालू: हर बार पहचानता है कि आप कौन सी भाषा बोल रहे हैं।", askSimpler: "कृपया इसे और आसान शब्दों में, एक-दो छोटे वाक्यों में समझाइए।", didIHear: "क्या मैंने सही सुना?",
   edit: "बदलें", readAloud: "सुनें", deleteAllChats: "सभी चैट हटाएँ", confirmDeleteAllChats: "सभी {n} चैट हटाएँ? यह वापस नहीं होगा।", deleteAll: "सब हटाएँ", stop: "रोकें", handsFree: "हैंड्स-फ़्री", handsFreeOn: "हैंड्स-फ़्री चालू",

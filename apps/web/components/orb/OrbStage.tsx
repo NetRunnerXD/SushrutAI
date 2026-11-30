@@ -43,9 +43,7 @@ export function OrbLayer() {
   const place = useCallback(() => {
     const host = hostRef.current;
     if (!host) return;
-    const gate = document.querySelector<HTMLElement>('[data-orb-slot="gate"]');
-    const kind = gate ? "gate" : (path === "/ask" || path?.startsWith("/ask/") ? "dock" : "hero");
-    const slot = gate ?? document.querySelector<HTMLElement>(`[data-orb-slot="${kind}"]`);
+    const slot = pickOrbSlot(path);
     if (!slot) {
       setHidden(true);
       host.style.opacity = "0";
@@ -53,6 +51,7 @@ export function OrbLayer() {
       publishOrb({ placement: "hidden" });
       return false;
     }
+    const kind = (slot.getAttribute("data-orb-slot") || "dock") as OrbPlacement;
     const r = slot.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return false;
     const size = Math.max(48, Math.min(r.width, r.height));
@@ -135,6 +134,39 @@ export function OrbLayer() {
   );
   if (!ready) return null;
   return createPortal(node, document.body);
+}
+
+
+function isShownSlot(el: HTMLElement) {
+  let n: HTMLElement | null = el;
+  while (n) {
+    if (n.classList.contains("is-away")) return false;
+    const s = getComputedStyle(n);
+    if (s.display === "none" || s.visibility === "hidden") return false;
+    n = n.parentElement;
+  }
+  const r = el.getBoundingClientRect();
+  return r.width >= 8 && r.height >= 8;
+}
+
+function usableSlots(kind: string) {
+  return [...document.querySelectorAll<HTMLElement>(`[data-orb-slot="${kind}"]`)].filter(isShownSlot);
+}
+
+/** gate > Home/Welcome hero > Ask page dock > nav dock (bar or rail). */
+function pickOrbSlot(path: string | null): HTMLElement | null {
+  const gate = usableSlots("gate")[0];
+  if (gate) return gate;
+  const onHome = path === "/" || !!path?.startsWith("/welcome");
+  if (onHome) {
+    const hero = usableSlots("hero")[0];
+    if (hero) return hero;
+  }
+  const docks = usableSlots("dock");
+  const pageDock = docks.find((d) => !d.closest(".tab-bar, .orb-rail, .rail-nav"));
+  const navDock = docks.find((d) => d.closest(".tab-bar, .orb-rail, .rail-nav"));
+  if (path === "/ask" || path?.startsWith("/ask/")) return pageDock ?? navDock ?? null;
+  return pageDock ?? navDock ?? null;
 }
 
 /** Invisible target the persistent orb morphs onto. */

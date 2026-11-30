@@ -658,4 +658,12 @@ export function ContextPanel() {
   );
 }
 
-export default function PatientContextPage() { return <ContextPanel />; }
+export default function PatientContextPage() {
+  if (typeof window !== "undefined") {
+    const q = new URLSearchParams(window.location.search);
+    q.set("view", q.get("view") || "context");
+    q.set("tab", q.get("tab") || "context");
+    window.location.replace(`/health?${q.toString()}`);
+  }
+  return <div className="skeleton h-40" aria-busy="true" />;
+}

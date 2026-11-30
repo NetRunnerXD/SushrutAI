@@ -21,13 +21,11 @@ import { GeminiLiveButtons, GeminiLiveStatus } from "@/components/GeminiLive";
 import { useLiveTalk } from "@/components/LiveTalkProvider";
 import { PageTitle } from "@/components/ui/Card";
 import { ReadPageButton } from "@/components/ReadPage";
-import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
 import { ActionCard, HeardConfirm, VoiceWell, VoiceError, VoiceOrb, Waveform, useVoiceCapture, useVoiceCommands } from "@/components/Voice";
 import { api, postSSE } from "@/lib/api";
 import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
-import { SYMPTOM_CHIPS } from "@/lib/symptoms";
 import { clearHeardMeta, heard, isSpeaking, langOfText, normalizeChatText, playAudioCue, setVoicePrefs, speak, SPEECH_STATE_EVENT, spokenRoute, stopSpeaking, voicePrefs, type SpeechStatus } from "@/lib/voice";
 import { FrontendConversationOrchestrator } from "@/lib/orchestrator";
 import { useVoiceLoop, VOICE_INTENT_EVENT } from "@/components/VoiceLoop";
@@ -64,6 +62,15 @@ function AskInner() {
   const { t, lang } = useI18n();
   const { prefs } = usePrefs();
   const isV2 = (prefs.chatUi ?? "v2") === "v2";
+  const [narrowAsk, setNarrowAsk] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 479px)");
+    const sync = () => setNarrowAsk(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const askPh = narrowAsk ? t.askPlaceholderShort : t.askPlaceholder;
   const params = useSearchParams();
   const router = useRouter();
   const { openSOS: triggerSOS } = useSOS();
@@ -672,13 +679,6 @@ function AskInner() {
           <p className="ask-status mt-1 text-[0.72rem] font-extrabold uppercase tracking-widest text-muted">{busy ? (draft ? "Speaking" : "Thinking") : "Ready"}</p>
           {turns.length === 0 && <p className="mt-1 text-center text-[0.95rem] text-muted">Tap the orb and speak in any language.</p>}
         </div>
-        {turns.length === 0 && (
-          <section className="space-y-5 rounded-[16px] border border-border bg-surface p-5 text-center shadow-[var(--e1)]">
-            <div className="text-start">
-              <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} variant="grid" />
-            </div>
-          </section>
-        )}
         <section aria-live="polite" aria-label="Conversation" className="mt-4 space-y-4">
           {foldAt > 0 && (
             <div className="rounded-[16px] border border-dashed border-border p-3">
@@ -803,13 +803,7 @@ function AskInner() {
       </div>
 
         {turns.length === 0 && (
-          <div className="ask-chip-row" aria-label="Common symptoms">
-            <div className="ask-chip-scroller no-scrollbar">
-              {SYMPTOM_CHIPS.slice(0, 5).map((c) => (
-                <Chip key={c.key} icon={c.icon} onClick={() => send(t.symptoms[c.key])}>{t.symptoms[c.key]}</Chip>
-              ))}
-            </div>
-          </div>
+          <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} fallbackSymptoms />
         )}
 
         {/* Composer — in the Ask column, never over the thread */}
@@ -956,9 +950,9 @@ function AskInner() {
 
             {/* Top tier: slim borderless prompt input */}
             <label htmlFor="ask-text" className="sr-only">{t.askPlaceholder}</label>
-            <textarea id="ask-text" name="prompt" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.askPlaceholder}
+            <textarea id="ask-text" name="prompt" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={askPh}
               maxLength={4000}
-              className="w-full min-h-[36px] max-h-[140px] resize-none bg-transparent px-1 py-0.5 text-[1rem] leading-snug text-text placeholder:text-muted focus:outline-none"
+              className="ask-prompt w-full min-h-[36px] max-h-[140px] resize-none bg-transparent px-1 py-0.5 text-[1rem] leading-snug text-text placeholder:text-muted focus:outline-none"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
               onPaste={(e) => { const l = Array.from(e.clipboardData.files); if (l.length) { e.preventDefault(); attach(l); } }} />
 

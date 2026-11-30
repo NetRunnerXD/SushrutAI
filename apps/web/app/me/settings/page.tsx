@@ -48,8 +48,10 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
   const desktop = useUiMode() === "desktop";
-  const SECTIONS: [string, string][] = [["s-colour", "Colour"], ["s-lang", t.langVoice], ["s-display", t.display], ["reminders", t.reminders],
-    ["s-ai", "AI Backend"], ["s-privacy", t.privacy], ["s-help", t.help]];
+  const SECTIONS: [string, string][] = [
+    ["s-colour", (t as any).appearance || "Appearance"], ["s-ai", "AI engine"], ["s-lang", t.language],
+    ["s-display", t.display], ["reminders", t.reminders], ["s-privacy", t.privacy], ["s-help", t.help],
+  ];
   const [current, setCurrent] = useState("s-lang");
   useEffect(() => {  // the section in view is marked in the desktop section list
     if (!desktop) return;
@@ -110,7 +112,10 @@ export default function SettingsPage() {
 
   return (
     <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1120px]">
-      <PageTitle>{t.settingsTitle}</PageTitle>
+      <div className="flex items-center gap-2">
+        <a href="/me" className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2" aria-label={t.back ?? "Back"}>←</a>
+        <PageTitle>{t.settingsTitle}</PageTitle>
+      </div>
       <div className="desk:grid desk:grid-cols-[240px_minmax(0,1fr)] desk:gap-8">
       {desktop && (
         <nav aria-label={t.settingsTitle} className="sticky top-28 h-fit">
@@ -125,81 +130,28 @@ export default function SettingsPage() {
       <div className="min-w-0 space-y-4">
 
       <Card id="s-colour" className="scroll-mt-28 space-y-3">
-        <CardHeader title="Colour" sub="The palette updates live — try a few." />
+        <CardHeader title={(t as any).appearance || "Appearance"} sub="The palette updates live — try a few." />
         <PalettePicker />
         <div>
           <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">Light or dark</p>
           <div className="flex flex-wrap gap-2">
-            {([["auto", t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const).map(([v, l]) => (
+            {([["auto", (t as any).themeSystem || t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const).map(([v, l]) => (
               <Chip key={v} selected={prefs.theme === v} onClick={() => setPrefs({ theme: v })}>{l}</Chip>
             ))}
+            <Chip selected={prefs.contrast === "high"} onClick={() => setPrefs({ contrast: prefs.contrast === "high" ? "normal" : "high" })}>{(t as any).highContrast || "High contrast"}</Chip>
           </div>
         </div>
-      </Card>
-
-      <Card id="s-lang" className="scroll-mt-28">
-        <CardHeader icon={Languages} title={t.langVoice} />
-        <LanguageGrid />
-        {s && <Toggle label="Read answers aloud automatically" help="When you ask by voice, the first sentence of the answer is spoken."
-                      checked={s.voice_autoplay} onChange={(v) => update({ voice_autoplay: v })} />}
-        <div className="pt-2"><Group label={t.speechSpeed}>
-          {([["slow", t.speedSlow], ["normal", t.speedNormal], ["fast", t.speedFast]] as const).map(([v, l]) => (
-            <Chip key={v} selected={prefs.rate === v} onClick={() => setPrefs({ rate: v })}>{l}</Chip>
-          ))}
-        </Group></div>
-        <VoiceLoopSettings />
-        <div className="pt-3"><VoicePicker /></div>
-      </Card>
-
-      <Card id="s-display" className="scroll-mt-28 space-y-4">
-        <CardHeader icon={MonitorSmartphone} title={t.display} />
-        <div className="space-y-1.5">
-          <Group label={t.layoutTitle}>
-            {([["auto", t.layoutAuto], ["desktop", t.layoutDesktop], ["mobile", t.layoutMobile]] as const).map(([v, l]) => (
-              <Chip key={v} selected={prefs.ui === v} onClick={() => setPrefs({ ui: v })}>{l}</Chip>
-            ))}
-          </Group>
-          <p className="text-[0.9375rem] text-muted">{t.layoutHelp}</p>
-        </div>
-        <Toggle label={t.simpleMode} help={t.simpleModeHelp} checked={prefs.simple} onChange={(v) => setPrefs({ simple: v })} />
-        <Group label={t.textSize}>
-          {([["md", "A"], ["lg", "A+"], ["xl", "A++"]] as const).map(([v, l]) => (
-            <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })} className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
-          ))}
-        </Group>
-        <Toggle label={t.highContrast} help="Black text and borders for low vision." checked={prefs.contrast === "high"} onChange={(v) => setPrefs({ contrast: v ? "high" : "normal" })} />
-        <Toggle label={t.reduceMotion} help="Turns off pulsing and sliding animations." checked={prefs.motion === "reduce"} onChange={(v) => setPrefs({ motion: v ? "reduce" : "auto" })} />
-        <div className="space-y-1.5 border-t border-border pt-3">
-          <Group label="Chat Response Layout">
-            {([["v1", "Chat v1 (Classic)"], ["v2", "Chat v2 (Modular Cards)"]] as const).map(([v, l]) => (
-              <Chip key={v} selected={(prefs.chatUi ?? "v2") === v} onClick={() => setPrefs({ chatUi: v })}>{l}</Chip>
-            ))}
-          </Group>
-          <p className="text-[0.875rem] text-muted">
-            v2 displays Doctor to Visit and Specific Tests side-by-side as clickable cards with modular Causes, Food & Lifestyle, and Action sections.
-          </p>
-        </div>
-      </Card>
-
-      <Card id="reminders" className="scroll-mt-28 space-y-3">
-        <CardHeader icon={BellRing} title={t.reminders} />
-        {rems.length === 0 ? <p className="text-muted">{t.noReminders}</p> : (
-          <ul className="divide-y divide-border">{rems.map((r) => (
-            <li key={r.medication_id + r.slot} className="flex justify-between py-2"><span>{r.name}</span><span className="font-mono font-semibold">{r.time ?? "SOS"}</span></li>))}</ul>
-        )}
-        {s && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {(["morning", "afternoon", "night"] as const).map((slot) => (
-              <label key={slot} className="font-semibold">{t[slot]}
-                <input type="time" className="input mt-1 font-mono" value={s.reminder_times?.[slot] ?? ""} onChange={(e) => update({ reminder_times: { [slot]: e.target.value } })} /></label>
+        <div>
+          <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">{(t as any).assistantOrb || "Assistant orb"}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([["neural", (t as any).orbNeural, (t as any).orbNeuralHelp], ["classic", (t as any).orbClassic, (t as any).orbClassicHelp]] as const).map(([id, name, help]) => (
+              <button key={id} type="button" onClick={() => setPrefs({ orbStyle: id })}
+                className={`rounded-[16px] border-2 p-3 text-start ${(prefs.orbStyle || "neural") === id ? "border-brand bg-brand-soft" : "border-border bg-surface hover:border-border-input"}`}>
+                <span className="block font-semibold">{name}</span>
+                <span className="mt-1 block text-[0.8125rem] text-muted">{help}</span>
+              </button>
             ))}
           </div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button icon={CalendarPlus} disabled={!rems.length} onClick={() => downloadFile("/me/reminders.ics", "sushrutai-reminders.ics")}>{t.remindersCalendar}</Button>
-          <Button variant="secondary" icon={BellRing} disabled={!rems.length && !notify} onClick={enableNotify}
-            aria-pressed={notify}>{notify ? t.remindersNotifyOff : t.remindersNotify}</Button>
-          {!swSupported() && <p className="w-full text-[0.875rem] text-muted">{t.remindersNeedsSecure}</p>}
         </div>
       </Card>
 
@@ -343,6 +295,72 @@ export default function SettingsPage() {
           <DeviceInfo />
         </Card>
       )}
+
+      <Card id="s-lang" className="scroll-mt-28">
+        <CardHeader icon={Languages} title={t.langVoice} />
+        <LanguageGrid />
+        {s && <Toggle label="Read answers aloud automatically" help="When you ask by voice, the first sentence of the answer is spoken."
+                      checked={s.voice_autoplay} onChange={(v) => update({ voice_autoplay: v })} />}
+        <div className="pt-2"><Group label={t.speechSpeed}>
+          {([["slow", t.speedSlow], ["normal", t.speedNormal], ["fast", t.speedFast]] as const).map(([v, l]) => (
+            <Chip key={v} selected={prefs.rate === v} onClick={() => setPrefs({ rate: v })}>{l}</Chip>
+          ))}
+        </Group></div>
+        <VoiceLoopSettings />
+        <div className="pt-3"><VoicePicker /></div>
+      </Card>
+
+      <Card id="s-display" className="scroll-mt-28 space-y-4">
+        <CardHeader icon={MonitorSmartphone} title={t.display} />
+        <div className="space-y-1.5">
+          <Group label={t.layoutTitle}>
+            {([["auto", t.layoutAuto], ["desktop", t.layoutDesktop], ["mobile", t.layoutMobile]] as const).map(([v, l]) => (
+              <Chip key={v} selected={prefs.ui === v} onClick={() => setPrefs({ ui: v })}>{l}</Chip>
+            ))}
+          </Group>
+          <p className="text-[0.9375rem] text-muted">{t.layoutHelp}</p>
+        </div>
+        <Toggle label={t.simpleMode} help={t.simpleModeHelp} checked={prefs.simple} onChange={(v) => setPrefs({ simple: v })} />
+        <Group label={t.textSize}>
+          {([["md", "A"], ["lg", "A+"], ["xl", "A++"]] as const).map(([v, l]) => (
+            <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })} className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
+          ))}
+        </Group>
+        <Toggle label={t.highContrast} help="Black text and borders for low vision." checked={prefs.contrast === "high"} onChange={(v) => setPrefs({ contrast: v ? "high" : "normal" })} />
+        <Toggle label={t.reduceMotion} help="Turns off pulsing and sliding animations." checked={prefs.motion === "reduce"} onChange={(v) => setPrefs({ motion: v ? "reduce" : "auto" })} />
+        <div className="space-y-1.5 border-t border-border pt-3">
+          <Group label="Chat Response Layout">
+            {([["v1", "Chat v1 (Classic)"], ["v2", "Chat v2 (Modular Cards)"]] as const).map(([v, l]) => (
+              <Chip key={v} selected={(prefs.chatUi ?? "v2") === v} onClick={() => setPrefs({ chatUi: v })}>{l}</Chip>
+            ))}
+          </Group>
+          <p className="text-[0.875rem] text-muted">
+            v2 displays Doctor to Visit and Specific Tests side-by-side as clickable cards with modular Causes, Food & Lifestyle, and Action sections.
+          </p>
+        </div>
+      </Card>
+
+      <Card id="reminders" className="scroll-mt-28 space-y-3">
+        <CardHeader icon={BellRing} title={t.reminders} />
+        {rems.length === 0 ? <p className="text-muted">{t.noReminders}</p> : (
+          <ul className="divide-y divide-border">{rems.map((r) => (
+            <li key={r.medication_id + r.slot} className="flex justify-between py-2"><span>{r.name}</span><span className="font-mono font-semibold">{r.time ?? "SOS"}</span></li>))}</ul>
+        )}
+        {s && (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(["morning", "afternoon", "night"] as const).map((slot) => (
+              <label key={slot} className="font-semibold">{t[slot]}
+                <input type="time" className="input mt-1 font-mono" value={s.reminder_times?.[slot] ?? ""} onChange={(e) => update({ reminder_times: { [slot]: e.target.value } })} /></label>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button icon={CalendarPlus} disabled={!rems.length} onClick={() => downloadFile("/me/reminders.ics", "sushrutai-reminders.ics")}>{t.remindersCalendar}</Button>
+          <Button variant="secondary" icon={BellRing} disabled={!rems.length && !notify} onClick={enableNotify}
+            aria-pressed={notify}>{notify ? t.remindersNotifyOff : t.remindersNotify}</Button>
+          {!swSupported() && <p className="w-full text-[0.875rem] text-muted">{t.remindersNeedsSecure}</p>}
+        </div>
+      </Card>
 
       <Card id="s-privacy" className="scroll-mt-28 space-y-1">
         <CardHeader icon={Lock} title={t.privacy} />

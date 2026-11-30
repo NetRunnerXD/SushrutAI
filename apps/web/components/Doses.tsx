@@ -10,6 +10,19 @@ import { Card, CardHeader, EmptyState, Skeleton } from "./ui/Card";
 import { DosePictogram } from "./ui/Medical";
 import { DoseLine } from "./DoseLine";
 
+function formatHm(raw: string | null | undefined) {
+  if (!raw) return "—";
+  const s = String(raw).trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!m) return s;
+  let h = Number(m[1]);
+  const min = m[2];
+  const ap = m[3]?.toUpperCase();
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${min}`;
+}
+
 type Dose = { medication_id: string; name: string; slot: string; time: string | null; timing: string | null;
               frequency: any; status: "taken" | "skipped" | null; days_left: number | null };
 type Doses = { items: Dose[]; progress: { done: number; total: number } };
@@ -50,7 +63,7 @@ export function Dabba({ items }: { items: Dose[] }) {
             </span>
             <span className="flex items-center gap-1 text-[0.875rem] font-bold"><Icon aria-hidden className="h-4 w-4 text-muted" />{label}</span>
             <span className="sr-only">{here.length ? fill(t.dosesProgress, { done, total: here.length }) : "—"}</span>
-            {time && <span aria-hidden className="font-mono text-[0.8125rem] text-muted">{time}</span>}
+            {time && <span aria-hidden className="font-mono text-[0.8125rem] text-muted">{formatHm(time)}</span>}
           </li>
         );
       })}
@@ -99,7 +112,7 @@ export function DoseTimeline({ compact = false }: { compact?: boolean }) {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-semibold">
-                          <span className="me-2 font-mono font-bold">{i.time ?? "—"}</span>{i.name}
+                          <span className="me-2 font-mono font-bold">{formatHm(i.time)}</span>{i.name}
                         </p>
                         {!compact && <div className="mt-2"><DosePictogram frequency={i.frequency} timing={i.timing} /></div>}
                         {i.days_left != null && i.days_left <= 3 && i.days_left >= 0 && (
