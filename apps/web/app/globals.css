@@ -1749,20 +1749,350 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
 .backend-gate, .orb-slot-gate, .orb-slot-welcome { view-transition-name: none; }
 
 
-.home-accent { color: var(--brand); font-style: italic; font-synthesis: none; }
-.home-askbar { position: relative; display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center;
-  margin: 1.25rem auto 0; max-width: 420px; }
-.home-askbar-input {
-  grid-column: 1; grid-row: 1; min-height: 52px; width: 100%;
-  border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
-  padding: 0 1rem; color: var(--text); box-shadow: var(--rim);
+/* ---- Docked Ribbon (Today home + slim Ask chips) ---- */
+.home-accent {
+  color: var(--brand);
+  font-style: italic;
+  font-synthesis: none;
+  margin-inline-end: 0.16em;
 }
-.home-askbar-btn, .home-askbar-mic {
-  grid-row: 1; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-  color: var(--muted); background: transparent;
+
+.stage-body.today-screen { padding-bottom: 0; }
+.stage-body:has(.today-page) > div,
+.stage-body :has(> .today-page) {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
-.home-askbar-mic { background: var(--brand); color: var(--brand-ink); }
-.home-askbar-try { grid-column: 1 / -1; margin: 0.4rem 0 0; text-align: center; }
+
+.today-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  min-width: 0;
+  width: 100%;
+}
+.today-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 0.5rem;
+}
+.today-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.today-prompt {
+  margin: 0;
+  font-size: clamp(1.75rem, 4.2vw, 2.85rem);
+  line-height: 1.12;
+  max-width: 16ch;
+}
+.today-orb {
+  display: block;
+  width: 100%;
+  max-width: min(58vw, 220px);
+  margin: 0.5rem auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.today-orb:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.today-page .orb-slot-hero {
+  width: min(58vw, 220px);
+  height: min(58vw, 220px);
+  margin-inline: auto;
+}
+.today-glance {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+.today-section { min-width: 0; }
+.today-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.today-cards { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
+.today-card {
+  display: block;
+  padding: 0.8rem 1rem;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--rim);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.today-card:hover { background: var(--surface-2); }
+.today-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.today-card-kicker {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.today-card-title {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.today-card-sub {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.today-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.today-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 4.4rem;
+  padding: 0.45rem 0.2rem 0.4rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--rim);
+  color: inherit;
+  text-decoration: none;
+  text-align: center;
+}
+.today-action:hover { background: var(--surface-2); }
+.today-action:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.today-action-ico {
+  width: 1.75rem; height: 1.75rem; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--text); color: var(--bg);
+}
+.today-action-lab {
+  font-size: 0.6875rem;
+  font-weight: 750;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dock: sticky above the tab bar, full content width. */
+.today-dock {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  z-index: 16;
+  padding: 0.45rem 0 calc(1.15rem + var(--nav-h) + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--bg) 14px);
+}
+html[data-kb] .today-dock { padding-bottom: 0.75rem; }
+
+/* Slim suggestion chips (Home + Ask). */
+.suggest-row { position: relative; min-width: 0; margin: 0 0 0.55rem; }
+.suggest-scroller {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 0 0.25rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.suggest-scroller::-webkit-scrollbar { display: none; }
+.suggest-scroller > * { flex: 0 0 auto; }
+@media (max-width: 1023px) {
+  .suggest-row::after {
+    content: "";
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 2rem;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--bg));
+  }
+  .suggest-scroller { padding-inline-end: 1.6rem; }
+}
+.suggest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--rim);
+}
+.suggest-chip:hover { background: var(--surface-2); }
+.suggest-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.suggest-chip svg { color: var(--brand); flex-shrink: 0; }
+.suggest-chip.is-skeleton {
+  width: 6.5rem;
+  pointer-events: none;
+  color: transparent;
+}
+
+/* Premium composer pill. */
+.home-composer {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  height: 3.5rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.35rem;
+  border-radius: 999px;
+  position: relative;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--brand) 70%, transparent),
+      color-mix(in srgb, var(--brand) 20%, #8E7CFF) 52%,
+      color-mix(in srgb, var(--brand) 28%, transparent)) border-box;
+  border: 1.5px solid transparent;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand) 8%, transparent),
+    0 10px 28px rgb(0 0 0 / 22%);
+  transition: box-shadow 180ms ease;
+}
+.home-composer:focus-within {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--brand) 12%, transparent),
+    0 0 32px color-mix(in srgb, var(--brand) 26%, transparent),
+    0 10px 28px rgb(0 0 0 / 22%);
+}
+.home-composer-btn,
+.home-composer-mic {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+.home-composer-btn:hover { color: var(--text); }
+.home-composer-btn:focus-visible,
+.home-composer-mic:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.home-composer-mic { background: var(--brand); color: var(--brand-ink); }
+.home-composer-field {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.home-composer-field input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0 0.4rem;
+}
+.home-composer-hint {
+  position: absolute;
+  inset: 0 0.4rem;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.95rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.home-composer-hint-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: composer-hint 4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes composer-hint {
+  0% { opacity: 0; transform: translateY(6px); }
+  14%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+html[data-motion="reduce"] .home-composer-hint-word,
+html[data-motion="reduce"] .home-composer { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-composer-hint-word { animation: none !important; opacity: 1; transform: none; }
+  .home-composer { transition: none; }
+}
+html[data-motion="reduce"] .home-composer-hint-word {
+  animation: none !important; opacity: 1; transform: none;
+}
+
+@media (min-width: 1024px) {
+  .today-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 3.5rem;
+    align-items: start;
+    padding-bottom: 0.75rem;
+  }
+  .today-lead { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .today-glance {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    gap: 1.75rem;
+  }
+  .today-orb { margin: 0.75rem 0 0; max-width: min(38vw, 380px); }
+  .today-page .orb-slot-hero {
+    width: min(38vw, 380px);
+    height: min(38vw, 380px);
+    margin-inline: 0;
+  }
+  .today-prompt { font-size: 2.75rem; }
+  .today-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .today-action { min-height: 4.75rem; }
+  .today-action-lab { font-size: 0.8125rem; }
+  .today-dock { padding: 0.75rem 0 2.5rem; }
+  .home-composer { height: 3.75rem; }
+}
 
 
 /* Classic assistant orb: a simple glowing sphere instead of the neural constellation. */

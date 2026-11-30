@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, FileText, HeartPulse, History, Mic, Pill, Syringe } from "lucide-react";
+import { Camera, FileText, HeartPulse, History, Mic, Pill, Send, Syringe } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -73,100 +73,114 @@ function TodayHome() {
   }, [router]);
 
   const reduce = prefs.motion === "reduce";
+  const hintPhrases = [
+    (t as any).homeAskHint as string,
+    ...SYMPTOM_CHIPS.map((c) => `${(t as any).homeTryPrefix} “${(t as any).symptoms?.[c.key] || c.complaint}”`),
+  ];
   useEffect(() => {
     if (reduce) return;
-    const id = window.setInterval(() => setHint((h) => (h + 1) % SYMPTOM_CHIPS.length), 4000);
+    const id = window.setInterval(() => setHint((h) => (h + 1) % hintPhrases.length), 4000);
     return () => clearInterval(id);
-  }, [reduce]);
+  }, [reduce, hintPhrases.length]);
 
   const kicker = `${greeting(t)}${first ? `, ${first}` : ""}`;
   const prompt = first ? fill((t as any).homePromptNamed || "How are you feeling today, {name}?", { name: first }) : ((t as any).homePrompt || "How are you feeling today?");
   const accent = (t as any).homePromptAccent || "feeling";
-  const chip = SYMPTOM_CHIPS[hint] ?? SYMPTOM_CHIPS[0];
-  const hintLabel = (t as any).symptoms?.[chip.key] || chip.complaint;
+  const hintText = hintPhrases[hint] ?? hintPhrases[0];
 
-  const actions: { href: string; icon: typeof HeartPulse; label: string }[] = [
-    { href: "/health", icon: HeartPulse, label: (t as any).quickHealth },
-    { href: "/medicines", icon: Pill, label: (t as any).quickMeds },
-    { href: "/me/care", icon: Syringe, label: (t as any).quickCare },
-    { href: "/medicines/rx", icon: FileText, label: (t as any).quickScan },
-    { href: "/history", icon: History, label: (t as any).quickHistory },
+  const actions: { href: string; icon: typeof HeartPulse; label: string; short: string }[] = [
+    { href: "/health", icon: HeartPulse, label: (t as any).quickHealth, short: (t as any).quickHealth },
+    { href: "/medicines", icon: Pill, label: (t as any).quickMeds, short: (t as any).navMeds || (t as any).quickMeds },
+    { href: "/me/care", icon: Syringe, label: (t as any).quickCare, short: (t as any).quickCare },
+    { href: "/medicines/rx", icon: FileText, label: (t as any).quickScan, short: (t as any).quickScanShort || "Scan" },
+    { href: "/history", icon: History, label: (t as any).quickHistory, short: (t as any).quickHistory },
   ];
 
-  const todayBlock = (
-    <section aria-labelledby="today-h" className="space-y-3">
-      <h2 id="today-h" className="text-[0.75rem] font-extrabold uppercase tracking-[0.16em] text-muted">{(t as any).homeTodaySection}</h2>
-      {glance === null ? <div className="skeleton h-28" /> : glance.length === 0 ? (
-        <div className="rounded-[20px] border border-border bg-surface p-5 shadow-[var(--rim)]">
-          <p className="font-semibold">{(t as any).homeAllClear}</p>
-          <p className="mt-1 text-[0.9375rem] text-muted">{(t as any).homeAllClearBody}</p>
-        </div>
-      ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {glance.map((g, i) => (
-            <li key={i}>
-              <Link href={g.href} onClick={g.kind === "follow" ? (e) => { e.preventDefault(); askWith(g.title); } : undefined}
-                className="block min-h-[7rem] rounded-[20px] border border-border bg-surface p-4 shadow-[var(--rim)] hover:bg-surface-2">
-                <p className={`text-[0.7rem] font-extrabold uppercase tracking-[0.14em] ${g.tone === "warn" ? "text-warn" : g.tone === "info" ? "text-info" : "text-brand"}`}>{g.kicker}</p>
-                <p className="mt-2 text-[1.15rem] font-semibold leading-snug">{g.title}</p>
-                {g.sub && <p className="mt-1 font-mono text-[0.9375rem] text-muted">{g.sub}</p>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-
-  const quickBlock = (
-    <section aria-labelledby="quick-h" className="space-y-3">
-      <h2 id="quick-h" className="text-[0.75rem] font-extrabold uppercase tracking-[0.16em] text-muted">{(t as any).homeQuick}</h2>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {actions.map((a) => (
-          <li key={a.href}>
-            <Link href={a.href} className="flex min-h-16 items-center gap-3 rounded-[18px] border border-border bg-surface px-3 py-3 font-semibold shadow-[var(--rim)] hover:bg-surface-2">
-              <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full well text-text"><a.icon className="h-5 w-5" /></span>
-              <span className="min-w-0 leading-snug">{a.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-
-  const askBar = (
-    <form className="home-askbar" onSubmit={(e) => { e.preventDefault(); askWith(typed.trim() || undefined); }}>
-      <label htmlFor="home-ask" className="sr-only">{(t as any).homeAskHint}</label>
-      <input id="home-ask" className="home-askbar-input" value={typed} onChange={(e) => setTyped(e.target.value)}
-        placeholder={(t as any).homeAskHint} />
-      <Link href="/medicines/rx" className="home-askbar-btn" aria-label={(t as any).quickScan}><Camera className="h-5 w-5" /></Link>
-      <button type="submit" className="home-askbar-mic" aria-label={(t as any).navAsk}><Mic className="h-5 w-5" /></button>
-      <p className="home-askbar-try">
-        <button type="button" onClick={() => askWith(chip.complaint)} className="text-[0.875rem] text-muted">
-          <span className="me-1 opacity-70">{(t as any).homeTryPrefix}</span>
-          “{hintLabel}”
-        </button>
-      </p>
-    </form>
-  );
-
   return (
-    <div className="stage-page today-page mx-auto max-w-3xl desk:max-w-[1200px]">
-      <p className="text-[0.75rem] font-extrabold uppercase tracking-[0.16em] text-muted">{kicker}</p>
-      <h1 className="home-prompt display mt-1 text-[2rem] leading-tight sm:text-[2.4rem]">{accentWord(prompt, accent)}</h1>
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-6">
-          <button type="button" onClick={() => askWith()} className="mx-auto block w-full max-w-[420px] cursor-pointer border-0 bg-transparent p-0"
-            aria-label={(t as any).navAsk}>
-            <OrbSlot placement="hero" className="my-2" />
+    <div className="today-page">
+      <div className="today-stage">
+        <div className="today-lead">
+          <p className="today-kicker">{kicker}</p>
+          <h1 className="home-prompt display today-prompt">{accentWord(prompt, accent)}</h1>
+          <button type="button" onClick={() => askWith()} className="today-orb" aria-label={(t as any).navAsk}>
+            <OrbSlot placement="hero" className="my-0" />
           </button>
-          {askBar}
         </div>
-        <div className="space-y-8 lg:col-span-6">
-          {todayBlock}
-          {quickBlock}
+
+        <div className="today-glance">
+          <section aria-labelledby="today-h" className="today-section">
+            <h2 id="today-h" className="today-label">{(t as any).homeTodaySection}</h2>
+            {glance === null ? <div className="skeleton h-24 rounded-[18px]" /> : glance.length === 0 ? (
+              <div className="today-card">
+                <p className="font-semibold">{(t as any).homeAllClear}</p>
+                <p className="mt-1 text-[0.9375rem] text-muted">{(t as any).homeAllClearBody}</p>
+              </div>
+            ) : (
+              <ul className="today-cards">
+                {glance.map((g, i) => (
+                  <li key={i}>
+                    <Link href={g.href} onClick={g.kind === "follow" ? (e) => { e.preventDefault(); askWith(g.title); } : undefined}
+                      className="today-card">
+                      <p className={`today-card-kicker ${g.tone === "warn" ? "text-warn" : g.tone === "info" ? "text-info" : "text-brand"}`}>{g.kicker}</p>
+                      <p className="today-card-title">{g.title}</p>
+                      {g.sub && <p className="today-card-sub">{g.sub}</p>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="quick-h" className="today-section">
+            <h2 id="quick-h" className="today-label">{(t as any).homeQuick}</h2>
+            <ul className="today-actions">
+              {actions.map((a) => (
+                <li key={a.href}>
+                  <Link href={a.href} aria-label={a.label} className="today-action">
+                    <span aria-hidden className="today-action-ico"><a.icon className="h-4 w-4" /></span>
+                    <span className="today-action-lab">{a.short}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
+      </div>
+
+      <div className="today-dock">
+        <div className="suggest-row">
+          <div className="suggest-scroller" role="list" aria-label={(t as any).suggestedForYou}>
+            {SYMPTOM_CHIPS.map((c) => {
+              const Icon = c.icon;
+              const label = (t as any).symptoms?.[c.key] || c.complaint;
+              return (
+                <button key={c.key} type="button" role="listitem" className="suggest-chip"
+                  onClick={() => askWith(c.complaint)}>
+                  <Icon aria-hidden className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <form className="home-composer" onSubmit={(e) => { e.preventDefault(); askWith(typed.trim() || undefined); }}>
+          <Link href="/medicines/rx" className="home-composer-btn" aria-label={(t as any).quickScan}>
+            <Camera className="h-5 w-5" />
+          </Link>
+          <div className="home-composer-field">
+            <label htmlFor="home-ask" className="sr-only">{(t as any).homeAskHint}</label>
+            <input id="home-ask" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+            {!typed && (
+              <span className="home-composer-hint" aria-hidden="true">
+                <span key={hint} className="home-composer-hint-word">{hintText}</span>
+              </span>
+            )}
+          </div>
+          <button type="submit" className="home-composer-mic" aria-label={typed.trim() ? t.send : (t as any).navAsk}>
+            {typed.trim() ? <Send className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+          </button>
+        </form>
       </div>
     </div>
   );
