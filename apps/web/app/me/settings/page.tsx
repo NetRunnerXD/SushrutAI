@@ -130,7 +130,7 @@ export default function SettingsPage() {
       <div className="min-w-0 space-y-4">
 
       <Card id="s-colour" className="scroll-mt-28 space-y-3">
-        <CardHeader title="Colour" sub="The palette updates live — try a few." />
+        <CardHeader title={(t as any).appearance || "Appearance"} sub="The palette updates live — try a few." />
         <PalettePicker />
         <div>
           <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">Light or dark</p>
