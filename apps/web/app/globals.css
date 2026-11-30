@@ -1403,6 +1403,21 @@ html[data-kb] .tab-bar { display: none; }
 }
 .ask-page .composer > *,
 .ask-compose > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 479px) {
+  /* Keep the empty-state prompt on one line; short copy is swapped in via i18n. */
+  .ask-page .composer textarea.ask-prompt:placeholder-shown,
+  .ask-compose textarea.ask-prompt:placeholder-shown {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ask-page .composer textarea.ask-prompt:placeholder-shown::placeholder,
+  .ask-compose textarea.ask-prompt:placeholder-shown::placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 .ask-tools { display: none; }
 @media (min-width: 1024px) {
   .ask-tools { display: flex; }

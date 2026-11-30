@@ -62,6 +62,15 @@ function AskInner() {
   const { t, lang } = useI18n();
   const { prefs } = usePrefs();
   const isV2 = (prefs.chatUi ?? "v2") === "v2";
+  const [narrowAsk, setNarrowAsk] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 479px)");
+    const sync = () => setNarrowAsk(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const askPh = narrowAsk ? t.askPlaceholderShort : t.askPlaceholder;
   const params = useSearchParams();
   const router = useRouter();
   const { openSOS: triggerSOS } = useSOS();
@@ -941,9 +950,9 @@ function AskInner() {
 
             {/* Top tier: slim borderless prompt input */}
             <label htmlFor="ask-text" className="sr-only">{t.askPlaceholder}</label>
-            <textarea id="ask-text" name="prompt" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.askPlaceholder}
+            <textarea id="ask-text" name="prompt" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={askPh}
               maxLength={4000}
-              className="w-full min-h-[36px] max-h-[140px] resize-none bg-transparent px-1 py-0.5 text-[1rem] leading-snug text-text placeholder:text-muted focus:outline-none"
+              className="ask-prompt w-full min-h-[36px] max-h-[140px] resize-none bg-transparent px-1 py-0.5 text-[1rem] leading-snug text-text placeholder:text-muted focus:outline-none"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
               onPaste={(e) => { const l = Array.from(e.clipboardData.files); if (l.length) { e.preventDefault(); attach(l); } }} />
 
