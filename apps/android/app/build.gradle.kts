@@ -89,6 +89,9 @@ android {
     testOptions { unitTests { isIncludeAndroidResources = true } }
     sourceSets["preview"].manifest.srcFile("src/benchmark/AndroidManifest.xml")
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md") } }
+    // The language is chosen inside the app (Settings), not by the phone: a Play Store install must carry every
+    // language's screens, or a phone set to English would show English after choosing Tamil.
+    bundle { language { enableSplit = false } }
 }
 
 kotlin { jvmToolchain(17) }

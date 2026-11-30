@@ -1,6 +1,7 @@
 package ai.sushrut.app.ui.consultation
 
 import ai.sushrut.ai.LiveTalk
+import ai.sushrut.conversation.Persona
 import ai.sushrut.conversation.ConditionDto
 import ai.sushrut.app.voice.LiveCards
 import ai.sushrut.app.voice.LiveFacts
@@ -308,6 +309,16 @@ class ConsultationViewModel @Inject constructor(
         val cur = _ui.value
         val lang = Languages.forTurn(said, cur.language, cur.locked)
         val p = ConsultationEngine.prepare(TurnInput(said, lang, cur.turns, engineState, profiles.current().facts()))
+        // A greeting or a "thank you": no cards, no next question
+        if (p.smallTalk) {
+            val name = Languages.name(lang)
+            val text = if (p.closerTurn) "CLOSING — the person is ending the conversation. Say only a short, warm goodbye in $name, like: " +
+                "\"${Persona.closingReply(lang)}\" Ask NO question, give no new advice, and do not call ${LiveTalk.CARDS_TOOL}."
+            else "GREETING — the person only greeted you or asked who you are. The app is playing its own recorded greeting " +
+                "right now (\"${Persona.greetingReply(lang)}\"). Say nothing this turn, ask nothing, and do not call ${LiveTalk.CARDS_TOOL}; " +
+                "wait for the person to describe the problem."
+            return@withContext LiveFacts(text, null, "", closing = p.closerTurn)
+        }
         // The phone's decisions for these words: the cards appear mid-conversation, before the exchange is saved, and
         // the one next question comes from the same interview as typed chat
         val live = LiveTriage.turn(p, cur.turns.lastOrNull { it.cards != null }?.cards, cur.style)
@@ -335,7 +346,7 @@ class ConsultationViewModel @Inject constructor(
             val q = live.question
             if (q != null) appendLine("3) You MUST finish by asking this question aloud, in natural words — it is the last thing you say, and the only question you ask: \"$q\"")
             else if (req.symptomatic) appendLine("3) Ask no new symptom question this turn.")
-            appendLine("Do not add a disclaimer such as 'this is not medical advice' — the app already shows one.")
+            appendLine("Never add a disclaimer such as 'this is not a diagnosis' or 'this is not medical advice'.")
         }
         LiveFacts(text, live.question, live.note)
     }
@@ -355,7 +366,7 @@ class ConsultationViewModel @Inject constructor(
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
-        val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", spoken, System.currentTimeMillis(),
+        val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", Persona.stripDisclaimers(spoken), System.currentTimeMillis(),
             out?.cards?.copy(answeredBy = "live"), out?.assistantClassification)
         out?.let { engineState = it.state }
         repo.appendTurn(id, u); repo.appendTurn(id, a)

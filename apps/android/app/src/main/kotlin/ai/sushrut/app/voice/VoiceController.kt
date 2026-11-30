@@ -7,11 +7,14 @@ import ai.sushrut.ai.LiveTalkEvent
 import ai.sushrut.ai.LiveTalkSession
 import ai.sushrut.conversation.ChatTurn
 import ai.sushrut.conversation.LiveTriage
+import ai.sushrut.conversation.Persona
 import ai.sushrut.voice.FRAME_MS
 import ai.sushrut.voice.ConversationAudio
 import ai.sushrut.voice.LiveAudioGate
 import ai.sushrut.voice.DeviceSpeaker
 import ai.sushrut.voice.Focus
+import ai.sushrut.voice.IntroOnce
+import ai.sushrut.voice.MicBacklog
 import ai.sushrut.voice.MicSource
 import ai.sushrut.voice.Pcm
 import ai.sushrut.voice.PcmStreamPlayer
@@ -28,6 +31,7 @@ import ai.sushrut.voice.speakable
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +45,8 @@ import kotlinx.coroutines.launch
 data class LiveCards(val conditions: List<String> = emptyList(), val selfCare: List<String> = emptyList(), val watchFor: List<String> = emptyList())
 
 /** The phone's decisions for one live turn: the facts tool's answer, the one next question, the silent context note. */
-data class LiveFacts(val toolText: String = "", val question: String? = null, val note: String = "")
+/** [closing]: the person is ending the conversation ("thank you", "ok bye"): no next question, no context note. */
+data class LiveFacts(val toolText: String = "", val question: String? = null, val note: String = "", val closing: Boolean = false)
 
 private fun LiveCards.toLists() = LiveTriage.Lists(conditions, selfCare, watchFor)
 private fun LiveTriage.Lists.toCards() = LiveCards(conditions.take(5), selfCare.take(6), watchFor.take(5))
@@ -133,9 +138,17 @@ class VoiceController(
     @Volatile private var liveGate: LiveAudioGate? = null
     /** Live audio is played only after a checked tool reply, and dropped again on interrupt. */
     private val acceptLiveAudio = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** The spoken introduction while Live connects: once per conversation. */
+    private val intro = IntroOnce()
+    /** The recorded introduction / greeting (Gemini Live voice, bundled), and its player. */
+    private val clips by lazy { IntroClips(context) }
+    private val clipPlayer by lazy { ClipPlayer(context) }
+
+    /** A new conversation: the next voice start introduces Sushrut AI again. */
+    fun resetIntro() = intro.reset()
 
     private fun on(e: VoiceEvent) = _ui.update { it.copy(state = VoiceMachine.reduce(it.state, e)) }
-    private val speaking: Boolean get() = player.playing || deviceSpeaking || livePlayer?.playing == true
+    private val speaking: Boolean get() = player.playing || deviceSpeaking || clipPlayer.playing || livePlayer?.playing == true
 
     val active: Boolean get() = _ui.value.state != VoiceState.IDLE
 
@@ -239,26 +252,51 @@ class VoiceController(
 
     /** Runs a Live conversation. Returns null when it ran, or why it could not start (then turn-by-turn voice is used). */
     private suspend fun live(open: suspend (LiveTalkConfig, CoroutineScope) -> LiveTalkSession): String? = coroutineScope {
-        val (lang, _, elderly) = settings()
+        val (lang, rate, elderly) = settings()
+        // Connecting takes a few seconds: Sushrut AI introduces itself at once (on-device voice, on the loudspeaker,
+        // before the call audio mode starts), and what the person says meanwhile is kept for Live
+        val introText = if (intro.claim()) Persona.intro(lang) else null
+        val backlog = MicBacklog(8_000)
+        val introJob = introText?.let { text ->
+            _ui.value = VoiceUi(live = true, state = VoiceState.SPEAKING, liveId = IntroOnce.CAPTION_ID)
+            meter.reset()
+            launch { speakIntro(text, lang, rate) }
+        }
+        val earlyMic = introJob?.let { j -> launch { listenWhileConnecting(backlog, elderly) { j.isActive } } }
         val session = try {
             val opts = liveNative()
             val nativeMode = opts.native
             native = nativeMode
-            open(LiveTalkConfig(lang, elderly, contextSummary(), liveModel(), nativeMode, opts.voiceName, opts.lockLanguage, opts.style), this)
+            open(LiveTalkConfig(lang, elderly, contextSummary(), liveModel(), nativeMode, opts.voiceName, opts.lockLanguage, opts.style,
+                introDone = introText != null), this)
         } catch (e: Exception) {
+            earlyMic?.cancel()
             if (e is kotlinx.coroutines.CancellationException) throw e
             android.util.Log.w("SushrutVoice", "Gemini Live could not start: ${e.message}", e)
+            introJob?.join()
             return@coroutineScope LiveTalk.plainReason(e.message ?: e.javaClass.simpleName)
         }
+        // The introduction finishes (or was interrupted) before the call audio mode starts, so it isn't cut or rerouted
+        introJob?.join()
+        earlyMic?.cancelAndJoin()
         val (_, _, elderlyNow) = settings()
         val vad = Vad(if (elderlyNow) VadConfig.ELDERLY else VadConfig.GENERAL, elderlyNow)
         val player = PcmStreamPlayer(context)
         val heldMic = ArrayDeque<ShortArray>()
         ConversationAudio.start(context)
         VoiceService.start(context)
-        _ui.value = VoiceUi(live = true)
+        // The introduction's caption stays until the person speaks
+        _ui.update { cur ->
+            if (introText != null && cur.liveId == IntroOnce.CAPTION_ID) VoiceUi(live = true, liveReply = cur.liveReply, liveId = cur.liveId)
+            else VoiceUi(live = true)
+        }
         meter.reset()
         on(VoiceEvent.Start)
+        // What the person said while Live was connecting goes first
+        backlog.drain().takeIf { it.isNotEmpty() }?.let { held ->
+            android.util.Log.i(AUDIO_TAG, "sending ${held.size * FRAME_MS} ms said while Live connected")
+            held.forEach(session::sendMic)
+        }
         var tick = 0
         var recentSpoken = ""
         livePlayer = player
@@ -285,11 +323,36 @@ class VoiceController(
         // its first audio, and the 'Interrupted' that followed closed the audio gate, so the re-generated answer arrived
         // with captions but was dropped unheard. Notes now go out only after TurnComplete (or on a fresh socket).
         var pendingNote: String? = null
+        // A plain "hello" / "who are you": the recorded greeting plays instead of the model's own answer, and the
+        // model's audio stays muted until the person says something else
+        var muteModel = false; var greetingFor: String? = null
         fun flushNote() {
             val n = pendingNote ?: return
             pendingNote = null
             scope.launch { runCatching { session.note(n) }.onFailure { android.util.Log.w("SushrutVoice", "live context note failed", it) } }
             android.util.Log.i(AUDIO_TAG, "context note sent while the model is idle (${n.length} chars)")
+        }
+        /** Starts the recorded greeting for this exchange when the person only greeted; true while it applies. */
+        fun greetingTurn(): Boolean {
+            if (!native) return false
+            if (muteModel) return true
+            if (patientSaid.isBlank() || !Persona.isGreeting(patientSaid) || greetingFor == exchangeId) return false
+            val clip = clips.clip(lang) ?: return false
+            val res = clips.raw(lang) ?: return false
+            greetingFor = exchangeId; muteModel = true
+            aiSaid = clip.text; nextQuestion = null; followUpSent = true
+            pendingNote = "APP CONTEXT: the app has just greeted the person in your voice: \"${clip.text}\" Do not greet or " +
+                "introduce yourself again; wait for them to describe what's bothering them."
+            player.stop(); audioStarted.set(false)
+            recentSpoken = clip.text.takeLast(500); spokeAt = android.os.SystemClock.elapsedRealtime()
+            val id = exchangeId
+            android.util.Log.i(AUDIO_TAG, "greeting: playing the recorded reply instead of the model's")
+            _ui.update { it.copy(state = VoiceState.SPEAKING, liveReply = "", liveQuestion = null) }
+            scope.launch {
+                playClip(clip, res, id) { spokeAt = android.os.SystemClock.elapsedRealtime() }
+                if (_ui.value.state == VoiceState.SPEAKING || _ui.value.state == VoiceState.INTERRUPTED) _ui.update { it.copy(state = VoiceState.LISTENING) }
+            }
+            return true
         }
         // Our own text turns (safety message, follow-up) produce an answer that must be heard
         fun sayTurn(text: String) { gate.onOwnTurn(); android.util.Log.i(AUDIO_TAG, "own text turn sent; gate open"); scope.launch { runCatching { session.say(text) }.onFailure { android.util.Log.w("SushrutVoice", "live say failed", it) } } }
@@ -298,6 +361,12 @@ class VoiceController(
             facts?.takeIf { key == factsFor }?.let { return it }
             val f = runCatching { liveFacts(key) }.getOrDefault(LiveFacts())
             factsFor = key; facts = f
+            if (f.closing) {
+                // A "thank you": no follow-up question, and the question dock goes away
+                nextQuestion = null; followUpSent = true; pendingNote = null
+                _ui.update { it.copy(liveQuestion = null) }
+                return f
+            }
             if (f.question != null || nextQuestion == null) { nextQuestion = f.question; followUpSent = false }
             _ui.update { it.copy(liveQuestion = f.question ?: it.liveQuestion) }
             return f
@@ -310,7 +379,7 @@ class VoiceController(
                 if (wait > 0) delay(wait)
                 if (said.isBlank()) return@launch
                 val f = factsNow(said)
-                if (!factsToolAnswered && f.note.isNotBlank()) pendingNote = f.note
+                if (!factsToolAnswered && f.note.isNotBlank() && !f.closing) pendingNote = f.note
             }
         }
         val events = scope.launch {
@@ -321,10 +390,17 @@ class VoiceController(
                         if (!echo) {
                             // A new turn starts when the person speaks after the last answer was saved
                             val words = joinTranscript(patientSaid, ev.text)
+                            // Something more than a greeting: the model answers again (a late "hello" transcript doesn't count)
+                            if (muteModel && !Persona.isGreeting(words)) muteModel = false
                             if (patientSaid.isEmpty()) exchangeId = java.util.UUID.randomUUID().toString()
                             _ui.update { it.copy(heard = words.trim(), liveUser = words.trim(), noSpeech = false, liveId = exchangeId,
                                 liveReply = if (patientSaid.isEmpty()) "" else it.liveReply,
                                 liveCards = if (patientSaid.isEmpty()) null else it.liveCards) }
+                            // "Thank you" / "ok bye": nothing more is asked (no follow-up, no context note, no question dock)
+                            if (Persona.isCloser(words)) {
+                                nextQuestion = null; followUpSent = true; pendingNote = null
+                                _ui.update { it.copy(liveQuestion = null) }
+                            }
                             // Once the person pauses, the phone works out this turn (cards, next question, context)
                             if (native) proactive(words, 650)
                             if (native) {
@@ -339,11 +415,11 @@ class VoiceController(
                             }
                         }
                     }
-                    is LiveTalkEvent.Spoken -> {
+                    is LiveTalkEvent.Spoken -> if (greetingTurn()) Unit else {
                         recentSpoken = (recentSpoken + " " + ev.text).trim().takeLast(500)
                         spokeAt = android.os.SystemClock.elapsedRealtime()
                         if (native) aiSaid = joinTranscript(aiSaid, ev.text)
-                        val shown = (if (native) aiSaid else joinTranscript(_ui.value.liveReply, ev.text)).trim()
+                        val shown = Persona.stripDisclaimers((if (native) aiSaid else joinTranscript(_ui.value.liveReply, ev.text)).trim())
                         // The reply has started: the phone's pass for the person's words runs now if it hasn't yet
                         if (native && patientSaid.isNotBlank() && patientSaid.trim() != factsFor && factsJob?.isActive != true) proactive(patientSaid, 0)
                         // No cards from the model: the spoken words give them, sentence by sentence
@@ -354,7 +430,7 @@ class VoiceController(
                     // Only the gate and a pause decide. The UI state used to as well: INTERRUPTED (after any barge-in or
                     // server interrupt during a reply) dropped all audio, and only played audio could leave that state,
                     // so every reply after the first interruption was silent.
-                    is LiveTalkEvent.Audio -> if (!gate.accept(_ui.value.state == VoiceState.PAUSED) { n ->
+                    is LiveTalkEvent.Audio -> if (greetingTurn()) droppedAudio++ else if (!gate.accept(_ui.value.state == VoiceState.PAUSED) { n ->
                             android.util.Log.i(AUDIO_TAG, "model turn #$n starts: gate=${gate.isOpen} state=${_ui.value.state} " +
                                 "${ev.pcm.size} B @ ${ev.sampleRate} Hz, usage=${ConversationAudio.usage}, route=${ConversationAudio.route}, ${player.describe()}")
                         }) {
@@ -453,10 +529,11 @@ class VoiceController(
                       if (_ui.value.state == VoiceState.INTERRUPTED && !player.playing) _ui.update { it.copy(state = VoiceState.LISTENING) }
                       // With tools, Live completes a "turn" for each tool call before it has said anything; an exchange
                       // is saved (and cleared) only once Gemini has actually spoken its answer.
+                      if (native && aiSaid.isBlank()) greetingTurn()   // the model said nothing to a "hello": the recording answers
                       if (native && aiSaid.isNotBlank()) {
                         // The interview's question must be asked: if Live answered without it, it asks it now
                         val q = nextQuestion
-                        if (q != null && !followUpSent && !aiSaid.contains('?') && !aiSaid.contains('?') && !safetySent) {
+                        if (q != null && !followUpSent && !aiSaid.contains('?') && !aiSaid.contains('?') && !safetySent && !Persona.isCloser(patientSaid)) {
                             followUpSent = true
                             android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
                             flushNote(); sayTurn(LiveTalk.followUpTurn(q))
@@ -518,7 +595,7 @@ class VoiceController(
                 }
                 if (ev == VadEvent.BargeIn) {
                     android.util.Log.i(AUDIO_TAG, "barge-in: mic=${vad.lastRms} echo=${player.rms} aec=${ConversationAudio.echoCancelled}")
-                    gate.onBargeIn(); player.stop(); audioStarted.set(false); on(VoiceEvent.BargeIn)
+                    gate.onBargeIn(); player.stop(); clipPlayer.stop(); audioStarted.set(false); on(VoiceEvent.BargeIn)
                     // The person really interrupted: give Gemini what they said while it was talking
                     while (heldMic.isNotEmpty()) session.sendMic(heldMic.removeFirst())
                 } else if (ev == VadEvent.SpeechStarted) {
@@ -572,7 +649,13 @@ class VoiceController(
         if (reply == null) { on(VoiceEvent.Transcribed("")); return }   // not sent (busy) → keep listening
         lastReply = reply
         on(VoiceEvent.ReplyReady)
-        say(reply, lang, rate)
+        val clip = clips.clip(lang)?.takeIf { it.text == reply }
+        val res = clips.raw(lang)
+        if (clip != null && res != null) {
+            // "Hello": the recorded greeting, not the speech engine
+            focus.acquire()
+            try { playClip(clip, res, null) } finally { focus.release() }
+        } else say(reply, lang, rate)
         if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.PlaybackDone)
     }
 
@@ -621,10 +704,93 @@ class VoiceController(
     }
 
     private fun stopSpeaking() {
-        player.stop(); livePlayer?.stop(); if (deviceSpeaking) device.stop(); deviceSpeaking = false
+        player.stop(); livePlayer?.stop(); clipPlayer.stop(); if (deviceSpeaking) device.stop(); deviceSpeaking = false
     }
 
     fun release() { stop(); device.release() }
+
+    /**
+     * Says [text] with the phone's own voice while the caption grows word by word and the orb shows speaking.
+     * Tapping stop or talking over it ends it early.
+     */
+    private suspend fun speakIntro(text: String, lang: String, rate: Float) = coroutineScope {
+        val clip = clips.clip(lang)?.takeIf { it.text == text }
+        val res = clips.raw(lang)
+        if (clip != null && res != null) {
+            // The bundled premium voice: the caption and the orb follow the recording itself
+            val finished = playClip(clip, res, IntroOnce.CAPTION_ID)
+            android.util.Log.i(AUDIO_TAG, "recorded introduction ${if (finished) "played" else "interrupted"} while Live connected")
+            _ui.update { cur ->
+                val c = if (cur.liveId == IntroOnce.CAPTION_ID) cur.copy(liveReply = text) else cur
+                if (c.state == VoiceState.SPEAKING || c.state == VoiceState.INTERRUPTED) c.copy(state = VoiceState.LISTENING) else c
+            }
+            return@coroutineScope
+        }
+        android.util.Log.w(AUDIO_TAG, "no recorded introduction for $lang; using the phone's voice")
+        val caption = launch {
+            val step = IntroOnce.wordMs(rate)
+            for ((i, shown) in IntroOnce.captions(text).withIndex()) {
+                _ui.update { if (it.liveId == IntroOnce.CAPTION_ID) it.copy(liveReply = shown) else it }
+                meter.push(0f, if (i % 2 == 0) 0.55f else 0.35f)
+                delay(step)
+            }
+        }
+        deviceSpeaking = true
+        val finished = try { device.speak(speakable(text), lang, rate) } finally { deviceSpeaking = false }
+        caption.cancel()
+        android.util.Log.i(AUDIO_TAG, "introduction ${if (finished) "spoken" else "interrupted"} while Live connected")
+        meter.push(0f, 0f)
+        _ui.update { cur ->
+            val c = if (cur.liveId == IntroOnce.CAPTION_ID) cur.copy(liveReply = text) else cur
+            if (c.state == VoiceState.SPEAKING || c.state == VoiceState.INTERRUPTED) c.copy(state = VoiceState.LISTENING) else c
+        }
+    }
+
+    /**
+     * Plays a bundled clip on the conversation's route, the caption with id [captionId] growing with the voice and
+     * the orb following its loudness. Marked as the assistant speaking, so the microphone treats it as echo and
+     * talking over it interrupts it. True when it played to the end.
+     */
+    private suspend fun playClip(clip: IntroClip, res: Int, captionId: String?, onFrame: (Int) -> Unit = {}): Boolean {
+        deviceSpeaking = true
+        try {
+            return clipPlayer.play(res) { ms ->
+                if (captionId != null) _ui.update { if (it.liveId == captionId) it.copy(liveReply = clip.captionAt(ms)) else it }
+                meter.push(0f, clip.levelAt(ms))
+                onFrame(ms)
+            }
+        } finally {
+            deviceSpeaking = false
+            meter.push(0f, 0f)
+        }
+    }
+
+    /**
+     * The microphone while Live connects: during the introduction only a deliberate interruption counts (it stops
+     * the introduction); afterwards everything the person says is kept in [backlog] for Live.
+     */
+    private suspend fun listenWhileConnecting(backlog: MicBacklog, elderly: Boolean, introPlaying: () -> Boolean) {
+        val vad = Vad(if (elderly) VadConfig.ELDERLY else VadConfig.GENERAL, elderly)
+        try {
+            mic().frames().collect { frame ->
+                backlog.add(frame)
+                val playing = introPlaying() && deviceSpeaking
+                if (playing) {
+                    // The phone's voice is not in the echo canceller's path: ask for clearly louder speech to interrupt
+                    if (vad.process(frame, true, echoRms = 0.05f, echoFactor = 2f) == VadEvent.BargeIn) {
+                        android.util.Log.i(AUDIO_TAG, "introduction interrupted by the person")
+                        device.stop(); clipPlayer.stop()
+                    } else backlog.keepLast(600)
+                } else {
+                    val level = Pcm.level(Pcm.rms(frame))
+                    meter.push(level, level)
+                }
+            }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.w("SushrutVoice", "microphone while connecting: ${e.message}")
+        }
+    }
 
     /** Live transcription arrives in pieces that carry their own spacing (" I have", " a head", "ache"). */
     private fun joinTranscript(so: String, piece: String): String {

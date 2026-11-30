@@ -25,6 +25,7 @@ import ai.sushrut.data.ProfileRepository
 import ai.sushrut.data.SettingsRepository
 import ai.sushrut.data.ThemeChoice
 import ai.sushrut.designsystem.ButtonTone
+import ai.sushrut.designsystem.Radius
 import ai.sushrut.designsystem.SectionLabel
 import ai.sushrut.designsystem.Spacing
 import ai.sushrut.designsystem.Sushrut
@@ -37,10 +38,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -184,22 +193,14 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
                 Text(stringResource(R.string.settings_trusted) + " · " + s.serverCertPin.take(23) + "…", style = Sushrut.type.labelSmall, color = c.textMuted)
         }
         if (s.engine == AiEngine.FIREBASE) {
-            // Two different kinds of model: text answers / photo reading use ordinary requests; voice (Gemini Live)
-            // only works over a live audio connection. A Live name in the text box broke every written answer.
-            var model by remember(s.geminiModel) { mutableStateOf(s.geminiModel) }
-            val modelIsLive = AppSettings.isLiveModel(model)
-            Field(model, { model = it }, stringResource(R.string.settings_gemini_model))
-            if (modelIsLive) Text(stringResource(R.string.settings_model_is_live), style = Sushrut.type.bodyMedium, color = c.danger)
-            if (model.trim() != s.geminiModel) SushrutButton(stringResource(R.string.save), { vm.update { it.copy(geminiModel = model.trim()) } },
-                Modifier.fillMaxWidth(), tone = ButtonTone.SECONDARY, enabled = AppSettings.normaliseModel(model) != null && !modelIsLive)
+            // Written answers and photo reads use an ordinary request. Voice uses a Live model on a live audio
+            // connection. The two lists never mix: a Live id cannot write an answer.
+            ModelMenu(stringResource(R.string.settings_gemini_model), s.geminiModel,
+                AppSettings.TEXT_MODELS.map { it to textModelLabel(it) }) { id -> vm.update { it.copy(geminiModel = id) } }
             SwitchRow(stringResource(R.string.settings_live_native), stringResource(if (s.liveNative) R.string.settings_live_native_on else R.string.settings_live_native_off),
                 s.liveNative) { v -> vm.update { it.copy(liveNative = v) } }
-            var live by remember(s.liveModel) { mutableStateOf(s.liveModel) }
-            val liveOk = AppSettings.normaliseModel(live)?.let(AppSettings::isLiveModel) == true
-            Field(live, { live = it }, stringResource(R.string.settings_live_model))
-            if (!liveOk && live.isNotBlank()) Text(stringResource(R.string.settings_live_not_live), style = Sushrut.type.bodyMedium, color = c.danger)
-            if (live.trim() != s.liveModel) SushrutButton(stringResource(R.string.save), { vm.update { it.copy(liveModel = live.trim()) } },
-                Modifier.fillMaxWidth(), tone = ButtonTone.SECONDARY, enabled = liveOk)
+            ModelMenu(stringResource(R.string.settings_live_model), s.liveModel,
+                AppSettings.LIVE_MODELS.map { it to liveModelLabel(it) }) { id -> vm.update { it.copy(liveModel = id) } }
         }
         if (!s.cloudAiConsent) Text(stringResource(R.string.settings_cloud_off_warning), style = Sushrut.type.bodyMedium, color = c.warn)
         SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
@@ -248,6 +249,49 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
     }
     if (confirmDelete) ConfirmDialog(stringResource(R.string.settings_delete_all_title), stringResource(R.string.settings_delete_all_body),
         stringResource(R.string.delete), { confirmDelete = false; vm.deleteAll(onAllDeleted) }, { confirmDelete = false })
+}
+
+@Composable
+private fun textModelLabel(id: String): String = when (id) {
+    AppSettings.DEFAULT_GEMINI_MODEL -> stringResource(R.string.model_gemini_35_flash_lite)
+    else -> id
+}
+
+@Composable
+private fun liveModelLabel(id: String): String = when (id) {
+    AppSettings.DEFAULT_LIVE_MODEL -> stringResource(R.string.model_gemini_38_live)
+    AppSettings.FLASH_LIVE_MODEL -> stringResource(R.string.model_gemini_3_flash_live)
+    else -> id
+}
+
+/** A closed list of model names. Choosing one saves it immediately. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModelMenu(label: String, selectedId: String, options: List<Pair<String, String>>, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val c = Sushrut.colors
+    val shown = options.firstOrNull { it.first == selectedId }?.second ?: options.first().second
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = shown, onValueChange = {}, readOnly = true, singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+            shape = RoundedCornerShape(Radius.lg), textStyle = Sushrut.type.bodyLarge,
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.accent, unfocusedBorderColor = c.outline,
+                focusedLabelColor = c.accent, focusedTextColor = c.text, unfocusedTextColor = c.text,
+                unfocusedLabelColor = c.textMuted),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (id, name) ->
+                DropdownMenuItem(
+                    text = { Text(name, style = Sushrut.type.bodyLarge, color = c.text) },
+                    onClick = { onSelect(id); open = false },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
+        }
+    }
 }
 
 @Composable

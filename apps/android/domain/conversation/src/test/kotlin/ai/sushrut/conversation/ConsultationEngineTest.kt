@@ -84,6 +84,6 @@ class ConsultationEngineTest {
         val s = ConsultationEngine.summarize(hist, "en")
         assertEquals("cough", s.symptoms.first().name)
         assertNotNull(s.doctor)
-        assertTrue(s.text.contains("not a diagnosis"))
+        assertTrue(!s.text.contains("diagnosis"))
     }
 }

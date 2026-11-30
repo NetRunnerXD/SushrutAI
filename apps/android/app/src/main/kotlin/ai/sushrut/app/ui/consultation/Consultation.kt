@@ -280,7 +280,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
                 val id = ui.draftId ?: "pending"
                 item(id, CT_ANSWER) {
                     AnswerBlock(id, text = ui.draft, cards = ui.draftCards, before = boardBefore, writing = true, reveal = true,
-                        open = open, actions = actions, provider = null)
+                        open = open, actions = actions)
                 }
             }
             streamItems(ui.turns, open, actions, revealFor = { t -> seenIds?.let { t.id !in it } == true }, latestIsLive = !ui.busy,
@@ -473,7 +473,7 @@ fun LazyListScope.streamItems(turns: List<ChatTurn>, open: MutableMap<String, Bo
     // is saved the items keep their state: no flash, no re-reveal, the answer's orb doesn't restart
     val row = live?.takeIf { l -> turns.none { it.id == liveReplyId(l.id) || it.id == liveUserId(l.id) } }
     if (reversed && row != null) {
-        if (row.reply != null || row.cards != null) answerItem(liveReplyId(row.id), row.reply, row.cards, prev, writing = true, reveal = true, open, actions, "live")
+        if (row.reply != null || row.cards != null) answerItem(liveReplyId(row.id), row.reply, row.cards, prev, writing = true, reveal = true, open, actions)
         if (row.user.isNotBlank()) userItem(liveUserId(row.id), row.user, live = true)
     }
     val order = if (reversed) turns.indices.reversed() else turns.indices
@@ -481,7 +481,7 @@ fun LazyListScope.streamItems(turns: List<ChatTurn>, open: MutableMap<String, Bo
         val t = turns[i]
         if (t.role == "user") userItem(t.id, t.text, live = false)
         else if (i == lastAssistant && latestIsLive)
-            answerItem(t.id, t.text, t.cards, prevCards[i], writing = false, reveal = revealFor(t), open, actions, t.cards?.answeredBy)
+            answerItem(t.id, t.text, t.cards, prevCards[i], writing = false, reveal = revealFor(t), open, actions)
         else item(t.id, CT_PAST) { PastAnswer(t, prevCards[i], open, actions) }
     }
 }
@@ -490,8 +490,8 @@ private fun LazyListScope.userItem(id: String, text: String, live: Boolean) =
     item(id, CT_USER) { UserBubble(text, Modifier.rise(key = id, distance = 10f), live = live) }
 
 private fun LazyListScope.answerItem(id: String, text: String?, cards: TurnCards?, before: TurnCards?, writing: Boolean, reveal: Boolean,
-                                     open: MutableMap<String, Boolean>, actions: CardActions, provider: String?) =
-    item(id, CT_ANSWER) { AnswerBlock(id, text, cards, before, writing, reveal, open, actions, provider) }
+                                     open: MutableMap<String, Boolean>, actions: CardActions) =
+    item(id, CT_ANSWER) { AnswerBlock(id, text, cards, before, writing, reveal, open, actions) }
 
 /** History: the same stream in reading order. */
 fun LazyListScope.turnItems(turns: List<ChatTurn>, interactive: Boolean, onReply: (String) -> Unit,
@@ -524,20 +524,15 @@ private fun UserBubble(text: String, modifier: Modifier = Modifier, live: Boolea
     }
 }
 
-/** Who is answering: a small orb mark (alive only while it writes) and the engine that wrote it. */
+/** Who is answering: a small orb mark (alive only while it writes) and the name Sushrut AI. */
 @Composable
-private fun AnswerMark(writing: Boolean, provider: String?) {
+private fun AnswerMark(writing: Boolean) {
     val c = Sushrut.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         if (writing) VoiceOrb(OrbState.THINKING, 0f, size = 28.dp)
         else Box(Modifier.size(28.dp).padding(4.dp).clip(CircleShape)
             .background(Brush.radialGradient(listOf(c.blush, c.sage.copy(alpha = 0.8f), c.lilac.copy(alpha = 0.6f)))))
         Text(stringResource(R.string.app_name), style = Sushrut.type.labelMedium, color = c.text)
-        val engine = when (provider) { "firebase" -> "Gemini"; "live" -> "Gemini Live"; "server" -> "Sushrut AI server"; else -> null }
-        engine?.let {
-            Text(it, style = Sushrut.type.bodySmall, color = c.accent,
-                modifier = Modifier.clip(CircleShape).background(c.accentSoft).padding(horizontal = 8.dp, vertical = 1.dp))
-        }
     }
 }
 
@@ -547,14 +542,14 @@ private fun AnswerMark(writing: Boolean, provider: String?) {
  */
 @Composable
 private fun AnswerBlock(id: String, text: String?, cards: TurnCards?, before: TurnCards?, writing: Boolean, reveal: Boolean,
-                        open: MutableMap<String, Boolean>, actions: CardActions, provider: String?) {
+                        open: MutableMap<String, Boolean>, actions: CardActions) {
     val c = Sushrut.colors
     val shown = visibleText(text, cards)
     val kinds = cardKinds(cards, before)
     val updated = remember(cards, before) { updatedKinds(kinds, cards, before) }
     val lead = when { Kinds.EMERGENCY in kinds -> Kinds.EMERGENCY; Kinds.DOCTOR in kinds -> Kinds.DOCTOR; else -> kinds.firstOrNull() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        AnswerMark(writing, provider)
+        AnswerMark(writing)
         if (shown.isNotBlank()) StreamingText(shown, Sushrut.type.bodyLarge, c.text, Modifier.padding(horizontal = 2.dp),
             animate = reveal, boldColor = c.iris)
         else if (writing) WritingShimmer()

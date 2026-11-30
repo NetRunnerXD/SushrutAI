@@ -5,7 +5,7 @@
     <string name="greeting_name">Hello, %1$s</string>
     <string name="home_prompt">How are you feeling today?</string>
     <string name="talk_cta">Talk to Sushrut AI</string>
-    <string name="talk_hint">Describe your problem in Bengali or English</string>
+    <string name="talk_hint">Describe your problem in your language</string>
     <string name="nav_history">History</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_settings">Settings</string>
@@ -20,7 +20,7 @@
     <string name="next">Next</string>
     <string name="skip">Skip</string>
     <string name="add">Add</string>
-    <string name="disclaimer">Health information only — not a diagnosis. In an emergency call 108 / 112.</string>
+    <string name="disclaimer">Health information and guidance. In an emergency call 108 / 112.</string>
 
     <!-- Emergency -->
     <string name="emergency_title">Emergency help</string>
@@ -176,7 +176,7 @@
     <string name="appearance_theme">Theme</string>
     <string name="appearance_mode">Light or dark</string>
     <string name="appearance_orb">Assistant orb</string>
-    <string name="palette_original">Original Logo</string>
+    <string name="palette_original">Sushrut Healing</string>
     <string name="palette_original_line">Navy, teal and leaf green, straight from the logo</string>
     <string name="palette_midnight">Midnight Clinic</string>
     <string name="palette_midnight_line">Inky navy with an aqua glow, dark first</string>
@@ -215,7 +215,10 @@
     <string name="ai_note_error">Answered by the on-device engine — the AI engine had a problem (%1$s).</string>
     <string name="card_self_care">What you can do at home</string>
     <string name="card_watch_for">See a doctor urgently if</string>
-    <string name="settings_gemini_model">Gemini model for written answers and photos</string>
+    <string name="settings_gemini_model">Model for written answers and photos</string>
+    <string name="model_gemini_35_flash_lite" translatable="false">Gemini 3.5 Flash Lite</string>
+    <string name="model_gemini_38_live" translatable="false">Gemini 3.8 Live</string>
+    <string name="model_gemini_3_flash_live" translatable="false">Gemini 3 Flash Live</string>
     <string name="settings_trust_title">Confirm this server</string>
     <string name="settings_trust_body">Your server uses its own certificate. Check that this fingerprint matches the one your Sushrut AI launcher prints, then trust it. The app will only talk to this exact server.</string>
     <string name="settings_trust_button">Trust this server</string>
@@ -357,7 +360,7 @@
     <string name="pdf_blood">Blood group</string>
     <string name="pdf_none">None recorded</string>
     <string name="pdf_conversation">Conversation</string>
-    <string name="pdf_footer">Made by Sushrut AI on the patient\'s phone. Not a diagnosis — for discussion with a doctor.</string>
+    <string name="pdf_footer">Made by Sushrut AI on the patient\'s phone, for discussion with a doctor.</string>
     <string name="pdf_age_sex">Age / sex</string>
     <string name="pdf_recent">Recent consultations</string>
     <string name="share_with">Share with</string>
@@ -440,7 +443,7 @@
     <string name="search_action">Search</string>
     <string name="settings_server_optional">Optional with Gemini: a Sushrut AI server address also gives medicine prices and nearby hospitals.</string>
     <string name="near_unavailable">The map service couldn\'t be reached just now. Use Maps below, or call 108.</string>
-    <string name="settings_live_model">Gemini Live model for voice</string>
+    <string name="settings_live_model">Model for voice</string>
     <string name="settings_model_is_live">That is a voice (Live) model — it can\'t write answers. Put it in the voice box below.</string>
     <string name="settings_live_not_live">Only a Live model works for voice (its name contains \"live\"), e.g. gemini-3.8-live.</string>
     <string name="voice_live_fallback">Live voice isn\'t available (%1$s), so step-by-step voice is used: speak, pause, and the answer is read out.</string>
@@ -468,7 +471,7 @@
     <string name="sugg_diet">What should I eat to stay healthy?</string>
     <string name="sugg_bp">How can I keep my blood pressure normal?</string>
     <string name="sugg_sleep">I can\'t sleep well</string>
-    <string name="settings_language_note">Replies, spoken and written, always stay in this language. The app\'s screens are in English or Bengali; the conversation follows your choice.</string>
+    <string name="settings_language_note">The app\'s screens and its replies, spoken and written, use this language.</string>
     <string name="tab_today">Today</string>
     <string name="tab_health">Health</string>
     <string name="tab_meds">Meds</string>
@@ -562,7 +565,7 @@
     <string name="when_emergency">Now — emergency</string>
     <string name="when_priority">Within 24–48 hours</string>
     <string name="when_routine">Within a week</string>
-    <string name="chat_more_note">Health information to discuss with a doctor — not a diagnosis.</string>
+    <string name="chat_more_note">Health information to discuss with a doctor.</string>
     <string name="chat_card_updated">Updated</string>
     <string name="chat_answer_aloud">Answer aloud — Sushrut AI is listening</string>
 </resources>

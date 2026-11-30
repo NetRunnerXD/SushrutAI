@@ -96,7 +96,8 @@ object Prompts {
         "Put any longer explanation in `more` (optional, at most 90 words, plain sentences). No headings, no bullet lists in `reply`."
 
     fun system(lang: String, symptomatic: Boolean): String =
-        (if (symptomatic) PromptData.SYSTEM_PROMPT else PromptData.GENERAL_PROMPT).let { it[lang] ?: it.getValue("en") }
+        (if (symptomatic) PromptData.SYSTEM_PROMPT else PromptData.GENERAL_PROMPT).let { it[lang] ?: it.getValue("en") } +
+            "\n\n" + Persona.RULES
 
     /** Context block sent with the patient's message (the backend's PATIENT CONTEXT / CLINICAL REASONING STATE). */
     fun context(p: ProfileFacts, f: DeviceFacts): String = buildString {
@@ -142,10 +143,13 @@ object Prompts {
         return if (!dropped || out.isBlank()) reply else out
     }
 
-    /** Sentences with a banned phrase (certain diagnosis, dose changes) are removed before showing or speaking. */
+    /**
+     * Sentences with a banned phrase (certain diagnosis, dose changes) are removed before showing or speaking, and so
+     * are "this is not a diagnosis" disclaimers.
+     */
     fun guard(reply: String): Pair<String, Boolean> {
         var removed = false
-        val out = reply.split("\n").joinToString("\n") { para ->
+        val out = Persona.stripDisclaimers(reply).split("\n").joinToString("\n") { para ->
             para.split(Regex("(?<=[.!?।])\\s+")).filter { s ->
                 val bad = PromptData.BANNED_OUTPUT.any { it.containsMatchIn(s) }
                 if (bad) removed = true

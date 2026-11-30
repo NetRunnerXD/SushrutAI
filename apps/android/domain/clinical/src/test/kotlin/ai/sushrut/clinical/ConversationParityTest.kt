@@ -83,8 +83,15 @@ class ConversationParityTest {
             val got = wd?.let { w -> listOf(w.conditions.map { listOf(it.condition.name, it.trend, it.status) }.toString(),
                 w.changed.toString(), w.updatedThisTurn.toString()) }
             val line = Differential.differentialLine(wd, str(r["lang"])!!, str(r["reply"])!!)
-            if (want == got && line == str(r["line"])) null else "conv $conv ${strs(r["conds"])}\n   py=$want ${str(r["line"])}\n   kt=$got $line"
+            val pyLine = str(r["line"])?.let(::withoutDisclaimer)
+            if (want == got && line == pyLine) null else "conv $conv ${strs(r["conds"])}\n   py=$want $pyLine\n   kt=$got $line"
         }
         report("differential", bad, rows.size)
     }
+
+    /** The app no longer says "not a diagnosis"; the Python reference still does, so its line is compared without it. */
+    private fun withoutDisclaimer(line: String) = line
+        .replace(" — but that is not a confirmed diagnosis.", ". A doctor can confirm it after an examination.")
+        .replace("-এর সাথে — তবে এটা নিশ্চিত নির্ণয় নয়।", "-এর সাথে। ডাক্তার পরীক্ষা করে নিশ্চিত করবেন।")
+        .replace(" से मेल खाता है — लेकिन यह पक्का निदान नहीं है।", " से मेल खाता है। डॉक्टर जांच करके पक्का करेंगे।")
 }

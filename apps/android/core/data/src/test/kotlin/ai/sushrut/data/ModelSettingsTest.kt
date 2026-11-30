@@ -15,8 +15,9 @@ class ModelSettingsTest {
 
     @Test fun `a live model never becomes the text model`() {
         assertEquals(AppSettings.DEFAULT_GEMINI_MODEL, AppSettings.usableModel("gemini-3.8-live"))
-        assertEquals("gemini-3.8-pro", AppSettings.usableModel(" gemini-3.8-pro "))
+        assertEquals(AppSettings.DEFAULT_GEMINI_MODEL, AppSettings.usableModel(" gemini-3.8-pro "))
         assertEquals(AppSettings.DEFAULT_GEMINI_MODEL, AppSettings.usableModel("gemini-2.5-flash"))   // retired
+        assertEquals("gemini-3.5-flash-lite", AppSettings.usableModel("Gemini 3.5 Flash Lite"))
     }
 
     /** Google closes the Live connection at setup for these ("unexpected model name format"). */
@@ -25,13 +26,15 @@ class ModelSettingsTest {
         assertEquals("gemini-3.8-live", AppSettings.usableLiveModel(" gemini-3.8-live "))
         assertEquals("gemini-3.8-live", AppSettings.usableLiveModel("models/gemini-3.8-live"))
         assertEquals(AppSettings.DEFAULT_LIVE_MODEL, AppSettings.usableLiveModel("gemini-3.8-live!"))
-        assertEquals("gemini-3.1-flash-lite", AppSettings.usableModel("Gemini 3.1 Flash Lite"))
+        assertEquals(AppSettings.DEFAULT_GEMINI_MODEL, AppSettings.usableModel("Gemini 3.1 Flash Lite"))
         assertEquals(AppSettings.DEFAULT_GEMINI_MODEL, AppSettings.usableModel("gemini/3.8"))
+        assertEquals(AppSettings.FLASH_LIVE_MODEL, AppSettings.usableLiveModel("gemini-3.1-flash-live-preview"))
     }
 
     @Test fun `a live name stored in the text box moves to the voice model`() {
-        assertEquals("gemini-3.9-live", AppSettings.usableLiveModel(null, "gemini-3.9-live"))
-        assertEquals("gemini-3.8-live", AppSettings.usableLiveModel("gemini-3.8-live", "gemini-3.9-live"))   // explicit choice wins
-        assertEquals(AppSettings.DEFAULT_LIVE_MODEL, AppSettings.usableLiveModel("gemini-3.8-flash", null))   // not a live model
+        assertEquals(AppSettings.DEFAULT_LIVE_MODEL, AppSettings.usableLiveModel(null, "gemini-3.9-live"))
+        assertEquals("gemini-3.8-live", AppSettings.usableLiveModel("gemini-3.8-live", AppSettings.FLASH_LIVE_MODEL))
+        assertEquals(AppSettings.FLASH_LIVE_MODEL, AppSettings.usableLiveModel(null, AppSettings.FLASH_LIVE_MODEL))
+        assertEquals(AppSettings.DEFAULT_LIVE_MODEL, AppSettings.usableLiveModel("gemini-3.8-flash", null))
     }
 }
