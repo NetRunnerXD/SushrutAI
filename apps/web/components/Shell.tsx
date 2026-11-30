@@ -205,7 +205,7 @@ function Inner({ children }: { children: ReactNode }) {
         <main id="main" tabIndex={-1}
           className={`stage-body w-full flex-1 print:p-0 ${isAsk ? "ask-screen pb-0" : onTab ? "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12" : "pb-8 lg:pb-12"}`}>
           <div className={`mx-auto w-full max-w-[1200px] px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-            <TabKeep tab={tab}>{content}</TabKeep>
+            <TabKeep tab={tab} ready={ready && !error}>{content}</TabKeep>
           </div>
         </main>
 
@@ -227,10 +227,12 @@ export function LogoMark({ className = "" }: { className?: string }) {
 }
 
 /** Keep visited tab roots mounted so returning to Today/Health/Meds/Me restores scroll and form state. */
-function TabKeep({ tab, children }: { tab: string | null; children: ReactNode }) {
+function TabKeep({ tab, ready, children }: { tab: string | null; ready: boolean; children: ReactNode }) {
   const cache = useRef<Map<string, ReactNode>>(new Map());
-  if (tab && !cache.current.has(tab)) cache.current.set(tab, children);
+  // Only cache a ready page — otherwise the first skeleton paint is frozen forever.
+  if (tab && ready && !cache.current.has(tab)) cache.current.set(tab, children);
   if (!tab) return <>{children}</>;
+  if (tab && !cache.current.has(tab)) return <>{children}</>;
   return (
     <>
       {[...cache.current.entries()].map(([k, node]) => (
