@@ -314,10 +314,9 @@ class ConsultationViewModel @Inject constructor(
             val name = Languages.name(lang)
             val text = if (p.closerTurn) "CLOSING — the person is ending the conversation. Say only a short, warm goodbye in $name, like: " +
                 "\"${Persona.closingReply(lang)}\" Ask NO question, give no new advice, and do not call ${LiveTalk.CARDS_TOOL}."
-            else "GREETING — the person only greeted you or asked who you are. In $name, in 2–3 short sentences, say you are " +
-                "Sushrut AI, a health assistant named after Sushruta, the ancient Indian physician, that you help with symptoms, " +
-                "medicines and when to see a doctor, and invite them to describe what's bothering them. For example: " +
-                "\"${Persona.greetingReply(lang)}\" Do not call ${LiveTalk.CARDS_TOOL}."
+            else "GREETING — the person only greeted you or asked who you are. The app is playing its own recorded greeting " +
+                "right now (\"${Persona.greetingReply(lang)}\"). Say nothing this turn, ask nothing, and do not call ${LiveTalk.CARDS_TOOL}; " +
+                "wait for the person to describe the problem."
             return@withContext LiveFacts(text, null, "", closing = p.closerTurn)
         }
         // The phone's decisions for these words: the cards appear mid-conversation, before the exchange is saved, and

@@ -52,8 +52,12 @@ class PersonaTest {
             assertFalse(Persona.closingReply(lang).contains('?'))
             assertTrue(Persona.greetingReply(lang).isNotBlank())
         }
-        assertEquals("Hi, I'm Sushrut AI, your health assistant. Tell me what's bothering you.", Persona.intro("en"))
-        assertTrue(Persona.greetingReply("en").contains("Sushruta, the ancient Indian physician"))
+        assertEquals("Hello! I'm Sushrut AI, your personal health assistant. I can help you understand symptoms, medicines, " +
+            "and when to see a doctor. What's bothering you today?", Persona.intro("en"))
+        Languages.SUPPORTED.forEach { lang ->
+            assertEquals(Persona.intro(lang), Persona.greetingReply(lang))
+            assertTrue(lang, Persona.intro(lang).contains("Sushrut AI"))
+        }
         assertTrue(Prompts.system("en", true).contains("NO DISCLAIMERS"))
     }
 

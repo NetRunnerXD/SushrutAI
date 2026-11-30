@@ -140,12 +140,15 @@ class VoiceController(
     private val acceptLiveAudio = java.util.concurrent.atomic.AtomicBoolean(false)
     /** The spoken introduction while Live connects: once per conversation. */
     private val intro = IntroOnce()
+    /** The recorded introduction / greeting (Gemini Live voice, bundled), and its player. */
+    private val clips by lazy { IntroClips(context) }
+    private val clipPlayer by lazy { ClipPlayer(context) }
 
     /** A new conversation: the next voice start introduces Sushrut AI again. */
     fun resetIntro() = intro.reset()
 
     private fun on(e: VoiceEvent) = _ui.update { it.copy(state = VoiceMachine.reduce(it.state, e)) }
-    private val speaking: Boolean get() = player.playing || deviceSpeaking || livePlayer?.playing == true
+    private val speaking: Boolean get() = player.playing || deviceSpeaking || clipPlayer.playing || livePlayer?.playing == true
 
     val active: Boolean get() = _ui.value.state != VoiceState.IDLE
 
@@ -320,11 +323,36 @@ class VoiceController(
         // its first audio, and the 'Interrupted' that followed closed the audio gate, so the re-generated answer arrived
         // with captions but was dropped unheard. Notes now go out only after TurnComplete (or on a fresh socket).
         var pendingNote: String? = null
+        // A plain "hello" / "who are you": the recorded greeting plays instead of the model's own answer, and the
+        // model's audio stays muted until the person says something else
+        var muteModel = false; var greetingFor: String? = null
         fun flushNote() {
             val n = pendingNote ?: return
             pendingNote = null
             scope.launch { runCatching { session.note(n) }.onFailure { android.util.Log.w("SushrutVoice", "live context note failed", it) } }
             android.util.Log.i(AUDIO_TAG, "context note sent while the model is idle (${n.length} chars)")
+        }
+        /** Starts the recorded greeting for this exchange when the person only greeted; true while it applies. */
+        fun greetingTurn(): Boolean {
+            if (!native) return false
+            if (muteModel) return true
+            if (patientSaid.isBlank() || !Persona.isGreeting(patientSaid) || greetingFor == exchangeId) return false
+            val clip = clips.clip(lang) ?: return false
+            val res = clips.raw(lang) ?: return false
+            greetingFor = exchangeId; muteModel = true
+            aiSaid = clip.text; nextQuestion = null; followUpSent = true
+            pendingNote = "APP CONTEXT: the app has just greeted the person in your voice: \"${clip.text}\" Do not greet or " +
+                "introduce yourself again; wait for them to describe what's bothering them."
+            player.stop(); audioStarted.set(false)
+            recentSpoken = clip.text.takeLast(500); spokeAt = android.os.SystemClock.elapsedRealtime()
+            val id = exchangeId
+            android.util.Log.i(AUDIO_TAG, "greeting: playing the recorded reply instead of the model's")
+            _ui.update { it.copy(state = VoiceState.SPEAKING, liveReply = "", liveQuestion = null) }
+            scope.launch {
+                playClip(clip, res, id) { spokeAt = android.os.SystemClock.elapsedRealtime() }
+                if (_ui.value.state == VoiceState.SPEAKING || _ui.value.state == VoiceState.INTERRUPTED) _ui.update { it.copy(state = VoiceState.LISTENING) }
+            }
+            return true
         }
         // Our own text turns (safety message, follow-up) produce an answer that must be heard
         fun sayTurn(text: String) { gate.onOwnTurn(); android.util.Log.i(AUDIO_TAG, "own text turn sent; gate open"); scope.launch { runCatching { session.say(text) }.onFailure { android.util.Log.w("SushrutVoice", "live say failed", it) } } }
@@ -362,6 +390,8 @@ class VoiceController(
                         if (!echo) {
                             // A new turn starts when the person speaks after the last answer was saved
                             val words = joinTranscript(patientSaid, ev.text)
+                            // Something more than a greeting: the model answers again (a late "hello" transcript doesn't count)
+                            if (muteModel && !Persona.isGreeting(words)) muteModel = false
                             if (patientSaid.isEmpty()) exchangeId = java.util.UUID.randomUUID().toString()
                             _ui.update { it.copy(heard = words.trim(), liveUser = words.trim(), noSpeech = false, liveId = exchangeId,
                                 liveReply = if (patientSaid.isEmpty()) "" else it.liveReply,
@@ -385,7 +415,7 @@ class VoiceController(
                             }
                         }
                     }
-                    is LiveTalkEvent.Spoken -> {
+                    is LiveTalkEvent.Spoken -> if (greetingTurn()) Unit else {
                         recentSpoken = (recentSpoken + " " + ev.text).trim().takeLast(500)
                         spokeAt = android.os.SystemClock.elapsedRealtime()
                         if (native) aiSaid = joinTranscript(aiSaid, ev.text)
@@ -400,7 +430,7 @@ class VoiceController(
                     // Only the gate and a pause decide. The UI state used to as well: INTERRUPTED (after any barge-in or
                     // server interrupt during a reply) dropped all audio, and only played audio could leave that state,
                     // so every reply after the first interruption was silent.
-                    is LiveTalkEvent.Audio -> if (!gate.accept(_ui.value.state == VoiceState.PAUSED) { n ->
+                    is LiveTalkEvent.Audio -> if (greetingTurn()) droppedAudio++ else if (!gate.accept(_ui.value.state == VoiceState.PAUSED) { n ->
                             android.util.Log.i(AUDIO_TAG, "model turn #$n starts: gate=${gate.isOpen} state=${_ui.value.state} " +
                                 "${ev.pcm.size} B @ ${ev.sampleRate} Hz, usage=${ConversationAudio.usage}, route=${ConversationAudio.route}, ${player.describe()}")
                         }) {
@@ -499,6 +529,7 @@ class VoiceController(
                       if (_ui.value.state == VoiceState.INTERRUPTED && !player.playing) _ui.update { it.copy(state = VoiceState.LISTENING) }
                       // With tools, Live completes a "turn" for each tool call before it has said anything; an exchange
                       // is saved (and cleared) only once Gemini has actually spoken its answer.
+                      if (native && aiSaid.isBlank()) greetingTurn()   // the model said nothing to a "hello": the recording answers
                       if (native && aiSaid.isNotBlank()) {
                         // The interview's question must be asked: if Live answered without it, it asks it now
                         val q = nextQuestion
@@ -564,7 +595,7 @@ class VoiceController(
                 }
                 if (ev == VadEvent.BargeIn) {
                     android.util.Log.i(AUDIO_TAG, "barge-in: mic=${vad.lastRms} echo=${player.rms} aec=${ConversationAudio.echoCancelled}")
-                    gate.onBargeIn(); player.stop(); audioStarted.set(false); on(VoiceEvent.BargeIn)
+                    gate.onBargeIn(); player.stop(); clipPlayer.stop(); audioStarted.set(false); on(VoiceEvent.BargeIn)
                     // The person really interrupted: give Gemini what they said while it was talking
                     while (heldMic.isNotEmpty()) session.sendMic(heldMic.removeFirst())
                 } else if (ev == VadEvent.SpeechStarted) {
@@ -618,7 +649,13 @@ class VoiceController(
         if (reply == null) { on(VoiceEvent.Transcribed("")); return }   // not sent (busy) → keep listening
         lastReply = reply
         on(VoiceEvent.ReplyReady)
-        say(reply, lang, rate)
+        val clip = clips.clip(lang)?.takeIf { it.text == reply }
+        val res = clips.raw(lang)
+        if (clip != null && res != null) {
+            // "Hello": the recorded greeting, not the speech engine
+            focus.acquire()
+            try { playClip(clip, res, null) } finally { focus.release() }
+        } else say(reply, lang, rate)
         if (_ui.value.state == VoiceState.SPEAKING) on(VoiceEvent.PlaybackDone)
     }
 
@@ -667,7 +704,7 @@ class VoiceController(
     }
 
     private fun stopSpeaking() {
-        player.stop(); livePlayer?.stop(); if (deviceSpeaking) device.stop(); deviceSpeaking = false
+        player.stop(); livePlayer?.stop(); clipPlayer.stop(); if (deviceSpeaking) device.stop(); deviceSpeaking = false
     }
 
     fun release() { stop(); device.release() }
@@ -677,6 +714,19 @@ class VoiceController(
      * Tapping stop or talking over it ends it early.
      */
     private suspend fun speakIntro(text: String, lang: String, rate: Float) = coroutineScope {
+        val clip = clips.clip(lang)?.takeIf { it.text == text }
+        val res = clips.raw(lang)
+        if (clip != null && res != null) {
+            // The bundled premium voice: the caption and the orb follow the recording itself
+            val finished = playClip(clip, res, IntroOnce.CAPTION_ID)
+            android.util.Log.i(AUDIO_TAG, "recorded introduction ${if (finished) "played" else "interrupted"} while Live connected")
+            _ui.update { cur ->
+                val c = if (cur.liveId == IntroOnce.CAPTION_ID) cur.copy(liveReply = text) else cur
+                if (c.state == VoiceState.SPEAKING || c.state == VoiceState.INTERRUPTED) c.copy(state = VoiceState.LISTENING) else c
+            }
+            return@coroutineScope
+        }
+        android.util.Log.w(AUDIO_TAG, "no recorded introduction for $lang; using the phone's voice")
         val caption = launch {
             val step = IntroOnce.wordMs(rate)
             for ((i, shown) in IntroOnce.captions(text).withIndex()) {
@@ -697,6 +747,25 @@ class VoiceController(
     }
 
     /**
+     * Plays a bundled clip on the conversation's route, the caption with id [captionId] growing with the voice and
+     * the orb following its loudness. Marked as the assistant speaking, so the microphone treats it as echo and
+     * talking over it interrupts it. True when it played to the end.
+     */
+    private suspend fun playClip(clip: IntroClip, res: Int, captionId: String?, onFrame: (Int) -> Unit = {}): Boolean {
+        deviceSpeaking = true
+        try {
+            return clipPlayer.play(res) { ms ->
+                if (captionId != null) _ui.update { if (it.liveId == captionId) it.copy(liveReply = clip.captionAt(ms)) else it }
+                meter.push(0f, clip.levelAt(ms))
+                onFrame(ms)
+            }
+        } finally {
+            deviceSpeaking = false
+            meter.push(0f, 0f)
+        }
+    }
+
+    /**
      * The microphone while Live connects: during the introduction only a deliberate interruption counts (it stops
      * the introduction); afterwards everything the person says is kept in [backlog] for Live.
      */
@@ -710,7 +779,7 @@ class VoiceController(
                     // The phone's voice is not in the echo canceller's path: ask for clearly louder speech to interrupt
                     if (vad.process(frame, true, echoRms = 0.05f, echoFactor = 2f) == VadEvent.BargeIn) {
                         android.util.Log.i(AUDIO_TAG, "introduction interrupted by the person")
-                        device.stop()
+                        device.stop(); clipPlayer.stop()
                     } else backlog.keepLast(600)
                 } else {
                     val level = Pcm.level(Pcm.rms(frame))
