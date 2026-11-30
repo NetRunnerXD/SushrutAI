@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/public/brand/logo-mark-512.png" alt="SushrutAI logo" width="96">
+  <img src="docs/images/logo.png" alt="SushrutAI logo" width="128">
 </p>
 
 <h1 align="center">SushrutAI for Android</h1>
@@ -10,8 +10,8 @@ emergencies, asks the right follow-up questions, and tells you which doctor and 
 
 <p align="center">
   <a href="releases/SushrutAI-0.1.0.apk"><b>📱 Download the APK</b></a> ·
-  <a href="#"><b>▶️ Demo video (3 min)</b></a> <!-- TODO: add the YouTube link (public or unlisted) --> ·
-  <a href="#"><b>📊 Pitch deck (PDF)</b></a> <!-- TODO: add the pitch-deck PDF link --> ·
+  <a href="https://www.youtube.com/shorts/AWNVVVxhT-w"><b>▶️ Demo video (3 min)</b></a> ·
+  <a href="docs/pdf/SushrutAI_Pitch%20Deck.pdf"><b>📊 Pitch deck (PDF)</b></a> ·
   <a href="https://sushrut-ai-orcin.vercel.app"><b>🌐 Web companion</b></a>
 </p>
 
@@ -22,10 +22,9 @@ emergencies, asks the right follow-up questions, and tells you which doctor and 
 > ⚕️ SushrutAI gives health **information**, not a diagnosis or prescription. In an emergency call **108 / 112**.
 > For mental-health support call Tele-MANAS **14416**.
 
-<!-- IMAGE PLACEHOLDER: 3 phone screenshots side by side — home with the voice orb, live conversation, doctor & tests
-     card (save as docs/images/android-hero.png, then replace this block with
-     ![SushrutAI on Android](docs/images/android-hero.png)) -->
-> 🖼️ *Image placeholder: three Android screens — voice orb home · live conversation · doctor & tests — `docs/images/android-hero.png`*
+<p align="center">
+  <img src="docs/images/android-hero.png" alt="SushrutAI on Android: the voice home screen and a Hindi consultation with the doctor and tests" width="720">
+</p>
 
 ---
 
@@ -62,9 +61,11 @@ Five real workflows, all working on the phone today:
 5. **Built for every phone and every user.** Elderly mode, slower speech, text up to 160%, high-contrast theme,
    TalkBack labels, and an emergency screen that opens the dialer (it never auto-calls).
 
-<!-- IMAGE PLACEHOLDER: 3 phone screenshots — emergency alert, prescription photo reading, family profiles
-     (docs/images/android-emergency.png, docs/images/android-prescription.png, docs/images/android-family.png) -->
-> 🖼️ *Image placeholder: emergency alert · prescription reading · family profiles — `docs/images/android-*.png`*
+<p align="center">
+  <img src="docs/images/android-emergency.png" alt="Emergency alert for chest pain, with Call 108 and Call 112" width="240">
+  <img src="docs/images/android-prescription.png" alt="A prescription photo read into medicines, with a reminder" width="240">
+  <img src="docs/images/android-family.png" alt="Family profiles: adding a parent" width="240">
+</p>
 
 ### How voice works on the phone
 
@@ -91,8 +92,7 @@ flowchart LR
     S --- K[("ICMR · MedlinePlus · NHS<br/>Jan Aushadhi · bge-m3 search")]
 ```
 
-<!-- IMAGE PLACEHOLDER: full architecture diagram exported from the pitch deck (docs/images/architecture.png) -->
-> 🖼️ *Image placeholder: detailed architecture diagram — `docs/images/architecture.png`*
+![Architecture: the Android app, the optional server, Gemini, and the knowledge base](docs/images/architecture.png)
 
 **Two AI routes, switchable in Settings:** Gemini through Firebase AI Logic (default, no server needed), or the
 SushrutAI server for cited answers, medicine prices and hospitals near you. If neither is reachable, the on-device
