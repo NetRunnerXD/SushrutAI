@@ -3,9 +3,9 @@
 import { Activity, ChevronRight, FileText, HeartPulse, IdCard, Phone, Plus, Ruler, Settings, ShieldAlert, Stethoscope, Syringe, User, Users, Venus, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SettingsPanel from "./settings/page";
-import { useActiveProfile } from "@/components/Family";
+import { FamilyTiers, useActiveProfile } from "@/components/Family";
 import { LayoutToggle } from "@/components/desktop/LayoutToggle";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, PageTitle } from "@/components/ui/Card";
@@ -39,6 +39,10 @@ function Seg({ value, options, onChange, label }: { value: any; options: [string
 
 function MeInner() {
   const params = useSearchParams();
+  const router = useRouter();
+  useEffect(() => {
+    if (params.get("panel") === "settings") router.replace("/me/settings");
+  }, [params, router]);
   if (params.get("panel") === "settings") return <SettingsPanel />;
   return <MeProfile />;
 }
@@ -100,11 +104,12 @@ function MeProfile() {
 
   return (
     <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1200px]">
+      <FamilyTiers />
       <div className="flex flex-wrap items-start justify-between gap-2">
         <PageTitle sub={p.is_guest && !who ? t.guestNote : undefined}>{who ? who.name : t.profileTitle}</PageTitle>
         <div className="flex flex-wrap gap-2">
           <LayoutToggle />
-          <Link href="/me?panel=settings" className="btn btn-outline"><Settings aria-hidden className="h-5 w-5" />{t.settingsTitle}</Link>
+          <Link href="/me/settings" className="btn btn-outline" aria-label={(t as any).settingsGear || t.settingsTitle}><Settings aria-hidden className="h-5 w-5" />{t.settingsTitle}</Link>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4">
