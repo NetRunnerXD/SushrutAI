@@ -1240,7 +1240,8 @@ html[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-r
 
 /* ================================================================ Orb Stage chrome
    Locked column on mobile so the bottom bar never covers content; icon rail on desktop. */
-html { --nav-h: 88px; --rail-w: 88px; }
+html { --nav-h: 88px; --rail-w: 88px; overflow-x: clip; }
+body { overflow-x: clip; }
 .app-shell {
   height: 100dvh;
   display: flex; flex-direction: column;
@@ -1373,17 +1374,29 @@ html[data-kb] .tab-bar { display: none; }
   .bottom-nav { display: none !important; }
 }
 
-/* Ask: fill the stage, thread scrolls, composer is in normal flow and never covers the list */
-.ask-page { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; }
-.ask-top { flex-shrink: 0; }
+/* Ask: fill the stage, thread scrolls, composer is in normal flow and never covers the list.
+   min-width:0 + overflow-x:clip keeps the column from blowing out past the stage
+   (flex min-content width of chips/tools), so chips can fade-scroll and the composer
+   rounded edge stays fully on-screen. */
+.ask-page {
+  display: flex; flex-direction: column; flex: 1;
+  min-height: 0; min-width: 0; width: 100%; max-width: 100%;
+  height: 100%; overflow-x: clip; box-sizing: border-box;
+}
+.ask-top { flex-shrink: 0; min-width: 0; max-width: 100%; }
 .ask-top .mb-5 { margin-bottom: 0; }
-.ask-thread { flex: 1; min-height: 0; overflow: auto; padding-bottom: 0.75rem; }
-.ask-page .composer {
+.ask-thread { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding-bottom: 0.75rem; }
+.ask-page .composer,
+.ask-compose {
   position: relative !important; bottom: auto !important;
   flex-shrink: 0; margin-top: 0; z-index: 5;
   padding-top: 0.35rem; padding-bottom: 0.35rem;
   background: var(--bg);
+  min-width: 0; width: 100%; max-width: 100%;
+  box-sizing: border-box;
 }
+.ask-page .composer > *,
+.ask-compose > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .ask-tools { display: none; }
 @media (min-width: 1024px) {
   .ask-tools { display: flex; }
@@ -1440,10 +1453,23 @@ html[data-motion="reduce"] .tool-card { animation: none; }
   z-index: 15; margin: 0 auto; display: flex; width: max-content;
 }
 
-.ask-compose { flex-shrink: 0; }
+.ask-compose { flex-shrink: 0; min-width: 0; max-width: 100%; box-sizing: border-box; }
 @media (max-width: 1023px) {
-  main.ask-screen { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0 !important; }
-  .ask-thread { flex: 1; min-height: 0; overflow: auto; }
+  main.ask-screen {
+    display: flex; flex-direction: column;
+    min-height: 0; min-width: 0;
+    padding-bottom: 0 !important;
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: none;
+    box-sizing: border-box;
+  }
+  main.ask-screen::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  main.ask-screen > div {
+    min-width: 0; max-width: 100%; width: 100%;
+    overflow-x: clip; box-sizing: border-box;
+  }
+  .ask-thread { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
 }
 
 /* Aurora wash behind Midnight (decorative, no scroll blur) */
@@ -1757,7 +1783,13 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
   margin-inline-end: 0.16em;
 }
 
-.stage-body.today-screen { padding-bottom: 0; overflow: hidden; }
+.stage-body.today-screen {
+  padding-bottom: 0;
+  overflow: hidden;
+  overflow-x: clip;
+  scrollbar-width: none;
+}
+.stage-body.today-screen::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .stage-body.today-screen > div,
 .stage-body:has(.today-page) > div,
 .stage-body :has(> .today-page) {
@@ -1766,9 +1798,15 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
 }
 
 .today-page {
+  /* Dock is overlaid at the bottom; stage padding matches its height so
+     Quick actions never sit under the chips/composer. */
+  --today-dock-h: calc(0.55rem + 3.45rem + 3.5rem + 1.15rem + var(--nav-h) + env(safe-area-inset-bottom, 0px) + 0.35rem);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1776,22 +1814,27 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
   height: 100%;
   min-width: 0;
   width: 100%;
+  max-width: 100%;
   overflow: hidden;
+  overflow-x: clip;
+  position: relative;
+  box-sizing: border-box;
 }
 .today-stage {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 1rem;
-  padding-bottom: 0.75rem;
+  padding-bottom: var(--today-dock-h);
   scrollbar-width: none;
+  box-sizing: border-box;
 }
-.today-stage::-webkit-scrollbar { display: none; }
+.today-stage::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .today-kicker {
   margin: 0 0 0.35rem;
   font-size: 0.75rem;
@@ -1830,14 +1873,19 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
   .today-stage { gap: 0.75rem; }
 }
 @media (max-width: 500px) {
+  .today-page {
+    --today-dock-h: calc(0.35rem + 3.45rem + 3.5rem + 1.15rem + var(--nav-h) + env(safe-area-inset-bottom, 0px) + 0.35rem);
+  }
   .today-page .orb-slot-hero,
-  .today-orb { width: 140px; height: 140px; max-width: 140px; margin-top: 0.15rem; }
+  .today-orb { width: 128px; height: 128px; max-width: 128px; margin-top: 0.1rem; }
   .today-prompt { font-size: 1.65rem; }
   .today-kicker { margin-bottom: 0.2rem; }
-  .today-stage { gap: 0.55rem; padding-bottom: 0.3rem; }
-  .today-label { margin-bottom: 0.35rem; }
+  .today-stage { gap: 0.5rem; }
+  .today-glance { gap: 0.85rem; }
+  .today-label { margin-bottom: 0.4rem; }
   .today-card { padding: 0.6rem 0.85rem; }
-  .today-action { min-height: 3.5rem; padding: 0.28rem 0.15rem 0.25rem; border-radius: 14px; }
+  .today-actions { gap: 0.35rem; }
+  .today-action { min-height: 3.75rem; padding: 0.4rem 0.2rem 0.35rem; border-radius: 14px; gap: 0.28rem; }
   .today-dock { padding-top: 0.35rem; }
 }
 .today-glance {
@@ -1931,29 +1979,50 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
   white-space: nowrap;
 }
 
-/* Dock: sticky above the tab bar, full content width. */
+/* Dock: overlaid at the bottom of .today-page, above the tab bar.
+   .today-stage padding-bottom equals --today-dock-h so nothing scrolls under it. */
 .today-dock {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 100%;
   flex-shrink: 0;
-  margin-top: auto;
   z-index: 16;
   padding: 0.55rem 0 calc(1.15rem + var(--nav-h) + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--bg) 12px);
+  box-sizing: border-box;
+  overflow-x: clip;
 }
 html[data-kb] .today-dock { padding-bottom: 0.75rem; }
+html[data-kb] .today-page { --today-dock-h: calc(0.55rem + 3.45rem + 3.5rem + 0.75rem + 0.35rem); }
 
 /* Slim suggestion chips (Home + Ask). */
-.suggest-row { position: relative; min-width: 0; margin: 0 0 0.55rem; overflow: hidden; }
+.suggest-row {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 0.55rem;
+  overflow: hidden;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
 .suggest-scroller {
   display: flex;
   flex-wrap: nowrap;
   gap: 0.45rem;
   align-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.15rem 1.5rem 0.25rem 0;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  box-sizing: border-box;
   mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.4rem), transparent);
   -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.4rem), transparent);
 }
@@ -2084,13 +2153,14 @@ html[data-motion="reduce"] .home-composer-hint-word {
 }
 
 @media (min-width: 1024px) {
+  .today-page { --today-dock-h: calc(0.75rem + 3.45rem + 3.75rem + 2.5rem + 0.35rem); }
   .today-stage {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
     grid-template-rows: auto 1fr;
     column-gap: 3.5rem;
     align-items: start;
-    padding-bottom: 0.75rem;
+    padding-bottom: var(--today-dock-h);
   }
   .today-lead { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; }
   .today-glance {
