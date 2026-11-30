@@ -1763,3 +1763,20 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
 }
 .home-askbar-mic { background: var(--brand); color: var(--brand-ink); }
 .home-askbar-try { grid-column: 1 / -1; margin: 0.4rem 0 0; text-align: center; }
+
+
+/* Classic assistant orb: a simple glowing sphere instead of the neural constellation. */
+html[data-orb="classic"] .orb-host { position: absolute; }
+html[data-orb="classic"] .orb-host canvas { opacity: 0; }
+html[data-orb="classic"] .orb-host::before {
+  content: "";
+  position: absolute; inset: 16%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,
+    color-mix(in srgb, var(--brand) 92%, white),
+    var(--brand) 48%,
+    color-mix(in srgb, var(--brand) 35%, #04101c));
+  box-shadow: 0 0 36px color-mix(in srgb, var(--brand) 45%, transparent);
+  pointer-events: none;
+}
+html[data-motion="reduce"][data-orb="classic"] .orb-host::before { box-shadow: none; }

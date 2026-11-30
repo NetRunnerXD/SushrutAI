@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LanguageGrid } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
-import { Steps } from "@/components/ui/Medical";
+import { Chip, Steps } from "@/components/ui/Medical";
 import { OrbSlot } from "@/components/orb/OrbStage";
 import { api, ensureSession } from "@/lib/api";
 import { bcp47, useI18n } from "@/lib/i18n";
+import { usePrefs } from "@/lib/prefs";
 import { speak } from "@/lib/voice";
 
 type Notice = { disclaimer: string; notice_version: string; purposes: { purpose: string; required: boolean; text: string }[] };
@@ -69,7 +70,8 @@ export default function Welcome() {
       {step === 0 && (
         <section className="space-y-5" aria-labelledby="w-title">
           <h2>{t.chooseLanguage}</h2>
-          <LanguageGrid />
+          <LanguageGrid leading />
+          <ComfortOnLanguage />
           {/* Start confirms the language on screen: English is preselected, so people often press Start without
               tapping it, and an unconfirmed language made the app send them back to the start after step 3. */}
           <Button size="lg" className="w-full" onClick={() => { setLang(lang); setStep(1); }}>{t.start}</Button>
@@ -132,6 +134,33 @@ export default function Welcome() {
         </section>
       )}
       </div>
+    </div>
+  );
+}
+
+
+function ComfortOnLanguage() {
+  const { t } = useI18n();
+  const { prefs, setPrefs } = usePrefs();
+  return (
+    <div className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--rim)]">
+      <div>
+        <p className="mb-1.5 font-semibold">{t.textSize}</p>
+        <div className="flex flex-wrap gap-2">
+          {([["md", "A"], ["lg", "A+"], ["xl", "A++"]] as const).map(([v, l]) => (
+            <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })}
+              className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
+          ))}
+        </div>
+      </div>
+      <label className="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={prefs.simple}
+          onChange={(e) => setPrefs({ simple: e.target.checked })} />
+        <span>
+          <span className="block font-semibold">{t.simpleMode}</span>
+          <span className="block text-[0.9375rem] text-muted">{t.simpleModeHelp}</span>
+        </span>
+      </label>
     </div>
   );
 }

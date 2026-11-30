@@ -2,7 +2,8 @@
 
 import { Camera, ChevronRight, FileText, Pill, Search } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { DoseTimeline } from "@/components/Doses";
 import { Card, CardHeader, EmptyState, PageTitle, Skeleton } from "@/components/ui/Card";
 import { DosePictogram } from "@/components/ui/Medical";
@@ -14,9 +15,11 @@ import { Refills } from "@/components/Refills";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
 
-export default function Medicines() {
+function MedicinesInner() {
   const { t } = useI18n();
-  const [q, setQ] = useState("");
+  const params = useSearchParams();
+  const catalogue = params.get("view") === "catalogue" || params.get("view") === "prices";
+  const [q, setQ] = useState(params.get("q") || "");
   const [results, setResults] = useState<any[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [mine, setMine] = useState<any[] | null>(null);
@@ -26,6 +29,11 @@ export default function Medicines() {
   useEffect(() => {
     loadMine();
     api<any[]>("/prescriptions").then(setRx).catch(() => {});
+    if ((params.get("view") === "catalogue" || params.get("view") === "prices") && (params.get("q") || "").trim().length >= 2) {
+      const qq = params.get("q")!;
+      setSearching(true);
+      api<any>(`/medicines/search?q=${encodeURIComponent(qq)}`).then((r) => setResults(r.results)).finally(() => setSearching(false));
+    }
   }, []);
 
   async function search(e?: React.FormEvent) {
@@ -38,7 +46,13 @@ export default function Medicines() {
   const active = (mine ?? []).filter((m) => !m.status || String(m.status).toLowerCase() === "active");
   return (
     <div className="stage-page space-y-5">
-      <PageTitle>{t.medsTitle}</PageTitle>
+      <PageTitle>{catalogue ? ((t as any).catTitle || t.medsTitle) : t.medsTitle}</PageTitle>
+      {catalogue && <p className="text-muted">{(t as any).catBody}</p>}
+      {!catalogue && (
+        <p className="flex flex-wrap gap-2">
+          <Link href="/medicines?view=catalogue" className="btn btn-outline">{(t as any).catTitle || "Medicine prices"}</Link>
+        </p>
+      )}
 
       <form onSubmit={search} role="search" className="stage-search flex gap-2">
         <label htmlFor="msearch" className="sr-only">{t.medsSearch}</label>
@@ -124,4 +138,9 @@ export default function Medicines() {
       </div>
     </div>
   );
+}
+
+
+export default function Medicines() {
+  return <Suspense fallback={<div className="skeleton h-40" aria-busy="true" />}><MedicinesInner /></Suspense>;
 }
