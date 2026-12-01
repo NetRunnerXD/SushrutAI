@@ -79,11 +79,10 @@ object LiveTriage {
     /** The phone's decisions for what the person just said in a live talk (no AI model). */
     fun turn(p: ConsultationEngine.Prepared, previous: TurnCards?, style: String = "direct"): Turn {
         val cards = ConsultationEngine.early(p, previous)
-        if (p.safety.escalateNow) return Turn(null, cards, "", true)
         val req = p.aiRequest(style)
         val asked = p.input.history.filter { it.role == "assistant" }.mapNotNull { it.cards?.question?.text }.distinct().takeLast(8)
-        val q = req.facts.nextQuestion?.takeIf { n -> asked.none { same(it, n) } }
-        return Turn(q, cards, contextNote(req.facts.copy(nextQuestion = q), asked, req.symptomatic), false)
+        val q = if (req.facts.allowFollowUpQuestion) req.facts.nextQuestion?.takeIf { n -> asked.none { same(it, n) } } else null
+        return Turn(q, cards, contextNote(req.facts.copy(nextQuestion = q), asked, req.symptomatic), p.safety.escalateNow)
     }
 
     /**
@@ -94,14 +93,19 @@ object LiveTriage {
         appendLine("APP CONTEXT — a silent update from the app. Do not reply to this message and do not read it aloud.")
         if (f.symptoms.isNotEmpty()) appendLine("Current complaint (stay on it): ${f.symptoms.joinToString()}.")
         if (asked.isNotEmpty()) appendLine("Already asked and answered — never ask these again: ${asked.joinToString(" | ") { "\"$it\"" }}.")
-        if (f.doctor != null || f.tests.isNotEmpty()) {
+        if (f.allowDiagnosisAndCards && (f.doctor != null || f.tests.isNotEmpty())) {
             if (f.routingAlreadySaid) appendLine("The doctor and tests were already told; do not mention them again unless asked.")
             else appendLine("Doctor to tell, exactly as given: ${f.doctor ?: "-"}${f.timing?.let { " ($it)" } ?: ""}" +
                 (if (f.tests.isNotEmpty()) "; tests: ${f.tests.joinToString()}" else "") + ".")
+        } else if (f.phase == ConsultationPhase.QUESTIONING) {
+            appendLine("DIAGNOSTIC QUESTIONING PHASE (${f.questionsAsked}/${f.maxQuestions}): Do NOT mention possible diseases, doctors, tests, or prohibited foods yet.")
         }
         when {
+            f.phase == ConsultationPhase.CONCLUDED || f.phase == ConsultationPhase.POST_CONCLUSION ->
+                appendLine("Diagnostic conclusion already reached: answer directly and ask NO questions.")
             !symptomatic -> appendLine("This is a general question: answer it and ask nothing about symptoms.")
             f.nextQuestion != null -> appendLine("End your answer with exactly this one question, in natural words, and ask no other: \"${f.nextQuestion}\"")
+            f.phase == ConsultationPhase.QUESTIONING -> appendLine("Ask ONE focused, high-value question strictly relevant to the patient's symptoms to rule out competing causes. Never ask generic filler questions, and do NOT mention diseases, doctors, tests, or foods yet.")
             else -> appendLine("Ask no new symptom question; offer one helpful next step instead.")
         }
     }
@@ -128,6 +132,7 @@ object CardDiff {
             carePlan = next.carePlan.ifEmpty { prev.carePlan },
             selfCare = next.selfCare.ifEmpty { prev.selfCare },
             watchFor = next.watchFor.ifEmpty { prev.watchFor },
+            prohibitedFood = next.prohibitedFood.ifEmpty { prev.prohibitedFood },
         )
     }
 
