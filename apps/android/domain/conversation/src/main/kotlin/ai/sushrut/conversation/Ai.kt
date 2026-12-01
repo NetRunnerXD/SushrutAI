@@ -34,6 +34,14 @@ data class DeviceFacts(
     val nextQuestion: String?,           // the interview's prioritised question (added by the device)
     /** The doctor and tests were already told in an earlier turn and haven't changed: don't say them again. */
     val routingAlreadySaid: Boolean = false,
+    val phase: ConsultationPhase = ConsultationPhase.IDLE,
+    val questionsAsked: Int = 0,
+    val minQuestions: Int = 10,
+    val maxQuestions: Int = 15,
+    /** True only when concluding (or emergency); false during the 10-15 question gathering phase. */
+    val allowDiagnosisAndCards: Boolean = false,
+    /** True during QUESTIONING; false after conclusion so the AI does not ask new diagnostic questions. */
+    val allowFollowUpQuestion: Boolean = true,
 )
 
 sealed interface AiEvent {
@@ -63,6 +71,12 @@ data class ModelAnswer(
     val sources: List<SourceDto> = emptyList(),
     /** Optional fuller explanation for "Tell me more". */
     val more: String? = null,
+    /** Foods to avoid / prohibited foods for the conclusion card. */
+    val prohibitedFood: List<String> = emptyList(),
+    /** True when the model has enough diagnostic confidence to conclude the questioning session. */
+    val readyToConclude: Boolean = false,
+    /** Specialist recommended by the model when concluding. */
+    val specialist: String? = null,
 )
 
 object Prompts {
@@ -95,9 +109,32 @@ object Prompts {
         "`possible_conditions`, `suggested_tests`, `self_care` and `watch_for`, so fill those fields fully instead. " +
         "Put any longer explanation in `more` (optional, at most 90 words, plain sentences). No headings, no bullet lists in `reply`."
 
-    fun system(lang: String, symptomatic: Boolean): String =
-        (if (symptomatic) PromptData.SYSTEM_PROMPT else PromptData.GENERAL_PROMPT).let { it[lang] ?: it.getValue("en") } +
-            "\n\n" + Persona.RULES
+    fun system(lang: String, symptomatic: Boolean, phase: ConsultationPhase = ConsultationPhase.IDLE,
+               allowDiagnosisAndCards: Boolean = true): String {
+        val base = (if (symptomatic) PromptData.SYSTEM_PROMPT else PromptData.GENERAL_PROMPT).let { it[lang] ?: it.getValue("en") }
+        val phaseRule = when {
+            phase == ConsultationPhase.QUESTIONING && !allowDiagnosisAndCards ->
+                "\n\nSTAGE OVERRIDE — DIAGNOSTIC QUESTIONING PHASE:\n" +
+                    "- You are still gathering clinical history to rule out unrelated diseases.\n" +
+                    "- Do NOT mention any possible diseases/conditions, specialist/doctor recommendations, diagnostic tests, or prohibited foods in `reply` yet.\n" +
+                    "- Set `ready_to_conclude` to `false` until you have enough clarity across duration, severity, triggers, associated symptoms, and medical history.\n" +
+                    "- Populate `possible_conditions` internally for clinical tracking only (it will NOT be shown to the patient yet).\n" +
+                    "- End `reply` with exactly ONE focused, high-value diagnostic question."
+            phase == ConsultationPhase.QUESTIONING && allowDiagnosisAndCards ->
+                "\n\nSTAGE OVERRIDE — DIAGNOSTIC CONCLUSION REACHED:\n" +
+                    "- You now have enough information. Deliver the complete end result clearly.\n" +
+                    "- Include: (1) `possible_conditions` (ranked), (2) `specialist`, (3) `suggested_tests`, and (4) `prohibited_food` (specific foods/drinks to avoid).\n" +
+                    "- Set `ready_to_conclude` to `true`.\n" +
+                    "- Do NOT ask the patient any follow-up questions in `reply` or `follow_up_questions`."
+            phase == ConsultationPhase.CONCLUDED || phase == ConsultationPhase.POST_CONCLUSION ->
+                "\n\nSTAGE OVERRIDE — POST-CONCLUSION FOLLOW-UP:\n" +
+                    "- The diagnostic conclusion has already been delivered.\n" +
+                    "- Answer the patient's follow-up or general question directly and helpfully.\n" +
+                    "- Do NOT ask any questions to the patient (end with a clear statement, not a question)."
+            else -> ""
+        }
+        return base + phaseRule + "\n\n" + Persona.RULES
+    }
 
     /** Context block sent with the patient's message (the backend's PATIENT CONTEXT / CLINICAL REASONING STATE). */
     fun context(p: ProfileFacts, f: DeviceFacts): String = buildString {
@@ -109,10 +146,19 @@ object Prompts {
         if (p.allergies.isNotEmpty()) appendLine("- Allergies: ${p.allergies.joinToString()}")
         appendLine("CLINICAL REASONING STATE (from the app's checked rules — keep your answer consistent with it)")
         if (f.symptoms.isNotEmpty()) appendLine("- Symptoms so far: ${f.symptoms.joinToString()}")
-        f.doctor?.let { appendLine("- Doctor the app recommends: $it${f.timing?.let { t -> " ($t)" } ?: ""}") }
-        if (f.tests.isNotEmpty()) appendLine("- Tests the app suggests: ${f.tests.joinToString()}")
-        if (f.routingAlreadySaid && (f.doctor != null || f.tests.isNotEmpty())) appendLine(REPEAT_RULE)
-        f.nextQuestion?.let { appendLine("- The app will ask this next, so do NOT end with a different question: \"$it\"") }
+        appendLine("- Consultation phase: ${f.phase.name} (questions asked so far: ${f.questionsAsked}/${f.maxQuestions}, min ${f.minQuestions})")
+        if (f.allowDiagnosisAndCards) {
+            f.doctor?.let { appendLine("- Doctor the app recommends: $it${f.timing?.let { t -> " ($t)" } ?: ""}") }
+            if (f.tests.isNotEmpty()) appendLine("- Tests the app suggests: ${f.tests.joinToString()}")
+            if (f.routingAlreadySaid && (f.doctor != null || f.tests.isNotEmpty())) appendLine(REPEAT_RULE)
+        } else if (f.phase == ConsultationPhase.QUESTIONING) {
+            appendLine("- DO NOT suggest any doctor, specialist, tests, or possible diseases in `reply` yet — still in diagnostic questioning.")
+        }
+        if (f.allowFollowUpQuestion) {
+            f.nextQuestion?.let { appendLine("- The app will ask this next, so do NOT end with a different question: \"$it\"") }
+        } else {
+            appendLine("- Do NOT ask any follow-up questions in your reply.")
+        }
     }
 
     /** Told once: the cards keep showing the doctor and tests, so the words never restate them. */

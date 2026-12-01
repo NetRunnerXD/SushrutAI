@@ -23,7 +23,8 @@ object Persona {
     private val CLOSER_FILLER = listOf(
         "ok", "okay", "okk", "okey", "k", "alright", "all right", "cool", "great", "perfect", "fine", "good", "nice", "sure",
         "got it", "understood", "noted", "so much", "very much", "a lot", "lot", "again", "for the help", "for your help",
-        "for helping", "for the information", "for the info", "you", "u", "sir", "madam", "doctor", "doc", "dr", "ji", "bhai",
+        "for helping", "for the information", "for the info", "for everything", "that helps", "this helps", "that's helpful",
+        "thats helpful", "helpful", "appreciate it", "i appreciate it", "appreciate", "you", "u", "sir", "madam", "doctor", "doc", "dr", "ji", "bhai",
         "dada", "didi", "sushrut", "ai", "now", "then", "for now", "really", "much", "and", "so", "yes", "yeah", "haan", "ha",
         "achha", "accha", "acha", "theek hai", "thik hai", "thik ache", "thik achhe", "bujhechi", "samajh gaya", "samajh gayi",
         "i'm", "im", "i am", "feeling", "better", "now", "much better", "anek", "onek", "bahut", "bohot", "bahut bahut", "apnake", "tomake", "aapka", "apka", "everything", "all",
@@ -67,13 +68,29 @@ object Persona {
         return out.replace(Regex("\\s+"), " ").trim() to hit
     }
 
+    private val FAREWELL_ONLY = listOf(
+        "bye", "byebye", "bye bye", "goodbye", "good bye", "see you", "see ya", "good night", "gn",
+        "alvida", "tata", "phir milenge", "abar kotha hobe", "বিদায়", "টাটা", "বাই", "শুভ রাত্রি",
+        "আবার কথা হবে", "अलविदा", "बाय", "फिर मिलेंगे", "शुभ रात्रि",
+    )
+
+    /** True only for explicit farewells ("bye", "goodbye"), never "no, thanks" during active questioning. */
+    fun isExplicitFarewell(text: String): Boolean {
+        if (text.isBlank() || '?' in text || text.length > 80 || CONTRAST.containsMatchIn(text)) return false
+        val (rest, hit) = strip(normalize(text), FAREWELL_ONLY)
+        if (!hit) return false
+        return strip(rest, CLOSER_FILLER + CLOSER_STRONG).first.isEmpty()
+    }
+
     /**
      * True when the person is only ending the conversation ("thank you", "thanks doctor", "ok bye", "that's all",
      * "dhonnobad", "ধন্যবাদ", "शुक्रिया"): a short message with a sign-off word, no question and nothing new.
      */
     fun isCloser(text: String): Boolean {
         if (text.isBlank() || '?' in text || text.length > 80 || CONTRAST.containsMatchIn(text)) return false
-        val (rest, hit) = strip(normalize(text), CLOSER_STRONG)
+        val norm = normalize(text)
+        if (norm.startsWith("no ") || norm == "no") return false
+        val (rest, hit) = strip(norm, CLOSER_STRONG)
         if (!hit) return false
         return strip(rest, CLOSER_FILLER).first.isEmpty()
     }
@@ -89,11 +106,15 @@ object Persona {
     // ---- disclaimers --------------------------------------------------------------------------------------------
 
     private val DISCLAIMER = listOf(
-        Regex("(?i)\\b(?:this|that|it|which)\\s+(?:is|'s|are|was)\\s+(?:only\\s+|just\\s+|general\\s+)*(?:health\\s+)?(?:information|info|guidance)?\\s*,?\\s*(?:and\\s+|but\\s+)?not\\s+(?:a\\s+|an\\s+)?(?:medical\\s+|formal\\s+|confirmed\\s+|definitive\\s+|clinical\\s+|final\\s+|proper\\s+)?(?:diagnosis|medical advice)\\b"),
+        Regex("(?i)\\b(?:this|that|it|which)\\s+(?:is|isn't|'s|are|was)\\s+(?:only\\s+|just\\s+|general\\s+)*(?:health\\s+)?(?:information|info|guidance)?\\s*,?\\s*(?:and\\s+|but\\s+)?(?:not|n't)\\s+(?:a\\s+|an\\s+)?(?:medical\\s+|formal\\s+|confirmed\\s+|definitive\\s+|clinical\\s+|final\\s+|proper\\s+)?(?:diagnosis|medical advice)\\b"),
+        Regex("(?i)\\b(?:this|that|it)\\s+isn't\\s+(?:a\\s+|an\\s+)?(?:medical\\s+|formal\\s+|confirmed\\s+|definitive\\s+)?diagnosis\\b"),
         Regex("(?i)\\bnot\\s+(?:a\\s+|an\\s+)?(?:medical\\s+|formal\\s+|confirmed\\s+|definitive\\s+|clinical\\s+|final\\s+|proper\\s+)?diagnosis\\b"),
+        Regex("(?i)\\b(?:i\\s+)?(?:cannot|can't|am unable to|do not|don't)\\s+(?:provide|give|make|offer)\\s+(?:a\\s+|an\\s+)?(?:medical\\s+|formal\\s+|confirmed\\s+|definitive\\s+)?diagnosis\\b"),
         Regex("(?i)\\b(?:this|it|i)\\s+(?:does\\s+not|doesn't|do\\s+not|don't|cannot|can't|can\\s+not)\\s+(?:replace|substitute\\s+for|constitute|provide|give|make)\\s+(?:a\\s+)?(?:proper\\s+|medical\\s+|professional\\s+|formal\\s+)?(?:diagnosis|medical advice)\\b"),
         Regex("(?i)\\bnot\\s+(?:a\\s+)?(?:substitute|replacement)\\s+for\\s+(?:a\\s+)?(?:professional\\s+|medical\\s+)?(?:diagnosis|medical advice|a doctor)\\b"),
-        Regex("(?i)\\b(?:this\\s+is\\s+)?not\\s+medical\\s+advice\\b"),
+        Regex("(?i)\\b(?:this|that|it)\\s+(?:information|info|guidance)\\s+is\\s+not\\s+medical\\s+advice\\s+or\\s+(?:a\\s+)?diagnosis\\b"),
+        Regex("(?i)\\bnot\\s+medical\\s+advice\\s+or\\s+(?:a\\s+)?diagnosis\\b"),
+        Regex("(?i)\\b(?:this|is|'s)?\\s*not\\s+medical\\s+advice\\b"),
         Regex("(?:নিশ্চিত\\s*)?রোগ\\s*-?\\s*নির্ণ(?:\\u09DF|\\u09AF\\u09BC)\\s*(?:ন(?:\\u09DF|\\u09AF\\u09BC)|না)"),
         Regex("(?:पक्का\\s*)?निदान\\s*(?:नहीं|नही)"),
     )

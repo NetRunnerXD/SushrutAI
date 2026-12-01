@@ -78,6 +78,7 @@ data class TurnCards(
     val carePlan: List<String> = emptyList(),
     val selfCare: List<String> = emptyList(),
     val watchFor: List<String> = emptyList(),
+    val prohibitedFood: List<String> = emptyList(),
     val stagesVisited: List<String> = emptyList(),
     val activeStage: String? = null,
     /** device | firebase | server — who wrote the reply text (cards always come from the device). */
@@ -90,6 +91,14 @@ data class TurnCards(
     val more: String? = null,
 )
 
+@Serializable
+enum class ConsultationPhase {
+    IDLE,
+    QUESTIONING,
+    CONCLUDED,
+    POST_CONCLUSION,
+}
+
 /** Per-consultation engine memory (persisted with the consultation). */
 @Serializable
 data class EngineState(
@@ -99,6 +108,10 @@ data class EngineState(
     /** How soon the told doctor was (so only a rise in urgency is told again). */
     val routingSaidUrgency: String? = null,
     val lastConditions: List<ConditionDto> = emptyList(),
+    val phase: ConsultationPhase = ConsultationPhase.IDLE,
+    val questionsAsked: Int = 0,
+    val lastTopCondition: String? = null,
+    val topConditionStreak: Int = 0,
 )
 
 /** What the user's profile tells the engine (confirmed facts only). */
