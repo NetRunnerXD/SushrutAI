@@ -1,0 +1,3191 @@
+{
+ "kermany/82": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.54,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normally positioned. No definite abnormalities are seen."
+  }
+ },
+ "kermany/38": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.54,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and normally proportioned without any obvious acute abnormalities detected."
+  }
+ },
+ "kermany/101": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.21,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and expanded, the heart size is within normal limits, and no acute abnormalities are identified. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "kermany/166": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.03,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "right mid-zone lung opacity",
+     "category": "lung_opacity",
+     "plain": "A cloudy area is visible in the middle part of the right lung.",
+     "location": "right mid lung zone",
+     "confidence": 88,
+     "box_2d": [
+      395,
+      344,
+      765,
+      508
+     ],
+     "urgent": false
+    },
+    {
+     "label": "right lower lung opacity",
+     "category": "lung_opacity",
+     "plain": "A cloudy area is visible in the lower part of the right lung.",
+     "location": "right lower lung zone",
+     "confidence": 85,
+     "box_2d": [
+      530,
+      230,
+      775,
+      377
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The left lung and heart appear generally clear, but there are cloudy areas visible in the middle and lower parts of the right lung. Please discuss these findings with your doctor for further review and management."
+  }
+ },
+ "kermany/12": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.79,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and well-expanded without signs of acute infection, fluid accumulation, or masses. The heart size and bony structures appear normal."
+  }
+ },
+ "kermany/18": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.06,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits, with no acute abnormalities seen. Please consult your physician to discuss these results."
+  }
+ },
+ "kermany/210": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.61,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and normally positioned. No significant abnormalities are seen."
+  }
+ },
+ "kermany/137": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.98,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normally positioned. No major abnormalities are visible."
+  }
+ },
+ "kermany/24": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and well-expanded without signs of consolidation or fluid accumulation. The heart size and bony structures appear normal."
+  }
+ },
+ "kermany/93": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.72,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits, with no acute abnormalities seen. Please discuss these results with your healthcare provider."
+  }
+ },
+ "kermany/149": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.28,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs and heart appear clear and well-formed with no significant abnormalities seen. There are no signs of acute infection or fluid overload."
+  }
+ },
+ "kermany/14": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.21,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and well-expanded without any major abnormalities visible. The heart and bony structures also appear normal. Please discuss these results with your doctor."
+  }
+ },
+ "kermany/129": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.51,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of an infant. The image shows clear lung fields and normal heart size within the limits of this view. No major abnormalities are clearly visible on this film."
+  }
+ },
+ "kermany/54": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.57,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear with no obvious abnormalities visible. Please discuss these results with your doctor."
+  }
+ },
+ "kermany/9": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.37,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and well-expanded without signs of consolidation or effusion. The heart size and bony structures appear normal."
+  }
+ },
+ "kermany/22": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.71,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits with no significant acute abnormalities identified. Please discuss these results with your healthcare provider for a complete evaluation."
+  }
+ },
+ "kermany/111": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.09,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear without any significant abnormalities visible. No urgent findings are noted on this film."
+  }
+ },
+ "kermany/107": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.64,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs and heart appear clear and well-formed. No obvious abnormalities or devices are seen."
+  }
+ },
+ "kermany/17": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.59,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits without any major abnormalities detected. No acute findings are seen on this image."
+  }
+ },
+ "kermany/61": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.47,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs appear clear and well-expanded without any focal infiltrates, effusions, or masses. The cardiac silhouette and bony thorax are within normal limits."
+  }
+ },
+ "kermany/23": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.73,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits, with no acute abnormalities seen. Please discuss these results with your healthcare provider for clinical correlation."
+  }
+ },
+ "kermany/141": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.43,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The image shows the lungs and surrounding chest structures clearly. No acute abnormalities or urgent conditions are identified."
+  }
+ },
+ "kermany/108": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.51,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and well-aligned with no obvious major abnormalities visible. Please discuss these results with your healthcare provider for a complete clinical evaluation."
+  }
+ },
+ "kermany/15": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.62,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and expanded without any obvious signs of infection, fluid, or other acute abnormalities. The heart and bony structures are within normal limits."
+  }
+ },
+ "kermany/144": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.42,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The image quality is good. No clear abnormalities or acute cardiopulmonary findings are seen."
+  }
+ },
+ "kermany/31": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.2,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and the heart size is within normal limits. No obvious abnormalities are seen on this image."
+  }
+ },
+ "kermany/57": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.72,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs appear clear and well-expanded without any significant abnormalities visible. The heart size and bony structures appear normal for age."
+  }
+ },
+ "kermany/231": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 6.41,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "increased bronchovascular markings",
+     "category": "lung_opacity",
+     "plain": "Prominent lung markings which may indicate mild irritation or congestion.",
+     "location": "bilateral lung fields",
+     "confidence": 75,
+     "box_2d": [
+      386,
+      172,
+      608,
+      417
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The image shows prominent lung markings on both sides, which may need to be discussed with your doctor. Overall, no critical emergency findings are identified."
+  }
+ },
+ "kermany/229": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.52,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal. No acute abnormalities are seen."
+  }
+ },
+ "fracatlas/Fractured/IMG0003183.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.75,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Tibia fracture",
+     "category": "fracture",
+     "plain": "A break in the shin bone",
+     "location": "lower leg",
+     "confidence": 99,
+     "box_2d": [
+      304,
+      342,
+      996,
+      520
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg showing the knee and shin area. There is a fracture or break visible in the shin bone (tibia). Please consult an orthopaedic specialist promptly for further evaluation and management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003478.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.69,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "upper extremity and chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray showing the upper extremity and chest of an infant. The bones and structures appear normal with no acute fractures, dislocations, or major abnormalities visible."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001050.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.44,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "pelvis and hips",
+   "view": "frog-leg lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the pelvis and hip joints. The bones and joints appear normally aligned with no obvious fractures or acute abnormalities visible. Please discuss these results with your doctor for a complete evaluation."
+  }
+ },
+ "kermany/583": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.34,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Diffuse bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "Cloudy areas in both lungs, which may mean infection or fluid.",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      374,
+      252,
+      696,
+      929
+     ],
+     "urgent": true
+    },
+    {
+     "label": "Endotracheal tube or line",
+     "category": "device",
+     "plain": "A breathing tube or catheter is visible in the upper chest.",
+     "location": "central chest",
+     "confidence": 98,
+     "box_2d": [
+      0,
+      427,
+      452,
+      497
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young patient. There are cloudy areas seen throughout both lungs and a breathing tube or catheter is present in the central chest. These findings should be reviewed promptly by a doctor."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002766.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.43,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle region. The bones of the lower leg and ankle appear intact with no obvious fracture or dislocation visible. Please consult your physician for further evaluation and correlation with your symptoms."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000332.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.09,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot in a lateral view. The bones and joints visible appear well-aligned with no acute fractures or dislocations seen. Please consult your physician to discuss these results."
+  }
+ },
+ "fracatlas/Fractured/IMG0001392.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.78,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and elbow",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and elbow. The bones and joint spaces appear normal with no obvious acute fractures or dislocations. Please consult your physician to correlate these findings with your symptoms."
+  }
+ },
+ "kermany/147": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.85,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of the lungs. The lungs and surrounding structures appear clear with no obvious acute abnormalities visible. Please discuss these results with your healthcare provider for a complete evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002608.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.74,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hip and femur",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "orthopedic hardware",
+     "category": "device",
+     "plain": "Surgical plate and screws are visible stabilizing the bone.",
+     "location": "right hip and femur",
+     "confidence": 99,
+     "box_2d": [
+      215,
+      187,
+      939,
+      525
+     ],
+     "urgent": false
+    },
+    {
+     "label": "fracture",
+     "category": "fracture",
+     "plain": "A break in the thigh bone, currently held by surgical hardware.",
+     "location": "right femur",
+     "confidence": 90,
+     "box_2d": [
+      278,
+      311,
+      617,
+      508
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the right hip and thigh bone. It shows surgical metal plates and screws in place supporting a bone fracture. Please consult your doctor for a detailed review of how the healing is progressing."
+  }
+ },
+ "kermany/161": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.68,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits with no significant acute abnormalities identified. Please discuss these results with your healthcare provider for clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002466.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.15,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and wrist. No acute fracture, dislocation, or other obvious bony abnormalities are clearly visible on this view."
+  }
+ },
+ "fracatlas/Fractured/IMG0002335.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.64,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "upper extremity",
+   "view": "unusual view",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the upper extremity showing complex positioning. There are no obvious acute findings such as fractures or dislocations identified. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "kermany/598": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.62,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "lung opacity",
+     "category": "lung_opacity",
+     "plain": "Cloudy areas in the lungs",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      180,
+      50,
+      875,
+      948
+     ],
+     "urgent": true
+    },
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "Breathing tube",
+     "location": "trachea",
+     "confidence": 95,
+     "box_2d": [
+      0,
+      485,
+      237,
+      513
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows cloudy areas in both lungs and a breathing tube in place. These findings need a doctor's attention for further evaluation and management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000157.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.49,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left wrist",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the left wrist. The bones of the wrist and hand appear intact with no obvious fracture or dislocation visible. Please consult your doctor for a complete evaluation."
+  }
+ },
+ "kermany/528": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "increased lung markings",
+     "category": "lung_opacity",
+     "plain": "Some areas of increased density in the lungs",
+     "location": "bilateral lung zones",
+     "confidence": 85,
+     "box_2d": [
+      210,
+      185,
+      870,
+      820
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young patient. There are some increased markings seen in both lungs. Please show these results to your doctor for further evaluation and management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000398.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.79,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "both knees",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray showing both knee joints. The bones and joint spaces appear normal without any obvious fractures or acute abnormalities. Please consult your doctor for a detailed evaluation."
+  }
+ },
+ "kermany/330": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.54,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "left lung opacity",
+     "category": "lung_opacity",
+     "plain": "Area of increased whiteness in the left lung.",
+     "location": "left lung",
+     "confidence": 90,
+     "box_2d": [
+      336,
+      497,
+      856,
+      804
+     ],
+     "urgent": true
+    },
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "A breathing tube seen in the upper airway/trachea.",
+     "location": "trachea",
+     "confidence": 95,
+     "box_2d": [
+      0,
+      480,
+      196,
+      520
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray showing a breathing tube in place. There is an area of increased opacity in the left lung that needs doctor's review."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001321.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 4.7,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "abdomen and pelvis",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the abdomen and pelvis. No acute bony abnormalities, fractures, or gross organ pathology are clearly seen on this film. Please consult your physician for clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002377.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.72,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "arm and wrist",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the arm and wrist. The bones of the forearm and elbow appear intact and normally aligned without any obvious fractures or dislocations visible on this view."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000130.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.89,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the knee joint taken from the side. The bones and joint spaces appear within normal limits with no acute fracture or dislocation seen. Please consult your doctor for a complete physical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000607.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.69,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "anteroposterior",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle. The bones and joints appear well-aligned and intact with no obvious fractures or acute bone abnormalities visible. Please discuss these results with your doctor for further evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003037.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.34,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot. The bones and joints appear normal with no obvious fractures or abnormalities visible. Please discuss these results with your doctor for confirmation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000780.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.21,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knees",
+   "view": "AP and lateral",
+   "image_quality": "limited",
+   "findings": [],
+   "summary": "This is an X-ray of the knee joints shown in multiple views. The image quality is limited due to cropping and alignment issues. No acute fractures or urgent abnormalities are clearly identified."
+  }
+ },
+ "kermany/358": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.02,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "left lung opacity",
+     "category": "lung_opacity",
+     "plain": "Cloudiness or white area visible in the left lung",
+     "location": "left chest",
+     "confidence": 95,
+     "box_2d": [
+      342,
+      608,
+      658,
+      866
+     ],
+     "urgent": true
+    },
+    {
+     "label": "line or catheter",
+     "category": "device",
+     "plain": "A thin medical tube is visible in the chest",
+     "location": "central chest",
+     "confidence": 90,
+     "box_2d": [
+      30,
+      314,
+      555,
+      495
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows cloudiness in the left lung and a medical tube in the chest. Please discuss these findings with your doctor for further evaluation."
+  }
+ },
+ "kermany/56": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.82,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear with no obvious acute abnormalities visible. Please review these results with your healthcare provider for a complete evaluation."
+  }
+ },
+ "kermany/283": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.04,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Endotracheal tube",
+     "category": "device",
+     "plain": "A breathing tube is visible in the windpipe.",
+     "location": "trachea",
+     "confidence": 98,
+     "box_2d": [
+      25,
+      455,
+      417,
+      508
+     ],
+     "urgent": false
+    },
+    {
+     "label": "Umbilical catheter",
+     "category": "device",
+     "plain": "A medical line is seen overlying the chest and abdomen.",
+     "location": "central chest and abdomen",
+     "confidence": 95,
+     "box_2d": [
+      410,
+      419,
+      684,
+      617
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant showing expected medical support devices including a breathing tube and catheter. There are no other acute findings noted."
+  }
+ },
+ "fracatlas/Fractured/IMG0000019.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.51,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left wrist",
+   "view": "PA and lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the left wrist and hand showing multiple overlapping views. No obvious acute fracture or dislocation is clearly identified. Please consult your doctor for a formal review and correlation with your physical symptoms."
+  }
+ },
+ "kermany/266": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.74,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "left lung opacity and pleural effusion",
+     "category": "effusion",
+     "plain": "There is fluid accumulation and cloudiness in the left side of the chest.",
+     "location": "left hemithorax",
+     "confidence": 95,
+     "box_2d": [
+      371,
+      555,
+      680,
+      815
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right upper lung opacity",
+     "category": "lung_opacity",
+     "plain": "There is some cloudiness in the upper right lung.",
+     "location": "right upper zone",
+     "confidence": 85,
+     "box_2d": [
+      188,
+      269,
+      393,
+      442
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of the lungs. It shows fluid and increased haziness on the left side, along with some patches on the right. Please consult your doctor for further evaluation and management."
+  }
+ },
+ "kermany/361": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.57,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "line or catheter",
+     "category": "device",
+     "plain": "A thin tube or line is visible overlying the upper chest.",
+     "location": "upper chest",
+     "confidence": 90,
+     "box_2d": [
+      10,
+      313,
+      206,
+      502
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant, showing an image of the chest and lungs with a visible line or catheter. Please review these findings with your doctor for full evaluation."
+  }
+ },
+ "kermany/286": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral lung opacity",
+     "category": "lung_opacity",
+     "plain": "cloudy areas visible in both lungs",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      181,
+      194,
+      911,
+      843
+     ],
+     "urgent": true
+    },
+    {
+     "label": "medical device",
+     "category": "device",
+     "plain": "medical tubing visible entering the chest",
+     "location": "right chest and neck",
+     "confidence": 90,
+     "box_2d": [
+      0,
+      99,
+      998,
+      221
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant showing cloudy areas in both lungs and visible medical tubing. Please consult your doctor for a detailed evaluation and review of these findings."
+  }
+ },
+ "fracatlas/Fractured/IMG0002999.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.53,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hands",
+   "view": "other",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray image showing two hands holding each other. No anatomical abnormalities or fractures are identified on this image."
+  }
+ },
+ "kermany/11": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.17,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and within normal limits, with no acute abnormalities seen. Please discuss these results with your doctor."
+  }
+ },
+ "fracatlas/Fractured/IMG0000058.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.84,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left upper limb and elbow",
+   "view": "anteroposterior",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the left arm and elbow of a young child. The bones appear aligned and normal for this age group, with no clear fractures or dislocations seen. Please consult your physician for a full clinical evaluation."
+  }
+ },
+ "kermany/448": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.65,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "cloudy patches or spots visible in both lungs",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      188,
+      77,
+      853,
+      915
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows hazy spots and shadows in both lungs. Please consult your doctor for a complete evaluation and guidance."
+  }
+ },
+ "fracatlas/Fractured/IMG0002301.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.88,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "both lower legs",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "fibula fracture",
+     "category": "fracture",
+     "plain": "A break in the thin bone of the lower leg.",
+     "location": "patient's left lower leg",
+     "confidence": 95,
+     "box_2d": [
+      388,
+      834,
+      453,
+      873
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of both lower legs. There is a fracture seen in the fibula bone of the left lower leg. Please consult a doctor for a proper evaluation and treatment plan."
+  }
+ },
+ "kermany/452": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.87,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "cloudy patches or haziness seen in both lungs",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      188,
+      114,
+      1000,
+      874
+     ],
+     "urgent": true
+    },
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "a breathing tube placed in the windpipe",
+     "location": "central trachea",
+     "confidence": 95,
+     "box_2d": [
+      0,
+      461,
+      233,
+      497
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray showing a breathing tube in place. There are widespread hazy patches seen in both lungs that require prompt medical attention from your doctor."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002151.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.24,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and hand",
+   "view": "axial",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the wrist and hand. No acute fracture or other significant abnormality is clearly visible on this view. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003011.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.26,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and hand",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the wrist and hand. The bones appear normally aligned without any obvious signs of fracture or acute bony injury. Please consult your physician for a complete evaluation."
+  }
+ },
+ "kermany/522": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.66,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs appear clear and the heart size is within normal limits. There are no obvious acute findings seen on this image."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003004.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.37,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "extremities",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray image showing the lower leg and hand/wrist region. The bones appear normal in alignment and structure with no obvious fractures or acute injuries visible. Please discuss these results with your healthcare provider for further interpretation."
+  }
+ },
+ "fracatlas/Fractured/IMG0001870.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.07,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot. The bones appear intact without any obvious fractures or dislocations. Please consult your physician to discuss these findings in detail."
+  }
+ },
+ "fracatlas/Fractured/IMG0002086.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.83,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left elbow and forearm",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "supracondylar fracture of humerus",
+     "category": "fracture",
+     "plain": "A bone break is seen in the lower part of the upper arm bone near the elbow.",
+     "location": "left elbow",
+     "confidence": 95,
+     "box_2d": [
+      319,
+      584,
+      762,
+      831
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the left arm including the elbow and forearm. There is a fracture visible near the elbow joint. Please show these results to a doctor promptly for proper care and treatment."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002142.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.51,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right knee",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the right knee joint showing the bones of the lower thigh, upper shin, and knee cap. The bones and joint spaces appear normal with no obvious fractures or abnormalities visible."
+  }
+ },
+ "kermany/514": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 20.44,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "Areas of increased whiteness or shadowing in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      188,
+      107,
+      856,
+      881
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows abnormal shadowing or haziness in both lungs. Please show these results to your doctor for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002565.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.73,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and forearm",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "distal radius fracture",
+     "category": "fracture",
+     "plain": "A break in the lower end of the radius bone of the forearm, seen inside a splint.",
+     "location": "wrist",
+     "confidence": 95,
+     "box_2d": [
+      423,
+      584,
+      520,
+      715
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the wrist and forearm showing a break in the wrist bone. An immobilization splint is in place. Please consult an orthopedist to review these images and confirm the treatment plan."
+  }
+ },
+ "kermany/419": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 15.82,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness and areas of increased density in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      37,
+      116,
+      963,
+      903
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are widespread areas of increased haziness throughout both lungs. Please show this image to your doctor for further evaluation and care."
+  }
+ },
+ "kermany/591": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.21,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Cardiac device",
+     "category": "device",
+     "plain": "A medical device such as a closure device or stent is visible in the heart region.",
+     "location": "center chest",
+     "confidence": 99,
+     "box_2d": [
+      516,
+      319,
+      755,
+      484
+     ],
+     "urgent": false
+    },
+    {
+     "label": "Central venous catheter",
+     "category": "device",
+     "plain": "A medical tube extends down into the upper central chest.",
+     "location": "upper central chest",
+     "confidence": 95,
+     "box_2d": [
+      75,
+      303,
+      396,
+      390
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray showing a cardiac medical device and a catheter tube in place. The lungs are largely clear without obvious acute infection or fluid buildup. Please discuss these findings with your doctor to ensure everything is functioning as expected."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000635.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.24,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the knee joint. The bones and joint spaces appear normal with no obvious signs of fracture, dislocation, or other acute abnormalities. Please consult your doctor for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000065.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.42,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left shoulder",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the left shoulder and upper chest area. The bones and joints visible appear normal with no obvious fractures or dislocations seen. Please consult your physician for a complete evaluation and further guidance."
+  }
+ },
+ "kermany/387": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Cardiomegaly",
+     "category": "cardiomegaly",
+     "plain": "Enlarged heart shadow",
+     "location": "center of the chest",
+     "confidence": 90,
+     "box_2d": [
+      386,
+      237,
+      659,
+      421
+     ],
+     "urgent": true
+    },
+    {
+     "label": "Medical device",
+     "category": "device",
+     "plain": "Line or tube overlying the chest",
+     "location": "upper central chest",
+     "confidence": 85,
+     "box_2d": [
+      18,
+      431,
+      350,
+      508
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The heart appears enlarged and there is a medical tube visible in the chest. Please discuss these findings with your doctor for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003797.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.24,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot. The bones of the foot and ankle appear normal with no obvious fractures, dislocations, or major abnormalities detected. Please consult your physician for clinical correlation."
+  }
+ },
+ "kermany/531": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.76,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "right lower zone lung opacity",
+     "category": "lung_opacity",
+     "plain": "An area of increased density in the lower right lung.",
+     "location": "right lower lung zone",
+     "confidence": 88,
+     "box_2d": [
+      392,
+      126,
+      622,
+      381
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The image shows some opacity in the right lower lung area which may need further evaluation by a doctor. Please discuss these findings with your healthcare provider for proper context."
+  }
+ },
+ "kermany/275": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.36,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "complete left lung opacification",
+     "category": "lung_opacity",
+     "plain": "There is extensive cloudiness and whitening throughout the entire left lung area.",
+     "location": "left lung",
+     "confidence": 95,
+     "box_2d": [
+      0,
+      483,
+      1000,
+      1000
+     ],
+     "urgent": true
+    },
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "A breathing tube is visible inside the windpipe.",
+     "location": "central trachea",
+     "confidence": 95,
+     "box_2d": [
+      0,
+      452,
+      339,
+      563
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows extensive cloudiness across the left lung and a breathing tube positioned in the airway. Please consult a doctor promptly to discuss these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003702.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.18,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "oblique",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot. The bones and joints appear unremarkable with no obvious fractures or acute bony abnormalities visible. Please consult your physician for a full clinical correlation."
+  }
+ },
+ "kermany/409": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.4,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs and heart appear clear and well-expanded without any obvious acute abnormalities. Please consult your physician to correlate these findings with the clinical symptoms."
+  }
+ },
+ "kermany/582": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.38,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "left lung opacity",
+     "category": "lung_opacity",
+     "plain": "Cloudiness or white area seen in the left lung.",
+     "location": "left lung",
+     "confidence": 95,
+     "box_2d": [
+      201,
+      355,
+      622,
+      946
+     ],
+     "urgent": true
+    },
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "A breathing tube is visible in the airway.",
+     "location": "trachea",
+     "confidence": 98,
+     "box_2d": [
+      0,
+      423,
+      497,
+      513
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray showing the lungs and breathing tube. There is widespread cloudiness in the left lung that needs medical attention. Please consult your doctor to review these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002889.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.67,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot. The bones and joints visible in the image appear within normal limits with no obvious fractures or acute bony abnormalities. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002627.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.83,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear generally clear with no major abnormalities noted. A necklace is visible overlying the chest region. Please consult your doctor for a complete evaluation."
+  }
+ },
+ "kermany/223": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 16.87,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs appear clear and expanded without any obvious focal infection, mass, or fluid collection. The heart size is within normal limits and the bones appear intact."
+  }
+ },
+ "kermany/561": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.62,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "A breathing tube is visible inside the windpipe.",
+     "location": "central trachea",
+     "confidence": 95,
+     "box_2d": [
+      0,
+      392,
+      331,
+      461
+     ],
+     "urgent": true
+    },
+    {
+     "label": "lung opacity",
+     "category": "lung_opacity",
+     "plain": "Hazy areas and changes in the lung tissue.",
+     "location": "bilateral upper and mid lungs",
+     "confidence": 90,
+     "box_2d": [
+      53,
+      532,
+      281,
+      715
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray showing a breathing tube in place. There are changes visible in both lungs that require a doctor's evaluation and management. Please discuss these findings with the treating physician."
+  }
+ },
+ "kermany/227": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 17.28,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and normal. No acute abnormalities are seen on this image."
+  }
+ },
+ "fracatlas/Fractured/IMG0003519.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.62,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "distal fibula fracture",
+     "category": "fracture",
+     "plain": "A break in the outer bone of the lower leg.",
+     "location": "lower leg",
+     "confidence": 95,
+     "box_2d": [
+      235,
+      508,
+      537,
+      617
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the ankle and foot. There is a break visible in the outer bone of the lower leg near the ankle joint. Please show this image to a doctor for further evaluation and management."
+  }
+ },
+ "kermany/510": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.9,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of increased density in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      198,
+      172,
+      888,
+      874
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray. There are notable cloudy areas or opacities seen in both lungs, which may need a doctor's attention for further evaluation. Please discuss these findings with your physician."
+  }
+ },
+ "kermany/506": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.12,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral perihilar lung opacities",
+     "category": "lung_opacity",
+     "plain": "Areas of increased cloudiness or haziness in both lungs near the center.",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      210,
+      185,
+      680,
+      830
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The image shows some haziness in the central areas of both lungs. Please consult your physician to review these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003282.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.19,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the ankle and foot taken from the side. The bones and joints appear to be within normal limits with no obvious acute fracture or dislocation seen. Please consult your physician to review these findings together with your symptoms."
+  }
+ },
+ "kermany/533": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.89,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs and surrounding structures appear clear with no obvious acute abnormalities visible. Please discuss these results with your doctor for a complete evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002628.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.4,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "left shoulder and upper chest",
+   "view": "AP",
+   "image_quality": "limited",
+   "findings": [
+    {
+     "label": "glenohumeral joint dislocation",
+     "category": "dislocation",
+     "plain": "The shoulder joint appears out of its normal position.",
+     "location": "left shoulder",
+     "confidence": 95,
+     "box_2d": [
+      188,
+      301,
+      335,
+      626
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the left shoulder and upper chest area. The image shows that the left shoulder joint is dislocated. Please consult an orthopedist promptly for proper management."
+  }
+ },
+ "kermany/391": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.98,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Widened mediastinum / Right paratracheal opacity",
+     "category": "lung_opacity",
+     "plain": "There is a widened area in the center of the chest around the breathing tube and heart.",
+     "location": "mediastinum and right paratracheal region",
+     "confidence": 90,
+     "box_2d": [
+      386,
+      309,
+      876,
+      521
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The image shows a widened appearance in the central part of the chest. Please consult your physician to discuss these findings further."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000318.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.74,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower limb and hand",
+   "view": "oblique",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray showing the lower leg and hand/wrist region. The bones appear intact with normal alignment and no obvious acute abnormalities visible in this view. Please consult your physician for a complete clinical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003323.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.29,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg and foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the lower leg and foot. No acute fracture, dislocation, or other obvious abnormalities are seen on this view. Please discuss these results with your doctor."
+  }
+ },
+ "fracatlas/Fractured/IMG0001351.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.33,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "fracture",
+     "category": "fracture",
+     "plain": "A fracture is noted in the bone of the foot.",
+     "location": "midfoot",
+     "confidence": 90,
+     "box_2d": [
+      570,
+      500,
+      642,
+      561
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the foot. The image shows a bone fracture in the midfoot region which requires medical attention. Please consult a doctor for a full evaluation and treatment plan."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000305.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.36,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the knee showing two standard views. The bones and joint spaces appear normal without any visible fracture, dislocation, or other acute abnormalities. Please consult your physician to discuss these results in the context of your overall health."
+  }
+ },
+ "fracatlas/Fractured/IMG0002614.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.74,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "orthopedic fixation plates",
+     "category": "device",
+     "plain": "Surgical metal plates used to stabilize bone fractures",
+     "location": "radius and ulna of the forearm",
+     "confidence": 99,
+     "box_2d": [
+      312,
+      405,
+      513,
+      485,
+      399,
+      308,
+      617,
+      363
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the forearm showing surgical fixation plates attached to the bones. There are no other acute abnormalities visible. Please discuss these findings with your doctor."
+  }
+ },
+ "fracatlas/Fractured/IMG0002408.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 17.04,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the forearm and wrist. The bones of the forearm and wrist appear intact with no obvious fractures or joint dislocations visible. Please discuss these results with your doctor for a complete evaluation."
+  }
+ },
+ "kermany/466": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.42,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of an infant. The lungs and heart appear clear without any significant acute abnormalities visible. Please review these results with your doctor."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000303.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 17.29,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "multiple views",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot showing multiple views. No acute fractures, dislocations, or other significant abnormalities are clearly visible on this film. Please consult your physician to correlate these findings with your symptoms."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003525.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.9,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "pelvis",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the pelvis and hips. The bones and joint spaces appear normal with no obvious fractures, dislocations, or major abnormalities seen. Please consult your physician to discuss these findings in detail."
+  }
+ },
+ "fracatlas/Fractured/IMG0002547.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.68,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right arm and chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "fracture",
+     "category": "fracture",
+     "plain": "a bone fracture in the forearm",
+     "location": "right forearm",
+     "confidence": 95,
+     "box_2d": [
+      521,
+      344,
+      606,
+      450
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray showing the right arm and chest of a young patient. A bone fracture is visible in the right forearm. Please consult a doctor promptly to discuss these findings and determine the appropriate treatment."
+  }
+ },
+ "kermany/472": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.27,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of an infant. The image shows the lungs and surrounding chest structures. No significant abnormalities are clearly visible, but please review these results with your doctor."
+  }
+ },
+ "fracatlas/Fractured/IMG0001152.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.75,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist",
+   "view": "axial",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray view of the wrist. No clear signs of acute fracture, dislocation, or other major abnormalities are identified on this view."
+  }
+ },
+ "kermany/394": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "left pleural effusion and lung opacity",
+     "category": "effusion",
+     "plain": "Fluid or increased density in the left lung area.",
+     "location": "left hemithorax",
+     "confidence": 95,
+     "box_2d": [
+      184,
+      577,
+      952,
+      992
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lower zone opacity",
+     "category": "lung_opacity",
+     "plain": "Patches of increased whiteness in the right lower lung.",
+     "location": "right lower zone",
+     "confidence": 85,
+     "box_2d": [
+      664,
+      187,
+      868,
+      547
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows significant cloudiness and fluid collection in the left chest area, along with some patches in the right lower lung. These findings should be reviewed promptly by your doctor."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000584.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.23,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left elbow",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the elbow in a side view. The bones and joint spaces appear normal with no obvious fractures or dislocations seen. Please discuss these results with your doctor for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002225.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.35,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the forearms and wrists. The bones and joints appear generally normal with no obvious fractures or dislocations seen. Please consult your physician to review these findings."
+  }
+ },
+ "fracatlas/Fractured/IMG0001428.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.23,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hands",
+   "view": "artistic",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an artistic X-ray image showing two hands holding each other. The image displays the bones of both hands and wrists. There are no medical findings or abnormalities visible on this film."
+  }
+ },
+ "kermany/294": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.75,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "A breathing tube is visible within the airway.",
+     "location": "central trachea",
+     "confidence": 98,
+     "box_2d": [
+      21,
+      418,
+      342,
+      462
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. A breathing tube is seen in place within the airway. Please show this image to your healthcare provider to discuss the findings and follow-up care."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002113.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.29,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "oblique",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot. The bones and joints appear generally intact without any obvious acute fracture or dislocation clearly seen. Please discuss these results with your healthcare provider for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002334.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 5.3,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left elbow and arm",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "supracondylar humerus fracture",
+     "category": "fracture",
+     "plain": "A break in the lower part of the upper arm bone near the elbow.",
+     "location": "left lower humerus",
+     "confidence": 95,
+     "box_2d": [
+      301,
+      561,
+      456,
+      838
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the left arm and elbow. There is a fracture seen in the lower part of the upper arm bone near the elbow joint. Please consult a doctor promptly for proper evaluation and management."
+  }
+ },
+ "kermany/74": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.98,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs and heart appear clear and well-formed. No major abnormalities are visible on this radiograph."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003536.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 15.16,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot. The bones and joints appear to be within normal limits with no clear signs of fracture or dislocation visible. Please consult your physician for clinical correlation."
+  }
+ },
+ "kermany/339": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.2,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "endotracheal tube or line",
+     "category": "device",
+     "plain": "a medical tube is visible in the upper chest",
+     "location": "upper central chest",
+     "confidence": 95,
+     "box_2d": [
+      21,
+      383,
+      431,
+      485
+     ],
+     "urgent": false
+    },
+    {
+     "label": "lung opacity",
+     "category": "lung_opacity",
+     "plain": "cloudy areas or increased density within the lung fields",
+     "location": "bilateral lungs",
+     "confidence": 85,
+     "box_2d": [
+      383,
+      138,
+      902,
+      965
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the chest of an infant showing a medical tube in place and some increased density in both lung fields. A doctor should review these findings alongside the child's clinical condition."
+  }
+ },
+ "kermany/264": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 17.3,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The heart and lungs appear generally clear without any obvious acute abnormalities. Please discuss these findings with your healthcare provider for further evaluation."
+  }
+ },
+ "kermany/488": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Central venous catheter",
+     "category": "device",
+     "plain": "A thin tube (catheter) placed in the chest for medical treatment.",
+     "location": "upper chest",
+     "confidence": 95,
+     "box_2d": [
+      210,
+      342,
+      375,
+      485
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. A catheter tube is visible in the upper chest. Please show this image and report to your doctor to review the findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0004020.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.91,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "oblique",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle region. No obvious bone fractures or acute abnormalities are clearly visible on this view. Please discuss these images with your treating physician for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002575.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.41,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and elbow",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "fracture",
+     "category": "fracture",
+     "plain": "A break in the bone is visible.",
+     "location": "forearm",
+     "confidence": 90,
+     "box_2d": [
+      193,
+      237,
+      281,
+      335
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an x-ray of the forearm. A bone fracture is visible and requires prompt medical attention. Please consult a doctor for further evaluation and management."
+  }
+ },
+ "kermany/550": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.56,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of an infant. The image quality is good. No definite abnormalities are clearly visible on this view."
+  }
+ },
+ "kermany/520": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.69,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "Diffuse haziness and increased white areas spread across both lungs.",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      210,
+      100,
+      900,
+      880
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are widespread hazy areas visible across both lungs which should be evaluated promptly by a doctor."
+  }
+ },
+ "kermany/502": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.06,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "bilateral lung infiltrates",
+     "category": "lung_opacity",
+     "plain": "Areas of increased haziness or markings in both lungs",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      180,
+      52,
+      940,
+      950
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a pediatric patient. There are increased lung markings and haziness visible in both lungs. Please consult your physician to review these findings."
+  }
+ },
+ "kermany/526": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.71,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "right lung opacity",
+     "category": "lung_opacity",
+     "plain": "An area of haziness or whitening in the right lung.",
+     "location": "right lung",
+     "confidence": 88,
+     "box_2d": [
+      211,
+      155,
+      711,
+      415
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There is some increased haziness noted in the right lung. Please show these results to your doctor for further review and management."
+  }
+ },
+ "fracatlas/Fractured/IMG0002404.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.85,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "tibia and fibula",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "orthopedic hardware fixation",
+     "category": "device",
+     "plain": "surgical plates and screws are present fixing the bones",
+     "location": "lower leg",
+     "confidence": 99,
+     "box_2d": [
+      210,
+      107,
+      747,
+      778
+     ],
+     "urgent": false
+    },
+    {
+     "label": "fracture healing or stabilization",
+     "category": "fracture",
+     "plain": "lines indicating bone fracture sites being held by hardware",
+     "location": "lower leg",
+     "confidence": 95,
+     "box_2d": [
+      433,
+      508,
+      576,
+      576
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg showing surgical plates and screws holding the bones in place. The metal hardware is clearly visible and stabilizes the bone structure. Please consult your doctor for a complete review of your healing process."
+  }
+ },
+ "fracatlas/Fractured/IMG0003704.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.26,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg and ankle",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the lower leg and ankle. No obvious bone fracture or dislocation is clearly visible on this view. Please consult your physician for further review and management."
+  }
+ },
+ "fracatlas/Fractured/IMG0002791.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.51,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "internal fixation device",
+     "category": "device",
+     "plain": "An orthopedic plate and screws are present along the lower leg bone.",
+     "location": "lower leg and ankle",
+     "confidence": 98,
+     "box_2d": [
+      0,
+      296,
+      730,
+      755
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the ankle and lower leg in a lateral view. An orthopedic fixation device is visible along the lower leg bone, likely from prior surgery. Please show these images to your treating doctor to review your healing progress."
+  }
+ },
+ "kermany/487": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.88,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Diffuse lung opacity",
+     "category": "lung_opacity",
+     "plain": "Cloudiness or white areas seen in both lungs",
+     "location": "Both lungs",
+     "confidence": 95,
+     "box_2d": [
+      189,
+      75,
+      878,
+      936
+     ],
+     "urgent": true
+    },
+    {
+     "label": "Medical line or catheter",
+     "category": "device",
+     "plain": "A tube or line visible entering the upper chest area",
+     "location": "Upper mediastinum and left chest",
+     "confidence": 90,
+     "box_2d": [
+      79,
+      393,
+      290,
+      750
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the chest showing widespread changes in both lungs and a medical line in place. These findings require evaluation by a doctor."
+  }
+ },
+ "fracatlas/Fractured/IMG0001380.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.38,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and forearm",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "distal radius and ulna fracture",
+     "category": "fracture",
+     "plain": "A break in the bones of the forearm near the wrist",
+     "location": "wrist and distal forearm",
+     "confidence": 95,
+     "box_2d": [
+      182,
+      369,
+      996,
+      715
+     ],
+     "urgent": true
+    },
+    {
+     "label": "orthopedic cast",
+     "category": "device",
+     "plain": "A cast is present around the forearm and wrist",
+     "location": "forearm and wrist",
+     "confidence": 98,
+     "box_2d": [
+      182,
+      401,
+      996,
+      706
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the forearm and wrist showing a fracture near the wrist joint. A cast is in place to immobilize the area. Please consult your doctor for a detailed review and follow-up care."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001241.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 14.77,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and wrist showing standard views. No acute fractures or dislocations are identified. The bones appear intact with normal alignment."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001862.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.56,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "pelvis",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of your pelvis. The bones of the pelvis and both hip joints appear normal with no obvious fractures or dislocations seen. Please consult your physician to correlate these findings with your symptoms."
+  }
+ },
+ "kermany/34": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 17.13,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and expanded properly, and the heart size is normal. No acute abnormalities are seen on this image."
+  }
+ },
+ "fracatlas/Fractured/IMG0002480.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.24,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "elbow",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "fracture",
+     "category": "fracture",
+     "plain": "Break in the bone",
+     "location": "humerus",
+     "confidence": 95,
+     "box_2d": [
+      115,
+      347,
+      439,
+      452
+     ],
+     "urgent": true
+    },
+    {
+     "label": "orthopedic cast",
+     "category": "device",
+     "plain": "Plaster cast",
+     "location": "elbow and forearm",
+     "confidence": 99,
+     "box_2d": [
+      0,
+      220,
+      786,
+      994
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the elbow and forearm showing a protective cast. A break in the upper arm bone is visible and needs medical follow-up."
+  }
+ },
+ "fracatlas/Fractured/IMG0003310.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.85,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the wrist. The bones of the wrist and hand appear intact with no obvious fractures seen. Please discuss these results with your healthcare provider for further evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002057.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.25,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the knee in a lateral view. The bones and joint spaces appear normal with no obvious fractures, dislocations, or major abnormalities visible."
+  }
+ },
+ "kermany/160": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.81,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a child. The lungs appear clear without any significant areas of abnormal opacity, effusion, or other acute abnormalities. The heart size appears normal. Please consult your physician for clinical correlation."
+  }
+ },
+ "kermany/307": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.71,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "complete left lung opacity",
+     "category": "lung_opacity",
+     "plain": "cloudiness or whitening across the entire left lung",
+     "location": "left lung",
+     "confidence": 98,
+     "box_2d": [
+      210,
+      342,
+      867,
+      904
+     ],
+     "urgent": true
+    },
+    {
+     "label": "endotracheal tube",
+     "category": "device",
+     "plain": "breathing tube placed in the airway",
+     "location": "trachea",
+     "confidence": 95,
+     "box_2d": [
+      138,
+      418,
+      344,
+      453
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There is significant cloudiness covering the entire left lung, and a breathing tube is visible in the airway. Please consult a doctor promptly to review these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000563.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.49,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and hand",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "distal radius fracture",
+     "category": "fracture",
+     "plain": "A break in the lower end of the radius bone of the forearm",
+     "location": "wrist area",
+     "confidence": 90,
+     "box_2d": [
+      386,
+      337,
+      431,
+      401
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the wrist and hand. A break is visible in the lower radius bone of the forearm. Please consult a doctor promptly for proper care and management."
+  }
+ },
+ "kermany/424": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.28,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs appear clear without significant opacities or fluid collections. No acute abnormalities are seen on this view."
+  }
+ },
+ "kermany/326": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.34,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The image shows the lungs and heart within normal limits with no clear abnormalities visible. Please discuss the results with your doctor for full evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0000750.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.63,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and hand",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the wrist and hand. The bones appear aligned and there are no clear signs of a fracture visible. Please consult your physician for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003564.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.48,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and forearm",
+   "view": "PA",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the wrist and forearm. The bones of the forearm, wrist, and hand appear intact with no obvious fractures or acute abnormalities visible. Please discuss these results with your doctor for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003467.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.46,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "leg",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray image of the lower leg. The bones of the tibia and fibula appear intact without any obvious signs of fracture or dislocation visible. Please consult a doctor to review these images in the context of your symptoms."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000297.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.88,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "feet",
+   "view": "multiple views",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the feet shown in multiple views. The bones appear normal with no obvious fractures or acute bone abnormalities visible. Please consult your physician for clinical correlation and review."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003089.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 15.98,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hand and wrist",
+   "view": "oblique",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the hand and wrist. No acute fractures or dislocations are identified in the visible bones. Please consult your physician for a complete clinical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001601.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.65,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and elbow",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an x-ray of the forearm and elbow. The bones visible in the arm appear intact without clear signs of acute fracture or dislocation. Please consult your physician for a complete professional review."
+  }
+ },
+ "fracatlas/Fractured/IMG0003419.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 16.73,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "elbow",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "orthopedic fixation pins",
+     "category": "device",
+     "plain": "surgical pins used to hold bone fragments in place",
+     "location": "elbow joint",
+     "confidence": 98,
+     "box_2d": [
+      321,
+      388,
+      493,
+      479
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the elbow showing surgical fixation pins in place across the joint. The hardware appears intact. Please discuss these findings with your orthopedic doctor."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002013.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.65,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and wrist showing the bones of the lower arm, wrist, and hand. The bones appear intact with normal alignment and no obvious fractures or acute abnormalities are seen. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003671.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.4,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest and head",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "Clavicle fracture",
+     "category": "fracture",
+     "plain": "A break in the collarbone on the upper left side of the chest.",
+     "location": "left clavicle",
+     "confidence": 95,
+     "box_2d": [
+      362,
+      597,
+      396,
+      688
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the chest and head. The lungs and heart appear clear, but there is a break visible in the left collarbone. Please consult a doctor for a proper evaluation and treatment plan."
+  }
+ },
+ "kermany/204": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.1,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "increased lung markings",
+     "category": "lung_opacity",
+     "plain": "some areas of increased whiteness or texture in the lungs",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      231,
+      217,
+      646,
+      871
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are some increased markings seen in both lungs which may need further medical review by your doctor. The bones and heart appear generally clear."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001677.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.44,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right shoulder and upper thorax",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray showing the right shoulder and upper right chest region. The bones and soft tissues appear unremarkable with no obvious acute fractures, dislocations, or major abnormalities visible in this view. Please consult your physician for a complete evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0004349.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.39,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left shoulder and humerus",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the left shoulder and upper arm area. No acute fractures, dislocations, or other significant bony abnormalities are clearly seen in this view. Please discuss these results with your doctor for further guidance."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003690.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.41,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right shoulder",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the right shoulder and surrounding upper chest area. The bones and joint alignment appear normal with no obvious signs of fracture, dislocation, or other acute abnormalities visible. Please discuss these results with your healthcare provider for a complete clinical evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002455.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.47,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and distal lower leg",
+   "view": "lateral",
+   "image_quality": "good",
+   "findings": [
+    {
+     "label": "distal fibula fracture",
+     "category": "fracture",
+     "plain": "A break in the lower part of the outer leg bone",
+     "location": "lower leg",
+     "confidence": 90,
+     "box_2d": [
+      438,
+      377,
+      642,
+      493
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg and ankle in a lateral view. There is a visible fracture in the distal part of the fibula. Please consult a doctor to review these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001955.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.78,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left shoulder and upper extremity",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is an X-ray of the shoulder and upper limb of a child. The bones and joints visible in this view appear within normal limits. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "kermany/142": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.76,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "findings": [],
+   "summary": "This is a chest X-ray. The heart and lungs appear within normal limits with no clear abnormalities visible. Please discuss these results with your doctor for further evaluation."
+  }
+ }
+}

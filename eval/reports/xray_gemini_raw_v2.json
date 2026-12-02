@@ -1,0 +1,3444 @@
+{
+ "fracatlas/Fractured/IMG0003183.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.89,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the tibial cortex reveals a complete break with displacement and angulation in the shaft. The fibula appears intact. Soft tissue swelling is present around the fracture site. Joint alignment at the knee appears maintained.",
+   "findings": [
+    {
+     "label": "tibia fracture",
+     "category": "fracture",
+     "plain": "A break in the shin bone with displacement",
+     "location": "shaft of tibia",
+     "confidence": 99,
+     "box_2d": [
+      268,
+      342,
+      965,
+      553
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg showing a significant break in the shin bone (tibia) with some displacement. The surrounding soft tissues also show swelling. Please consult an orthopedic specialist promptly for evaluation and management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003478.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.24,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "infant chest and upper extremity",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Examined the infant chest and upper limb radiograph systematically. The pediatric chest shows clear lung fields bilaterally without focal consolidation or pleural effusion. The heart size appears within normal limits for age. Tracing the cortices of the upper extremity bones shows normal alignment without any visible fracture, dislocation, or bone destruction. Overlay of assisting hands is noted.",
+   "findings": [],
+   "summary": "This is an X-ray of an infant showing the chest and upper arm area. The lungs and heart appear clear and normal. No bone fractures or other major abnormalities are visible on this view."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001050.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.23,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "pelvis and hips",
+   "view": "frog-leg lateral",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the pelvis, bilateral femoral heads, necks, and shafts. The joint spaces appear preserved without obvious fractures or dislocations visible on this view.",
+   "findings": [],
+   "summary": "This is an X-ray of the pelvis and hip joints. The bone structures appear intact without clear signs of fracture or dislocation. Please consult your physician for a complete clinical review."
+  }
+ },
+ "kermany/583": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.2,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a central line overlying the mediastinum, extensive bilateral hazy opacities and infiltrates throughout both lung fields, obscuring cardiac and diaphragmatic borders.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness and patches in both lungs",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      182,
+      44,
+      829,
+      946
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray showing widespread haziness and cloudy patches across both lungs. A medical line or tube is visible in the center. These findings need prompt evaluation by your doctor."
+  }
+ },
+ "kermany/24": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.42,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Checked both lungs, costophrenic angles, mediastinum, heart size, and skeletal structures. No acute focal infiltrates, effusions, pneumothorax, or fractures identified.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear, and the heart size is within normal limits. No acute abnormalities are seen, but please review these results with your healthcare provider."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002766.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.21,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and lower leg",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the bones of the lower leg and ankle. Traced the outer cortex of the tibia and fibula, talus, and surrounding tarsal bones. Joint spaces appear preserved without obvious acute fracture or dislocation visible on this view.",
+   "findings": [],
+   "summary": "This is an X-ray of the lower leg and ankle. The bones and joint alignments appear well maintained with no obvious signs of a fracture or dislocation. Please discuss these results with your healthcare provider for further clinical correlation."
+  }
+ },
+ "kermany/38": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.57,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph shows clear lung zones bilaterally without focal consolidation, pneumothorax, or pleural effusion. The cardiac silhouette is within normal limits for size. Bony thorax and visualized upper abdomen show no acute abnormalities.",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and normal. No acute findings are identified on this image."
+  }
+ },
+ "kermany/147": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.02,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows clear lung fields bilaterally without focal opacities, consolidations, or pleural effusions. Costophrenic angles are sharp. Cardiac silhouette is within normal limits.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and expanded without any significant abnormal opacities, and the heart size is normal. Please show this report and image to your doctor for clinical correlation."
+  }
+ },
+ "kermany/161": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.67,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "A systematic review of both lung fields, costophrenic angles, cardiac silhouette, and skeletal structures reveals no obvious acute focal consolidation, large effusion, pneumothorax, or displaced bony fracture.",
+   "findings": [],
+   "summary": "This is a chest X-ray image showing the lungs, heart, and surrounding structures. The major lung zones, heart size, and visible bone structures appear within normal limits. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "kermany/229": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.84,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung zones bilaterally without obvious focal consolidations, pneumothorax, or pleural effusion. The cardiothoracic ratio is within normal limits. Bony structures and visualized soft tissues appear intact.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal. Please consult your physician for a full clinical evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002466.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.97,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left forearm and wrist",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the radius and ulna, carpal bones, and metacarpals in the lateral view of the forearm and wrist. The alignment at the elbow and wrist joints appears intact without obvious cortical break, step-off, or significant displacement.",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and wrist shown in a side view. The bones and joints appear to be in good alignment without any clear signs of fracture. Please show this scan to your treating physician for a complete professional assessment."
+  }
+ },
+ "fracatlas/Fractured/IMG0002335.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 33.47,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "upper limb and chest region",
+   "view": "complex artifactual projection",
+   "image_quality": "poor",
+   "review": "The image shows an unusual and heavily superimposed X-ray projection combining upper limb and chest anatomy. Tracing individual bone cortices and joint alignments is difficult due to extensive overlap, artifact, and projection geometry. No clear fracture line or acute dislocation can be reliably identified due to the complex superimposition.",
+   "findings": [],
+   "summary": "This is an unusual X-ray image showing an overlapping view of the arm, shoulder, and chest region. Due to the complex way the image was captured, multiple body parts are superimposed on top of each other. Please consult a qualified doctor or radiologist to interpret these findings in the context of your clinical symptoms."
+  }
+ },
+ "kermany/598": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.75,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows extensive opacification in the left hemithorax and right lower zone. There is also a line-like radiopaque structure projecting over the upper mediastinum and neck representing a catheter/tube.",
+   "findings": [
+    {
+     "label": "left lung opacity",
+     "category": "lung_opacity",
+     "plain": "cloudy area in the left lung",
+     "location": "left lung",
+     "confidence": 95,
+     "box_2d": [
+      189,
+      597,
+      614,
+      915
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lower lung opacity",
+     "category": "lung_opacity",
+     "plain": "cloudy area in the lower right lung",
+     "location": "right lower zone",
+     "confidence": 90,
+     "box_2d": [
+      538,
+      230,
+      773,
+      502
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows abnormal cloudy areas in both lungs, more prominently on the left side. These findings should be reviewed promptly by a doctor to determine the appropriate care."
+  }
+ },
+ "kermany/12": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.95,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "The chest X-ray shows clear lung fields bilaterally without focal consolidation, pneumothorax, or pleural effusion. The cardiothoracic ratio is within normal limits. The costophrenic angles are sharp. The visualized osseous structures and soft tissues are unremarkable.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal. Please consult your doctor for a complete physical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000157.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.82,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left wrist",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the radius, ulna, and all carpal and metacarpal bones. Reviewing joint spaces and soft tissues around the left wrist joint.",
+   "findings": [],
+   "summary": "This is an X-ray of the left wrist. No obvious fractures, dislocations, or major bony abnormalities are seen. Please consult your doctor for a complete clinical evaluation."
+  }
+ },
+ "kermany/528": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.46,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checking the pediatric chest radiograph: there are bilateral patchy opacities and infiltrates throughout the lung fields, more prominent in the mid and lower zones. Cardiac silhouette is difficult to clearly delineate due to adjacent haziness. No overt large pleural effusion. Bones appear intact without acute fractures.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "hazy areas or spots in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      188,
+      178,
+      978,
+      861
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of a young child showing hazy opacities and patchy areas in both lungs. These findings require prompt medical review by your doctor for further evaluation and management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000398.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.92,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "bilateral knees",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked bilateral knee joints, distal femurs, and proximal tibia/fibulae. Traced cortices for any breaks, steps, or cortical disruption. Assessed joint spaces and soft tissues.",
+   "findings": [],
+   "summary": "This is an X-ray of both knee joints. The bones and joint spaces appear within normal limits without any obvious acute fractures or dislocations. Please consult your doctor for a complete evaluation and clinical correlation."
+  }
+ },
+ "kermany/11": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.99,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a frontal chest radiograph centered on the thorax. The lung fields, hila, cardiomediastinal silhouette, and costophrenic angles are assessed. There are patchy opacities visible within the lung fields bilaterally. Bone cortices and visible soft tissues are evaluated without focal gross acute osseous destruction.",
+   "findings": [
+    {
+     "label": "bilateral patchy lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches or areas of haziness in both lungs",
+     "location": "both lungs",
+     "confidence": 88,
+     "box_2d": [
+      230,
+      155,
+      780,
+      830
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows some patchy areas of haziness spread across both lungs. Please consult your physician to discuss these findings and determine the appropriate next steps."
+  }
+ },
+ "kermany/330": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.8,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic evaluation of the chest radiograph reveals extensive opacity in the left hemithorax with mediastinal shift. The right lung shows some patchy opacities. Endotracheal tube or lines are visible in the upper mediastinum.",
+   "findings": [
+    {
+     "label": "left hemithorax opacity",
+     "category": "lung_opacity",
+     "plain": "widespread cloudiness or white area covering the entire left lung field",
+     "location": "left lung",
+     "confidence": 95,
+     "box_2d": [
+      374,
+      597,
+      831,
+      804
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lower zone opacity",
+     "category": "lung_opacity",
+     "plain": "cloudy area or patch in the lower part of the right lung",
+     "location": "right lower lung",
+     "confidence": 85,
+     "box_2d": [
+      631,
+      126,
+      810,
+      290
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows extensive cloudiness and increased density in the left lung and some changes in the right lung. Please consult your physician promptly to discuss these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001321.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 8.62,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "abdomino-pelvic region and lumbar spine",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the lumbar spine, pelvis, bilateral hip joints, and upper femurs. Reviewing bowel gas pattern and soft tissue structures within the abdomen and pelvis. No acute fractures, dislocations, or major structural abnormalities are immediately identified.",
+   "findings": [],
+   "summary": "This is an X-ray of the lower abdomen, pelvis, and lumbar spine. The bones, joints, and soft tissue structures appear generally within normal limits with no obvious fractures or dislocations seen. Please discuss these results with your healthcare provider for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002377.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.82,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right arm and wrist",
+   "view": "oblique",
+   "image_quality": "good",
+   "review": "Tracing the outer edges of the bones of the forearm, elbow, and wrist.",
+   "findings": [],
+   "summary": "This is an X-ray image of the right arm and wrist. The bones visible in the arm and joint regions appear intact without any obvious breaks or fractures identified. Please consult a healthcare professional for a complete interpretation and discussion of your imaging results."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000130.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.59,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left knee",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Checked the lateral view of the knee. The cortices of the distal femur, proximal tibia, and patella are traced. Joint alignment and soft tissues are evaluated for any signs of bone discontinuity, step-off, or abnormal swelling.",
+   "findings": [],
+   "summary": "This is an X-ray image of the knee in a lateral view. The bones and joint alignment appear largely unremarkable with no obvious acute fractures seen. Please consult your physician for a complete clinical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000607.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.19,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "AP/dorsoplantar",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the tarsal, metatarsal, and phalangeal bones reveals a discontinuity/fracture line at the base of the first metatarsal with surrounding cortical step-off and soft tissue swelling.",
+   "findings": [
+    {
+     "label": "fracture of the first metatarsal base",
+     "category": "fracture",
+     "plain": "A break in the bone at the base of the first metatarsal.",
+     "location": "first metatarsal base, right foot",
+     "confidence": 92,
+     "box_2d": [
+      573,
+      597,
+      692,
+      693
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the foot. The scan shows a break at the base of the first metatarsal bone with surrounding soft tissue swelling. Please consult an orthopedic specialist or doctor promptly to review this finding and determine the appropriate management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003037.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.48,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "anteroposterior oblique",
+   "image_quality": "good",
+   "review": "Tracings of the cortical outlines of the tarsal bones, metatarsals, and phalanges show no definite cortical step-off, fracture line, or abnormal displacement. Joint spaces appear preserved. Soft-tissue planes are unremarkable.",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle. The bone structures and joints appear normal with no obvious fractures or dislocations seen. Please consult your physician for a full clinical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000780.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.91,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "review": "Checked the knee x-ray views. Traced the cortices of the femur, tibia, and patella. Evaluated joint spaces and alignment. No acute fracture or dislocation is identified.",
+   "findings": [],
+   "summary": "This is an X-ray of the knee joint shown in two views. The bones and joint alignment appear largely normal without visible acute fractures. Please discuss these findings with your doctor for proper correlation with your symptoms."
+  }
+ },
+ "kermany/358": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.45,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph shows extensive opacification of the left hemithorax with mediastinal shift. The right lung appears hyperinflated with increased clarity. Lines and tubes are present centrally.",
+   "findings": [
+    {
+     "label": "left lung opacification",
+     "category": "lung_opacity",
+     "plain": "widespread cloudiness or whiteout in the entire left lung",
+     "location": "left hemithorax",
+     "confidence": 99,
+     "box_2d": [
+      33,
+      532,
+      988,
+      974
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of a pediatric patient. There is significant cloudiness and volume loss in the entire left lung with a shift of the central structures, while the right lung appears clear. This finding requires immediate medical review and correlation by a clinician."
+  }
+ },
+ "kermany/56": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 29.69,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear costophrenic angles and normal lung volumes. The heart size is within normal limits. Trachea is central. No focal consolidation, pneumothorax, or large pleural effusion identified.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and well-aligned with no acute abnormalities visible. Please discuss these results with your healthcare provider for a complete clinical evaluation."
+  }
+ },
+ "kermany/283": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.63,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Neonatal chest radiograph showing endotracheal tube in place and loops of central lines. Lungs demonstrate diffuse fine reticulogranular opacities bilaterally with air bronchograms, typical of respiratory distress syndrome. Cardiac silhouette appears normal in size.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness in both lungs",
+     "location": "both lungs",
+     "confidence": 92,
+     "box_2d": [
+      201,
+      79,
+      746,
+      929
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are widespread hazy areas in both lungs with visible breathing tubes in place, which require close monitoring and medical attention."
+  }
+ },
+ "fracatlas/Fractured/IMG0000019.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.15,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left wrist",
+   "view": "PA and lateral",
+   "image_quality": "good",
+   "review": "A systematic inspection of the left wrist and hand x-ray shows superimposed skeletal structures due to the positioning. Tracing the cortices of the radius, ulna, carpal bones, and metacarpals reveals no obvious cortical breaks, step-off deformities, or acute fracture lines. Joint alignment appears intact.",
+   "findings": [],
+   "summary": "This is an X-ray of the left wrist. The bones and joints appear properly aligned without any clear signs of a fracture or bone injury visible. Please consult your doctor to discuss these images alongside your physical examination."
+  }
+ },
+ "kermany/266": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.59,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checking the chest radiograph systematically, there is extensive whiteout / opacification across the left hemithorax obscuring the cardiac and diaphragmatic borders. The right lung shows some patchy haziness, particularly in the lower zones. Costophrenic angles are obscured on the left. No clear pneumothorax or definite foreign devices noted.",
+   "findings": [
+    {
+     "label": "left total lung opacification",
+     "category": "lung_opacity",
+     "plain": "large white area affecting the entire left lung",
+     "location": "left hemithorax",
+     "confidence": 95,
+     "box_2d": [
+      188,
+      597,
+      867,
+      986
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lower zone haziness",
+     "category": "lung_opacity",
+     "plain": "patchy shadow in the lower part of the right lung",
+     "location": "right lower lung zone",
+     "confidence": 80,
+     "box_2d": [
+      376,
+      122,
+      804,
+      538
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows significant cloudiness and whiteout in the left lung area, as well as some patchy shadows in the right lung. These findings require prompt medical review by a doctor to determine the appropriate care."
+  }
+ },
+ "kermany/361": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.48,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked both lungs, heart size, mediastinum, pleural spaces, and visible bony structures. Diffuse haziness and bilateral opacities are noted, along with a vascular/support device visible in the upper right chest.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness and areas of increased density throughout both lungs",
+     "location": "both lungs",
+     "confidence": 92,
+     "box_2d": [
+      104,
+      219,
+      878,
+      893
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray. There is widespread haziness and increased density seen throughout both lungs that requires a doctor's careful evaluation."
+  }
+ },
+ "kermany/137": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.14,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung zones bilaterally without obvious focal consolidation, pneumothorax, or large pleural effusion. Cardiomediastinal contours are within normal limits, and costophrenic angles are sharp. Osseous structures are intact without apparent fractures.",
+   "findings": [],
+   "summary": "This is a chest X-ray that shows clear lung fields and normal heart size. No significant abnormalities are detected. Please consult your physician to correlate these findings with your clinical symptoms."
+  }
+ },
+ "kermany/286": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.25,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows extensive bilateral haziness and infiltrates throughout multiple lung zones. The cardiac silhouette is prominent. Costophrenic angles are obscured.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread cloudiness or shadows in both lungs",
+     "location": "both lungs",
+     "confidence": 95,
+     "box_2d": [
+      188,
+      172,
+      911,
+      843
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray image. It shows widespread cloudy areas in both lungs, which may need a doctor's attention. Please consult your physician for further evaluation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002999.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.96,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hands and forearms",
+   "view": "artistic composition",
+   "image_quality": "good",
+   "review": "Tracing the bones and joints in this creative radiograph showing two hands reaching towards each other, the bones and joints appear intact with normal alignment and no obvious fractures.",
+   "findings": [],
+   "summary": "This image is a creative artistic X-ray showing two hands reaching towards each other. The bone structures and joints visible appear normal without any obvious fractures or injuries. Please discuss the image with your healthcare provider for complete interpretation."
+  }
+ },
+ "fracatlas/Fractured/IMG0004044.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 9.61,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "anteroposterior",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the radius and ulna, a subtle cortical break and angulation is seen at the distal forearm. An external immobilization splint/device is also present overlying the lateral aspect.",
+   "findings": [
+    {
+     "label": "distal radius fracture",
+     "category": "fracture",
+     "plain": "A break in the lower bone of the forearm",
+     "location": "distal forearm",
+     "confidence": 85,
+     "box_2d": [
+      430,
+      455,
+      495,
+      550
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the forearm and wrist showing a fracture in the lower forearm bone. A supportive splint is visible along the side. Please consult your doctor to discuss these findings and the next steps for care."
+  }
+ },
+ "fracatlas/Fractured/IMG0000058.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.22,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left upper limb and elbow",
+   "view": "anteroposterior",
+   "image_quality": "good",
+   "review": "Checked the bones of the left shoulder, humerus, forearm, and wrist. Traced the outer contours of the bones and examined the elbow joint alignment and surrounding soft tissues. No obvious cortical break, step-off, or dislocation identified.",
+   "findings": [],
+   "summary": "This is an X-ray of the left arm and elbow region of a child. The bones and joint alignments appear within normal limits with no obvious fracture or dislocation seen. Please consult your physician to correlate these findings with the clinical symptoms."
+  }
+ },
+ "kermany/448": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.47,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows bilateral hazy lung opacities with right-sided costophrenic angle blunting.",
+   "findings": [
+    {
+     "label": "right lower zone pleural effusion and opacity",
+     "category": "effusion",
+     "plain": "Fluid collection and cloudiness at the base of the right lung",
+     "location": "right lower lung zone",
+     "confidence": 92,
+     "box_2d": [
+      757,
+      126,
+      853,
+      318
+     ],
+     "urgent": true
+    },
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "Cloudy patches and congestion visible throughout both lungs",
+     "location": "both lungs",
+     "confidence": 88,
+     "box_2d": [
+      188,
+      203,
+      706,
+      750
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray. There are cloudy areas and possible fluid collection visible in the lungs. These findings require evaluation by a doctor for appropriate care."
+  }
+ },
+ "fracatlas/Fractured/IMG0002301.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.04,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "both lower legs",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the tibias and fibulas to check for any break, step-off, or cortical interruption.",
+   "findings": [
+    {
+     "label": "left fibula fracture",
+     "category": "fracture",
+     "plain": "A break in the smaller bone of the left lower leg",
+     "location": "left lower leg fibula",
+     "confidence": 95,
+     "box_2d": [
+      400,
+      838,
+      493,
+      878
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of both lower legs. The bones on the right side appear normal, but there is a clear break visible in the fibula bone on the left lower leg. Please consult a doctor promptly to review these results."
+  }
+ },
+ "kermany/452": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.66,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest X-ray shows extensive bilateral infiltrates and hazy opacities obscuring portions of both lung fields and lower lung zones. Costophrenic angles are obscured due to extensive opacification. Endotracheal tube and monitoring lines are visible. No clear traumatic bone injury noted on the visible skeletal structures.",
+   "findings": [
+    {
+     "label": "bilateral extensive lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread cloudiness or shadows in both lungs",
+     "location": "both lungs",
+     "confidence": 98,
+     "box_2d": [
+      182,
+      114,
+      1000,
+      876
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray showing widespread cloudiness and shadows in both lungs. These findings require prompt medical evaluation by a healthcare provider for further care. No definitive diagnosis or treatment is provided here."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002151.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.97,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and hand",
+   "view": "axial/tangential",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines and cortices of the distal radius, ulna, carpal bones, metacarpals, and phalanges. Joint alignments and soft tissues appear unremarkable without obvious focal cortical breaks or abnormal steps identified.",
+   "findings": [],
+   "summary": "This is an X-ray of the wrist and hand. The bones and joints visible on the image appear properly aligned without any clear signs of fracture or other major abnormalities. Please consult your physician for a complete clinical correlation and follow-up."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003011.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.17,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right wrist and hand",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the radius, ulna, carpal bones, and metacarpals of the right wrist and hand. The bones appear intact with normal alignment and preserved joint spaces without obvious fracture or dislocation.",
+   "findings": [],
+   "summary": "This is an X-ray of the right wrist and hand. The bones and joints appear to be within normal limits with no obvious fractures or dislocations seen. Please consult your physician for clinical correlation."
+  }
+ },
+ "kermany/522": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 26.38,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked lung zones, heart size, mediastinum, bones and soft tissues systematically. Noted diffuse bilateral lung changes and cardiomediastinal configuration typical of an infant or pediatric chest radiograph.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The image shows the lungs and heart structures clearly. Please consult your doctor for a detailed interpretation and correlation with clinical symptoms."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003004.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.39,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg and hand",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines of the lower leg, knee, and hand for cortical continuity, alignment, and any evidence of fracture lines or joint abnormalities.",
+   "findings": [],
+   "summary": "This is an X-ray showing the lower leg and hand region. No obvious bone breaks, fractures, or major joint dislocations are clearly visible on this view. Please consult a qualified doctor for a professional interpretation of the scan."
+  }
+ },
+ "fracatlas/Fractured/IMG0001870.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.12,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the bones of the lower leg, ankle joint, and foot. Traced the cortices for breaks, steps, or angulation. Alignment and soft tissues appear unremarkable.",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot showing the bones and joint spaces clearly. No acute fractures or obvious joint misalignments are visible in this view. Please consult your physician for a full clinical evaluation and proper correlation with your symptoms."
+  }
+ },
+ "fracatlas/Fractured/IMG0002086.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.44,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "elbow and forearm",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the outer cortical margin of the bones, there is a visible disruption and angulation around the proximal radius/ulna and elbow joint area.",
+   "findings": [
+    {
+     "label": "Proximal forearm fracture",
+     "category": "fracture",
+     "plain": "A break in one of the forearm bones near the elbow joint.",
+     "location": "near elbow joint",
+     "confidence": 90,
+     "box_2d": [
+      290,
+      592,
+      392,
+      666
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the forearm and elbow. A bone break near the elbow is visible and requires prompt medical attention from a doctor or orthopedist."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002142.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.58,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right knee and lower leg",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the distal femur, proximal tibia, and fibula for any structural break, step, or lucent fracture line. Joint spaces and soft tissues are also evaluated.",
+   "findings": [],
+   "summary": "This is an X-ray of the right knee and lower leg. The bones and joint spaces appear intact with no obvious fractures or acute abnormalities visible. Please consult your physician for a complete evaluation."
+  }
+ },
+ "kermany/18": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.23,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung zones bilaterally without focal consolidation, pneumothorax, or pleural effusion. The cardiothoracic contour is within normal limits, and the costophrenic angles are sharp. Osseous structures, including the clavicles and visible ribs, show intact cortices without acute fractures.",
+   "findings": [],
+   "summary": "This is a chest X-ray image. The lungs, heart, and bones appear clear and within normal limits with no obvious signs of acute disease or injury. Please consult your physician for a full clinical correlation."
+  }
+ },
+ "kermany/15": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.0,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung zones bilaterally without focal consolidation, pleural effusion, or pneumothorax. The cardiothoracic contour is within normal limits. Costophrenic angles are sharp. No acute osseous abnormalities detected.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal. No acute findings requiring urgent medical attention are visible."
+  }
+ },
+ "kermany/514": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.81,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "The chest X-ray shows diffuse and patchy opacities in both lung fields, particularly prominent in the bilateral mid and lower zones. The cardiac shadow is difficult to clearly delineate due to adjacent opacities. Costophrenic angles appear clear. No overt pneumothorax or pleural effusion seen.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of increased density in both lungs",
+     "location": "bilateral lung fields",
+     "confidence": 90,
+     "box_2d": [
+      180,
+      52,
+      856,
+      922
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows widespread patchy areas within both lungs. Please consult your physician to discuss these findings and determine the appropriate follow-up."
+  }
+ },
+ "fracatlas/Fractured/IMG0002565.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 7.67,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and forearm",
+   "view": "anteroposterior and lateral",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the radius and ulna reveals a fracture in the distal radius. Alignment is partially maintained. A splint or cast material is visible along the dorsal aspect of the wrist.",
+   "findings": [
+    {
+     "label": "distal radius fracture",
+     "category": "fracture",
+     "plain": "Break in the lower arm bone near the wrist",
+     "location": "right distal radius",
+     "confidence": 95,
+     "box_2d": [
+      430,
+      383,
+      500,
+      450
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the wrist and forearm in two views. It shows a fracture in the lower end of the radius bone. Please consult an orthopedist or emergency physician promptly for proper management."
+  }
+ },
+ "kermany/419": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.16,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows diffuse hazy opacities throughout both lung fields. Cardiac silhouette is difficult to clearly delineate from surrounding infiltrates. No definite pneumothorax. Costophrenic angles are partially obscured.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness or patches in both lungs",
+     "location": "both lungs",
+     "confidence": 92,
+     "box_2d": [
+      18,
+      55,
+      966,
+      943
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray showing widespread haziness across both lungs. These findings require prompt medical review and correlation with clinical symptoms by your doctor."
+  }
+ },
+ "kermany/591": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.16,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a circular metallic cardiac septal occluder device projected over the heart region. Lungs are clear without significant consolidations or pleural effusions. Cardiac contours appear somewhat obscured by the device but overall heart size and mediastinum are within normal limits for age.",
+   "findings": [
+    {
+     "label": "cardiac device",
+     "category": "device",
+     "plain": "a medical device in the heart",
+     "location": "central chest / heart region",
+     "confidence": 99,
+     "box_2d": [
+      433,
+      293,
+      747,
+      479
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a pediatric patient showing a medical closure device located within the heart region. The lung fields appear clear on both sides. Please consult your physician to review these imaging findings."
+  }
+ },
+ "kermany/108": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.12,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph reveals clear upper lung zones bilaterally. Both costophrenic angles are sharp. The cardiac silhouette is within normal limits. However, there are subtle areas of increased density in the mid to lower lung fields which warrant careful attention.",
+   "findings": [
+    {
+     "label": "increased lung markings",
+     "category": "lung_opacity",
+     "plain": "somewhat hazy areas in the lungs",
+     "location": "mid and lower zones of both lungs",
+     "confidence": 75,
+     "box_2d": [
+      375,
+      185,
+      744,
+      832
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young child. The overall structures appear clear, though there are some mild hazy areas in the lower lung fields. Please consult your pediatrician to review these findings together."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000635.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.21,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right knee",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracings along the outer cortex of the distal femur, proximal tibia, and proximal fibula show no obvious cortical break, step-off, or bone displacement. Joint alignment appears well-maintained with preserved joint spaces. Soft-tissue shadows around the knee joint appear unremarkable without definite soft-tissue swelling or abnormal radio-densities.",
+   "findings": [],
+   "summary": "This is an X-ray image of the right knee joint. The bones and joint alignments appear generally normal with no obvious fractures or acute injuries seen. Please consult your physician for a complete clinical evaluation of your symptoms."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000065.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.32,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left shoulder and upper thorax",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the left shoulder radiograph shows normal alignment of the glenohumeral joint. The humeral head is correctly positioned relative to the glenoid fossa. Cortical outlines of the clavicle, scapula, and proximal humerus appear intact without evidence of acute fracture or dislocation. Surrounding soft tissue shadows are unremarkable.",
+   "findings": [],
+   "summary": "This is an X-ray of the left shoulder and upper chest region. The bones and joint alignment appear normal with no obvious fractures or dislocations seen. Please consult your physician for a complete evaluation and correlation with your clinical symptoms."
+  }
+ },
+ "kermany/129": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.48,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checking the pediatric chest radiograph, there is a diffuse hazy opacity visible predominantly in the right lower lung zone as well as bilateral perihilar regions. The cardiac contour is partially obscured by overlying mediastinal structures and thymic shadow, typical for this age group. Costophrenic angles appear clear. No acute skeletal fractures identified.",
+   "findings": [
+    {
+     "label": "right lower zone haziness",
+     "category": "lung_opacity",
+     "plain": "hazy area in the lower right lung",
+     "location": "right lower lung zone",
+     "confidence": 85,
+     "box_2d": [
+      521,
+      210,
+      715,
+      425
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young child showing a faint hazy area in the lower right lung zone. A doctor should review these findings to determine if any further care or follow-up is necessary."
+  }
+ },
+ "kermany/111": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 26.04,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "A pediatric chest radiograph was systematically reviewed. The lungs appear clear without focal consolidation or pneumothorax. The cardiomediastinal contour appears within normal limits for age. Bony thorax and visualized skeletal structures appear intact.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs and heart appear clear and well-expanded without obvious signs of acute disease. Please share this image with your doctor to confirm these observations."
+  }
+ },
+ "kermany/387": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.8,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a clear upper mediastinum and clear lung fields. Cardiomediastinal silhouette is well delineated. Visualizing devices projecting centrally.",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs appear clear without significant abnormal opacities. A central line or tube is visible in the chest. Please discuss these results with your treating physician for proper correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003797.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.93,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "anteroposterior",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the tarsals, metatarsals, and phalanges. Evaluating the joint spaces and alignment. Soft tissues inspected for swelling.",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle. The bones and joint alignments appear well-maintained without obvious fractures. Please consult your physician for a complete evaluation of the image."
+  }
+ },
+ "kermany/531": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.78,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a pediatric chest radiograph. Evaluation of lung fields demonstrates patchy and hazy opacities predominantly in the right lung zones. Costophrenic angles are clear. Cardiac silhouette and mediastinal contours appear unremarkable. No definite pneumothorax or pleural effusion seen.",
+   "findings": [
+    {
+     "label": "right lung zone patchy opacities",
+     "category": "lung_opacity",
+     "plain": "patchy cloudiness or shadows in the right lung",
+     "location": "right lung",
+     "confidence": 90,
+     "box_2d": [
+      210,
+      138,
+      839,
+      561
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows some patchy areas of cloudiness or shadows in the right lung. Please show these results to your doctor for further evaluation."
+  }
+ },
+ "kermany/275": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.03,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a complete opacification of the left hemithorax with mediastinal shift. The right lung shows patchy opacities. Endotracheal tube is present in the upper mediastinum.",
+   "findings": [
+    {
+     "label": "total left lung opacification",
+     "category": "lung_opacity",
+     "plain": "whitening and cloudiness filling the entire left lung area",
+     "location": "left hemithorax",
+     "confidence": 95,
+     "box_2d": [
+      33,
+      442,
+      694,
+      999
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lung patchy opacities",
+     "category": "lung_opacity",
+     "plain": "cloudy patches in parts of the right lung",
+     "location": "right lung zones",
+     "confidence": 85,
+     "box_2d": [
+      89,
+      44,
+      650,
+      439
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray showing extensive cloudiness and whitening throughout the left lung and patches on the right side. These findings require urgent evaluation by your doctor for proper diagnosis and care."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003702.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.89,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "AP/oblique",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices, joint spaces, and soft tissues of the foot and ankle, no acute fractures, dislocations, or major joint misalignments are identified. Soft-tissue contours appear unremarkable.",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle. The bones and joints appear well-aligned without any obvious breaks or fractures. Please consult your doctor for a formal review and to correlate these findings with your symptoms."
+  }
+ },
+ "kermany/409": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.04,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Review of the pediatric chest radiograph reveals clear upper lung zones, symmetric mediastinum, and normal cardiac silhouette size. No displaced fractures of visible ribs. There are subtle hazy and patchy opacities observed within the lower lung zones bilaterally, slightly more prominent on the right side.",
+   "findings": [
+    {
+     "label": "bilateral lower zone patchy opacities",
+     "category": "lung_opacity",
+     "plain": "patches or haziness in the lower parts of both lungs",
+     "location": "both lower lung zones",
+     "confidence": 75,
+     "box_2d": [
+      380,
+      96,
+      839,
+      314
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young child showing the heart and lungs. The upper lung zones and overall heart size appear within normal limits. However, there are some patchy hazy areas visible in both lower lung zones that should be discussed with your pediatrician."
+  }
+ },
+ "kermany/582": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.85,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "A systematic check of the chest radiograph shows extensive hazy opacities and volume changes in the left hemithorax along with diffuse opacities in the right lung fields. Endotracheal tube and central lines are correctly positioned.",
+   "findings": [
+    {
+     "label": "left lung opacification",
+     "category": "lung_opacity",
+     "plain": "widespread cloudiness and decreased air in the entire left lung",
+     "location": "left lung",
+     "confidence": 95,
+     "box_2d": [
+      366,
+      420,
+      622,
+      929
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lung diffuse infiltrates",
+     "category": "lung_opacity",
+     "plain": "cloudy patches throughout the right lung",
+     "location": "right lung",
+     "confidence": 90,
+     "box_2d": [
+      203,
+      110,
+      893,
+      497
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are widespread abnormal cloudy areas and reduced aeration seen in both lungs, more prominently on the left side. These findings require immediate medical review and correlation with clinical symptoms."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002889.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 7.64,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "anteroposterior",
+   "image_quality": "good",
+   "review": "Tracers examined the distal tibia, fibula, tarsal bones, and metatarsals. No cortical breaks, step-offs, or soft-tissue swelling identified. Alignment of the ankle and tarsal joints is preserved.",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot area. The bones and joints visible on this view appear well-aligned with no clear signs of a fracture. Please consult your physician to discuss these results and correlate with your symptoms."
+  }
+ },
+ "fracatlas/Fractured/IMG0002627.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.65,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "left shoulder and chest",
+   "view": "AP",
+   "image_quality": "limited",
+   "review": "A review of the chest and left shoulder x-ray reveals loss of normal shoulder joint alignment with displacement at the glenohumeral joint. The lung fields and heart size appear otherwise clear without acute focal opacities, though the view is cropped primarily showing the left hemithorax and shoulder.",
+   "findings": [
+    {
+     "label": "Left shoulder dislocation",
+     "category": "dislocation",
+     "plain": "The left shoulder joint is out of its normal position.",
+     "location": "left shoulder",
+     "confidence": 95,
+     "box_2d": [
+      138,
+      513,
+      286,
+      715
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the chest and left shoulder. The imaging shows a dislocation of the left shoulder joint that requires prompt medical attention. Please consult a doctor to review these results."
+  }
+ },
+ "kermany/223": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.08,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Review of the pediatric chest radiograph reveals bilateral interstitial and patchy airspace infiltrates, more prominent in the perihilar and lower zones. Cardiac silhouette appears normal in size and contour. Costophrenic angles are clear. Skeletal structures are intact.",
+   "findings": [
+    {
+     "label": "bilateral perihilar and lower zone lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches or increased markings in both lungs",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      210,
+      150,
+      780,
+      870
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the chest of a pediatric patient. There are patchy opacities visible in both lungs which may suggest an infection or inflammation. Please consult your physician for a complete evaluation and further management."
+  }
+ },
+ "kermany/561": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.66,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checking the pediatric chest radiograph systematically: bilateral lung fields show areas of increased opacity and haziness, particularly in the perihilar and lower zones. Trachea and central support tubes are noted. Cardiac silhouette and diaphragms are partially obscured by surrounding lung changes.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "cloudy or hazy areas in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      180,
+      269,
+      749,
+      810
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are hazy areas seen in both lungs that require a doctor's careful evaluation and correlation with clinical symptoms."
+  }
+ },
+ "kermany/227": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.13,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the lungs, heart size, mediastinum, bones and costophrenic angles systematically. No acute focal consolidation, no pleural effusion, and no pneumothorax seen. Heart size is within normal limits.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal, with no signs of infection or other major abnormalities. Please consult your doctor for a complete clinical evaluation."
+  }
+ },
+ "kermany/144": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.15,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked both lung fields, costophrenic angles, mediastinal contours, cardiac silhouette, and visualized osseous structures. The lungs appear clear without focal consolidation or pneumothorax, and the cardiomediastinal contours are unremarkable.",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and well-aligned without obvious abnormalities on this view. Please consult your physician for a full clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003519.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.01,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the distal tibia and fibula reveals a break in the lateral malleolus. Alignment and soft-tissue shadows around the ankle joint are examined.",
+   "findings": [
+    {
+     "label": "distal fibula fracture",
+     "category": "fracture",
+     "plain": "A break in the outer bone of the lower leg near the ankle",
+     "location": "lower leg, lateral side",
+     "confidence": 95,
+     "box_2d": [
+      382,
+      499,
+      574,
+      542
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg and ankle. A fracture is visible in the outer bone (fibula) near the ankle. Please consult a doctor promptly to discuss these findings and the next steps for care."
+  }
+ },
+ "kermany/510": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 26.32,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows bilateral hazy lung opacities with prominent bronchovascular markings, more pronounced in the mid and lower zones. Both clavicles and the visible proximal humeral regions appear intact without acute fracture lines or significant malalignment.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of increased density or cloudiness in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      211,
+      138,
+      939,
+      897
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the chest showing cloudy areas or patches in both lungs. Please show these results to your doctor for further evaluation and management."
+  }
+ },
+ "kermany/506": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.29,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic evaluation of the chest radiograph demonstrates hazy opacities throughout bilateral lung fields, particularly in the perihilar and lower zones, with superimposed ECG leads. The costophrenic angles are clear. Cardiac silhouette is within normal limits. No evidence of pneumothorax.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of increased whiteness or cloudiness in both lungs",
+     "location": "both lungs",
+     "confidence": 88,
+     "box_2d": [
+      183,
+      196,
+      735,
+      843
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray image showing the lungs and heart. There are hazy patches seen in both lungs. Please consult your doctor to discuss these findings."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003282.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.15,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "A systematic review of the lateral ankle and foot radiograph shows the distal tibia and fibula, talus, calcaneus, navicular, cuboid, cuneiforms, metatarsals, and phalanges. The bony cortices are intact without visible acute fractures or dislocations. The joint spaces appear preserved and alignment is maintained.",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot taken from the side. The bones and joint alignments appear generally normal with no obvious fractures or dislocations seen. Please consult your physician for clinical correlation and proper evaluation."
+  }
+ },
+ "kermany/533": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.81,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "A pediatric chest radiograph is evaluated systematically. Lung fields show bilateral diffuse hazy opacities and bronchial markings. The cardiomediastinal silhouette is visible. Costophrenic angles appear clear. No displaced fractures of the visualized ribs or clavicles are noted.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness and areas of increased density in both lungs",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      181,
+      14,
+      856,
+      984
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young child. Widespread haziness and markings are visible throughout both lungs. Please show these results to your doctor for further evaluation and management."
+  }
+ },
+ "fracatlas/Fractured/IMG0002628.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.32,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "left shoulder and upper chest",
+   "view": "AP",
+   "image_quality": "limited",
+   "review": "A single view showing the left shoulder and upper chest. A radiopaque ring artifact is superimposed on the left shoulder region. The lung fields and bony structures are otherwise evaluated within these limitations.",
+   "findings": [],
+   "summary": "This is an X-ray showing the upper chest and left shoulder region, along with some external metallic jewelry artifacts. The visible bones and lung markings appear generally unremarkable. Please discuss this image with your doctor for a complete evaluation."
+  }
+ },
+ "kermany/391": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.81,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked both lung fields, cardiac silhouette, mediastinum, bony thorax, and upper abdomen. Lungs appear clear without focal consolidation or pneumothorax. Heart size appears prominent within the mediastinum, typical of pediatric imaging thymus view.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs appear clear without significant opacities. A doctor should review the image to confirm normal findings for this age group."
+  }
+ },
+ "kermany/141": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.72,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "limited",
+   "review": "A pediatric chest radiograph is shown focusing mainly on the right hemithorax. Review shows patchy opacities in the right upper zone. The left lung, spine, and ribs are also partially visible.",
+   "findings": [
+    {
+     "label": "right upper zone opacity",
+     "category": "lung_opacity",
+     "plain": "A small hazy area or patch in the upper part of the right lung",
+     "location": "right upper lung zone",
+     "confidence": 75,
+     "box_2d": [
+      188,
+      290,
+      318,
+      442
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a child. There is a small hazy patch visible in the upper part of the right lung. Please show this image and your symptoms to your doctor for further guidance."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000318.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.03,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower limb and hand/wrist",
+   "view": "AP/oblique",
+   "image_quality": "good",
+   "review": "Checked the bones of the lower extremity including femur, tibia, and fibula, as well as the bones of the hand and wrist. Traced cortices for any breaks, step-offs, or lucent lines. Hand bones and carpal bones are visualized, with an oval marker encircling the wrist area.",
+   "findings": [],
+   "summary": "This is an X-ray showing part of a lower limb and a hand with wrist bones. No obvious acute bone breaks or dislocations are identified in the visible structures. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003323.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 7.97,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower extremity / paw",
+   "view": "axial",
+   "image_quality": "good",
+   "review": "Checked the bones and joints systematically. Traced the cortices of the bones visible in the image for any break, step-off, or cortical disruption. Assessed the alignment of the joints and surrounding soft-tissue shadows.",
+   "findings": [],
+   "summary": "This is an X-ray of a lower extremity. No obvious fractures, dislocations, or major bone abnormalities are identified on this view. Please consult your physician for a complete evaluation and correlation with your symptoms."
+  }
+ },
+ "fracatlas/Fractured/IMG0001351.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.41,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right foot and ankle",
+   "view": "AP/oblique",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines of the metatarsals, phalanges, and tarsal bones to check for disruptions, cortical breaks, and joint congruity.",
+   "findings": [
+    {
+     "label": "metatarsal fracture",
+     "category": "fracture",
+     "plain": "A break in one of the metatarsal bones of the foot",
+     "location": "right third metatarsal",
+     "confidence": 85,
+     "box_2d": [
+      571,
+      514,
+      626,
+      563
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the right foot and ankle. The bones and joints are largely aligned, but there appears to be a break in one of the middle foot bones. Please show this image and report to your doctor for further evaluation and management."
+  }
+ },
+ "kermany/14": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.54,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Systematic review of both lung fields, costophrenic angles, cardiomediastinal silhouette, and osseous structures shows clear lung parenchyma without obvious focal opacities, pleural effusions, or acute fractures.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and expanded without any obvious signs of infection, fluid, or major abnormalities. Please discuss these results with your healthcare provider for a complete evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000305.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.04,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "review": "Checked the lateral and AP views of the knee joint. Traced the bony cortices of the distal femur, proximal tibia, and patella. Evaluated joint alignment and soft tissue shadows.",
+   "findings": [],
+   "summary": "This is an X-ray of the knee joint shown in two views. The bones and joint spaces appear normal with no obvious fractures or dislocations seen. Please consult your physician for a full clinical evaluation and correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002614.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.13,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the cortical margins of the radius and ulna, orthopaedic fixation hardware (plates) are seen along the midshafts of both bones. Alignment is satisfactory with no acute displacement noted at the fracture sites.",
+   "findings": [
+    {
+     "label": "orthopaedic plate and screws",
+     "category": "device",
+     "plain": "Metal fixation plates on the forearm bones",
+     "location": "mid-forearm",
+     "confidence": 99,
+     "box_2d": [
+      299,
+      411,
+      508,
+      472
+     ],
+     "urgent": false
+    },
+    {
+     "label": "orthopaedic plate",
+     "category": "device",
+     "plain": "Metal fixation plate on the other forearm bone",
+     "location": "mid-forearm",
+     "confidence": 99,
+     "box_2d": [
+      407,
+      297,
+      617,
+      363
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the forearm showing surgical hardware in place to support healing. The bones are aligned with the fixation plates visible. Please consult your orthopaedic surgeon to review these images and follow up on your healing progress."
+  }
+ },
+ "fracatlas/Fractured/IMG0002408.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.24,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left forearm and wrist",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the radius and ulna, carpal bones, and metacarpals. Joint spaces appear preserved. No definite cortical step-off, buckle, or fracture line identified.",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm, wrist, and hand. The bones and joint spaces appear normal without any obvious signs of fracture or dislocation. Please consult your physician to correlate these findings with your symptoms."
+  }
+ },
+ "kermany/166": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 4.5,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung apices. There are increased hazy densities noted in the right mid and lower zones as well as portions of the left mid zone. Heart size appears within normal limits. Costophrenic angles are clear.",
+   "findings": [
+    {
+     "label": "right mid and lower zone opacity",
+     "category": "lung_opacity",
+     "plain": "An area of increased density or cloudiness in the right middle and lower lung fields.",
+     "location": "right mid and lower lung zones",
+     "confidence": 85,
+     "box_2d": [
+      361,
+      143,
+      771,
+      399
+     ],
+     "urgent": false
+    },
+    {
+     "label": "left mid zone opacity",
+     "category": "lung_opacity",
+     "plain": "A subtle cloudy area in the left middle lung field.",
+     "location": "left mid lung zone",
+     "confidence": 70,
+     "box_2d": [
+      431,
+      641,
+      632,
+      838
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. The image shows some areas of increased cloudiness or haziness in both lungs, especially on the right side. Please consult your physician to discuss these findings in relation to your symptoms."
+  }
+ },
+ "kermany/466": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 22.94,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "The chest radiograph shows bilateral lungs well expanded. Costophrenic angles are clear. The cardiac silhouette is within normal limits. Trachea and mediastinum are midline. No acute osseous abnormalities detected.",
+   "findings": [],
+   "summary": "This is a chest X-ray of an infant. The lungs and heart appear clear and well-expanded without any major abnormalities. Please consult your doctor for a detailed clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000303.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.64,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and foot",
+   "view": "lateral and AP",
+   "image_quality": "limited",
+   "review": "Tracing the bony outlines of the distal tibia, fibula, and tarsal bones to evaluate for cortical disruption, joint alignment, and alignment.",
+   "findings": [],
+   "summary": "This is an X-ray of the ankle and foot shown in two views. The image quality is limited, but no acute fractures or dislocations are definitively seen. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003525.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.94,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "pelvis and hips",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the pelvic bones, bilateral femoral heads and necks, acetabula, pubic rami, sacroiliac joints, and lumbar spine. Traced the bone cortices looking for any discontinuity, step-off, or fracture lines. Checked joint spaces and alignment.",
+   "findings": [],
+   "summary": "This is an X-ray of the pelvis and hip joints. The bone structures, joint spaces, and pelvic alignment appear intact without any obvious fractures or major abnormalities seen on this view. Please consult your physician for a complete professional interpretation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002547.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.08,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "Right forearm and shoulder",
+   "view": "Anteroposterior",
+   "image_quality": "good",
+   "review": "Checked the bones of the right arm and shoulder. There is a clear break visible in the forearm bone with displacement, and complex skeletal/joint deformity in the shoulder area. No acute lung findings noted in the visible thorax.",
+   "findings": [
+    {
+     "label": "Right forearm fracture",
+     "category": "fracture",
+     "plain": "A break in one of the bones of the forearm",
+     "location": "Right forearm",
+     "confidence": 98,
+     "box_2d": [
+      539,
+      321,
+      608,
+      423
+     ],
+     "urgent": true
+    },
+    {
+     "label": "Shoulder joint deformity",
+     "category": "dislocation",
+     "plain": "Abnormal alignment and structure of the shoulder joint and surrounding bones",
+     "location": "Right shoulder",
+     "confidence": 95,
+     "box_2d": [
+      160,
+      375,
+      348,
+      622
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the right arm and shoulder. A visible break is present in the forearm bone along with significant structural deformity in the shoulder region. These findings require prompt medical evaluation by a doctor."
+  }
+ },
+ "kermany/472": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.12,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Pediatric chest radiograph examined. The lungs show symmetric aeration, but there are some hazy opacities noted in the lung fields. Cardiac silhouette is difficult to clearly delineate due to rotation and projection, and no obvious pleural effusions or pneumothorax are identified. Bones and soft tissues appear unremarkable.",
+   "findings": [
+    {
+     "label": "bilateral lung opacity",
+     "category": "lung_opacity",
+     "plain": "hazy areas in both lungs",
+     "location": "bilateral lung zones",
+     "confidence": 75,
+     "box_2d": [
+      351,
+      203,
+      762,
+      831
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are some hazy areas visible in both lungs that should be evaluated by your pediatrician. Please consult your doctor for a proper correlation and guidance."
+  }
+ },
+ "fracatlas/Fractured/IMG0001152.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.68,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist",
+   "view": "axial",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines of the distal radius, ulna, carpal bones, and metacarpals for any obvious structural breaks, abnormal lines, step-offs, or misalignment of the joint spaces.",
+   "findings": [],
+   "summary": "This is an X-ray of the wrist area. The bony alignment and structures appear intact without obvious signs of fractures or dislocations. Please discuss these results with your healthcare provider for clinical correlation."
+  }
+ },
+ "kermany/101": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.04,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Reviewed the chest radiograph systematically. Both lungs are clear without focal opacities, consolidations, or pneumothorax. Costophrenic angles are sharp and clear. The cardiac silhouette is within normal limits. Trachea and mediastinum are central. Osseous structures appear intact.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs, heart, and bones appear clear and within normal limits with no acute abnormalities seen. Please consult your physician to discuss these results."
+  }
+ },
+ "kermany/394": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.48,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a prominent opacity in the left hemithorax obscuring the cardiac border, along with opacities in the right lower lung zone. Trachea is centrally aligned. Costophrenic angles and borders need careful correlation.",
+   "findings": [
+    {
+     "label": "left lung opacity",
+     "category": "lung_opacity",
+     "plain": "cloudy area or haziness in the left lung",
+     "location": "left hemithorax",
+     "confidence": 95,
+     "box_2d": [
+      210,
+      500,
+      890,
+      960
+     ],
+     "urgent": true
+    },
+    {
+     "label": "right lower zone opacity",
+     "category": "lung_opacity",
+     "plain": "patchy area in the lower part of the right lung",
+     "location": "right lower zone",
+     "confidence": 85,
+     "box_2d": [
+      366,
+      159,
+      867,
+      530
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows cloudiness and opacity within the left lung area and some patchy areas in the lower right lung. Please show these results to your doctor for further evaluation."
+  }
+ },
+ "kermany/23": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 7.59,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Checked both lung fields, costophrenic angles, cardiothoracic contour, and osseous structures systematically. No significant focal opacities, consolidations, effusions, or acute bony abnormalities detected.",
+   "findings": [],
+   "summary": "This is a chest X-ray image. The lungs appear clear without any significant opacity or abnormal shadows, and the heart size is within normal limits. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000584.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.17,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "The lateral knee radiograph shows the distal femur, proximal tibia and fibula, and patella. Tracing the cortical outlines of the bones and examining the joint spaces and surrounding soft tissues reveals no obvious acute fracture, dislocation, or significant bone abnormality.",
+   "findings": [],
+   "summary": "This is an X-ray of the knee taken from the side view. The bones and joint alignment appear generally well-maintained without clear evidence of a fracture or dislocation on this view. Please consult your doctor for a complete evaluation of your symptoms."
+  }
+ },
+ "fracatlas/Fractured/IMG0002225.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.65,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and wrist",
+   "view": "AP and oblique",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the forearm and hand bones on both projections to assess for any discontinuity, malalignment, or soft tissue swelling. No obvious acute fracture or dislocation is readily identified on either view.",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and wrist area. The bones and joints appear aligned without any clear evidence of fractures or major abnormalities seen. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "kermany/231": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.3,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph shows symmetrical lung volumes with well-aerated lung fields. The cardiomediastinal contour appears within normal limits for age. Visualized osseous structures including clavicles and ribs are intact without displaced fractures or destructive lesions.",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality showing clear lung fields and a normal heart size. The bones of the chest wall appear intact. No urgent abnormalities are seen, but please consult your physician to review these results."
+  }
+ },
+ "fracatlas/Fractured/IMG0001428.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.15,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hands and wrists",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "review": "A systematic review of the bone film: the bones and joints appear intact without any distinct cortical break, dislocation, or abnormal alignment visible in this artistic-style X-ray image.",
+   "findings": [],
+   "summary": "This is an X-ray image showing two hands and wrists. No obvious fractures or bone abnormalities are seen. Please consult your physician for a complete professional evaluation."
+  }
+ },
+ "kermany/294": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.07,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review shows a catheter line in the upper mediastinum. Both lung fields show patchy haziness and opacities, more prominent in the right mid and lower zones as well as perihilar regions. Cardiomediastinal silhouette is somewhat prominent. Costophrenic angles appear partially obscured.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of increased density in both lungs",
+     "location": "both lungs, predominantly right side",
+     "confidence": 90,
+     "box_2d": [
+      188,
+      116,
+      737,
+      882
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows some patchy areas of increased brightness in both lungs. Please consult your physician to discuss these findings and determine the appropriate care."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002113.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.6,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "oblique",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines of the foot, metatarsals, phalanges, and distal tibia/fibula, checking for cortical breaks, alignment, and joint spacing.",
+   "findings": [
+    {
+     "label": "second metatarsal fracture",
+     "category": "fracture",
+     "plain": "A break in one of the long bones of the foot",
+     "location": "second metatarsal bone",
+     "confidence": 95,
+     "box_2d": [
+      471,
+      372,
+      537,
+      415
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the foot and ankle. A break is noted in one of the metatarsal bones of the foot. Please consult an orthopedist for further evaluation and management."
+  }
+ },
+ "fracatlas/Fractured/IMG0002334.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 26.37,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left upper limb and shoulder",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "review": "A systematic review of the bones of the left arm reveals an obvious fracture and displacement at the elbow joint region. The surrounding soft tissues show swelling, and alignment is disrupted.",
+   "findings": [
+    {
+     "label": "distal humeral or elbow fracture/dislocation",
+     "category": "fracture",
+     "plain": "A break and displacement of the bone around the elbow joint",
+     "location": "left elbow region",
+     "confidence": 95,
+     "box_2d": [
+      337,
+      642,
+      458,
+      791
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the left arm and elbow. The scan shows a clear bone break and displacement at the elbow joint requiring prompt medical evaluation by an orthopedic specialist. Please consult a doctor for further assessment."
+  }
+ },
+ "kermany/17": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.21,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the trachea, central mediastinum, and cardiothoracic contour. Examined the bilateral lung fields from upper to lower zones for opacities, vascular markings, and bronchovascular markings. Evaluated the costophrenic angles and visualized osseous structures including ribs and clavicles.",
+   "findings": [],
+   "summary": "This is a chest X-ray image showing the lungs, heart, and surrounding bony structures. The visible lung fields and cardiac silhouette appear clear without obvious acute focal abnormalities or significant changes. Please consult a doctor for formal evaluation and correlation with your clinical symptoms."
+  }
+ },
+ "kermany/149": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.48,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest X-ray shows clear lung fields without focal consolidation, pleural effusion, or pneumothorax. The cardiothoracic contour is within normal limits. Bones and soft tissues appear unremarkable.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs and heart appear clear and normal. No acute findings are seen on this image."
+  }
+ },
+ "kermany/74": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.25,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the lungs, heart, mediastinum, bones, and soft tissues systematically. The lungs show clear markings without obvious focal consolidations, large effusions, or pneumothorax. The cardiothoracic contour appears within normal limits. Bones of the shoulder girdle and ribs appear intact.",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and normal without any major acute abnormalities. Please discuss these results with your doctor for further guidance."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003536.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.96,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right foot and ankle",
+   "view": "AP/oblique",
+   "image_quality": "good",
+   "review": "Tracing the bones of the foot and ankle, there is evident soft-tissue swelling around the ankle and heel region, and alignment appears generally maintained without obvious cortical breaks seen on this projection.",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle. The bones appear largely intact, though there is some notable soft-tissue swelling around the ankle area. Please consult your physician for a complete evaluation and correlation with your physical symptoms."
+  }
+ },
+ "kermany/339": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.36,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checking the chest radiograph: there is widespread opacity and haziness seen in the left hemithorax and lower right lung zone obscuring normal heart and diaphragm borders. Endotracheal or central line tubes are present in the upper mediastinum.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "Areas of cloudiness or haziness in the lungs",
+     "location": "both lungs, predominantly left hemithorax and right lower zone",
+     "confidence": 95,
+     "box_2d": [
+      396,
+      276,
+      867,
+      856
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray showing widespread haziness and opacities in both lungs, more prominently on the left side. Medical lines and tubes are also visible passing through the chest. These findings require prompt medical evaluation by a doctor."
+  }
+ },
+ "kermany/264": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.94,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "The chest radiograph shows bilateral lung volumes and contours. There is a metallic foreign body or clip project at the right lateral chest wall. Left upper lung zone demonstrates subtle increased opacity. Cardiac silhouette and bilateral costophrenic angles appear clear.",
+   "findings": [
+    {
+     "label": "left upper zone lung opacity",
+     "category": "lung_opacity",
+     "plain": "A small hazy area in the upper left lung region",
+     "location": "left upper lung zone",
+     "confidence": 75,
+     "box_2d": [
+      210,
+      642,
+      342,
+      810
+     ],
+     "urgent": false
+    },
+    {
+     "label": "metallic device",
+     "category": "device",
+     "plain": "A metallic object or clip on the right side",
+     "location": "right lateral chest wall",
+     "confidence": 99,
+     "box_2d": [
+      322,
+      91,
+      418,
+      160
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows a small hazy area in the upper left lung region and a metallic clip or object on the right lateral chest wall. Please consult your physician to review these findings."
+  }
+ },
+ "kermany/488": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.94,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checking the pediatric chest radiograph: lung zones show bilateral diffuse hazy opacities and areas of consolidation. Costophrenic angles are partially obscured. A central venous line/catheter is visible projecting into the upper mediastinum/right atrium. Heart border appears enlarged. No obvious pneumothorax.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "areas of cloudiness or congestion in both lungs",
+     "location": "both lungs",
+     "confidence": 92,
+     "box_2d": [
+      210,
+      131,
+      891,
+      849
+     ],
+     "urgent": true
+    },
+    {
+     "label": "cardiomegaly",
+     "category": "cardiomegaly",
+     "plain": "enlarged heart shadow",
+     "location": "central chest",
+     "confidence": 85,
+     "box_2d": [
+      383,
+      377,
+      741,
+      769
+     ],
+     "urgent": false
+    },
+    {
+     "label": "central venous catheter",
+     "category": "device",
+     "plain": "medical line or catheter inside a blood vessel",
+     "location": "upper chest and mediastinum",
+     "confidence": 98,
+     "box_2d": [
+      202,
+      363,
+      353,
+      455
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of a child's chest showing areas of cloudiness or congestion in both lungs and an enlarged heart shadow. A medical line or catheter is also correctly positioned in the chest. Please discuss these findings with your pediatrician or healthcare provider for further care."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0004020.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 6.47,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot and ankle",
+   "view": "oblique",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines of the tarsals, metatarsals, and phalanges to check for cortical breaks, alignment issues, or soft tissue swelling.",
+   "findings": [],
+   "summary": "This is an X-ray of the foot and ankle. The bones and joints visible appear well-aligned with no obvious fracture or significant structural abnormality detected. Please consult your physician for a full clinical evaluation and correlation with your symptoms."
+  }
+ },
+ "kermany/9": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.4,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked both lungs for hazy patches, fluid, or collapsed areas. Inspected costophrenic angles, heart size, and mediastinal contours. Traced visible bones and clavicles. No acute focal lung opacities, pleural effusions, or obvious fractures are identified. The cardiac silhouette is within normal limits.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal with no acute abnormalities seen. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002575.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.07,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and elbow",
+   "view": "AP and lateral",
+   "image_quality": "limited",
+   "review": "Tracing the cortices of the forearm bones reveals a visible fracture line and angulation in the proximal radius and ulna region.",
+   "findings": [
+    {
+     "label": "fracture of proximal forearm bones",
+     "category": "fracture",
+     "plain": "A break or crack in the bones of the forearm near the elbow.",
+     "location": "proximal forearm",
+     "confidence": 90,
+     "box_2d": [
+      210,
+      185,
+      290,
+      340
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the forearm. The images show a break in the bones near the elbow region. Please consult an orthopedist promptly to review these findings."
+  }
+ },
+ "kermany/550": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.94,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of both lung fields reveals diffuse hazy opacities and granular appearance bilaterally, particularly prominent throughout the middle and lower zones. The cardiac borders and diaphragm contours remain partially obscured. No pneumothorax or pleural effusion. Bones appear intact.",
+   "findings": [
+    {
+     "label": "bilateral diffuse reticulogranular opacities",
+     "category": "lung_opacity",
+     "plain": "widespread hazy and granular areas in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      143,
+      85,
+      876,
+      915
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant. There are widespread hazy and granular patterns seen throughout both lungs. These findings require prompt review by a qualified physician for further clinical correlation."
+  }
+ },
+ "kermany/520": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.59,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "A pediatric chest radiograph shows diffuse hazy opacities and reticulogranular patterns within both lung fields. The cardiac silhouette is partially obscured by overlying pulmonary changes. There is no obvious large pleural effusion or pneumothorax visible. Bony structures appear intact without acute displaced fractures.",
+   "findings": [
+    {
+     "label": "bilateral diffuse lung opacities",
+     "category": "lung_opacity",
+     "plain": "widespread haziness in both lungs",
+     "location": "both lungs",
+     "confidence": 92,
+     "box_2d": [
+      198,
+      114,
+      888,
+      885
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant showing widespread hazy patterns in both lungs. These findings require prompt medical evaluation by your pediatrician or treating physician for further assessment and management."
+  }
+ },
+ "kermany/502": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.28,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph shows bilateral lung zones with diffuse hazy and patchy opacities. The cardiac silhouette is within normal limits. Costophrenic angles appear clear. No visible pneumothorax.",
+   "findings": [
+    {
+     "label": "bilateral patchy lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches or haziness in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      210,
+      140,
+      910,
+      890
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a pediatric patient. There are diffuse hazy and patchy areas visible in both lungs. Please consult your physician to review these findings in the context of the patient's clinical symptoms."
+  }
+ },
+ "kermany/526": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 25.35,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic evaluation of the pediatric chest radiograph reveals bilateral hazy opacities and infiltrates throughout both lung fields, with particularly prominent opacities in the right mid and lower zones. Costophrenic angles are clear. Cardiac silhouette and mediastinal contours appear within normal limits.",
+   "findings": [
+    {
+     "label": "bilateral lung infiltrates",
+     "category": "lung_opacity",
+     "plain": "patches of increased density in both lungs",
+     "location": "both lungs",
+     "confidence": 90,
+     "box_2d": [
+      205,
+      185,
+      715,
+      860
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of a child showing patchy areas of increased density in both lungs. These findings require a doctor's evaluation to determine the underlying cause."
+  }
+ },
+ "fracatlas/Fractured/IMG0002404.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.23,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg and ankle",
+   "view": "AP and lateral",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the tibia and fibula reveals surgical fixation plates and screws on both bones. There are visible fracture lines associated with internal fixation hardware.",
+   "findings": [
+    {
+     "label": "Tibia and fibula fracture fixation with internal hardware",
+     "category": "device",
+     "plain": "Surgical plates and screws are present fixing fractures in the lower leg bones.",
+     "location": "lower leg",
+     "confidence": 98,
+     "box_2d": [
+      210,
+      107,
+      783,
+      778
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg showing internal fixation plates and screws in place along the tibia and fibula. The hardware appears intact. Please consult your orthopaedic surgeon to review these images and monitor your healing progress."
+  }
+ },
+ "fracatlas/Fractured/IMG0003704.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.6,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the tibia and fibula, reviewing the soft tissues and alignment. No acute fracture or dislocation is readily apparent on this lateral view.",
+   "findings": [],
+   "summary": "This is an X-ray image of the lower leg. The bones appear aligned with no clear evidence of a fracture. Please consult your physician for a complete clinical evaluation."
+  }
+ },
+ "kermany/61": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.46,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic evaluation of this pediatric chest radiograph reveals bilateral lung parenchymal markings with patchy hazy opacities. The cardiac silhouette appears prominent. Costophrenic angles and osseous structures appear unremarkable within limits of projection.",
+   "findings": [
+    {
+     "label": "bilateral patchy lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of increased density in both lungs",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      188,
+      126,
+      882,
+      876
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a young child. There are patchy cloudy areas visible in both lungs. Please discuss these findings with your pediatrician for proper correlation and management."
+  }
+ },
+ "fracatlas/Fractured/IMG0002791.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.76,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg and ankle",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the cortex of the tibia, fibula, and tarsal bones in this lateral lower leg and ankle radiograph. A metallic orthopedic fixation device is noted extending down the distal tibia. No acute fracture lines or significant joint malalignment are directly visible beyond the prior hardware placement.",
+   "findings": [
+    {
+     "label": "orthopedic plate and intramedullary device",
+     "category": "device",
+     "plain": "surgical metal plate and rod",
+     "location": "lower leg and ankle",
+     "confidence": 98,
+     "box_2d": [
+      0,
+      342,
+      684,
+      644
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the lower leg and ankle in a lateral view. A surgical metal fixation device is visible along the tibia. No acute fractures or complications are obvious, but please consult your orthopedic surgeon for a complete review."
+  }
+ },
+ "kermany/487": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.43,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph shows extensive opacification of the left hemithorax and partial haziness in the right lung fields. Lines and tubes are present, but only clinical opacities are noted.",
+   "findings": [
+    {
+     "label": "Left lung opacity",
+     "category": "lung_opacity",
+     "plain": "Cloudiness or fluid in the left lung",
+     "location": "left lung",
+     "confidence": 95,
+     "box_2d": [
+      183,
+      501,
+      715,
+      939
+     ],
+     "urgent": true
+    },
+    {
+     "label": "Right lung opacity",
+     "category": "lung_opacity",
+     "plain": "Cloudiness in the right lung",
+     "location": "right lung",
+     "confidence": 85,
+     "box_2d": [
+      203,
+      108,
+      649,
+      439
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of an infant showing significant cloudiness and fluid buildup, particularly in the left lung. Medical devices like tubes and lines are also visible. Please consult a doctor promptly to review these findings."
+  }
+ },
+ "fracatlas/Fractured/IMG0001380.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.26,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and forearm",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the bony contours of the distal radius and ulna, carpal bones, and metacarpals for any discontinuity, step-off, or cortical disruption while noting alignment.",
+   "findings": [
+    {
+     "label": "distal radius fracture",
+     "category": "fracture",
+     "plain": "A break in the bone near the wrist.",
+     "location": "distal radius",
+     "confidence": 90,
+     "box_2d": [
+      268,
+      377,
+      392,
+      642
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the wrist and forearm. A fracture is visible at the lower end of the radius bone near the wrist joint. Please consult an orthopedic specialist to review these findings and discuss the next steps."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001241.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.53,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left wrist and forearm",
+   "view": "anteroposterior and lateral",
+   "image_quality": "good",
+   "review": "Tracing the outer cortices of the radius and ulna, a subtle cortical break and angulation is visible in the distal radius on the lateral view.",
+   "findings": [
+    {
+     "label": "distal radius fracture",
+     "category": "fracture",
+     "plain": "A break in the lower end of the forearm bone (radius).",
+     "location": "distal left radius",
+     "confidence": 88,
+     "box_2d": [
+      430,
+      648,
+      508,
+      715
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the left wrist and forearm in two views. It shows a break at the lower end of the forearm bone (radius). Please show these images to a doctor for further evaluation and management."
+  }
+ },
+ "kermany/93": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 7.91,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest X-ray shows lungs with clear costophrenic angles. There is prominent bronchovascular markings and some subtle increased interstitial markings, but no focal consolidation, pleural effusion, or pneumothorax. The cardiac silhouette is within normal limits.",
+   "findings": [],
+   "summary": "This is a chest X-ray showing the lungs and heart. The lungs and surrounding spaces appear clear without major abnormalities. Please consult your physician to discuss these findings in the context of your overall health."
+  }
+ },
+ "kermany/210": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.63,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung apices and well-defined costophrenic angles bilaterally. The cardiac silhouette is within normal limits. There are no acute focal lung opacities or pneumothorax visible. Bony structures appear intact.",
+   "findings": [],
+   "summary": "This is a chest X-ray of good quality. The lungs and heart appear clear and well-aligned without any obvious acute abnormalities. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001862.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.35,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "pelvis and hips",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the bony pelvis, bilateral hip joints, sacroiliac joints, and proximal femurs. Traced the cortices systematically for any interruption, fracture lines, or displacement. Joint spaces and alignments appear preserved without obvious acute injury or dislocation.",
+   "findings": [],
+   "summary": "This is an X-ray of the pelvis and hip joints. The bones, joints, and alignment appear generally normal with no obvious fractures or acute injuries seen. Please discuss these results with your doctor for a complete evaluation."
+  }
+ },
+ "kermany/31": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.27,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Checked both lungs, zones, costophrenic angles, mediastinum, heart size, and bones. The lung fields are clear, heart size is normal, and bones appear intact without obvious acute fractures.",
+   "findings": [],
+   "summary": "This is a chest X-ray image. The lungs appear clear and the heart size is within normal limits. Please consult your physician to review these results in the context of your symptoms."
+  }
+ },
+ "kermany/34": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.7,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Checked both lung fields for any haziness, consolidation or masses. Examined costophrenic angles for effusion, reviewed heart size and mediastinal contours, and checked visible bony structures including ribs and clavicles.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normally structured without any major abnormalities visible. Please review these results with your healthcare provider for clinical correlation."
+  }
+ },
+ "kermany/82": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.56,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows clear lung fields bilaterally without focal consolidation, pneumothorax, or pleural effusion. The cardiac silhouette is within normal limits. Trachea is midline. Bony thorax and visualized soft tissues are unremarkable.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs appear clear and the heart size is normal. No urgent abnormalities are seen."
+  }
+ },
+ "fracatlas/Fractured/IMG0002480.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.39,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "elbow and forearm",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the outer cortical outline of the humerus, radius, and ulna. Noted a clear break in the shaft of the humerus bone with displacement. Soft-tissue swelling visible around the fracture site and elbow joint. Orthopedic splint or cast material is visible encompassing the arm.",
+   "findings": [
+    {
+     "label": "humerus shaft fracture",
+     "category": "fracture",
+     "plain": "A break in the upper arm bone",
+     "location": "humerus shaft",
+     "confidence": 98,
+     "box_2d": [
+      210,
+      286,
+      377,
+      453
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the arm and elbow showing a fracture in the upper arm bone. There is also an external splint or cast in place. Please consult an orthopedic specialist to review these findings and discuss the next steps for treatment."
+  }
+ },
+ "fracatlas/Fractured/IMG0003310.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 25.59,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left wrist and hand",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Tracing the outer cortex of the radius, ulna, carpal bones, and metacarpals for any break, step, or discontinuity. Examining the joint spaces and alignment. Also noting any soft tissue abnormalities or foreign objects outside the hand.",
+   "findings": [
+    {
+     "label": "external object",
+     "category": "device",
+     "plain": "A metal object is seen outside the hand on the side.",
+     "location": "adjacent to the right side of the hand/thumb",
+     "confidence": 99,
+     "box_2d": [
+      308,
+      911,
+      626,
+      981
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the wrist and hand. The bones of the wrist and hand appear intact with normal alignment. A small metallic item is seen outside the hand, which may be a personal accessory."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002057.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.49,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "knee",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Checked the lateral view of the knee joint. The cortex of the femur, tibia, and patella appears intact with no visible bone fracture or step-off. Joint alignment appears well-maintained without obvious dislocation. Soft-tissue shadows around the knee joint are unremarkable.",
+   "findings": [],
+   "summary": "This is an X-ray image showing a side view of the knee joint. The bone structures and joint alignment appear normal without any obvious fractures or dislocations seen on this view. Please consult your physician for a full clinical evaluation and correlation."
+  }
+ },
+ "kermany/160": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.94,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of both lung fields reveals increased hazy densities and peribronchial thickening bilaterally, more pronounced in the mid and lower zones. Costophrenic angles are clear. Cardiac silhouette and osseous structures appear unremarkable.",
+   "findings": [
+    {
+     "label": "bilateral perihilar and lower zone opacities",
+     "category": "lung_opacity",
+     "plain": "hazy areas in both lungs",
+     "location": "bilateral mid and lower lung zones",
+     "confidence": 85,
+     "box_2d": [
+      188,
+      117,
+      853,
+      915
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray. It shows some hazy areas in both lungs, which may need a doctor's review to evaluate for infection or inflammation. Please consult your physician for further management."
+  }
+ },
+ "kermany/307": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.83,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest radiograph shows near-complete opacification of the left hemithorax with shift of mediastinal structures to the right. The right lung appears hyperinflated with lucency. Endotracheal or central venous line is visible. Bones and soft tissues appear unremarkable.",
+   "findings": [
+    {
+     "label": "complete left lung opacification",
+     "category": "lung_opacity",
+     "plain": "widespread cloudiness filling the left lung",
+     "location": "left lung",
+     "confidence": 98,
+     "box_2d": [
+      188,
+      386,
+      560,
+      893
+     ],
+     "urgent": true
+    },
+    {
+     "label": "mediastinal shift",
+     "category": "other",
+     "plain": "shift of central chest structures towards the right side",
+     "location": "mediastinum",
+     "confidence": 90,
+     "box_2d": [
+      185,
+      307,
+      513,
+      621
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is a chest X-ray of a pediatric patient showing significant cloudiness filling the entire left lung and a shift of the central chest structures to the right. A medical tube is also visible. These findings require prompt medical evaluation by a doctor."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000563.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.61,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right wrist and hand",
+   "view": "PA",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the radius, ulna, carpal bones, metacarpals, and phalanges. Alignment of the wrist and hand joints appears generally maintained without obvious cortical disruption or fracture.",
+   "findings": [],
+   "summary": "This is an X-ray of the right wrist and hand. The bones and joints appear well-aligned and intact with no obvious fractures or abnormalities visible. Please consult your physician for clinical correlation."
+  }
+ },
+ "kermany/424": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.48,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph shows clear lung fields without focal consolidation, pleural effusion, or pneumothorax. The cardiothoracic contour appears within normal limits for age. Bones and soft tissues show no acute traumatic changes.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a pediatric patient. The lungs and heart appear clear and well-expanded without obvious signs of acute disease. Please discuss these results with your healthcare provider for clinical correlation."
+  }
+ },
+ "kermany/107": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.25,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked both lung fields for any patchy opacities or consolidations. Evaluated heart size, borders, and costophrenic angles. Assessed visible bony structures including clavicles and ribs for fractures or abnormalities.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The lungs and heart appear clear without any major acute abnormalities visible. Please show these images to your doctor for a complete evaluation."
+  }
+ },
+ "kermany/326": {
+  "kind": "pneumonia",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.06,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic evaluation of the pediatric chest radiograph reveals bilateral lung aeration with some bronchovascular markings. The cardiac silhouette is visualized. No large pneumothorax or definite pleural effusion is evident. Costophrenic angles appear relatively clear.",
+   "findings": [],
+   "summary": "This is a chest X-ray of a young child. The major anatomical structures of the chest appear reasonably clear without major acute abnormalities. Please consult your physician for a complete clinical correlation and follow-up."
+  }
+ },
+ "kermany/22": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 7.79,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked both lung fields, costophrenic angles, mediastinal contours, cardiac silhouette, and visualized bony structures. The lungs appear clear without focal consolidation, effusion, or pneumothorax.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and well-expanded with no major abnormalities visible. Please discuss these results with your doctor for a complete interpretation."
+  }
+ },
+ "fracatlas/Fractured/IMG0000750.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.9,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "wrist and hand",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the outer edges and alignment of the wrist and hand bones on this lateral view.",
+   "findings": [],
+   "summary": "This is an X-ray of the wrist and hand in a side view. No obvious bone breaks or significant joint misalignments are immediately seen on this view. Please show this scan to your doctor to confirm these findings and ensure proper care."
+  }
+ },
+ "fracatlas/Fractured/IMG0003564.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.66,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right wrist and forearm",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "review": "Tracing the outer cortex of the radius, ulna, carpal bones, and metacarpals reveals no obvious cortical disruption, step-off, or fracture line. Joint spaces and alignments appear normal.",
+   "findings": [],
+   "summary": "This is an X-ray of the right wrist and forearm. The bones and joints visible on this image appear normal with no obvious fractures or dislocations seen. Please consult your physician for clinical correlation and proper evaluation."
+  }
+ },
+ "kermany/57": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.44,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic evaluation of the pediatric chest radiograph reveals clear lung fields bilaterally without any focal consolidation, pneumothorax, or pleural effusion. The cardiac silhouette and mediastinal contours appear within normal limits for age. Osseous structures and visualized soft tissues are unremarkable.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and normal. No acute findings are seen."
+  }
+ },
+ "fracatlas/Fractured/IMG0003467.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 0.95,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "lower leg and ankle",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the outer margins and cortices of the tibia and fibula, no definite step-off, cortical break, or displacement is identified. The surrounding soft tissues appear uniform.",
+   "findings": [],
+   "summary": "This is an X-ray of the lower leg. The bones of the tibia and fibula appear intact without any clear signs of fracture visible on this view. Please consult your physician for correlation with your clinical symptoms and physical examination."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0000297.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.85,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "foot",
+   "view": "AP and oblique",
+   "image_quality": "good",
+   "review": "Checked the bones and joints of the foot in two views. Traced the outer cortex of all tarsal, metatarsal, and phalangeal bones. Checked joint spaces and alignment. No obvious fractures, dislocations, or soft-tissue swelling detected.",
+   "findings": [],
+   "summary": "This is an X-ray of the foot showing two different views. The bones and joints appear normally aligned with no clear signs of fracture or dislocation visible. Please consult your doctor for a complete clinical evaluation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003089.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.06,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "hand and wrist",
+   "view": "oblique",
+   "image_quality": "good",
+   "review": "Tracing the bony outlines of the distal radius, ulna, carpals, and metacarpals reveals no obvious cortical breaks, step-offs, or angulation. Joint spaces are well-maintained, and overall alignment appears preserved with no significant soft-tissue swelling detected.",
+   "findings": [],
+   "summary": "This is an X-ray image of the hand and wrist. The bones and joint alignments appear normal with no obvious fractures or abnormalities visible. Please discuss these results with your doctor for further guidance."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001601.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 25.32,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "forearm and elbow",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the radius and ulna, as well as the distal humerus and proximal hand bones, shows no obvious breaks, step-offs, buckling, or joint malalignment.",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and elbow joint. The bones appear aligned normally with no acute fracture or dislocation seen. Please consult your physician for a complete clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0003419.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.03,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right elbow and forearm",
+   "view": "anterior-posterior",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the humerus, radius, and ulna. Multiple metallic K-wires (fixation pins) are present across the elbow joint region. No clear acute bony fracture lines or step-off visible on this projection, though hardware is present.",
+   "findings": [
+    {
+     "label": "Orthopedic fixation wires",
+     "category": "device",
+     "plain": "Surgical pins crossing the elbow joint.",
+     "location": "right elbow joint",
+     "confidence": 98,
+     "box_2d": [
+      363,
+      401,
+      521,
+      502
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of the right elbow and forearm. It shows orthopedic fixation wires crossing the elbow joint region, likely from a previous procedure or fracture treatment. Please consult your orthopedist to review the healing and status of these pins."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0002013.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.51,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "Right forearm and elbow",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the cortices of the humerus, radius, and ulna, as well as checking joint alignment and soft tissue shadows, revealing no obvious fracture lines, dislocations, or major structural abnormalities.",
+   "findings": [],
+   "summary": "This is an X-ray of the forearm and elbow. The bones appear aligned and intact with no obvious fractures visible. Please consult your physician for clinical correlation."
+  }
+ },
+ "kermany/54": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 3.43,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the chest X-ray shows clear costophrenic angles bilaterally and normal cardiac silhouette size. There are subtle hazy opacities noted in both lung fields, particularly in the mid and lower zones.",
+   "findings": [
+    {
+     "label": "bilateral patchy lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches of hazy shadow in both lungs",
+     "location": "both lungs",
+     "confidence": 85,
+     "box_2d": [
+      250,
+      180,
+      800,
+      830
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is an X-ray of your chest. The heart size and outline appear within normal limits. However, there are some hazy patches visible in both lungs that should be evaluated by your doctor."
+  }
+ },
+ "fracatlas/Fractured/IMG0003671.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.55,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest and upper limbs",
+   "view": "AP",
+   "image_quality": "limited",
+   "review": "Systematic review reveals an apparent discontinuity in the mid-clavicle and proximal humerus on the left side. Lungs are clear without focal consolidation. Heart size is normal.",
+   "findings": [
+    {
+     "label": "Left clavicle fracture",
+     "category": "fracture",
+     "plain": "A break in the collarbone on the left side.",
+     "location": "left clavicle",
+     "confidence": 90,
+     "box_2d": [
+      355,
+      526,
+      396,
+      614
+     ],
+     "urgent": true
+    },
+    {
+     "label": "Left proximal humerus fracture",
+     "category": "fracture",
+     "plain": "A break in the upper arm bone near the shoulder on the left side.",
+     "location": "left proximal humerus",
+     "confidence": 85,
+     "box_2d": [
+      421,
+      804,
+      461,
+      868
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the chest and upper body. The lungs and heart appear clear. However, there are visible breaks in the left collarbone and upper arm bone that require prompt medical evaluation."
+  }
+ },
+ "kermany/204": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.02,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Systematic review of the pediatric chest radiograph reveals bilateral lung parenchymal opacities, particularly in the right upper and mid zones as well as perihilar regions. The heart size appears normal. No obvious pneumothorax or large effusion identified.",
+   "findings": [
+    {
+     "label": "bilateral lung opacities",
+     "category": "lung_opacity",
+     "plain": "patches or hazy areas in both lungs",
+     "location": "both lungs",
+     "confidence": 88,
+     "box_2d": [
+      213,
+      186,
+      646,
+      867
+     ],
+     "urgent": false
+    }
+   ],
+   "summary": "This is a chest X-ray of a pediatric patient. There are hazy areas and patches seen within both lungs. Please discuss these findings with your doctor for further evaluation and correlation."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001677.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.02,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "Right shoulder and upper chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "The film shows the right shoulder joint, clavicle, and right upper hemithorax. Tracing the clavicle and humerus cortices, and evaluating the lung parenchyma and glenohumeral joint alignment.",
+   "findings": [],
+   "summary": "This is an X-ray of the right shoulder and upper chest region. The bones, joint alignment, and visible lung tissue appear clear without definite signs of major fractures or acute abnormalities. Please consult your physician for a complete clinical review."
+  }
+ },
+ "fracatlas/Fractured/IMG0004349.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 1.45,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left shoulder and arm",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the outer contour of the left humerus, scapula, and clavicle reveals a displacement at the shoulder joint. The humeral head is not aligned within the glenoid fossa. Soft-tissue changes around the shoulder are noted. Lung zones and other visible skeletal structures appear otherwise unremarkable.",
+   "findings": [
+    {
+     "label": "shoulder dislocation",
+     "category": "dislocation",
+     "plain": "The shoulder joint is out of its normal position",
+     "location": "left shoulder",
+     "confidence": 98,
+     "box_2d": [
+      211,
+      461,
+      335,
+      680
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the left shoulder and arm. The image shows that the shoulder joint is dislocated, meaning the bones are out of their normal alignment. Please consult an orthopaedic specialist promptly for a formal evaluation and treatment plan."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0003690.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 6.79,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "right shoulder",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "A radiograph of the right shoulder region shows the humeral head, glenohumeral joint, clavicle, and parts of the upper ribs and lung. The glenohumeral joint is normally aligned. Tracing the cortices of the humerus, scapula, and clavicle shows no definite cortical breach, step-off, or fracture line. No abnormal soft-tissue swelling or dislocation is visible.",
+   "findings": [],
+   "summary": "This is an X-ray of the right shoulder. The bones and joint alignment appear within normal limits with no obvious fractures or dislocations seen. Please consult your physician for clinical correlation."
+  }
+ },
+ "fracatlas/Fractured/IMG0002455.jpg": {
+  "kind": "fracture",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.05,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "ankle and lower leg",
+   "view": "lateral",
+   "image_quality": "good",
+   "review": "Tracing the bony cortices of the distal tibia and fibula reveals a disruption and angulation. Examining the surrounding soft tissue shows mild localized swelling. Joint spaces appear preserved overall.",
+   "findings": [
+    {
+     "label": "distal tibia fracture",
+     "category": "fracture",
+     "plain": "a break in the lower shin bone",
+     "location": "lower right leg",
+     "confidence": 95,
+     "box_2d": [
+      430,
+      377,
+      617,
+      508
+     ],
+     "urgent": true
+    }
+   ],
+   "summary": "This is an X-ray of the ankle and lower leg. A break is visible in the lower shin bone. Please show these results to an orthopedic specialist for proper management."
+  }
+ },
+ "fracatlas/Non_fractured/IMG0001955.jpg": {
+  "kind": "normal_bone",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.59,
+  "read": {
+   "modality": "other_xray",
+   "body_part": "left shoulder and upper extremity",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Tracing the bones and joints of the left shoulder and arm. The clavicle, humerus, radius, and ulna appear intact without obvious bone breaks or malalignment. Soft tissues appear unremarkable.",
+   "findings": [],
+   "summary": "This is an X-ray of the left shoulder and arm. The bones and joints appear well-aligned with no obvious fractures seen. Please consult your physician for a full clinical evaluation."
+  }
+ },
+ "kermany/142": {
+  "kind": "normal_chest",
+  "model": "gemini-3.5-flash-lite",
+  "s": 2.2,
+  "read": {
+   "modality": "chest_xray",
+   "body_part": "chest",
+   "view": "AP",
+   "image_quality": "good",
+   "review": "Checked the lungs, heart size, mediastinum, pleural spaces, and visible bones. The lung fields are clear without any focal consolidation or effusion. The heart size appears within normal limits. The costophrenic angles are sharp and clear bilaterally. No acute bony abnormalities are detected.",
+   "findings": [],
+   "summary": "This is a chest X-ray. The lungs and heart appear clear and well-expanded without any major abnormalities visible. Please discuss these results with your healthcare provider for a complete clinical evaluation."
+  }
+ }
+}

@@ -1,0 +1,59 @@
+{
+  "version": "v2",
+  "n_normal": 40,
+  "n_pneumonia": 40,
+  "screen_alone": {
+    "false_alarm_pct": 12.5,
+    "detect_pct": 75.0
+  },
+  "rules": {
+    "alone85_screen60": {
+      "false_alarm_pct": 20.0,
+      "detect_pct": 80.0
+    },
+    "alone85_screen70": {
+      "false_alarm_pct": 20.0,
+      "detect_pct": 80.0
+    },
+    "alone85_screen80": {
+      "false_alarm_pct": 20.0,
+      "detect_pct": 75.0
+    },
+    "alone90_screen60": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 77.5
+    },
+    "alone90_screen70": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 77.5
+    },
+    "alone90_screen80": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 72.5
+    },
+    "alone95_screen60": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 65.0
+    },
+    "alone95_screen70": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 65.0
+    },
+    "alone95_screen80": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 60.0
+    },
+    "alone101_screen60": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 62.5
+    },
+    "alone101_screen70": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 62.5
+    },
+    "alone101_screen80": {
+      "false_alarm_pct": 2.5,
+      "detect_pct": 57.5
+    }
+  }
+}

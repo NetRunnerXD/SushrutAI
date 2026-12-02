@@ -1,0 +1,78 @@
+{
+  "cutoffs": {
+    "50": {
+      "false_alarm_normal_chest_pct": 7.5,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "55": {
+      "false_alarm_normal_chest_pct": 7.5,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "60": {
+      "false_alarm_normal_chest_pct": 7.5,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "65": {
+      "false_alarm_normal_chest_pct": 7.5,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "70": {
+      "false_alarm_normal_chest_pct": 7.5,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "75": {
+      "false_alarm_normal_chest_pct": 7.5,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "80": {
+      "false_alarm_normal_chest_pct": 5.0,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "85": {
+      "false_alarm_normal_chest_pct": 5.0,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 62.5,
+      "detect_fracture_pct": 41.0
+    },
+    "90": {
+      "false_alarm_normal_chest_pct": 0.0,
+      "false_alarm_normal_bone_pct": 2.5,
+      "detect_pneumonia_pct": 42.5,
+      "detect_fracture_pct": 41.0
+    },
+    "95": {
+      "false_alarm_normal_chest_pct": 0.0,
+      "false_alarm_normal_bone_pct": 0.0,
+      "detect_pneumonia_pct": 25.0,
+      "detect_fracture_pct": 30.8
+    }
+  },
+  "n": {
+    "normal_chest": 40,
+    "pneumonia": 40,
+    "normal_bone": 40,
+    "fracture": 39
+  },
+  "modality_ok": {
+    "normal_chest": 40,
+    "pneumonia": 40,
+    "normal_bone": 40,
+    "fracture": 36
+  },
+  "median_s": 1.83,
+  "max_s": 20.44
+}

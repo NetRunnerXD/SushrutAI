@@ -1,0 +1,25 @@
+{
+  "structured": {
+    "recall_pct": 99.3,
+    "precision_pct": 87.9,
+    "value_exact_pct": 99.3,
+    "range_exact_pct": 98.8,
+    "flag_correct_pct": 97.6,
+    "loinc_pct": 89.0,
+    "median_s": 2.6,
+    "max_s": 4.1,
+    "counts": {
+      "gt": 146,
+      "found": 145,
+      "value_ok": 144,
+      "range_ok": 83,
+      "range_n": 84,
+      "flag_ok": 82,
+      "flag_n": 84,
+      "loinc": 129,
+      "pred": 165,
+      "matched": 145,
+      "errors": 0
+    }
+  }
+}

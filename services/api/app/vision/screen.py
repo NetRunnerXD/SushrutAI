@@ -28,7 +28,7 @@ REGION_QUALITY = {"Lung": "tested", "Effusion": "tested", "Cardiomegaly": "anato
                   "Pneumothorax": "rough"}
 
 
-def _run(s, img: Image.Image):
+def _run(s, img: Image.Image, pictures: bool = True):
     from app.vision.overlay import render
 
     findings = s.run(img)
@@ -36,7 +36,7 @@ def _run(s, img: Image.Image):
         return None
     flagged = sorted((f for f in findings if f.flagged), key=lambda f: -f.score)
     overlays = {}
-    for f in flagged[:MAX_OVERLAYS]:
+    for f in flagged[:MAX_OVERLAYS if pictures else 0]:
         try:
             ex = s.explain(img, f.key)
             if ex is not None:
@@ -46,14 +46,14 @@ def _run(s, img: Image.Image):
     return findings, flagged, overlays
 
 
-async def screen(img: Image.Image, modality: str) -> dict | None:
+async def screen(img: Image.Image, modality: str, pictures: bool = True) -> dict | None:
     """-> {"model", "model_id", "scan_type", "flagged": [{key, plain_en, plain_hi, band, overlay}], "checked": [...],
     "none_flagged"} or None when no specialist covers this scan type (or it is unavailable)."""
     scan_type = MODALITY_TO_TYPE.get(modality)
     s = for_scan_type(scan_type)
     if s is None:
         return None
-    r = await asyncio.to_thread(_run, s, img)
+    r = await asyncio.to_thread(_run, s, img, pictures)  # pictures=False: findings only, no heat maps (much faster)
     if r is None:
         return None
     findings, flagged, overlays = r

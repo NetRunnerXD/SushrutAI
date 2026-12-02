@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { API, authFetch } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { fill, useI18n } from "@/lib/i18n";
 
 /** region: how far the picture can be trusted (services/api/app/vision/screen.py REGION_QUALITY):
- *  "tested" = checked against doctors' markings, "anatomy" = the organ's own outline, "rough" = not checked. */
+ *  "tested" = checked against doctors' markings, "anatomy" = the organ's own outline, "rough" = not checked,
+ *  "approx" = a box drawn by the AI reader (app/vision/gemini_xray.py), which then also gives its confidence. */
 export type ScreenFinding = {
   key?: string; text: string; band: "possible" | "likely" | null; overlay: string | null;
-  region?: "tested" | "anatomy" | "rough" | null;
+  region?: "tested" | "anatomy" | "rough" | "approx" | null;
+  label?: string; location?: string; confidence?: number; urgent?: boolean; screen_agrees?: boolean | null;
 };
 
 /** Heat-map band colours, the same three as services/api/app/vision/overlay.py (amber -> red). */
@@ -35,7 +37,8 @@ export function ScanViewer({ docId, findings, label }: { docId: string; findings
   }, [docId]);
   useEffect(() => setView(withPic.length ? 0 : -1), [withPic.length]);
 
-  const short = (f: ScreenFinding) => (f.key && (t.findShort as Record<string, string>)[f.key]) || f.text;
+  const short = (f: ScreenFinding) =>
+    (f.key && ((t.findShort as Record<string, string>)[f.key] || (t.findKind as Record<string, string>)[f.key])) || f.text;
   const cur = view >= 0 ? withPic[view] : null;
   const src = cur ? cur.overlay : original;
   return (
@@ -45,7 +48,10 @@ export function ScanViewer({ docId, findings, label }: { docId: string; findings
           <ViewChip on={view === -1} onClick={() => setView(-1)}>{t.viewOriginal}</ViewChip>
           {withPic.map((f, i) => (
             <ViewChip key={f.text} on={view === i} onClick={() => setView(i)}>
-              <span className="inline-flex items-center gap-1.5">{short(f)}<BandDots band={f.band} /></span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="tabular-nums text-muted">{i + 1}</span>{short(f)}
+                {f.confidence != null ? <span className="tabular-nums text-muted">{f.confidence}%</span> : <BandDots band={f.band} />}
+              </span>
             </ViewChip>
           ))}
         </div>
@@ -56,7 +62,8 @@ export function ScanViewer({ docId, findings, label }: { docId: string; findings
           <img src={src} alt={cur ? `${short(cur)}: ${cur.text}` : label} className="max-h-full max-w-full object-contain" />
         ) : <span className="text-[0.9375rem] text-rail-muted">{t.loading}</span>}
       </div>
-      {cur && (
+      {cur && cur.region === "approx" && <ApproxCaption f={cur} />}
+      {cur && cur.region !== "approx" && (
         <figcaption className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.9375rem] font-semibold">{cur.text}</p>
@@ -87,6 +94,40 @@ export function ScanViewer({ docId, findings, label }: { docId: string; findings
         </figcaption>
       )}
     </figure>
+  );
+}
+
+/** Caption for a finding the AI reader boxed: what it is, where, how sure, and the box's limits. */
+function ApproxCaption({ f }: { f: ScreenFinding }) {
+  const { t } = useI18n();
+  return (
+    <figcaption className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[0.9375rem] font-semibold">{f.text}</p>
+        {f.confidence != null && <ConfidenceMeter value={f.confidence} band={f.band} />}
+      </div>
+      {f.location && <p className="text-[0.875rem] text-muted">{f.location}</p>}
+      <p className="inline-flex items-center gap-2 rounded-[10px] bg-surface-2 px-2.5 py-1.5 text-[0.875rem] text-muted">
+        <span aria-hidden className={`h-3.5 w-5 shrink-0 rounded-[3px] border-2 border-dashed ${f.band === "likely" ? "border-danger" : "border-warn"}`} />
+        {t.regionApprox}
+      </p>
+    </figcaption>
+  );
+}
+
+/** The AI reader's own confidence as a percentage and a bar, coloured by the band the app gives it. */
+export function ConfidenceMeter({ value, band }: { value: number; band: "possible" | "likely" | null }) {
+  const { t } = useI18n();
+  const likely = band === "likely";
+  return (
+    <span className="inline-flex items-center gap-2" title={t.confHelp}>
+      <span aria-hidden className="h-2 w-20 overflow-hidden rounded-full bg-surface-2 shadow-[var(--well)]">
+        <span className={`block h-full rounded-full ${likely ? "bg-danger" : "bg-warn"}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      </span>
+      <span className={`text-[0.875rem] font-semibold tabular-nums ${likely ? "text-danger" : "text-warn"}`}>
+        {fill(t.confSure, { n: String(value) })}
+      </span>
+    </span>
   );
 }
 

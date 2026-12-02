@@ -1,0 +1,78 @@
+{
+  "cutoffs": {
+    "50": {
+      "false_alarm_normal_chest_pct": 25.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 82.5,
+      "detect_fracture_pct": 42.1
+    },
+    "55": {
+      "false_alarm_normal_chest_pct": 25.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 82.5,
+      "detect_fracture_pct": 42.1
+    },
+    "60": {
+      "false_alarm_normal_chest_pct": 25.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 82.5,
+      "detect_fracture_pct": 42.1
+    },
+    "65": {
+      "false_alarm_normal_chest_pct": 25.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 82.5,
+      "detect_fracture_pct": 42.1
+    },
+    "70": {
+      "false_alarm_normal_chest_pct": 25.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 82.5,
+      "detect_fracture_pct": 42.1
+    },
+    "75": {
+      "false_alarm_normal_chest_pct": 25.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 82.5,
+      "detect_fracture_pct": 42.1
+    },
+    "80": {
+      "false_alarm_normal_chest_pct": 20.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 75.0,
+      "detect_fracture_pct": 42.1
+    },
+    "85": {
+      "false_alarm_normal_chest_pct": 20.0,
+      "false_alarm_normal_bone_pct": 7.7,
+      "detect_pneumonia_pct": 75.0,
+      "detect_fracture_pct": 42.1
+    },
+    "90": {
+      "false_alarm_normal_chest_pct": 0.0,
+      "false_alarm_normal_bone_pct": 5.1,
+      "detect_pneumonia_pct": 67.5,
+      "detect_fracture_pct": 36.8
+    },
+    "95": {
+      "false_alarm_normal_chest_pct": 0.0,
+      "false_alarm_normal_bone_pct": 2.6,
+      "detect_pneumonia_pct": 32.5,
+      "detect_fracture_pct": 26.3
+    }
+  },
+  "n": {
+    "normal_chest": 40,
+    "pneumonia": 40,
+    "normal_bone": 39,
+    "fracture": 38
+  },
+  "modality_ok": {
+    "normal_chest": 40,
+    "pneumonia": 40,
+    "normal_bone": 38,
+    "fracture": 35
+  },
+  "median_s": 2.04,
+  "max_s": 33.47
+}
