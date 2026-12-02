@@ -258,6 +258,99 @@ def parse_lab_report(text: str, *, sex: str | None = None, age_years: float | No
     return out
 
 
+# ---------------------------------------------------------------- Gemini: one structured read (app/llm/gemini_vision.py)
+# The model copies each row's cells as printed; the value, range and high/low flag are computed here, so a flag is
+# never taken on the model's word (the printed H/L is used only when the report prints no range).
+LAB_SYSTEM = ("You transcribe printed medical laboratory reports for a patient app. Copy numbers exactly as printed "
+              "- a wrong digit is worse than a missing row. Never interpret, never add rows that are not printed.")
+LAB_PROMPT_STRUCTURED = """Read every test result row on this lab report (all tables, all sections, every page part
+shown). One entry per measured test:
+- name: the test name as printed (e.g. "Haemoglobin", "S. Creatinine", "SGPT (ALT)")
+- result: the measured value exactly as printed, digits and decimal point unchanged (e.g. "10.2", "<0.5", "1,52,000")
+- unit: as printed ("" if none)
+- reference_range: the printed reference / normal / biological range for this row exactly as printed
+  (e.g. "13.0 - 17.0", "< 200", "Up to 40", "0.6-1.1"); "" if none is printed for this row
+- flag: "H" or "L" only if the report itself marks the result high or low (H, L, *, bold, arrow), else "none"
+Skip headings, method names, specimen lines, comments and interpretation text. Rows whose result is a word
+(Negative, Reactive, Pale yellow) go in with that word as the result.
+report_date: the date the sample was collected or reported ("" if absent). patient_sex: M, F or "unknown".
+patient_age_years: the patient's age in years as a number (0 if absent).
+is_lab_report: false if this page is not a lab report."""
+LAB_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "is_lab_report": {"type": "BOOLEAN"},
+        "report_date": {"type": "STRING"}, "patient_sex": {"type": "STRING", "enum": ["M", "F", "unknown"]},
+        "patient_age_years": {"type": "NUMBER"},
+        "tests": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+            "name": {"type": "STRING"}, "result": {"type": "STRING"}, "unit": {"type": "STRING"},
+            "reference_range": {"type": "STRING"}, "flag": {"type": "STRING", "enum": ["H", "L", "none"]}},
+            "required": ["name", "result", "unit", "reference_range", "flag"],
+            "propertyOrdering": ["name", "result", "unit", "reference_range", "flag"]}},
+    },
+    "required": ["is_lab_report", "tests"],
+    "propertyOrdering": ["is_lab_report", "report_date", "patient_sex", "patient_age_years", "tests"],
+}
+_RANGE = re.compile(rf"({_NUM})\s*(?:-|–|—|to)\s*({_NUM})", re.I)
+
+
+def _value(text: str) -> float | None:
+    t = (text or "").strip()
+    if re.fullmatch(r"[<>]?\s*\d{1,3}(?:,\d{2,3})+(?:\.\d+)?", t):  # Indian/Western grouping: 1,52,000 / 152,000
+        t = t.replace(",", "")
+    m = re.match(rf"^\s*({_NUM})", t)
+    return _f(m.group(1)) if m else None
+
+
+def _range(text: str) -> tuple[float | None, float | None]:
+    t = (text or "").replace(",", "") if re.search(r"\d,\d{3}", text or "") else (text or "")
+    if (m := _RANGE.search(t)):
+        return _f(m.group(1)), _f(m.group(2))
+    if (m := _LT.search(t)):
+        return None, _f(m.group(1))
+    if (m := _GT.search(t)):
+        return _f(m.group(1)), None
+    return None, None
+
+
+def parse_lab_rows(rows: list[dict], *, sex: str | None = None, age_years: float | None = None,
+                   pregnant: bool = False) -> list[LabLine]:
+    """Gemini's rows -> LabLines with the same LOINC mapping, report-range flags and default-range fallback as
+    parse_lab_report. Rows with a word result are kept only when they map to a known test."""
+    sex = sex if sex in ("M", "F") else None  # the schema says "unknown" when the report does not print it
+    out, seen = [], set()
+    for row in rows or []:
+        name = re.sub(r"\s+", " ", str(row.get("name") or "")).strip(" :-|")
+        name = re.sub(r"^[^A-Za-z0-9(]+", "", name)  # "{ # } MPV", "* Haemoglobin": report footnote markers
+        result = str(row.get("result") or "").strip()
+        if len(re.sub(r"[^A-Za-z]", "", name)) < 2 or not result:
+            continue
+        value = _value(result)
+        unit = str(row.get("unit") or "").strip() or None
+        lo, hi = _range(str(row.get("reference_range") or ""))
+        code, display = loinc_for(name)
+        if value is None and not code:
+            continue
+        r = LabLine(name, code, display, value, result, unit, lo, hi, None)
+        if value is not None and (lo is not None or hi is not None):
+            r.flag = "L" if lo is not None and value < lo else "H" if hi is not None and value > hi else "N"
+            r.range_source = "report"
+        elif value is not None:
+            rng = default_range(code, sex=sex, age_years=age_years, pregnant=pregnant)
+            unit_ok = (not unit or _u(REFERENCE_RANGES[code][0]) == _u(unit)) if rng else False
+            if rng and unit_ok:
+                r.ref_low, r.ref_high, r.range_source = rng[0], rng[1], "default"
+                r.flag = ("L" if rng[0] is not None and value < rng[0]
+                          else "H" if rng[1] is not None and value > rng[1] else "N")
+            elif (row.get("flag") or "") in ("H", "L"):
+                r.flag = row["flag"]
+        if name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        out.append(r)
+    return out
+
+
 LAB_EDUCATION: dict[str, dict[str, str]] = {
     "718-7": {
         "name": "Haemoglobin (Hb)",

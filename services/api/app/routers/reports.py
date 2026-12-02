@@ -54,46 +54,41 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
     purposes = await active_purposes(db, cu.account_id)
     if "core_service" not in purposes:
         raise HTTPException(403, "Please accept the privacy notice first")
-    b64, doc = await _doc_image_b64(cu, db, body.document_id, max_side=1600)
+    doc = await _own_doc(db, cu, body.document_id)
     s = get_settings()
-    from app.llm.providers import doc_model_for
-    from app.security.settings import get_settings_row
+    from app.llm.providers import doc_model_for, full_cloud_allowed
+    from app.security.settings import cloud_allowed, get_settings_row
 
     pref = (await get_settings_row(db, cu.account_id)).model_pref or "balanced"
     model = doc_model_for(pref, "lab_report")
-    from app.llm.providers import full_cloud_allowed, gemini, gemini_model_for
-    from app.security.settings import cloud_allowed, get_settings_row
-
     full_cloud_allowed.set(await cloud_allowed(db, cu.account_id, "cloud_llm_full"))
 
     transcript = [""]
+    is_report = True
+    local_b64: list[str] = []
 
     async def read(m: str):
-        r = await ollama().chat(m, [{"role": "user", "content": LAB_PROMPT}], images=[b64],
+        if not local_b64:  # the local reader's contrast-adjusted copy, made only when it is needed
+            local_b64.append((await _doc_image_b64(cu, db, body.document_id, max_side=1600))[0])
+        r = await ollama().chat(m, [{"role": "user", "content": LAB_PROMPT}], images=[local_b64[0]],
                                 temperature=0.0, num_ctx=6144, num_predict=1500)
         transcript[0] = r.text
         return r
     try:
         try:
             results = []
-            g_model = s.gemini_fast_model if gemini().available else gemini_model_for(pref)
-            if g_model:
-                try:
-                    grew = await gemini().chat(g_model, [{"role": "user", "content": LAB_PROMPT}], images=[b64],
-                                               temperature=0.0, num_predict=1500)
-                    transcript[0] = grew.text
-                    results = parse_lab_report(grew.text)
-                    if results:
-                        model = g_model
-                except ProviderUnavailable as e:
-                    log.warning("Gemini lab read failed (%s); using the local reader", e)
-            if not results:
+            g = await gemini_lab_read(cu, doc)
+            if g is not None:
+                results, g_model, transcript[0], is_report = g
+                if results or not is_report:
+                    model = g_model
+            if not results and is_report:
                 results = parse_lab_report((await read(model)).text)
         except ProviderUnavailable:
             results = []
             if model == s.rx_vlm_model:
                 raise
-        if not results and model != s.rx_vlm_model:  # the faster reader failed or read nothing
+        if not results and is_report and model != s.rx_vlm_model:  # the faster reader failed or read nothing
             model = s.rx_vlm_model
             results = parse_lab_report((await read(model)).text)
     except ProviderUnavailable as e:
@@ -112,10 +107,35 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
         "abnormal": [f"{r.display}: {r.value_text} {r.unit or ''} ({'high' if r.flag == 'H' else 'low'})"
                      for r in abnormal],
         "document_id": doc.id, "model": model, "saved": body.save and "history_storage" in purposes,
+        "is_lab_report": is_report,
         "notice": "Values were read by a machine from your report — check them against the original. "
                   "Only a doctor can interpret what they mean for you.",
         "transcript": transcript[0],
     }
+
+
+async def gemini_lab_read(cu: CurrentUser, doc: Document) -> tuple[list, str, str, bool] | None:
+    """(results, model, transcript, is_lab_report) from one structured read of the original page by the Gemini
+    vision model, or None when it is unavailable."""
+    from app.clinical.labs import LAB_PROMPT_STRUCTURED, LAB_SCHEMA, LAB_SYSTEM, parse_lab_rows
+    from app.llm import gemini_vision as gv
+
+    if not gv.available():
+        return None
+    try:
+        original = await asyncio.to_thread(load_image, read_document(cu, doc), doc.mime)
+        raw, model, _ms = await gv.read_json(LAB_PROMPT_STRUCTURED, gv.image_b64(original, max_side=2400), LAB_SCHEMA,
+                                            system=LAB_SYSTEM, max_tokens=8192)
+    except ProviderUnavailable as e:
+        log.warning("Gemini lab read failed (%s); using the local reader", e)
+        return None
+    raw = raw if isinstance(raw, dict) else {}
+    rows = raw.get("tests") or []
+    age = raw.get("patient_age_years") or None
+    results = parse_lab_rows(rows, sex=raw.get("patient_sex") or None, age_years=float(age) if age else None)
+    transcript = "\n".join(f"TEST: {r.get('name', '')} {r.get('result', '')} {r.get('unit', '')} {r.get('reference_range', '')}".rstrip()
+                           for r in rows)
+    return results, model, transcript, bool(raw.get("is_lab_report", True))
 
 
 @router.get("/reports/labs")
@@ -138,6 +158,8 @@ class ImageIn(BaseModel):
 async def analyze_image(body: ImageIn, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
     if "core_service" not in await active_purposes(db, cu.account_id):
         raise HTTPException(403, "Please accept the privacy notice first")
+    if (g := await _gemini_image(cu, db, body)) is not None:
+        return g
     b64, doc = await _doc_image_b64(cu, db, body.document_id, max_side=896)
     s = get_settings()
     from app.llm.providers import full_cloud_allowed, gemini, gemini_model_for
@@ -200,6 +222,55 @@ async def analyze_image(body: ImageIn, cu: CurrentUser = Depends(current_user), 
             "screening": for_person(sc, body.lang),
             "model": used_model, "advice": "Please get this image reviewed by a radiologist or specialist.",
             "disclaimer": disclaimer(body.lang)}
+
+
+async def _gemini_image(cu: CurrentUser, db: AsyncSession, body: ImageIn) -> dict | None:
+    """One Gemini read gives the image type, a plain summary and each finding with the model's confidence and an
+    approximate box (app/vision/gemini_xray.py). On chest films the local screening model runs after it as a second
+    opinion. None when Gemini is unavailable or fails: the local MedGemma path then answers."""
+    from app.llm import gemini_vision as gv
+    from app.vision import gemini_xray as gx
+
+    if not gv.available():
+        return None
+    doc = await _own_doc(db, cu, body.document_id)
+    img = await asyncio.to_thread(load_image, read_document(cu, doc), doc.mime)
+    try:
+        raw, model, ms = await gx.read(img, LANG_NAMES.get(body.lang, "English"), body.question)
+    except ProviderUnavailable as e:
+        log.warning("Gemini image read failed (%s); using the local reader", e)
+        return None
+    modality = raw.get("modality") or "other"
+    if modality in ("lab_report", "prescription", "document"):
+        return {"modality": modality, "supported": False,
+                "message": "This looks like a document. Use 'Prescriptions' or lab-report upload to read it."}
+    if modality not in SUPPORTED:
+        return {"modality": modality, "supported": False,
+                "message": "SushrutAI can only describe medical images such as X-rays or skin photos."}
+    sc = None
+    if modality == "chest_xray":  # the dedicated chest model, as a second opinion on the same film
+        try:
+            # findings only: the boxes come from the Gemini read, so the slow heat maps are not drawn
+            sc = await asyncio.wait_for(screen(img, modality, pictures=False), timeout=30.0)
+        except Exception:  # noqa: BLE001 — never block the read on local screening
+            log.warning("local screening timed out or failed; showing the Gemini read alone")
+    items = gx.findings(raw, sc)
+    pics = await asyncio.to_thread(lambda: [gx.render(img, items, focus=i) for i in range(len(items))])
+    return {
+        "modality": modality, "supported": True, "description": str(raw.get("summary") or "").strip(),
+        "body_part": raw.get("body_part") or "", "view": raw.get("view") or "",
+        "image_quality": raw.get("image_quality") or "good",
+        "low_confidence_warning": None,
+        "findings": [{"key": f["category"], "text": f["plain"] or f["label"], "label": f["label"],
+                      "location": f["location"], "confidence": f["confidence"], "band": f["band"],
+                      "urgent": f["urgent"], "screen_agrees": f["screen_agrees"], "overlay": pic,
+                      "region": "approx" if pic else None}
+                     for f, pic in zip(items, pics)],
+        "none_found": not items,
+        "screening": for_person(sc, body.lang),
+        "model": model, "ms": ms, "advice": "Please get this image reviewed by a radiologist or specialist.",
+        "disclaimer": disclaimer(body.lang),
+    }
 
 
 # ---------------------------------------------------------------- report library, review, delete

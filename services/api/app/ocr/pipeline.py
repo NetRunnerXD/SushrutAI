@@ -84,28 +84,39 @@ def ocr_text(img: Image.Image) -> str | None:
         return None
 
 
-async def vlm_read(img: Image.Image, ocr: str | None, model_pref: str = "balanced") -> tuple[dict, str]:
+async def gemini_rx_read(original: Image.Image) -> tuple[dict, str] | None:
+    """One structured read of the original page by the Gemini vision model. None when it is unavailable."""
+    from app.llm import gemini_vision as gv
+    from app.ocr.indic import normalise_transcript
+    from app.ocr.transcript import RX_PROMPT, RX_SCHEMA, RX_SYSTEM, from_structured
+
+    if not gv.available():
+        return None
+    try:
+        raw, model, _ms = await gv.read_json(RX_PROMPT, gv.image_b64(original, max_side=2048), RX_SCHEMA,
+                                            system=RX_SYSTEM, max_tokens=4096)
+    except ProviderUnavailable as e:
+        log.warning("Gemini prescription read failed (%s); using the local reader", e)
+        return None
+    parsed = from_structured(raw if isinstance(raw, dict) else {})
+    for m in parsed["medicines"]:  # Indian-script names and local dosing words, as for the local reader
+        m["line"] = (await normalise_transcript(m["line"])).strip() or m["line"]
+    parsed["_transcript"] = "\n".join(f"MED: {m['line']}" for m in parsed["medicines"])
+    return parsed, model
+
+
+async def vlm_read(img: Image.Image, ocr: str | None, model_pref: str = "balanced",
+                   original: Image.Image | None = None) -> tuple[dict, str]:
     from app.llm.providers import doc_model_for
 
     s = get_settings()
+    if (g := await gemini_rx_read(original or img)) is not None and (g[0].get("medicines") or not g[0].get("is_prescription", True)):
+        return g
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=90)
     b64 = base64.b64encode(buf.getvalue()).decode()
     hint = f"\nOCR text detected on the page (may contain errors):\n{ocr[:3000]}\n" if ocr else ""
     msgs = [{"role": "user", "content": TRANSCRIBE_PROMPT.format(ocr_hint=hint)}]
-    from app.llm.providers import gemini, gemini_model_for
-    g_model = s.gemini_fast_model if gemini().available else gemini_model_for(model_pref)
-    if g_model:
-        try:
-            res = await gemini().chat(g_model, msgs, images=[b64], temperature=0.0, num_predict=700)
-            from app.ocr.indic import normalise_transcript
-            text = await normalise_transcript(res.text)
-            parsed = parse_transcript(text)
-            parsed["_transcript"] = res.text
-            if parsed.get("medicines"):
-                return parsed, g_model
-        except ProviderUnavailable as e:
-            log.warning("Gemini prescription read failed (%s); using the local reader", e)
     available = await ollama().models()
     order = list(dict.fromkeys(m for m in (doc_model_for(model_pref), s.rx_vlm_model, s.vlm_model) if m))
     usable = [m for m in order if m in available or f"{m}:latest" in available]
@@ -150,11 +161,12 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
                              progress: Callable[[str], Awaitable[None]],
                              allergies: list[str], current_generics: list[str], model_pref: str = "balanced") -> dict:
     await progress("loading")
-    img = preprocess(load_image(data, mime))
+    original = load_image(data, mime)
+    img = preprocess(original)
     await progress("ocr")
     ocr = ocr_text(img)
     await progress("reading")
-    raw, model = await vlm_read(img, ocr, model_pref)
+    raw, model = await vlm_read(img, ocr, model_pref, original=original)
     await progress("normalising")
 
     items = []
@@ -170,18 +182,22 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
         if key in seen:  # small models sometimes repeat a line
             continue
         seen.add(key)
-        text = f"{line} {name}"
-        strength = next((x.group(0) for x in _STRENGTH.finditer(name)), None) or             next((x.group(0) for x in _STRENGTH.finditer(line)), "")
+        text = f"{line} {name} {m.get('form') or ''}"
+        strength = next((x.group(0) for x in _STRENGTH.finditer(name)), None) or \
+            next((x.group(0) for x in _STRENGTH.finditer(line)), "") or (m.get("strength") or "")
         form = detect_form(text)
         resolved = await resolve_medicine(db, re.sub(re.escape(strength), "", name).strip() if strength else name,
                                           strength, form or "")
         # Model self-confidence is unreliable; a strong match to a known product is the only evidence we trust.
         conf = round(resolved["match_score"] / 100, 2) if resolved["match_score"] else 0.5
+        if m.get("legibility") == "unclear":  # the reader itself could not make out the name: never pre-trust it
+            conf = min(conf, 0.5)
         items.append({
             "raw": line or name, "name": name, "strength": strength, "form": form,
             "frequency_raw": line, "frequency": parse_frequency(line),
             "timing": parse_timing(line), "duration_days": parse_duration_days(line), "instructions": "",
-            "confidence": conf, "needs_review": conf < LOW_CONFIDENCE, **resolved,
+            "confidence": conf, "needs_review": conf < LOW_CONFIDENCE or m.get("legibility") in ("partly", "unclear"),
+            "legibility": m.get("legibility"), **resolved,
         })
 
     await progress("checking")
@@ -211,9 +227,10 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
 
     return {
         "pipeline_version": PIPELINE_VERSION, "vlm_model": model, "ocr_engine": "surya" if ocr else None,
-        "doctor": {"name": "", "qualification": "", "clinic": ""}, "date": "",
+        "doctor": raw.get("doctor") or {"name": "", "qualification": "", "clinic": ""}, "date": raw.get("date", ""),
         "diagnosis": raw.get("diagnosis", []), "complaints": [], "vitals": {}, "medications": items,
-        "tests": raw.get("tests", []), "advice": [], "follow_up": "", "alerts": alerts,
+        "tests": raw.get("tests", []), "advice": raw.get("advice", []), "follow_up": raw.get("follow_up", ""),
+        "alerts": alerts, "is_prescription": raw.get("is_prescription", True),
         "truncated": bool(raw.get("_truncated")),
         "raw_ocr": ocr, "transcript": raw.get("_transcript"),
         "notice": "Machine reading of prescriptions can be wrong. Check every medicine against the original "

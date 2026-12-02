@@ -75,6 +75,9 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fast_model: str = "gemini-3.5-flash-lite"
+    # prescriptions, lab reports and X-rays (app/llm/gemini_vision.py): one fixed model, no fallback to others
+    gemini_vision_model: str = "gemini-3.5-flash-lite"
+    gemini_vision_rpm: int = 15  # requests a minute the key allows (free tier: 15); calls are paced to stay under
     # Live API (WebSocket audio). Separate from the text chat models above.
     gemini_live_model: str = "gemini-3.8-live"
     gemini_flash_live_model: str = "gemini-3.1-flash-live-preview"  # legacy; Google recommends gemini-3.8-live

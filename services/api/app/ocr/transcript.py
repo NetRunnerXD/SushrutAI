@@ -16,6 +16,79 @@ Then write one line starting "TESTS: " with any tests/investigations written (or
 and one line starting "DIAGNOSIS: " with the diagnosis if written (or "none").
 Do not add anything that is not written on the page.{ocr_hint}"""
 
+# ---------------------------------------------------------------- Gemini: one structured read (app/llm/gemini_vision.py)
+# A large hosted model follows a schema without the empty-list failure of the small local readers, so it reads
+# each medicine's parts directly. Every field is copied as written; the app's own parsers still turn the line
+# into doses/day and days (abbreviations.py), so the meaning of "1-0-1" or "BD" never depends on the model.
+RX_SYSTEM = ("You transcribe Indian doctors' prescriptions for a patient app. Accuracy matters more than "
+             "completeness: never guess a medicine name you cannot read, never add anything not written.")
+RX_PROMPT = """Read this prescription (printed and/or handwritten, may mix English with Indian languages).
+
+medicines: only the medicines the doctor is prescribing now - lines that start with Tab, Cap, Syp, Inj, Susp, Drops,
+Oint, Sachet, Cream, Gel, Rx or a number. NOT: tests/investigations, advice (diet, rest, exercise), the clinic's
+letterhead, printed adverts or logos, medicine names in the history or allergy section, or crossed-out lines.
+For each one, copy as written:
+- as_written: the whole line (name, strength, dose, how often, when, how long)
+- name: the medicine's name without Tab/Cap/Syp prefix and without the dose schedule (keep suffixes like D, DSR, XL, 625, Forte)
+- form: tablet, capsule, syrup, injection, drops, ointment, cream, gel, sachet, suspension, inhaler or other
+- strength: e.g. "500 mg", "60K", "5 ml" ("" if not written)
+- frequency: as written, e.g. "1-0-1", "BD", "TDS", "OD", "SOS", "once a week" ("" if not written)
+- timing: e.g. "after food", "before breakfast", "at night" ("" if not written)
+- duration: e.g. "5 days", "1 month", "x 10d" ("" if not written)
+- legibility: clear, partly (some letters guessed) or unclear (the name itself is uncertain)
+tests: tests or investigations advised. diagnosis: the diagnosis or complaint if written.
+advice: non-medicine instructions. follow_up: when to come back, as written.
+doctor_name, clinic, date: as printed or written ("" if absent).
+is_prescription: false if this page is not a prescription at all."""
+_STR = {"type": "STRING"}
+RX_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "is_prescription": {"type": "BOOLEAN"},
+        "medicines": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+            "as_written": _STR, "name": _STR, "form": _STR, "strength": _STR, "frequency": _STR, "timing": _STR,
+            "duration": _STR, "legibility": {"type": "STRING", "enum": ["clear", "partly", "unclear"]}},
+            "required": ["as_written", "name", "legibility"],
+            "propertyOrdering": ["as_written", "name", "form", "strength", "frequency", "timing", "duration", "legibility"]}},
+        "tests": {"type": "ARRAY", "items": _STR}, "diagnosis": {"type": "ARRAY", "items": _STR},
+        "advice": {"type": "ARRAY", "items": _STR}, "follow_up": _STR,
+        "doctor_name": _STR, "clinic": _STR, "date": _STR,
+    },
+    "required": ["is_prescription", "medicines"],
+    "propertyOrdering": ["is_prescription", "doctor_name", "clinic", "date", "diagnosis", "medicines", "tests",
+                         "advice", "follow_up"],
+}
+
+
+def from_structured(raw: dict) -> dict:
+    """Gemini's structured read -> the same {"medicines": [{"line", "name", ...}], "tests", "diagnosis"} the
+    transcript parser gives, plus the extra fields. Lines that are clearly not medicine orders are still dropped."""
+    meds, seen = [], set()
+    for m in (raw or {}).get("medicines") or []:
+        line = fix_shorthand(re.sub(r"\s+", " ", str(m.get("as_written") or "")).strip())
+        name = re.sub(r"\s+", " ", str(m.get("name") or "")).strip(" .,:;-")
+        name = _FORM_PREFIX.sub("", name, count=1).strip() or name
+        if not name or len(re.sub(r"[^A-Za-z]", "", name)) < 2 or _ADVICE.match(name) or _ADVICE.match(line):
+            continue
+        k = re.sub(r"\W", "", name.lower())
+        if k in seen:
+            continue
+        seen.add(k)
+        # the schedule pieces are joined back onto the line so abbreviations.py reads them even when the model
+        # split them off the line it copied
+        extra = " ".join(str(m.get(f) or "") for f in ("frequency", "timing", "duration") if m.get(f)
+                         and str(m.get(f)).lower() not in line.lower())
+        meds.append({"line": f"{line} {extra}".strip() or name, "name": name,
+                     "form": str(m.get("form") or ""), "strength": str(m.get("strength") or "").strip(),
+                     "legibility": m.get("legibility") or "clear"})
+    clean = lambda xs: [str(x).strip() for x in (xs or []) if str(x).strip() and str(x).strip().lower() not in ("none", "nil", "-")]  # noqa: E731
+    return {"medicines": meds[:20], "tests": clean(raw.get("tests"))[:12], "diagnosis": clean(raw.get("diagnosis"))[:6],
+            "advice": clean(raw.get("advice"))[:10], "follow_up": str(raw.get("follow_up") or "").strip(),
+            "doctor": {"name": str(raw.get("doctor_name") or "").strip(), "qualification": "",
+                       "clinic": str(raw.get("clinic") or "").strip()},
+            "date": str(raw.get("date") or "").strip(), "is_prescription": raw.get("is_prescription", True)}
+
+
 # Longest alternatives first so "Syrup" is not cut to "up" by "Syr".
 _FORMS_ALT = (r"tablets?|tabs?|capsules?|caps?|syrup|syr|syp|injection|inj|suspension|susp|sachet|ointment|oint|"
               r"drops?|gel|cream|lotion|tb|t|c")
