@@ -214,10 +214,15 @@
     <string name="ai_note_untrusted">Answered by the on-device engine — confirm the server\'s certificate in Settings first.</string>
     <string name="ai_note_error">Answered by the on-device engine — the AI engine had a problem (%1$s).</string>
     <string name="card_self_care">What you can do at home</string>
+    <string name="card_prohibited_food">Foods to avoid</string>
     <string name="card_watch_for">See a doctor urgently if</string>
     <string name="settings_gemini_model">Model for written answers and photos</string>
     <string name="model_gemini_35_flash_lite" translatable="false">Gemini 3.5 Flash Lite</string>
     <string name="model_gemini_38_live" translatable="false">Gemini 3.8 Live</string>
+    <string name="model_gemini_4_live" translatable="false">Gemini 4 Live</string>
+    <string name="model_gemini_4_live_translate" translatable="false">Gemini 4 Live Translate</string>
+    <string name="model_gemini_35_transcribe" translatable="false">Gemini 3.5 Transcribe</string>
+    <string name="settings_transcribe_model">Speech-to-text model</string>
     <string name="model_gemini_3_flash_live" translatable="false">Gemini 3 Flash Live</string>
     <string name="settings_trust_title">Confirm this server</string>
     <string name="settings_trust_body">Your server uses its own certificate. Check that this fingerprint matches the one your Sushrut AI launcher prints, then trust it. The app will only talk to this exact server.</string>
@@ -529,6 +534,7 @@
     <string name="card_steps_done">%1$d of %2$d done</string>
     <string name="card_n_tests">%1$d tests</string>
     <string name="card_n_steps">%1$d steps</string>
+    <string name="card_n_foods">%1$d items</string>
     <string name="card_n_signs">%1$d warning signs</string>
     <string name="card_visit_title">Visit a %1$s</string>
     <string name="card_tests_title">Get tests done: %1$s</string>

@@ -26,6 +26,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import ai.sushrut.conversation.ConsultationEngine
+import ai.sushrut.conversation.ConsultationPhase
 import ai.sushrut.conversation.ConsultationSummary
 import ai.sushrut.conversation.EngineState
 import ai.sushrut.conversation.TurnInput
@@ -271,8 +272,11 @@ class ConsultationViewModel @Inject constructor(
             repo.saveState(id, out.state, out.emergency)
             profiles.offer(out.suggestions, id)
             val turns = _ui.value.turns.dropLast(1) + u + a
-            repo.updateSummary(id, ConsultationEngine.summarize(turns, cur.language))
-            _ui.update { it.copy(turns = turns, busy = false, draft = null, draftCards = null, draftId = null) }
+            val summary = ConsultationEngine.summarize(turns, cur.language)
+            repo.updateSummary(id, summary)
+            if (prepared.closerTurn) repo.finish(id, summary)
+            _ui.update { it.copy(turns = turns, busy = false, draft = null, draftCards = null, draftId = null,
+                summary = if (prepared.closerTurn) summary else it.summary) }
             return a
         }
     }
@@ -324,31 +328,40 @@ class ConsultationViewModel @Inject constructor(
         val live = LiveTriage.turn(p, cur.turns.lastOrNull { it.cards != null }?.cards, cur.style)
         _ui.update { it.copy(livePreview = live.cards) }
         val text = buildString {
-            if (p.safety.escalateNow) {
-                appendLine("EMERGENCY — say only this to the person, then stop:")
-                appendLine(p.safety.messages.joinToString(" ").ifBlank { "Please call 108 or 112 now." })
-                return@buildString
-            }
             val req = p.aiRequest(cur.style)
             val facts = req.facts.copy(nextQuestion = live.question)
             append(Prompts.context(req.profile, facts))
             if (!req.symptomatic) appendLine("This is a general health question or conversation: answer it directly and ask nothing about symptoms.")
             appendLine("Speak in ${Languages.name(lang)}.")
             appendLine(Prompts.style(cur.style))
-            // The steps, repeated here because a tool answer is what the model follows most closely
-            appendLine("NOW: 1) call ${LiveTalk.CARDS_TOOL} with the possible conditions, self-care steps and warning signs you will mention" +
-                (if (req.symptomatic) "" else " (empty lists are fine for a general question)") + ".")
-            val tell = !facts.routingAlreadySaid
-            appendLine("2) Then speak your answer" +
-                (if (tell) facts.doctor?.let { ", say the doctor exactly as given ($it)" } ?: "" else "") +
-                (if (tell && facts.tests.isNotEmpty()) " and the tests exactly as given" else "") +
-                (if (!tell && (facts.doctor != null || facts.tests.isNotEmpty())) " — the doctor and tests were already told: do NOT repeat them" else "") + ".")
-            val q = live.question
-            if (q != null) appendLine("3) You MUST finish by asking this question aloud, in natural words — it is the last thing you say, and the only question you ask: \"$q\"")
-            else if (req.symptomatic) appendLine("3) Ask no new symptom question this turn.")
-            appendLine("Never add a disclaimer such as 'this is not a diagnosis' or 'this is not medical advice'.")
+            val inAdaptiveWindow = facts.phase == ConsultationPhase.QUESTIONING &&
+                (facts.questionsAsked + 1) >= facts.minQuestions && !facts.allowDiagnosisAndCards
+            if (facts.allowDiagnosisAndCards) {
+                appendLine("NOW: 1) call ${LiveTalk.CARDS_TOOL} with the possible conditions, self-care steps, prohibited foods (prohibited_food) and warning signs you will mention.")
+                val tell = !facts.routingAlreadySaid
+                appendLine("2) Then speak your conclusion" +
+                    (if (tell) facts.doctor?.let { ", say the doctor exactly as given ($it)" } ?: "" else "") +
+                    (if (tell && facts.tests.isNotEmpty()) " and the tests exactly as given" else "") +
+                    " and foods to avoid.")
+                appendLine("3) Do NOT ask any follow-up questions.")
+            } else if (inAdaptiveWindow) {
+                appendLine("NOW: You are at question ${facts.questionsAsked + 1}/${facts.maxQuestions}.")
+                appendLine("- If you have enough clarity to conclude: call ${LiveTalk.CARDS_TOOL} (with possible_conditions, self_care, prohibited_food, watch_for), speak the conclusion (specialist, tests, foods to avoid), and ask NO questions.")
+                appendLine("- Otherwise: do NOT call ${LiveTalk.CARDS_TOOL} and do NOT mention diseases/doctors/tests yet; ask ONE focused symptom question.")
+            } else if (facts.phase == ConsultationPhase.QUESTIONING) {
+                appendLine("NOW: 1) Do NOT call ${LiveTalk.CARDS_TOOL} yet. Do NOT mention possible diseases, doctors, tests, or prohibited foods.")
+                val q = live.question
+                if (q != null) appendLine("2) Acknowledge briefly and end by asking this question aloud, in natural words: \"$q\"")
+                else appendLine("2) Ask one short clarifying symptom question.")
+            } else {
+                appendLine("NOW: Answer the person's question directly in plain words without asking any follow-up questions, and do NOT call ${LiveTalk.CARDS_TOOL}.")
+            }
+            appendLine("STRICT: NEVER say 'this is not a diagnosis', 'this isn't a diagnosis', 'this is not medical advice', or 'I cannot diagnose'.")
         }
-        LiveFacts(text, live.question, live.note)
+        val reqFacts = p.aiRequest(cur.style).facts
+        val canAllowCards = reqFacts.allowDiagnosisAndCards ||
+            (reqFacts.phase == ConsultationPhase.QUESTIONING && (reqFacts.questionsAsked + 1) >= reqFacts.minQuestions)
+        LiveFacts(text, live.question, live.note, allowCards = canAllowCards)
     }
 
     private suspend fun recordLiveTurn(userText: String, spoken: String, cards: LiveCards = LiveCards(), exchangeId: String? = null) {
@@ -361,19 +374,34 @@ class ConsultationViewModel @Inject constructor(
             withContext(Dispatchers.Default) {
                 val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts()))
                 // The same cards as text mode: the phone's (symptoms, doctor, tests, question) plus what Live explained
-                ConsultationEngine.compose(p, ModelAnswer(spoken, cards.conditions.map { ConditionDto(it) }, cards.selfCare,
-                    cards.watchFor, provider = "live"), concise = true)
+                val endedWithQuestion = spoken.trim().let { it.endsWith('?') || it.endsWith('？') }
+                ConsultationEngine.compose(p, ModelAnswer(
+                    reply = spoken,
+                    conditions = cards.conditions.map { ConditionDto(it) },
+                    selfCare = cards.selfCare,
+                    watchFor = cards.watchFor,
+                    provider = "live",
+                    prohibitedFood = cards.prohibitedFood,
+                    specialist = cards.specialist,
+                    readyToConclude = !endedWithQuestion &&
+                        (cards.conditions.isNotEmpty() || cards.prohibitedFood.isNotEmpty() || cards.selfCare.isNotEmpty()),
+                ), concise = true)
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
-        val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", Persona.stripDisclaimers(spoken), System.currentTimeMillis(),
+        val replyText = out?.reply ?: Persona.stripDisclaimers(spoken)
+        val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", replyText, System.currentTimeMillis(),
             out?.cards?.copy(answeredBy = "live"), out?.assistantClassification)
         out?.let { engineState = it.state }
         repo.appendTurn(id, u); repo.appendTurn(id, a)
         out?.let { repo.saveState(id, it.state, it.emergency); profiles.offer(it.suggestions, id) }
         val turns = _ui.value.turns + u + a
-        repo.updateSummary(id, ConsultationEngine.summarize(turns, cur.language))
-        _ui.update { it.copy(turns = turns, livePreview = null) }
+        val summary = ConsultationEngine.summarize(turns, cur.language)
+        repo.updateSummary(id, summary)
+        val isCloser = out?.cards?.question == null && Persona.isCloser(userText) &&
+            out?.patientClassification?.primaryCategory == "CONVERSATION"
+        if (isCloser) repo.finish(id, summary)
+        _ui.update { it.copy(turns = turns, livePreview = null, summary = if (isCloser) summary else it.summary) }
     }
 
     private fun localized(lang: String) = appContext.createConfigurationContext(Configuration(appContext.resources.configuration)

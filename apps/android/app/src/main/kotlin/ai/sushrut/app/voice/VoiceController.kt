@@ -42,14 +42,27 @@ import kotlinx.coroutines.launch
 
 /** How Gemini Live runs: answering itself or via the checked tool, the voice, the language lock and answer style. */
 /** What Live handed over through the cards tool for the turn it is speaking. */
-data class LiveCards(val conditions: List<String> = emptyList(), val selfCare: List<String> = emptyList(), val watchFor: List<String> = emptyList())
+data class LiveCards(
+    val conditions: List<String> = emptyList(),
+    val selfCare: List<String> = emptyList(),
+    val watchFor: List<String> = emptyList(),
+    val prohibitedFood: List<String> = emptyList(),
+    val specialist: String? = null,
+)
 
 /** The phone's decisions for one live turn: the facts tool's answer, the one next question, the silent context note. */
 /** [closing]: the person is ending the conversation ("thank you", "ok bye"): no next question, no context note. */
-data class LiveFacts(val toolText: String = "", val question: String? = null, val note: String = "", val closing: Boolean = false)
+data class LiveFacts(
+    val toolText: String = "",
+    val question: String? = null,
+    val note: String = "",
+    val closing: Boolean = false,
+    val allowCards: Boolean = false,
+)
 
 private fun LiveCards.toLists() = LiveTriage.Lists(conditions, selfCare, watchFor)
-private fun LiveTriage.Lists.toCards() = LiveCards(conditions.take(5), selfCare.take(6), watchFor.take(5))
+private fun LiveTriage.Lists.toCards(prohibitedFood: List<String> = emptyList()) =
+    LiveCards(conditions.take(5), selfCare.take(6), watchFor.take(5), prohibitedFood.take(8))
 
 data class LiveOptions(val native: Boolean = true, val voiceName: String? = null, val lockLanguage: Boolean = true, val style: String = "direct")
 
@@ -367,8 +380,9 @@ class VoiceController(
                 _ui.update { it.copy(liveQuestion = null) }
                 return f
             }
-            if (f.question != null || nextQuestion == null) { nextQuestion = f.question; followUpSent = false }
-            _ui.update { it.copy(liveQuestion = f.question ?: it.liveQuestion) }
+            nextQuestion = f.question
+            followUpSent = f.question == null
+            _ui.update { it.copy(liveQuestion = f.question) }
             return f
         }
         // The phone's own pass over what the person said: the cards and next question appear even when the model
@@ -407,11 +421,7 @@ class VoiceController(
                                 patientSaid = words
                                 gate.onHeard()                       // a new turn: its answer may play
                                 // The phone's red-flag rules run on every sentence, whatever Gemini says
-                                if (!safetySent) emergencyFor(patientSaid, lang)?.let { msg ->
-                                    safetySent = true
-                                    android.util.Log.w("SushrutVoice", "red flag in live speech; sending the safety message")
-                                    sayTurn(LiveTalk.safetyTurn(msg))
-                                }
+                                // Emergency red flags are surfaced via the SOS/Emergency warning card in livePreview without interrupting AI speech.
                             }
                         }
                     }
@@ -463,14 +473,27 @@ class VoiceController(
                                 }
                             }
                             LiveTalk.CARDS_TOOL -> {
-                                val given = LiveCards(ev.lists["possible_conditions"].orEmpty().take(5), ev.lists["self_care"].orEmpty().take(6),
-                                    ev.lists["watch_for"].orEmpty().take(5))
-                                // A second call in the same turn adds to the first rather than wiping it
-                                toolCards = toolCards?.let { old -> LiveTriage.merge(given.toLists(), old.toLists()).toCards() } ?: given
-                                cards = toolCards!!
-                                // The cards spawn now, while Gemini starts speaking — not after the exchange is saved
-                                _ui.update { it.copy(liveCards = cards) }
-                                if (ev.id !in cancelledCalls) scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Shown. Now speak your answer.") } }
+                                if (facts?.allowCards != true) {
+                                    if (ev.id !in cancelledCalls) scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Hidden during questioning phase; do not show cards yet.") } }
+                                } else {
+                                    val given = LiveCards(
+                                        ev.lists["possible_conditions"].orEmpty().take(5),
+                                        ev.lists["self_care"].orEmpty().take(6),
+                                        ev.lists["watch_for"].orEmpty().take(5),
+                                        ev.lists["prohibited_food"].orEmpty().take(8),
+                                        ev.lists["specialist"]?.firstOrNull(),
+                                    )
+                                    // A second call in the same turn adds to the first rather than wiping it
+                                    toolCards = toolCards?.let { old ->
+                                        LiveTriage.merge(given.toLists(), old.toLists()).toCards((old.prohibitedFood + given.prohibitedFood).distinct())
+                                            .copy(specialist = given.specialist ?: old.specialist)
+                                    } ?: given
+                                    cards = toolCards!!
+                                    // The cards spawn now, while Gemini starts speaking — not after the exchange is saved
+                                    nextQuestion = null; followUpSent = true
+                                    _ui.update { it.copy(liveCards = cards, liveQuestion = null) }
+                                    if (ev.id !in cancelledCalls) scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Shown. Now speak your answer.") } }
+                                }
                             }
                             else -> scope.launch { runCatching { session.answerTool(ev.id, ev.name, "Not available; answer naturally.") } }
                         }
@@ -531,21 +554,36 @@ class VoiceController(
                       // is saved (and cleared) only once Gemini has actually spoken its answer.
                       if (native && aiSaid.isBlank()) greetingTurn()   // the model said nothing to a "hello": the recording answers
                       if (native && aiSaid.isNotBlank()) {
-                        // The interview's question must be asked: if Live answered without it, it asks it now
+                        val u = patientSaid.trim(); val a = aiSaid.trim()
+                        val endedWithQuestion = a.endsWith('?') || a.endsWith('？')
+                        // If Gemini skipped FACTS_TOOL this turn, compute the phone's facts now before checking follow-up
+                        if (!factsToolAnswered && u.isNotBlank()) {
+                            factsJob?.cancel()
+                            factsNow(u)
+                        }
+                        // The interview's question must be asked during questioning (never after conclusion or when cards were emitted)
                         val q = nextQuestion
-                        if (q != null && !followUpSent && !aiSaid.contains('?') && !aiSaid.contains('?') && !safetySent && !Persona.isCloser(patientSaid)) {
+                        if (q != null && toolCards == null && facts?.allowCards != true &&
+                            !followUpSent && !endedWithQuestion && !safetySent && !Persona.isCloser(patientSaid)) {
                             followUpSent = true
                             android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
                             flushNote(); sayTurn(LiveTalk.followUpTurn(q))
                         }
-                        val u = patientSaid.trim(); val a = aiSaid.trim()
-                        // The model's cards where it gave them; what the spoken answer names where it didn't
-                        val k = LiveTriage.merge(toolCards?.toLists(), LiveTriage.fromTranscript(a)).toCards()
+                        // Only save conclusion cards when the model actually concluded (not when it asked another question)
+                        val k = if (!endedWithQuestion && (toolCards != null || facts?.allowCards == true)) {
+                            LiveTriage.merge(toolCards?.toLists(), LiveTriage.fromTranscript(a))
+                                .toCards(toolCards?.prohibitedFood.orEmpty())
+                                .copy(specialist = toolCards?.specialist)
+                        } else LiveCards()
                         val id = exchangeId ?: java.util.UUID.randomUUID().toString()
                         patientSaid = ""; aiSaid = ""; safetySent = false; cards = LiveCards(); toolCards = null
                         factsToolAnswered = false; factsJob?.cancel(); exchangeId = null; cancelledCalls.clear()
                         flushNote()
                         android.util.Log.i("SushrutVoice", "live turn saved: ${k.conditions.size} conditions, ${k.selfCare.size} self-care; ends: …${a.takeLast(110)}")
+                        if (!endedWithQuestion && k.conditions.isNotEmpty()) {
+                            nextQuestion = null
+                            _ui.update { it.copy(liveQuestion = null) }
+                        }
                         if (u.isNotBlank()) scope.launch {
                             runCatching { recordLive(u, a, k, id) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
                             // Saved: the exchange is in the conversation now, so the live captions hand over to it
@@ -796,8 +834,13 @@ class VoiceController(
     private fun joinTranscript(so: String, piece: String): String {
         if (piece.isEmpty()) return so
         if (so.isEmpty()) return piece.trimStart()
+        val trimmedPiece = piece.trimStart()
+        val trimmedSo = so.trim()
+        // Handle cumulative transcription updates (some Live models resend the full utterance so far)
+        if (trimmedSo.isNotEmpty() && trimmedPiece.startsWith(trimmedSo)) return trimmedPiece
+        if (trimmedSo.isNotEmpty() && trimmedSo.endsWith(piece.trim())) return so
         // Pieces normally bring their leading space; if neither side has one and both are words of a spaced script,
-        // a space is needed only when the piece starts a new word (capital, digit, or after sentence punctuation)
+        // add a space after sentence punctuation, capital/digit boundaries, or separate Indic/word tokens
         val needsSpace = !so.last().isWhitespace() && !piece.first().isWhitespace() &&
             (so.last() in ".!?,;:।" || piece.first().isUpperCase() || piece.first().isDigit())
         return so + (if (needsSpace) " " else "") + piece

@@ -259,7 +259,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         val follow = rememberChatFollow(list)
         val boardBefore = remember(ui.turns) { boardOf(ui.turns) }
         val liveCards = remember(ui.livePreview, voice.liveCards) { mergeLive(ui.livePreview, voice.liveCards) }
-        val liveRow = voice.liveId?.takeIf { voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank()) }
+        val liveRow = voice.liveId?.takeIf { voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank() || liveCards != null) }
             ?.let { LiveRow(it, voice.liveUser, voice.liveReply.ifBlank { null }, liveCards) }
         // Anything new at the bottom (a sent message, the pending answer, live captions, the final turn, the summary):
         // asked for before the next measure, so the new item lands in view in the same frame
@@ -688,7 +688,7 @@ private fun kindColor(kind: String): Color {
     val c = Sushrut.colors
     return when (kind) {
         Kinds.EMERGENCY -> c.danger; Kinds.SYMPTOMS -> c.accent; Kinds.CONDITIONS -> c.iris
-        Kinds.DOCTOR -> c.info; Kinds.TESTS -> c.warn; Kinds.PLAN, Kinds.CARE -> c.ok; else -> c.textMuted
+        Kinds.DOCTOR -> c.info; Kinds.TESTS, Kinds.PROHIBITED_FOOD -> c.warn; Kinds.PLAN, Kinds.CARE -> c.ok; else -> c.textMuted
     }
 }
 
@@ -700,6 +700,7 @@ private fun kindLabel(kind: String, cards: TurnCards): String = when (kind) {
     Kinds.TESTS -> stringResource(R.string.card_n_tests, cards.tests.size)
     Kinds.EMERGENCY -> stringResource(R.string.card_emergency)
     Kinds.CARE -> stringResource(R.string.card_self_care)
+    Kinds.PROHIBITED_FOOD -> stringResource(R.string.card_prohibited_food)
     Kinds.PLAN -> stringResource(R.string.card_care_plan)
     else -> stringResource(R.string.card_sources)
 }
@@ -708,7 +709,12 @@ private fun mergeLive(preview: TurnCards?, live: LiveCards?): TurnCards? {
     if (preview == null && live == null) return null
     val base = preview ?: TurnCards()
     if (live == null) return base
-    return base.copy(conditions = live.conditions.map { ConditionDto(it) }, selfCare = live.selfCare, watchFor = live.watchFor)
+    return base.copy(
+        conditions = live.conditions.map { ConditionDto(it) },
+        selfCare = live.selfCare,
+        watchFor = live.watchFor,
+        prohibitedFood = live.prohibitedFood,
+    )
 }
 
 // ---------------------------------------------------------------- empty, dock, composer
@@ -845,18 +851,6 @@ internal fun VoiceDock(v: VoiceUi, level: () -> Float, levels: () -> List<Float>
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)
         .glass(RoundedCornerShape(Radius.xl), if (orb == OrbState.SPEAKING) c.iris else c.accent, glow = 0.45f)
         .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Captions: Live shows both sides word by word; turn-by-turn voice shows what was heard
-        val you = v.liveUser.ifBlank { v.heard.orEmpty() }
-        if (you.isNotBlank() && v.liveReply.isBlank()) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.chat_you).uppercase(), style = Sushrut.type.labelSmall, color = c.textMuted)
-            Text(you, style = Sushrut.type.bodyLarge, color = c.accent, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        if (v.liveReply.isNotBlank()) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.live_said), style = Sushrut.type.labelMedium, color = c.iris)
-            // the newest words stay in view: a long reply shows its end
-            val tail = v.liveReply.let { if (it.length > 200) "…" + it.takeLast(200).substringAfter(' ') else it }
-            StreamingText(tail, Sushrut.type.titleMedium, c.text, animate = true, boldColor = c.iris)
-        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             VoiceOrb(orb, level, size = 64.dp, label = stringResource(label))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

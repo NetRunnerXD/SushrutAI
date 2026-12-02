@@ -111,7 +111,7 @@ import java.time.ZoneId
 /** The kinds of card, in the order they appear under an answer. */
 object Kinds {
     const val EMERGENCY = "emergency"; const val SYMPTOMS = "symptoms"; const val CONDITIONS = "conditions"
-    const val DOCTOR = "doctor"; const val TESTS = "tests"; const val PLAN = "plan"; const val CARE = "care"; const val SOURCES = "sources"
+    const val DOCTOR = "doctor"; const val TESTS = "tests"; const val PLAN = "plan"; const val CARE = "care"; const val PROHIBITED_FOOD = "prohibited_food"; const val SOURCES = "sources"
 }
 
 /** Which cards a turn shows: each card on the turn where it first appears or changes, so the stream stays short. */
@@ -124,6 +124,7 @@ fun cardKinds(cards: TurnCards?, before: TurnCards?): List<String> {
     if (ai.sushrut.conversation.CardDiff.doctorNews(cards.doctor, before?.doctor)) out += Kinds.DOCTOR
     if (ai.sushrut.conversation.CardDiff.testsNews(cards.tests, before?.tests.orEmpty())) out += Kinds.TESTS
     if (cards.selfCare.isNotEmpty() || cards.watchFor.isNotEmpty()) out += Kinds.CARE
+    if (cards.prohibitedFood.isNotEmpty()) out += Kinds.PROHIBITED_FOOD
     if (cards.symptoms.isNotEmpty() && cards.symptoms.map { it.name } != before?.symptoms?.map { it.name }) out += Kinds.SYMPTOMS
     if (cards.carePlan.isNotEmpty() && cards.carePlan != before?.carePlan && cards.doctor == null && before?.doctor == null) out += Kinds.PLAN
     if (cards.sources.isNotEmpty()) out += Kinds.SOURCES
@@ -153,6 +154,7 @@ fun boardOf(turns: List<ai.sushrut.conversation.ChatTurn>, extra: TurnCards? = n
         carePlan = last { it.carePlan.ifEmpty { null } } ?: emptyList(),
         selfCare = last { it.selfCare.ifEmpty { null } } ?: emptyList(),
         watchFor = last { it.watchFor.ifEmpty { null } } ?: emptyList(),
+        prohibitedFood = last { it.prohibitedFood.ifEmpty { null } } ?: emptyList(),
         stagesVisited = last { it.stagesVisited.ifEmpty { null } } ?: emptyList(),
         activeStage = last { it.activeStage },
     )
@@ -180,6 +182,7 @@ private fun look(kind: String, cards: TurnCards): Look {
         Kinds.TESTS -> Look(c.warn, Icons.Filled.Science, R.string.card_tests)
         Kinds.PLAN -> Look(c.ok, Icons.Filled.Checklist, R.string.card_care_plan)
         Kinds.CARE -> Look(c.ok, Icons.Filled.Spa, if (cards.selfCare.isNotEmpty()) R.string.card_self_care else R.string.card_watch_for)
+        Kinds.PROHIBITED_FOOD -> Look(c.warn, Icons.Filled.Warning, R.string.card_prohibited_food)
         else -> Look(c.textMuted, Icons.AutoMirrored.Filled.MenuBook, R.string.card_sources)
     }
 }
@@ -196,6 +199,7 @@ private fun summaryOf(kind: String, cards: TurnCards): Pair<String, String?> = w
     Kinds.PLAN -> stringResource(R.string.card_n_steps, cards.carePlan.size) to cards.carePlan.firstOrNull()
     Kinds.CARE -> if (cards.selfCare.isNotEmpty()) stringResource(R.string.card_n_steps, cards.selfCare.size) to cards.selfCare.first()
         else stringResource(R.string.card_n_signs, cards.watchFor.size) to cards.watchFor.firstOrNull()
+    Kinds.PROHIBITED_FOOD -> stringResource(R.string.card_n_foods, cards.prohibitedFood.size) to cards.prohibitedFood.firstOrNull()
     else -> cards.sources.firstOrNull()?.title.orEmpty() to (if (cards.sources.size > 1) "+${cards.sources.size - 1}" else null)
 }
 
@@ -275,6 +279,7 @@ fun InsightCard(kind: String, cards: TurnCards, expanded: Boolean, onToggle: () 
                     Kinds.TESTS -> TestsBody(cards.tests)
                     Kinds.PLAN -> Checklist(cards.carePlan, c.ok)
                     Kinds.CARE -> CareBody(cards.selfCare, cards.watchFor)
+                    Kinds.PROHIBITED_FOOD -> Checklist(cards.prohibitedFood, c.warn)
                     else -> SourcesBody(cards.sources)
                 }
             }
