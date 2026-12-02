@@ -90,7 +90,9 @@ internal class FirebaseLiveSession(
                         "possible_conditions" to Schema.array(Schema.string("A condition this can be linked to: a short common name, e.g. 'Migraine'")),
                         "self_care" to Schema.array(Schema.string("One home-care step, a short phrase (no medicine names or doses)")),
                         "watch_for" to Schema.array(Schema.string("One warning sign that needs a doctor or hospital, a short phrase")),
-                    ), optionalParameters = listOf("possible_conditions", "self_care", "watch_for")),
+                        "prohibited_food" to Schema.array(Schema.string("One food or drink to avoid, a short phrase")),
+                        "specialist" to Schema.string("Recommended medical specialist, e.g. 'Urologist', 'Endocrinologist', 'Cardiologist'"),
+                    ), optionalParameters = listOf("possible_conditions", "self_care", "watch_for", "prohibited_food", "specialist")),
             ))) else listOf(Tool.functionDeclarations(listOf(FunctionDeclaration(
                 LiveTalk.TOOL,
                 "Return Sushrut AI's checked health answer. Speak only the result text.",

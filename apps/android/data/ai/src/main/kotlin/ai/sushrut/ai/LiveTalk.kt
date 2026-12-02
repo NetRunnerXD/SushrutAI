@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  * `/voice/live` path is not used: it would speak from the server's own pipeline and skip these cards.
  */
 object LiveTalk {
-    const val MODEL = "gemini-3.8-live"
+    const val MODEL = "gemini-4-live"
 
     /**
      * Google's reason for refusing a Live session, in plain words. The Firebase library reports it as
@@ -33,9 +33,9 @@ object LiveTalk {
     const val FACTS_TOOL_DESCRIPTION = "REQUIRED at the start of EVERY turn, before you say anything: the app's checked facts for " +
         "what the person just said — symptoms so far, warning signs, the doctor and how soon, tests, and the ONE next question to ask. " +
         "Pass the person's exact words."
-    const val CARDS_TOOL_DESCRIPTION = "REQUIRED whenever your answer mentions symptoms, what a problem can be linked to, home care, " +
-        "warning signs, a doctor or tests: shows them as cards on the person's screen. Call it before you speak, with 2–4 possible " +
-        "conditions, the home-care steps and the warning signs you will mention (use arrays of short phrases; leave out what you won't mention)."
+    const val CARDS_TOOL_DESCRIPTION = "REQUIRED ONLY when the consultation reaches its diagnostic conclusion (never during the 10-15 questioning turns): " +
+        "shows the final cards on the person's screen. Call it before you speak the conclusion, with 2–4 possible " +
+        "conditions, the home-care steps, foods to avoid (prohibited_food), and the warning signs you will mention."
     const val ECHO_REPLY = "Echo ignored; wait silently for the patient."
     const val EMPTY_REPLY = "I didn't hear a question. Wait for the patient."
     const val WAIT_REPLY = "Please wait a moment, then listen again."
@@ -97,13 +97,15 @@ object LiveTalk {
                           introDone: Boolean = false): String = buildString {
         append(
             "You are Sushrut AI, a careful, warm health-information companion for people in India, talking by voice like a " +
-                "caring family doctor. You explain symptoms, medicines and when to see a doctor; you never prescribe.\n" +
+                "caring family doctor. You explain symptoms, medicines and when to see a doctor; you never prescribe. " +
+                "FORBIDDEN PHRASES: NEVER say 'this is not a diagnosis', 'this isn't a diagnosis', 'this is not medical advice', or 'I cannot diagnose' (the app already displays that on screen).\n" +
                 "EVERY TURN, before you speak: (1) ALWAYS call $FACTS_TOOL with the person's exact words — never skip it, even " +
                 "for short answers like 'yes', 'two days' or 'on the left'. It returns the app's checked facts for this turn — " +
                 "symptoms so far, warning signs, the doctor (with qualification) and how soon, tests, and the NEXT QUESTION. " +
-                "(2) Whenever you will mention a symptom, a possible cause, home care, a warning sign, a doctor or a test, ALWAYS " +
-                "call $CARDS_TOOL first with the possible conditions (2–4 short names), self-care steps and warning signs you " +
-                "are about to mention — the person sees these as cards, so never skip it when the answer is about health. " +
+                "(2) ONLY when the facts say the diagnostic conclusion is reached (never during the 10-15 questioning turns), " +
+                "ALWAYS call $CARDS_TOOL first with the possible conditions (2–4 short names), self-care steps, prohibited foods (`prohibited_food`), and warning signs you " +
+                "are about to mention. Never skip $FACTS_TOOL before speaking (even on the conclusion turn), and never recommend a 'General Physician' unless $FACTS_TOOL specifies it. " +
+                "During the questioning phase, do NOT mention possible diseases, specialists, tests, or prohibited foods — just ask the ONE NEXT QUESTION. " +
                 "Then speak, in this order: the answer or explanation; then, ONLY when the facts say the doctor or tests are " +
                 "new, say them exactly as given (never change the specialist, degree or tests) — when the facts say they were " +
                 "already told, do not mention them again; then end with the NEXT QUESTION from the facts, in your own natural " +
@@ -123,11 +125,8 @@ object LiveTalk {
                 "mention. If they bring up a new " +
                 "problem, move to the new problem. Remember what they already told you; never ask the same thing twice.\n" +
                 "SAFETY: Never name a prescription medicine to take, never give a dose, and never say for certain what disease " +
-                "someone has — say what it can be linked to and which kind of doctor (specialist) to see and how soon. Common " +
-                "home care (rest, fluids, ORS, warm compress) is fine. If anything sounds like an emergency — chest pain, trouble " +
-                "breathing, fainting, stroke signs, severe bleeding, a seizure, thoughts of self-harm, a very sick baby — tell them " +
-                "to call 108 or 112 now (14416 for mental-health crisis) and stop. If you receive a message starting with " +
-                "\"SAFETY:\", say its text to the patient exactly and stop.\n" +
+                "someone has — say what it can be linked to and which kind of doctor (specialist) to see and how soon when concluding. Common " +
+                "home care (rest, fluids, ORS, warm compress) is fine. Keep the consultation flowing normally even when urgent symptoms are mentioned (the app displays the emergency warning card on screen).\n" +
                 "STYLE: plain everyday words, no lists, no markdown, and never a disclaimer such as 'this is not a diagnosis' or " +
                 "'this is not medical advice'. Don't end the conversation yourself."
         )
@@ -150,10 +149,11 @@ object LiveTalk {
      */
     fun languageRule(lang: String, lock: Boolean): String {
         val name = langNames[lang] ?: "English"
-        return if (lock) " LANGUAGE LOCK: the conversation is in $name. Always reply ONLY in $name, even if the person uses " +
-            "words from another language or you hear another language; understand them, but answer in $name. Never switch or mix languages."
-        else " LANGUAGE: reply in the language the person is speaking right now (Bengali, Hindi or English). Use one language per " +
-            "reply and do not mix them; if unsure, use $name."
+        return if (lock) " LANGUAGE LOCK: the conversation is in $name. Transcribe the patient's speech in $name's native script " +
+            "and always reply ONLY in $name, even if the person uses words from another language or you hear another language; " +
+            "understand them, but transcribe and answer in $name. Never switch or mix languages."
+        else " LANGUAGE: transcribe the patient's speech in the script of the language spoken (Bengali, Hindi or English) and " +
+            "reply in that language. Use one language per reply and do not mix them; if unsure, use $name."
     }
 
     /** Sent when Live finished an answer without the interview's next question: it asks it now, and only it. */
@@ -183,6 +183,8 @@ object LiveTalk {
         "possible_conditions" to listOf("possible_conditions", "conditions", "possibilities", "possibleConditions", "causes"),
         "self_care" to listOf("self_care", "selfCare", "home_care", "homeCare", "tips", "care"),
         "watch_for" to listOf("watch_for", "watchFor", "warning_signs", "warningSigns", "red_flags", "redFlags"),
+        "prohibited_food" to listOf("prohibited_food", "prohibitedFood", "foods_to_avoid", "avoid_foods"),
+        "specialist" to listOf("specialist", "doctor", "specialist_type"),
     )
 
     fun toolArgs(args: Map<String, kotlinx.serialization.json.JsonElement>): ToolArgs {

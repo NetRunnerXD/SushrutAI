@@ -201,6 +201,8 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
                 s.liveNative) { v -> vm.update { it.copy(liveNative = v) } }
             ModelMenu(stringResource(R.string.settings_live_model), s.liveModel,
                 AppSettings.LIVE_MODELS.map { it to liveModelLabel(it) }) { id -> vm.update { it.copy(liveModel = id) } }
+            ModelMenu(stringResource(R.string.settings_transcribe_model), s.transcribeModel,
+                AppSettings.TRANSCRIBE_MODELS.map { it to transcribeModelLabel(it) }) { id -> vm.update { it.copy(transcribeModel = id) } }
         }
         if (!s.cloudAiConsent) Text(stringResource(R.string.settings_cloud_off_warning), style = Sushrut.type.bodyMedium, color = c.warn)
         SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
@@ -259,9 +261,17 @@ private fun textModelLabel(id: String): String = when (id) {
 
 @Composable
 private fun liveModelLabel(id: String): String = when (id) {
-    AppSettings.DEFAULT_LIVE_MODEL -> stringResource(R.string.model_gemini_38_live)
+    AppSettings.GEMINI_4_LIVE_MODEL -> stringResource(R.string.model_gemini_4_live)
+    AppSettings.GEMINI_4_LIVE_TRANSLATE_MODEL -> stringResource(R.string.model_gemini_4_live_translate)
+    AppSettings.LEGACY_LIVE_MODEL -> stringResource(R.string.model_gemini_38_live)
     AppSettings.FLASH_LIVE_MODEL -> stringResource(R.string.model_gemini_3_flash_live)
     else -> id
+}
+
+@Composable
+private fun transcribeModelLabel(id: String): String = when (id) {
+    AppSettings.DEFAULT_TRANSCRIBE_MODEL -> stringResource(R.string.model_gemini_35_transcribe)
+    else -> textModelLabel(id)
 }
 
 /** A closed list of model names. Choosing one saves it immediately. */

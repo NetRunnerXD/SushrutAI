@@ -36,7 +36,11 @@ import java.io.IOException
  * (protected by App Check), configured by `google-services.json`. Without that file the app still works and says
  * plainly that Gemini is not set up.
  */
-class FirebaseAiProvider(private val context: Context, private val modelName: String) : AiProvider {
+class FirebaseAiProvider(
+    private val context: Context,
+    private val modelName: String,
+    private val transcribeModel: String = "gemini-3.5-transcribe",
+) : AiProvider {
     override val id = "firebase"
 
     private val answerSchema: Schema by lazy {
@@ -53,9 +57,10 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 "suggested_tests" to strings,
                 "specialist" to Schema.enumeration(PromptData.SPECIALISTS),
                 "self_care" to strings, "watch_for" to strings, "follow_up_questions" to strings,
+                "prohibited_food" to strings, "ready_to_conclude" to Schema.boolean(),
                 "more" to Schema.string(),
             ),
-            optionalProperties = listOf("more"),
+            optionalProperties = listOf("more", "prohibited_food"),
         )
     }
 
@@ -89,7 +94,16 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 // (Its effect on latency is unmeasured: on 2026-11-29 the service itself took 70–180 s per call.)
                 thinkingConfig = thinkingConfig { thinkingBudget = THINKING_BUDGET }
             },
-            systemInstruction = content { text(Prompts.system(request.lang, request.symptomatic) + "\n\n" + Prompts.style(request.style) + "\n" + Prompts.language(request.lang)) },
+            systemInstruction = content {
+                text(
+                    Prompts.system(
+                        request.lang,
+                        request.symptomatic,
+                        request.facts.phase,
+                        request.facts.allowDiagnosisAndCards,
+                    ) + "\n\n" + Prompts.style(request.style) + "\n" + Prompts.language(request.lang)
+                )
+            },
         )
         val turns = request.history.takeLast(12).map { t -> content(if (t.role == "user") "user" else "model") { text(t.text) } } +
             content("user") { text(Prompts.context(request.profile, request.facts) + "\nPATIENT SAYS:\n" + request.text) }
@@ -101,7 +115,9 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 chunk.text?.let { sb.append(it) }
                 val so = sb.toString()
                 Prompts.draftReply(so)?.let { emit(AiEvent.Draft(it)) }
-                partial(so, sent)?.let { emit(it) }
+                if (request.facts.allowDiagnosisAndCards) {
+                    partial(so, sent)?.let { emit(it) }
+                }
             }
         } catch (e: Exception) {
             emit(AiEvent.Failed(if (e is IOException || e.cause is IOException) AiFailure.OFFLINE else AiFailure.SERVER_ERROR,
@@ -112,20 +128,28 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
         emit(if (parsed != null) AiEvent.Answer(parsed) else AiEvent.Failed(AiFailure.BAD_RESPONSE, "Gemini returned no usable answer"))
     }
 
-    /** Gemini listens to the utterance (audio understanding) and returns the exact words, in their own script. */
+    /** Gemini listens to the utterance (audio understanding) and returns the exact words, in the user's language script. */
     val transcriber = object : Transcriber {
         override val name = "gemini"
         override suspend fun transcribe(pcm: ShortArray, lang: String): Transcript {
             if (!configured) throw SpeechUnavailable("Firebase is not set up in this build")
-            val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(modelName = modelName,
-                generationConfig = generationConfig { temperature = 0f })
             val langName = ai.sushrut.conversation.Languages.name(lang)
-            val r = model.generateContent(content {
-                inlineData(Pcm.wav(pcm), "audio/wav")
-                text("Transcribe exactly what the patient says in this audio. They usually speak $langName or English, sometimes " +
-                    "mixed. Write each word in the script of the language spoken. Return only the words — no notes, no " +
-                    "quotes. If there is no speech, return an empty string.")
-            })
+            val prompt = "Transcribe the exact words spoken by the patient in this audio. " +
+                "The user's selected language is $langName. Write the transcript ONLY in $langName's native script " +
+                "(never transliterate $langName into another alphabet/script, and never translate or invent words). " +
+                "Return only the exact spoken words — no notes, no quotes. If there is no speech, return an empty string."
+            suspend fun runWith(m: String) = Firebase.ai(backend = GenerativeBackend.googleAI())
+                .generativeModel(modelName = m, generationConfig = generationConfig { temperature = 0f })
+                .generateContent(content {
+                    inlineData(Pcm.wav(pcm), "audio/wav")
+                    text(prompt)
+                })
+            val r = try {
+                runWith(transcribeModel)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException || transcribeModel == modelName) throw e
+                runWith(modelName)
+            }
             return Transcript(r.text.orEmpty().trim().trim('"'), lang)
         }
     }
@@ -169,8 +193,19 @@ class FirebaseAiProvider(private val context: Context, private val modelName: St
                 ConditionDto(name, (c["name_en"] as? JsonPrimitive)?.content ?: name, (c["likelihood"] as? JsonPrimitive)?.content,
                     supporting = (c["supporting"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content } ?: emptyList())
             }?.take(5) ?: emptyList()
-            return ModelAnswer(reply, conds, strings("self_care").ifEmpty { strings("tips") }, strings("watch_for"), "firebase", model,
-                more = (o["more"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.split(Regex("\\s+")).size >= 4 })
+            val ready = (o["ready_to_conclude"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
+            return ModelAnswer(
+                reply = reply,
+                conditions = conds,
+                selfCare = strings("self_care").ifEmpty { strings("tips") },
+                watchFor = strings("watch_for"),
+                provider = "firebase",
+                model = model,
+                more = (o["more"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.split(Regex("\\s+")).size >= 4 },
+                prohibitedFood = strings("prohibited_food"),
+                readyToConclude = ready,
+                specialist = (o["specialist"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.isNotBlank() },
+            )
         }
     }
 }

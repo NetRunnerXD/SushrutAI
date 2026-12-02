@@ -39,6 +39,8 @@ data class AppSettings(
     /** SHA-256 of the server's TLS certificate the user confirmed (self-signed LAN certificate), "" = none yet. */
     val serverCertPin: String = "",
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
+    /** The speech-to-text transcription model. */
+    val transcribeModel: String = DEFAULT_TRANSCRIBE_MODEL,
     /** The voice model (Gemini Live); it only works over a live audio connection, never for text. */
     val liveModel: String = DEFAULT_LIVE_MODEL,
     /** Gemini Live answers by voice itself (true), or only reads the phone's checked text-model answer (false). */
@@ -54,13 +56,19 @@ data class AppSettings(
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-        const val DEFAULT_LIVE_MODEL = "gemini-3.8-live"
+        const val DEFAULT_TRANSCRIBE_MODEL = "gemini-3.5-transcribe"
+        const val GEMINI_4_LIVE_MODEL = "gemini-4-live"
+        const val GEMINI_4_LIVE_TRANSLATE_MODEL = "gemini-4-live-translate"
+        const val LEGACY_LIVE_MODEL = "gemini-3.8-live"
+        const val DEFAULT_LIVE_MODEL = GEMINI_4_LIVE_MODEL
         /** Gemini 3 Flash Live. Google's id for that voice model. */
         const val FLASH_LIVE_MODEL = "gemini-3.1-flash-live-preview"
         /** Written answers and photo reads. Anything else stored earlier falls back to the default. */
         val TEXT_MODELS = listOf(DEFAULT_GEMINI_MODEL)
+        /** Speech-to-text models. */
+        val TRANSCRIBE_MODELS = listOf(DEFAULT_TRANSCRIBE_MODEL, DEFAULT_GEMINI_MODEL)
         /** Voice. Order is the Settings dropdown order; the first is the default. */
-        val LIVE_MODELS = listOf(DEFAULT_LIVE_MODEL, FLASH_LIVE_MODEL)
+        val LIVE_MODELS = listOf(GEMINI_4_LIVE_MODEL, GEMINI_4_LIVE_TRANSLATE_MODEL, LEGACY_LIVE_MODEL, FLASH_LIVE_MODEL)
         /** Live / native-audio models answer only over a streaming voice connection. */
         fun isLiveModel(name: String): Boolean = name.trim().lowercase().let { "live" in it || "native-audio" in it }
 
@@ -77,6 +85,10 @@ data class AppSettings(
         /** The text model to use: only a model offered in Settings. */
         fun usableModel(stored: String?): String =
             normaliseModel(stored)?.takeIf { it in TEXT_MODELS } ?: DEFAULT_GEMINI_MODEL
+
+        /** The transcribe/STT model to use: only a model offered in Settings. */
+        fun usableTranscribeModel(stored: String?): String =
+            normaliseModel(stored)?.takeIf { it in TRANSCRIBE_MODELS } ?: DEFAULT_TRANSCRIBE_MODEL
 
         /** The voice model to use: only a Live model offered in Settings. A Live name saved in the text field is moved here. */
         fun usableLiveModel(stored: String?, textStored: String? = null): String =
@@ -107,6 +119,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val notifications = booleanPreferencesKey("notifications")
         val certPin = stringPreferencesKey("server_cert_pin")
         val geminiModel = stringPreferencesKey("gemini_model")
+        val transcribeModel = stringPreferencesKey("transcribe_model")
         val liveModel = stringPreferencesKey("live_model")
         val liveNative = booleanPreferencesKey("live_native")
         val speechLanguage = stringPreferencesKey("speech_language")
@@ -135,6 +148,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             notifications = p[K.notifications] ?: d.notifications,
             serverCertPin = p[K.certPin] ?: d.serverCertPin,
             geminiModel = AppSettings.usableModel(p[K.geminiModel]),
+            transcribeModel = AppSettings.usableTranscribeModel(p[K.transcribeModel]),
             liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
             liveNative = p[K.liveNative] ?: true,
             speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
@@ -155,6 +169,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 serverUrl = p[K.serverUrl] ?: "", voiceName = p[K.voice] ?: "Aoede",
                 cloudAiConsent = p[K.cloudConsent] ?: false, notifications = p[K.notifications] ?: true,
                 serverCertPin = p[K.certPin] ?: "", geminiModel = AppSettings.usableModel(p[K.geminiModel]),
+                transcribeModel = AppSettings.usableTranscribeModel(p[K.transcribeModel]),
                 liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
                 liveNative = p[K.liveNative] ?: true,
                 speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
@@ -176,6 +191,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             p[K.languageLock] = n.languageLock
             p[K.responseStyle] = if (n.responseStyle == "detailed") "detailed" else "direct"
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
+            p[K.transcribeModel] = AppSettings.usableTranscribeModel(n.transcribeModel)
             p[K.palette] = n.palette.name; p[K.orb] = n.orb.name
         }
     }

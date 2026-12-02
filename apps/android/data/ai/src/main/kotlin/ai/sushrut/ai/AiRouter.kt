@@ -42,10 +42,10 @@ class AiRouter @Inject constructor(
     suspend fun route(): Route {
         val s = settings.settings.first()
         if (!s.cloudAiConsent) return Route.None(AiFailure.NO_CONSENT, "cloud AI is turned off in Settings")
-        val key = "${s.engine}|${s.serverUrl}|${s.serverCertPin}|${s.geminiModel}"
+        val key = "${s.engine}|${s.serverUrl}|${s.serverCertPin}|${s.geminiModel}|${s.transcribeModel}"
         cached?.takeIf { it.first == key }?.let { return Route.Use(it.second) }
         val provider: AiProvider = when (s.engine) {
-            AiEngine.FIREBASE -> FirebaseAiProvider(ctx, s.geminiModel)
+            AiEngine.FIREBASE -> FirebaseAiProvider(ctx, s.geminiModel, s.transcribeModel)
             AiEngine.SERVER -> when (val c = ServerConnection.parse(s.serverUrl)) {
                 is ServerConnection.Check.Invalid -> return Route.None(AiFailure.NOT_CONFIGURED,
                     if (s.serverUrl.isBlank()) "no server address in Settings" else c.why)
