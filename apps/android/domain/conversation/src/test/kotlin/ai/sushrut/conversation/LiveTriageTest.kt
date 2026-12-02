@@ -43,12 +43,12 @@ class LiveTriageTest {
         assertTrue(LiveTriage.fromTranscript("Hello! How can I help you today?").isEmpty)
     }
 
-    @Test fun `live follow-up is the interview's question, never one already asked`() {
+    @Test fun `live follow-up is the interview's question, never one already asked, and cards stay hidden during questioning`() {
         val t1 = LiveTriage.turn(prep("I have a headache"), null)
         val q1 = t1.question!!
         assertTrue(t1.note, t1.note.contains(q1))
         assertTrue(t1.note, t1.note.contains("Do not reply"))
-        assertTrue("symptom card spawns at once", t1.cards.symptoms.isNotEmpty())
+        assertTrue("action cards stay hidden during questioning", t1.cards.symptoms.isEmpty() && t1.cards.doctor == null)
         // The exchange is saved as text mode saves it, then the person answers
         val o1 = ConsultationEngine.compose(prep("I have a headache"), ModelAnswer("Sorry to hear that. $q1", provider = "live"), concise = true)
         val hist = listOf(ChatTurn("u1", "user", "I have a headache", 0, classification = o1.patientClassification),
@@ -65,9 +65,10 @@ class LiveTriageTest {
         assertTrue(t.note, t.note.contains("ask nothing about symptoms"))
     }
 
-    @Test fun `an emergency has no follow-up`() {
+    @Test fun `an emergency flags emergency without blocking follow-up`() {
         val t = LiveTriage.turn(prep("I have crushing chest pain and I am sweating"), null)
         assertTrue(t.emergency)
-        assertEquals(null, t.question)
+        assertNotNull(t.cards.emergency)
+        assertNotNull(t.question)
     }
 }

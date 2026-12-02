@@ -37,4 +37,11 @@ class ModelSettingsTest {
         assertEquals(AppSettings.FLASH_LIVE_MODEL, AppSettings.usableLiveModel(null, AppSettings.FLASH_LIVE_MODEL))
         assertEquals(AppSettings.DEFAULT_LIVE_MODEL, AppSettings.usableLiveModel("gemini-3.8-flash", null))
     }
+
+    @Test fun `gemini 4 live, live translate, and gemini 3_5 transcribe are accepted`() {
+        assertEquals(AppSettings.GEMINI_4_LIVE_MODEL, AppSettings.usableLiveModel("Gemini 4 Live"))
+        assertEquals(AppSettings.GEMINI_4_LIVE_TRANSLATE_MODEL, AppSettings.usableLiveModel("Gemini 4 Live Translate"))
+        assertEquals(AppSettings.DEFAULT_TRANSCRIBE_MODEL, AppSettings.usableTranscribeModel("Gemini 3.5 Transcribe"))
+        assertEquals(AppSettings.DEFAULT_TRANSCRIBE_MODEL, AppSettings.usableTranscribeModel("unknown-model"))
+    }
 }

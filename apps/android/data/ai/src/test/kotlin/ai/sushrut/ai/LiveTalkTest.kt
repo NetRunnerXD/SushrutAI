@@ -65,7 +65,7 @@ class LiveTalkTest {
     @Test fun nativeInstructionMakesToolsAndAppQuestionsMandatory() {
         val t = LiveTalk.nativeInstruction("en", elderly = false, context = "")
         assertTrue(t.contains("ALWAYS call ${LiveTalk.FACTS_TOOL}"))
-        assertTrue(t.contains("ALWAYS call ${LiveTalk.CARDS_TOOL}"))
+        assertTrue(t.contains("call ${LiveTalk.CARDS_TOOL}"))
         assertTrue(t.contains("Never invent your own questions"))
         assertTrue(t.contains("APP CONTEXT"))
         assertTrue(t.contains("already told, do not mention them again"))

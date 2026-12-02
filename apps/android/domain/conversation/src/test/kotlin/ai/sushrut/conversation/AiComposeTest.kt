@@ -31,23 +31,27 @@ class AiComposeTest {
         assertEquals("firebase", o.cards.answeredBy)
     }
 
-    @Test fun `conditions become the working differential and self-care cards`() {
+    @Test fun `during questioning phase, action cards are hidden and tracked internally`() {
         val o = ConsultationEngine.compose(prep("I have been feeling dizzy for 3 days"), answer)
-        assertEquals(listOf("Orthostatic hypotension", "Dehydration", "Anaemia"), o.cards.conditions.map { it.name })
-        assertTrue(o.cards.conditions.all { it.trend == "new" })
-        assertEquals(2, o.cards.selfCare.size)
-        assertNotNull(o.cards.doctor)
+        assertEquals(ConsultationPhase.QUESTIONING, o.state.phase)
+        assertTrue(o.cards.conditions.isEmpty())
+        assertTrue(o.cards.selfCare.isEmpty())
+        assertNull(o.cards.doctor)
+        assertTrue(o.cards.tests.isEmpty())
+        assertTrue(o.cards.prohibitedFood.isEmpty())
+        assertEquals(listOf("Orthostatic hypotension", "Dehydration", "Anaemia"), o.state.lastConditions.map { it.name })
     }
 
-    @Test fun `trend is computed against the previous turn`() {
+    @Test fun `trend is computed internally across questioning turns and revealed at conclusion`() {
         val first = ConsultationEngine.compose(prep("I have been feeling dizzy for 3 days"), answer)
         val hist = listOf(ChatTurn("u", "user", "I have been feeling dizzy for 3 days", 0, classification = first.patientClassification),
             ChatTurn("a", "assistant", first.reply, 1, first.cards, first.assistantClassification))
         val second = ConsultationEngine.compose(prep("I also feel very weak", hist, first.state),
             answer.copy(conditions = listOf(ConditionDto("Anaemia"), ConditionDto("Orthostatic hypotension"))))
         assertEquals(mapOf("Anaemia" to "up", "Orthostatic hypotension" to "down", "Dehydration" to "down"),
-            second.cards.conditions.associate { it.name to it.trend })
-        assertEquals("less_likely", second.cards.conditions.single { it.name == "Dehydration" }.status)
+            second.state.lastConditions.associate { it.name to it.trend })
+        assertEquals("less_likely", second.state.lastConditions.single { it.name == "Dehydration" }.status)
+        assertTrue("still hidden in UI during questioning", second.cards.conditions.isEmpty())
     }
 
     @Test fun `banned phrases are removed from the model's words`() {
@@ -58,14 +62,14 @@ class AiComposeTest {
         assertTrue(o.reply.contains("Rest in a dark room."))
     }
 
-    @Test fun `emergencies never wait for the AI and ignore any model text`() {
+    @Test fun `emergencies show SOS warning card without blocking AI response`() {
         val p = prep("I have crushing chest pain going to my left arm and I'm sweating")
-        assertFalse(p.wantsAi)
+        assertTrue(p.wantsAi)
         val o = ConsultationEngine.compose(p, answer)
         assertTrue(o.emergency)
-        assertFalse(o.reply.contains("dizzy"))
+        assertNotNull(o.cards.emergency)
+        assertTrue(o.reply.startsWith("I'm sorry you've been feeling dizzy."))
         assertTrue(o.cards.selfCare.isEmpty())
-        assertNull(o.cards.question)
     }
 
     @Test fun `ai failure note is carried and the device answers`() {
@@ -79,7 +83,8 @@ class AiComposeTest {
         val r = prep("I have been feeling dizzy for 3 days").aiRequest()
         assertEquals(listOf("dizziness (3 days)"), r.facts.symptoms)
         val ctx = Prompts.context(ProfileFacts(ageYears = 52, medications = listOf("amlodipine")), r.facts)
-        assertTrue(ctx, ctx.contains("Age: 52") && ctx.contains("amlodipine") && ctx.contains("Neurologist"))
+        assertTrue(ctx, ctx.contains("Age: 52") && ctx.contains("amlodipine") && ctx.contains("QUESTIONING"))
+        assertFalse("doctor hidden in prompt during questioning", ctx.contains("Neurologist"))
         assertTrue(Prompts.system("bn", true).contains("Bengali"))
     }
 

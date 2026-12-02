@@ -31,8 +31,7 @@ class NativeDigitsTest {
         val p = prep(text, "bn")
         val out = ConsultationEngine.compose(p, null)
         assertTrue(out.reply.isNotBlank())
-        assertTrue("the 15-day fever is recognised", out.cards.symptoms.any { it.detail?.contains("15") == true || it.detail?.contains("১৫") == true } ||
-            out.cards.symptoms.isNotEmpty())
+        assertTrue("the 15-day fever is recognised", p.aiRequest().facts.symptoms.isNotEmpty())
     }
 
     @Test fun `hindi devanagari digits do not crash`() {

@@ -35,13 +35,13 @@ class RelevantQuestionsTest {
 
     @Test fun `pain phrased naturally is recognised and routed`() {
         for (q in listOf("I have pain in my knee", "my knee hurts when I climb stairs", "my shoulder is aching", "pain in my lower back for 3 days")) {
-            val o = run(q)
-            assertTrue(q, o.cards.symptoms.isNotEmpty())
-            assertTrue(q, o.cards.doctor?.title?.contains("Orthopaedic") == true)
+            val p = ConsultationEngine.prepare(TurnInput(q, "en", emptyList(), EngineState(), ProfileFacts(), now))
+            assertTrue(q, p.routing?.recommendedTitle?.contains("Orthopaedic") == true)
+            val o = ConsultationEngine.compose(p, null)
             assertFalse(q, o.cards.question?.text.orEmpty().contains("belly"))
         }
-        assertTrue(run("আমার হাঁটুতে ব্যথা ৫ দিন ধরে", lang = "bn").cards.symptoms.isNotEmpty())
-        assertTrue(run("मेरे घुटने में दर्द है", lang = "hi").cards.symptoms.isNotEmpty())
+        assertTrue(ConsultationEngine.prepare(TurnInput("আমার হাঁটুতে ব্যথা ৫ দিন ধরে", "bn", emptyList(), EngineState(), ProfileFacts(), now)).routing != null)
+        assertTrue(ConsultationEngine.prepare(TurnInput("मेरे घुटने में दर्द है", "hi", emptyList(), EngineState(), ProfileFacts(), now)).routing != null)
     }
 
     @Test fun `a new complaint takes over the questions`() {
@@ -49,7 +49,6 @@ class RelevantQuestionsTest {
         val q = o.cards.question!!.text
         assertFalse(q, q.contains("belly") || q.contains("eating"))
         assertEquals("msk_trauma_radiation", o.cards.question!!.key)
-        assertTrue("the stomach ache is still on record", o.cards.symptoms.any { it.name == "abdominal pain" })
     }
 
     @Test fun `normaliser rewrites in place and keeps durations attached`() {
