@@ -382,7 +382,17 @@ def classify_patient_utterance(
     if _HISTORY_RX.search(t):
         hits.append(Category.PATIENT_HISTORY.value); reasons.append("medical history / medicines / habits")
     if has_symptom and not (is_q and not syms and Category.PATIENT_EDUCATION.value in hits):
-        hits.append(Category.SYMPTOM_REPORTING.value); reasons.append("describes a symptom")
+        if ctx.assessment_given:
+            # Post-conclusion dampening: only re-trigger SYMPTOM_REPORTING if the prompt scores heavily
+            known_low = {k.lower() for k in ctx.known_symptoms}
+            new_syms = [s for s in syms if s.lower() not in known_low]
+            heavy_retrigger = len(new_syms) >= 2 or bool(re.search(r"(?i)\b(?:new symptom|another problem|also started|now i have)\b", t))
+            if heavy_retrigger:
+                hits.append(Category.SYMPTOM_REPORTING.value); reasons.append("heavy new symptom signal after conclusion")
+            elif is_q:
+                hits.append(Category.MEDICAL_GUIDANCE.value); reasons.append("post-conclusion follow-up question")
+        else:
+            hits.append(Category.SYMPTOM_REPORTING.value); reasons.append("describes a symptom")
     answering = bool(ctx.last_ai_question) and not is_q
     if not hits and not is_q and ctx.has_active_complaint and _CHARACTERIZATION_RX.search(t):
         # "mostly in the morning when I stand up" — more detail about the complaint already reported

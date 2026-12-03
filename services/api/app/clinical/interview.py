@@ -93,8 +93,14 @@ class AdaptiveClinicalInterviewEngine:
         use_llm_phrasing: bool = False,
         is_symptom_turn: bool = False,
         allow_emergency_interrupt: bool = True,
+        confidence: dict | None = None,
     ) -> dict:
         enc = await db.get(Encounter, encounter_id)
+        if enc and enc.interview_outcome == "SUFFICIENT_INFORMATION":
+            new_syms = [s.name for s in extraction.symptoms if s.name.lower() not in {n.lower() for n in mem.active_symptom_names}]
+            heavy_retrigger = len(new_syms) >= 2 or bool(re.search(r"(?i)\b(?:new symptom|another problem|also started|now i have)\b", user_text or ""))
+            if not heavy_retrigger:
+                return {"outcome": "SUFFICIENT_INFORMATION", "question": None, "continuation_question": None, "candidates_remaining": 0}
         if allow_emergency_interrupt and (safety.escalate_now or safety.interrupt_questioning):
             if enc:
                 enc.interview_outcome = "URGENT_ESCALATION"
@@ -573,61 +579,22 @@ class AdaptiveClinicalInterviewEngine:
                     hi="क्या आप अभी धूम्रपान या तंबाकू का सेवन करते हैं, या पहले करते थे?",
                 ))
 
-        # Filter already-asked questions on this encounter (UNCAPPED — works for 1 question or 8+ questions)
-        remaining = [g for g in candidates if g.key not in already_keys]
-        if not remaining:
+        # Soft cap of 5 questions minimum before confidence-based stopping; hard cap of 15 questions.
+        MIN_QUESTIONS_SOFT = 5
+        MAX_QUESTIONS_HARD = 15
+        relevant = [g for g in candidates if g.key not in already_keys and g.priority <= 2]
+        remaining = relevant if relevant else [g for g in candidates if g.key not in already_keys and g.priority <= 3 and g.dimension not in ("profile_gap", "meds")]
+        confident_stop = len(already_keys) >= MIN_QUESTIONS_SOFT and bool((confidence or {}).get("confident"))
+        if not remaining or len(already_keys) >= MAX_QUESTIONS_HARD or confident_stop:
             if enc:
                 enc.interview_outcome = "SUFFICIENT_INFORMATION"
                 await db.commit()
-            # Keep the patient-doctor loop alive with a non-repeating, practical care-loop check-in
-            care_loop_pool = [
-                (
-                    "care_loop_meds",
-                    "Are you currently taking any regular medicines or home remedies for this, so I can check if anything might interact?",
-                    "আপনি কি এখন এর জন্য কোনো নিয়মিত ওষুধ বা ঘরোয়া টোটকা নিচ্ছেন, যাতে আমি দেখে নিতে পারি কোনো সমস্যা হবে কিনা?",
-                    "क्या आप अभी इसके लिए कोई नियमित दवा या घरेलू उपाय ले रहे हैं, ताकि मैं देख सकूँ कि कोई परेशानी तो नहीं होगी?",
-                ),
-                (
-                    "care_loop_diet",
-                    "Would you like practical suggestions on what foods or drinks can help you recover comfortably right now?",
-                    "এখন তাড়াতাড়ি সুস্থ হতে কী ধরনের খাবার বা পানীয় খাওয়া ভালো এবং কী এড়িয়ে চলা উচিত, তা কি বলব?",
-                    "अभी जल्दी आराम के लिए क्या खाना-पीना बेहतर रहेगा और किन चीज़ों से परहेज़ करना चाहिए, क्या मैं बताऊँ?",
-                ),
-                (
-                    "care_loop_redflags",
-                    "Would you like me to walk through the key warning signs to watch for over the next day or two?",
-                    "আগামী এক-দুই দিনে কোন কোন লক্ষণ দেখলে দ্রুত ডাক্তারের কাছে যাওয়া উচিত, তা কি সংক্ষেপে বলে দেব?",
-                    "अगले एक-दो दिनों में किन चेतावनी संकेतों पर तुरंत डॉक्टर को दिखाना चाहिए, क्या मैं संक्षेप में बताऊँ?",
-                ),
-                (
-                    "care_loop_anything_else",
-                    "Is there any other symptom, medicine, or concern on your mind that we haven't covered yet?",
-                    "আপনার মনে কি আরও কোনো লক্ষণ, ওষুধ বা প্রশ্ন আছে যা আমরা এখনো আলোচনা করিনি?",
-                    "क्या आपके मन में कोई और लक्षण, दवा या सवाल है जिस पर हमने अभी तक बात नहीं की?",
-                ),
-            ]
-            cont_q: str | None = None
-            for ck, en_q, bn_q, hi_q in care_loop_pool:
-                if ck not in already_keys:
-                    cont_q = bn_q if lang == "bn" else hi_q if lang == "hi" else en_q
-                    db.add(FollowUpQuestion(
-                        user_id=cu.id,
-                        encounter_id=encounter_id,
-                        symptom_id=None,
-                        question_key=ck,
-                        category="care_loop",
-                        priority=5,
-                        question_text_enc=cu.cipher.enc(cont_q),
-                        status="pending",
-                        reason="Keep the doctor-patient consultation loop active with practical next steps",
-                    ))
-                    await db.commit()
-                    break
             return {
                 "outcome": "SUFFICIENT_INFORMATION",
                 "question": None,
-                "continuation_question": cont_q,
+                "continuation_question": None,
                 "candidates_remaining": 0,
+                "asked_count": len(already_keys),
             }
 
         remaining.sort(key=lambda g: g.priority)

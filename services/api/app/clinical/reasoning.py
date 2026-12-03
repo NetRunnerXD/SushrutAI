@@ -7,6 +7,7 @@ new facts or patient corrections arrive, and answers causal patient questions tr
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -255,6 +256,7 @@ class ClinicalReasoningEngine:
 
         await db.commit()
 
+        confidence = self.compute_diagnostic_confidence(top_specs)
         prompt_block = self.format_prompt_block(
             differentials=differentials_out,
             established=established,
@@ -263,12 +265,24 @@ class ClinicalReasoningEngine:
             discrepancies=mem.discrepancies,
             is_correction=is_correction,
             is_causal_q=is_causal_q,
+            include_differentials=True,
+        )
+        context_only_block = self.format_prompt_block(
+            differentials=differentials_out,
+            established=established,
+            safety=safety,
+            missing=missing_all,
+            discrepancies=mem.discrepancies,
+            is_correction=is_correction,
+            is_causal_q=is_causal_q,
+            include_differentials=False,
         )
         return {
             "assessment_id": assessment.id,
             "version_no": assessment.version_no,
             "summary": assess_summary,
             "safety_status": safety.severity,
+            "confidence": confidence,
             "established_facts": {
                 "clinician_confirmed": established,
                 "patient_reported": safety.positive_findings,
@@ -282,6 +296,32 @@ class ClinicalReasoningEngine:
             "correction_detected": is_correction,
             "causal_question_detected": is_causal_q,
             "prompt_block": prompt_block,
+            "context_only_block": context_only_block,
+        }
+
+    @staticmethod
+    def compute_diagnostic_confidence(scored: list[tuple]) -> dict:
+        """Softmax posterior + margin + normalized Shannon entropy over competing hypotheses."""
+        if not scored:
+            return {"top_prob": 0.0, "second_prob": 0.0, "margin": 0.0, "entropy": 1.0, "confident": False}
+        raw = [float(item[0]) / 2.0 for item in scored]
+        m = max(raw)
+        exps = [math.exp(x - m) for x in raw]
+        z = sum(exps) or 1.0
+        probs = [e / z for e in exps]
+        top_p = probs[0]
+        sec_p = probs[1] if len(probs) > 1 else 0.0
+        margin = top_p - sec_p
+        n = len(probs)
+        ent = -sum(p * math.log2(p) for p in probs if p > 1e-9)
+        norm_ent = ent / math.log2(n) if n > 1 else 0.0
+        confident = (n == 1 and scored[0][0] >= 4) or (top_p >= 0.62 and margin >= 0.22 and scored[0][0] >= 2)
+        return {
+            "top_prob": round(top_p, 3),
+            "second_prob": round(sec_p, 3),
+            "margin": round(margin, 3),
+            "entropy": round(norm_ent, 3),
+            "confident": confident,
         }
 
     @staticmethod
@@ -294,6 +334,7 @@ class ClinicalReasoningEngine:
         discrepancies: list[str],
         is_correction: bool,
         is_causal_q: bool,
+        include_differentials: bool = True,
     ) -> str:
         lines = ["CLINICAL REASONING STATE (evolving; never present possibilities as confirmed diagnosis):"]
         if is_correction:
@@ -310,11 +351,12 @@ class ClinicalReasoningEngine:
             lines.append(f"- Key missing evidence: {'; '.join(missing[:5])}")
         if discrepancies:
             lines.append(f"- Unresolved contradictions: {'; '.join(discrepancies[:3])}")
-        for d in differentials[:4]:
-            lines.append(
-                f"- Possibility ({d['likelihood_band']}, unconfirmed): {d['explanation']} | "
-                f"For: {', '.join(d['supporting_evidence'][:3])} | "
-                + (f"Against: {', '.join(d['evidence_against'][:2])} | " if d["evidence_against"] else "")
-                + f"Missing: {', '.join(d['missing_evidence'][:2])} | Next check: {d['next_assessment']}"
-            )
+        if include_differentials:
+            for d in differentials[:4]:
+                lines.append(
+                    f"- Possibility ({d['likelihood_band']}, unconfirmed): {d['explanation']} | "
+                    f"For: {', '.join(d['supporting_evidence'][:3])} | "
+                    + (f"Against: {', '.join(d['evidence_against'][:2])} | " if d["evidence_against"] else "")
+                    + f"Missing: {', '.join(d['missing_evidence'][:2])} | Next check: {d['next_assessment']}"
+                )
         return "\n".join(lines)
