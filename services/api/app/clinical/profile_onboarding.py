@@ -101,17 +101,14 @@ def greeting_with_onboarding(
 
     if lang == "bn":
         return (
-            "নমস্কার, আমি SushrutAI, আপনার ব্যক্তিগত স্বাস্থ্য সহায়ক। "
-            "তাড়াহুড়ো নেই, আরাম করে বলুন — আজ আপনার শরীর কেমন লাগছে, বা পরিবারের কারও জন্য কিছু জানতে চাইছেন?"
+            "নমস্কার! আমি Sushrut AI, আপনার ব্যক্তিগত স্বাস্থ্য সহায়ক। আমি উপসর্গ, ওষুধ এবং কখন ডাক্তারের কাছে যেতে হবে তা বুঝতে আপনাকে সাহায্য করতে পারি। আজ আপনার কী সমস্যা হচ্ছে?"
         )
     if lang == "hi":
         return (
-            "नमस्ते, मैं SushrutAI हूँ, आपका व्यक्तिगत स्वास्थ्य साथी। "
-            "आराम से बताइए — आज आपकी तबीयत कैसी है, या परिवार के किसी सदस्य के बारे में पूछना चाहते हैं?"
+            "नमस्ते! मैं Sushrut AI हूँ, आपका व्यक्तिगत स्वास्थ्य सहायक। मैं लक्षणों, दवाइयों और डॉक्टर के पास कब जाना है, यह समझने में आपकी मदद कर सकता हूँ। आज आपको क्या परेशानी हो रही है?"
         )
     return (
-        "Hello, I'm SushrutAI, your personal health companion. "
-        "Please take your time and tell me — how are you feeling today, or are you asking for yourself or a family member?"
+        "Hello! I'm Sushrut AI, your personal health assistant. I can help you understand symptoms, medicines, and when to see a doctor. What's bothering you today?"
     )
 
 

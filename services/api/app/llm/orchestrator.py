@@ -425,6 +425,7 @@ ANSWER_SCHEMA = {
         "self_care": {"type": "array", "items": {"type": "string"}},
         "watch_for": {"type": "array", "items": {"type": "string"}},
         "nutrition": {"type": "array", "items": {"type": "string"}},
+        "prohibited_food": {"type": "array", "items": {"type": "string"}},
         "follow_up_questions": {"type": "array", "items": {"type": "string"}},
         "clinical_recap": {"type": "string"},
         "doctor_note": {"type": "string"},
@@ -432,6 +433,16 @@ ANSWER_SCHEMA = {
     },
     "required": ["reply", "possible_conditions", "suggested_tests", "specialist", "self_care", "watch_for",
                  "follow_up_questions"],
+}
+
+QA_ANSWER_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reply": {"type": "string"},
+        "question": {"type": "string"},
+        "answer_type": {"type": "string", "enum": ["yes_no", "duration", "severity", "free_text"]},
+    },
+    "required": ["reply", "question", "answer_type"],
 }
 
 _BANNED_OUTPUT = [
@@ -1038,9 +1049,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
                 messages=cs.messages,
                 call_numbers=cs.call_numbers,
             )
-    if rf.triggered and rf.kind in ("emergency", "mental_health"):
-        return TurnResult(reply="\n\n".join(rf.messages), structured=None, red_flag=rf.as_dict(),
-                          disclaimer=disclaimer(lang))
+    # Emergency flag is non-blocking: attach red_flag warning card while letting the model respond normally.
     # Purely conversational messages ("hi", "hello", "thanks", "who are you") get a fixed reply immediately
     # before chat_flow or translation can intercept or slow them down.
     if not images and (conv := intent_mod._phrase_intent(text)):
@@ -1087,7 +1096,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
     # Fast-path Talk Live when cloud Gemini is active: Gemini understands bn/hi/en natively,
     # so avoid blocking 4-14s on local IndicTrans2 translation or 1s on Ollama llama-guard.
     live_cloud_fast = bool(live_mode and full_cloud_allowed.get(False) and model_pref in ("gemini_fast", "gemini", "cloud", "auto"))
-    if live_cloud_fast and not force_english:
+    if live_cloud_fast:
         english = text
         lap("translate")
     else:
@@ -1095,10 +1104,10 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         lap("translate")
     guard_on_english = bool(english and english.strip() and english.strip() != text.strip())
     g = guard.rule_check(text, lang) if (guard_on_english or live_mode) else None
-    if g is None:
+    if g is None and not live_cloud_fast:
         g = await guard.check_user_message(english if guard_on_english else text, "en" if guard_on_english else lang)
     lap("guard")
-    if g.unsafe:
+    if g and g.unsafe:
         msg = g.message
         if guard_on_english and msg:
             from app.speech import models as speech
@@ -1200,23 +1209,14 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         context = (
             (context + "\n\n" if context else "")
             + "NATURAL DIRECT DOCTOR-PATIENT MODE: Respond like a caring, experienced family doctor talking face-to-face. "
-              "Be warm and human, but skip long introductory stories or repeating the patient's question back. "
-              "Lead immediately with the direct clinical takeaway in 2–3 natural sentences, give practical self-care and clear diet/food guidance "
-              "(what to eat/drink AND what to avoid/restrict in `nutrition`), and ask only 1 focused clarifying question if needed."
+              "Be warm, concise, and natural; skip long introductory stories or repeating the patient's question back."
         )
     else:
         context = (
             (context + "\n\n" if context else "")
-            + "DETAILED EXPLANATION MODE: Provide thorough, step-by-step clinical reasoning, detailed home-care steps, "
-              "comprehensive diet/nutrition and food/activity restrictions, and clear warning signs."
+            + "DETAILED EXPLANATION MODE: Provide thorough, clear clinical reasoning, practical care steps, "
+              "foods to eat and foods to avoid (`prohibited_food`), and warning signs when concluding."
         )
-    context = (
-        (context + "\n\n" if context else "")
-        + "CONTINUOUS DOCTOR-PATIENT LOOP: Never end a consultation turn on a dead-end closing statement unless the user says goodbye "
-          "or it is an emergency. Always keep the patient in the loop like an attentive doctor by ending `reply` with ONE natural, "
-          "context-aware check-in question or practical offer (e.g., checking current medicines, suggesting diet/relief steps, "
-          "or asking if anything else is bothering them), and populate `follow_up_questions` with 2–3 helpful next prompts."
-    )
     # Instant & Live Cloud Fast: skip heavy local bge-m3 embedding/reranker so Talk Live stays sub-2s
     hits = [] if live_cloud_fast else await search(
         db, f"{retrieval_query(english, history)} {context}".strip(),
@@ -1249,15 +1249,39 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         det_now = extract_deterministic(english or text, patient_id=cu.id if cu else "anonymous", encounter_id=session_id, language=lang, raw_transcript=text)
         saf_now = evaluate_safety(english or text, lang=lang, age_years=age, extraction=det_now)
         reasoning_block = ""
+        qa_phase_block = ""
+        qa_gathering = False
+        outcome_now = getattr(enc_row, "interview_outcome", None) if enc_row is not None else None
+        if symptomatic and outcome_now not in ("SUFFICIENT_INFORMATION", "PATIENT_DECLINED", "URGENT_ESCALATION"):
+            qa_gathering = True
+            qa_phase_block = (
+                "DIAGNOSTIC QUESTION-GATHERING PHASE (DO NOT CONCLUDE YET): "
+                "Be crisp, direct, and clinical—do NOT write polite filler, apologies, or sympathy paragraphs. "
+                "Set `reply` to a 3-8 word acknowledgement only (e.g., 'Got it.' or 'Noted, thanks.'), with NO question in `reply`. "
+                "Put ONLY ONE short, direct diagnostic question (under 15 words) in `question` "
+                "(with `answer_type`: yes_no, duration, severity, or free_text). "
+                "STRICTLY FORBIDDEN: no diseases, causes, affected organs/systems, specialists, tests, home care, or diet advice."
+            )
         if session_id and cu and mem_ctx is not None and enc_row is not None:
             r_out = await ClinicalReasoningEngine().evaluate_and_persist(
                 db, cu, encounter_id=enc_row.id, user_text=english or text, extraction=det_now, mem=mem_ctx, safety=saf_now
             )
-            reasoning_block = r_out.get("prompt_block", "")
-        parts_mem = [p for p in (reasoning_block, mem_ctx.prompt_block if mem_ctx else "", ep_mem) if p]
+            if qa_gathering:
+                reasoning_block = r_out.get("context_only_block", "")
+            else:
+                reasoning_block = r_out.get("prompt_block", "")
+                if outcome_now == "SUFFICIENT_INFORMATION":
+                    qa_phase_block = (
+                        "CONCLUSION / POST-CONCLUSION PHASE: "
+                        "Provide a clear, calm answer. If this is the diagnostic conclusion, clearly state the possible conditions, "
+                        "the specialist doctor to visit, specific medical tests to perform, and foods to avoid (`prohibited_food`). "
+                        "Do NOT ask further diagnostic interview questions."
+                    )
+        parts_mem = [p for p in (qa_phase_block, reasoning_block, mem_ctx.prompt_block if mem_ctx else "", ep_mem) if p]
         mem = "\n\n".join(parts_mem)
     except Exception:  # noqa: BLE001 — memory is context, never a reason to fail
         mem = ""
+        qa_gathering = False
     record += f"THEIR HEALTH MEMORY (their own history, from earlier chats and readings):\n{mem}\n\n" if mem else ""
     heard = (f"ALREADY SAID ALOUD (the person interrupted after this): {spoken_prefix[:1000]}\n\n"
              if spoken_prefix else "")
@@ -1276,9 +1300,10 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
             last[0] = part
             on_delta(part)
 
-    res: LlmResult = await clinical_chat(messages, schema=ANSWER_SCHEMA if symptomatic else GENERAL_SCHEMA,
+    target_schema = QA_ANSWER_SCHEMA if qa_gathering else (ANSWER_SCHEMA if symptomatic else GENERAL_SCHEMA)
+    res: LlmResult = await clinical_chat(messages, schema=target_schema,
                                          images=images, allow_cloud=allow_cloud,
-                                         num_predict=1100, repeat_penalty=1.15,
+                                         num_predict=140 if qa_gathering else 1100, repeat_penalty=1.15,
                                          on_token=_draft if on_delta else None,
                                          model_pref=speed)  # cap: some prompts made the 4B model run away
     lap("model")

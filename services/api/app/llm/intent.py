@@ -268,12 +268,9 @@ ACTIONS = [{"key": "checkSymptoms", "href": "/ask/check"}, {"key": "readRx", "hr
 
 FIXED: dict[str, dict[str, str]] = {
     "greeting": {
-        "en": "Hello, I'm SushrutAI, your personal health companion. Please take your time and tell me — "
-              "how are you feeling today, or what brings you here?",
-        "hi": "नमस्ते, मैं SushrutAI हूँ, आपका व्यक्तिगत स्वास्थ्य साथी। आराम से बताइए — "
-              "आज आपकी तबीयत कैसी है, या किस परेशानी के बारे में बात करना चाहते हैं?",
-        "bn": "নমস্কার, আমি SushrutAI, আপনার ব্যক্তিগত স্বাস্থ্য সহায়ক। তাড়াহুড়ো নেই, আরাম করে বলুন — "
-              "আজ আপনার শরীর কেমন লাগছে, বা কী সমস্যা নিয়ে কথা বলতে চাইছেন?",
+        "en": "Hello! I'm Sushrut AI, your personal health assistant. I can help you understand symptoms, medicines, and when to see a doctor. What's bothering you today?",
+        "hi": "नमस्ते! मैं Sushrut AI हूँ, आपका व्यक्तिगत स्वास्थ्य सहायक। मैं लक्षणों, दवाइयों और डॉक्टर के पास कब जाना है, यह समझने में आपकी मदद कर सकता हूँ। आज आपको क्या परेशानी हो रही है?",
+        "bn": "নমস্কার! আমি Sushrut AI, আপনার ব্যক্তিগত স্বাস্থ্য সহায়ক। আমি উপসর্গ, ওষুধ এবং কখন ডাক্তারের কাছে যেতে হবে তা বুঝতে আপনাকে সাহায্য করতে পারি। আজ আপনার কী সমস্যা হচ্ছে?",
     },
     "thanks_bye": {
         "en": "You're welcome. Take care! If you feel unwell, I'm here — and in an emergency call 108 or 112.",
