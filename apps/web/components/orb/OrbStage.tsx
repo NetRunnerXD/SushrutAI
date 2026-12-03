@@ -44,6 +44,8 @@ export function OrbLayer() {
     const host = hostRef.current;
     if (!host) return;
     const slot = pickOrbSlot(path);
+    // Tell every slot whether the orb sits on it, so empty nav slots can show their fallback glyph
+    document.querySelectorAll<HTMLElement>("[data-orb-slot]").forEach((el) => el.toggleAttribute("data-orb-here", el === slot));
     if (!slot) {
       setHidden(true);
       host.style.opacity = "0";
@@ -80,9 +82,21 @@ export function OrbLayer() {
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, { capture: true, passive: true });
     let n = 0, raf = 0;
-    const tick = () => { place(); if (++n < 24) raf = requestAnimationFrame(tick); };
+    // follow the slot every frame for ~0.6 s after a page change, so the orb rides the page's entrance (.page-enter)
+    const tick = () => { place(); if (++n < 36) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
+    // A slot can move without resizing (content above it loads: Ask's suggestion chips, Home's day sheet), which no
+    // observer reports; check its position a few times a second and follow it when it moves.
+    let last = "";
+    const watch = window.setInterval(() => {
+      const slot = document.querySelector<HTMLElement>("[data-orb-here]");
+      if (!slot) return;
+      const r = slot.getBoundingClientRect();
+      const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+      if (key !== last) { last = key; place(); }
+    }, 250);
     return () => {
+      clearInterval(watch);
       ro.disconnect();
       slotRo.current = null;
       window.removeEventListener("sushrut:orb-slot", onSlot);

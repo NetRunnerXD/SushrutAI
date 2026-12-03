@@ -1,29 +1,25 @@
 "use client";
 
-import { Camera, FileText, HeartPulse, History, Mic, Pill, Send, Syringe } from "lucide-react";
+import { Camera, Check, ChevronRight, FileText, HeartPulse, History, Mic, Pill, Send, Syringe, MessageCircleQuestion } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { nextDose, SimpleHome, useDataChanged } from "@/components/Home";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { markTaken, minutesUntil, nextDose, SimpleHome, useDataChanged, type DoseItem } from "@/components/Home";
 import { useActiveProfile } from "@/components/Family";
 import { OrbSlot } from "@/components/orb/OrbStage";
 import { api } from "@/lib/api";
-import { fill, useI18n } from "@/lib/i18n";
+import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 import { SYMPTOM_CHIPS } from "@/lib/symptoms";
 
-function greeting(t: { greetingMorning: string; greetingAfternoon: string; greetingEvening: string }) {
-  const h = new Date().getHours();
-  return h < 12 ? t.greetingMorning : h < 17 ? t.greetingAfternoon : t.greetingEvening;
-}
+/* Home ("Today"). Two jobs, in this order: tell SushrutAI what is wrong (speak to the orb, or type), and see what
+   needs doing today. The orb is the one bold thing on the page; everything else stays quiet. Layout and sizes live
+   in globals.css under "Home". */
 
-function accentWord(text: string, word: string) {
-  const i = word ? text.toLowerCase().indexOf(word.toLowerCase()) : -1;
-  if (i < 0) return text;
-  return <>{text.slice(0, i)}<em className="home-accent not-italic">{text.slice(i, i + word.length)}</em>{text.slice(i + word.length)}</>;
-}
-
-type Glance = { kind: "dose" | "care" | "follow"; title: string; kicker: string; sub?: string; href: string; tone?: "warn" | "accent" | "info" };
+type Row =
+  | { kind: "dose"; dose: DoseItem }
+  | { kind: "care"; title: string }
+  | { kind: "follow"; title: string };
 
 export default function Home() {
   const { prefs } = usePrefs();
@@ -31,14 +27,19 @@ export default function Home() {
   return <TodayHome />;
 }
 
+function greeting(t: { greetingMorning: string; greetingAfternoon: string; greetingEvening: string }) {
+  const h = new Date().getHours();
+  return h < 12 ? t.greetingMorning : h < 17 ? t.greetingAfternoon : t.greetingEvening;
+}
+
+const tapOrb = () => window.dispatchEvent(new CustomEvent("sushrut:orb-tap"));
+
 function TodayHome() {
-  const { t } = useI18n();
+  const { t: tt, lang } = useI18n();
+  const t = tt as any;
   const { prefs } = usePrefs();
   const router = useRouter();
   const who = useActiveProfile();
-  const [hint, setHint] = useState(0);
-  const [typed, setTyped] = useState("");
-  const [glance, setGlance] = useState<Glance[] | null>(null);
   const first = who?.name?.split(" ")[0] || "";
 
   const askWith = (text?: string) => {
@@ -46,141 +47,215 @@ function TodayHome() {
     router.push("/ask");
   };
 
+  // ---- today's data
+  const [doses, setDoses] = useState<DoseItem[] | null>(null);
+  const [care, setCare] = useState<{ title: string }[]>([]);
+  const [follow, setFollow] = useState<{ text: string }[]>([]);
   const load = useCallback(async () => {
-    const out: Glance[] = [];
-    const [doses, care, follow] = await Promise.all([
+    const [d, c, f] = await Promise.all([
       api<any>("/me/doses").catch(() => ({ items: [] })),
       api<any>("/me/care-schedule").catch(() => ({ items: [] })),
       api<any[]>("/me/follow-ups?due=true").catch(() => []),
     ]);
-    const next = nextDose(doses.items ?? []);
-    if (next) out.push({ kind: "dose", kicker: (t as any).chipNextDose || "Next dose", title: next.name, sub: next.time || "", href: "/medicines", tone: "accent" });
-    for (const c of (care.items ?? []).filter((c: any) => c.status === "overdue" || c.status === "due").slice(0, 2)) {
-      out.push({ kind: "care", kicker: (t as any).chipDue || "Due", title: c.title, href: "/me/care", tone: "warn" });
-    }
-    for (const f of follow.slice(0, 2)) {
-      out.push({ kind: "follow", kicker: t.cardAttention || "Follow-up", title: f.text, href: "/ask", tone: "info" });
-    }
-    setGlance(out);
-  }, [t]);
+    setDoses(d.items ?? []);
+    setCare((c.items ?? []).filter((x: any) => x.status === "overdue" || x.status === "due").slice(0, 2));
+    setFollow((f ?? []).slice(0, 2));
+  }, []);
   useEffect(() => { load(); }, [load]);
   useDataChanged(load);
 
-  useEffect(() => {
-    const on = () => router.push("/ask");
-    window.addEventListener("sushrut:orb-tap", on);
-    return () => window.removeEventListener("sushrut:orb-tap", on);
-  }, [router]);
-
-  const reduce = prefs.motion === "reduce";
-  const hintPhrases = [
-    (t as any).homeAskHint as string,
-    ...SYMPTOM_CHIPS.map((c) => `${(t as any).homeTryPrefix} “${(t as any).symptoms?.[c.key] || c.complaint}”`),
+  const scheduled = (doses ?? []).filter((d) => d.slot !== "as_needed" && d.time);
+  const done = scheduled.filter((d) => d.status === "taken").length;
+  const upcoming = scheduled
+    .filter((d) => d.status !== "taken" && d.status !== "skipped")
+    .sort((a, b) => (a.time! < b.time! ? -1 : 1))
+    .slice(0, 3);
+  const rows: Row[] = [
+    ...upcoming.map((dose) => ({ kind: "dose" as const, dose })),
+    ...care.map((c) => ({ kind: "care" as const, title: c.title })),
+    ...follow.map((f) => ({ kind: "follow" as const, title: f.text })),
   ];
+  const next = nextDose(doses);
+
+  const [busy, setBusy] = useState<string | null>(null);
+  const take = async (d: DoseItem) => {
+    const key = `${d.medication_id}:${d.slot}`;
+    setBusy(key);
+    try { await markTaken(d); } finally { setBusy(null); }
+  };
+
+  const when = (d: DoseItem) => {
+    if (!d.time) return "";
+    const m = minutesUntil(d.time);
+    return m <= 0 ? (m > -60 ? t.dueNow : t.overdue) : m < 60 ? fill(t.inMinutes, { n: m }) : fill(t.inHours, { h: Math.floor(m / 60), m: m % 60 });
+  };
+
+  const dateLine = useMemo(() => {
+    try { return new Intl.DateTimeFormat(bcp47(lang), { weekday: "long", day: "numeric", month: "long" }).format(new Date()); }
+    catch { return ""; }
+  }, [lang]);
+
+  // ---- composer hint: cycles through common symptoms (still when motion is reduced)
+  const reduce = prefs.motion === "reduce";
+  const hints = useMemo(() => [
+    t.homeAskHint as string,
+    ...SYMPTOM_CHIPS.map((c) => `${t.homeTryPrefix} “${t.symptoms?.[c.key] || c.complaint}”`),
+  ], [t]);
+  const [hint, setHint] = useState(0);
   useEffect(() => {
     if (reduce) return;
-    const id = window.setInterval(() => setHint((h) => (h + 1) % hintPhrases.length), 4000);
+    const id = window.setInterval(() => setHint((h) => (h + 1) % hints.length), 4000);
     return () => clearInterval(id);
-  }, [reduce, hintPhrases.length]);
+  }, [reduce, hints.length]);
+  const [typed, setTyped] = useState("");
 
-  const kicker = `${greeting(t)}${first ? `, ${first}` : ""}`;
-  const prompt = first ? fill((t as any).homePromptNamed || "How are you feeling today, {name}?", { name: first }) : ((t as any).homePrompt || "How are you feeling today?");
-  const accent = (t as any).homePromptAccent || "feeling";
-  const hintText = hintPhrases[hint] ?? hintPhrases[0];
+  const question = first ? fill(t.homePromptNamed || "How are you feeling today, {name}?", { name: first }) : (t.homePrompt || "How are you feeling today?");
 
-  const actions: { href: string; icon: typeof HeartPulse; label: string; short: string }[] = [
-    { href: "/health", icon: HeartPulse, label: (t as any).quickHealth, short: (t as any).quickHealth },
-    { href: "/medicines", icon: Pill, label: (t as any).quickMeds, short: (t as any).navMeds || (t as any).quickMeds },
-    { href: "/me/care", icon: Syringe, label: (t as any).quickCare, short: (t as any).quickCare },
-    { href: "/medicines/rx", icon: FileText, label: (t as any).quickScan, short: (t as any).quickScanShort || "Scan" },
-    { href: "/history", icon: History, label: (t as any).quickHistory, short: (t as any).quickHistory },
+  const shortcuts: { href: string; icon: typeof HeartPulse; label: string }[] = [
+    { href: "/health", icon: HeartPulse, label: t.quickHealth },
+    { href: "/medicines", icon: Pill, label: t.navMeds || t.quickMeds },
+    { href: "/me/care", icon: Syringe, label: t.quickCare },
+    { href: "/medicines/rx", icon: FileText, label: t.quickScanShort || t.quickScan },
+    { href: "/history", icon: History, label: t.quickHistory },
   ];
 
   return (
-    <div className="today-page">
-      <div className="today-stage">
-        <div className="today-lead">
-          <p className="today-kicker">{kicker}</p>
-          <h1 className="home-prompt display today-prompt">{accentWord(prompt, accent)}</h1>
-          <button type="button" onClick={() => askWith()} className="today-orb" aria-label={(t as any).navAsk}>
-            <OrbSlot placement="hero" className="my-0" />
-          </button>
-        </div>
+    <div className="today-page hm">
+      <div className="hm-scroll">
+        {/* ---------------------------------------------------------------- talk */}
+        <section className="hm-talk" aria-labelledby="hm-q">
+          <p className="hm-hello">{greeting(t)}</p>
+          <h1 id="hm-q" className="hm-question" dir="auto">{question}</h1>
 
-        <div className="today-glance">
-          <section aria-labelledby="today-h" className="today-section">
-            <h2 id="today-h" className="today-label">{(t as any).homeTodaySection}</h2>
-            {glance === null ? <div className="skeleton h-24 rounded-[18px]" /> : glance.length === 0 ? (
-              <div className="today-card">
-                <p className="font-semibold">{(t as any).homeAllClear}</p>
-                <p className="mt-1 text-[0.9375rem] text-muted">{(t as any).homeAllClearBody}</p>
+          <div className="hm-orb-wrap">
+            <span aria-hidden className="hm-halo" />
+            <button type="button" onClick={tapOrb} className="hm-orb" aria-label={t.tapToSpeak || t.navAsk}>
+              <OrbSlot placement="hero" className="hm-orb-slot" />
+            </button>
+          </div>
+          <p className="hm-orb-caption"><Mic aria-hidden className="h-4 w-4" />{t.tapToSpeak}</p>
+
+          {/* chips + composer: docked above the tab bar on phones and tablets, in place under the orb on desktop */}
+          <div className="hm-dock">
+            <div className="suggest-row hm-chips">
+              <div className="suggest-scroller" role="list" aria-label={t.quickSymptoms || t.suggestedForYou}>
+                {SYMPTOM_CHIPS.map((c) => {
+                  const Icon = c.icon;
+                  return (
+                    <button key={c.key} type="button" role="listitem" className="suggest-chip" onClick={() => askWith(c.complaint)}>
+                      <Icon aria-hidden className="h-3.5 w-3.5" />
+                      {t.symptoms?.[c.key] || c.complaint}
+                    </button>
+                  );
+                })}
               </div>
-            ) : (
-              <ul className="today-cards">
-                {glance.map((g, i) => (
-                  <li key={i}>
-                    <Link href={g.href} onClick={g.kind === "follow" ? (e) => { e.preventDefault(); askWith(g.title); } : undefined}
-                      className="today-card">
-                      <p className={`today-card-kicker ${g.tone === "warn" ? "text-warn" : g.tone === "info" ? "text-info" : "text-brand"}`}>{g.kicker}</p>
-                      <p className="today-card-title">{g.title}</p>
-                      {g.sub && <p className="today-card-sub">{g.sub}</p>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+            </div>
+            <form className="hm-composer" onSubmit={(e) => { e.preventDefault(); askWith(typed.trim() || undefined); }}>
+              <Link href="/medicines/rx" className="hm-composer-btn" aria-label={t.quickScan} title={t.quickScan}>
+                <Camera className="h-5 w-5" />
+              </Link>
+              <div className="hm-composer-field">
+                <label htmlFor="home-ask" className="sr-only">{t.homeAskHint}</label>
+                <input id="home-ask" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" enterKeyHint="send" />
+                {!typed && (
+                  <span className="hm-composer-hint" aria-hidden="true">
+                    <span key={hint} className="hm-composer-hint-word">{hints[hint] ?? hints[0]}</span>
+                  </span>
+                )}
+              </div>
+              {typed.trim() ? (
+                <button type="submit" className="hm-composer-go" aria-label={t.send}><Send className="h-5 w-5" /></button>
+              ) : (
+                <button type="button" onClick={tapOrb} className="hm-composer-go" aria-label={t.tapToSpeak || t.navAsk}><Mic className="h-5 w-5" /></button>
+              )}
+            </form>
+          </div>
+        </section>
 
-          <section aria-labelledby="quick-h" className="today-section">
-            <h2 id="quick-h" className="today-label">{(t as any).homeQuick}</h2>
-            <ul className="today-actions">
-              {actions.map((a) => (
-                <li key={a.href}>
-                  <Link href={a.href} aria-label={a.label} className="today-action">
-                    <span aria-hidden className="today-action-ico"><a.icon className="h-4 w-4" /></span>
-                    <span className="today-action-lab">{a.short}</span>
+        {/* ---------------------------------------------------------------- the day */}
+        <section className="hm-day" aria-labelledby="hm-day-h">
+          <header className="hm-day-head">
+            <h2 id="hm-day-h">{t.homeTodaySection}</h2>
+            {dateLine && <p>{dateLine}</p>}
+          </header>
+
+          {scheduled.length > 0 && (
+            <div className="hm-progress" aria-label={`${t.todayMeds}: ${done}/${scheduled.length}`}>
+              <span className="hm-progress-label">{t.todayMeds}</span>
+              <span className="hm-progress-num" aria-hidden>{done}<span>/{scheduled.length}</span></span>
+              <span className="hm-progress-bar" aria-hidden><span style={{ width: `${(done / scheduled.length) * 100}%` }} /></span>
+            </div>
+          )}
+
+          {doses === null ? (
+            <div className="hm-rows" aria-busy="true"><div className="skeleton h-14 rounded-[14px]" /><div className="skeleton h-14 rounded-[14px]" /></div>
+          ) : rows.length === 0 ? (
+            <div className="hm-clear">
+              <span aria-hidden className="hm-clear-mark"><Check className="h-5 w-5" /></span>
+              <div>
+                <p className="hm-clear-title">{t.homeAllClear}</p>
+                <p className="hm-clear-body">{t.homeAllClearBody}</p>
+              </div>
+            </div>
+          ) : (
+            <ul className="hm-rows">
+              {rows.map((r, i) => {
+                if (r.kind === "dose") {
+                  const d = r.dose;
+                  const key = `${d.medication_id}:${d.slot}`;
+                  const late = d.time ? minutesUntil(d.time) <= -60 : false;
+                  return (
+                    <li key={key} className={`hm-row ${d === next ? "is-next" : ""}`}>
+                      <span className={`hm-time ${late ? "is-late" : ""}`}>{d.time}</span>
+                      <Link href="/medicines" className="hm-row-main">
+                        <span className="hm-row-title">{d.name}</span>
+                        <span className={`hm-row-sub ${late ? "text-warn" : ""}`}>{when(d)}</span>
+                      </Link>
+                      <button type="button" className="hm-take" disabled={busy === key} onClick={() => take(d)}
+                        aria-label={`${t.taken}: ${d.name}`}>
+                        <Check aria-hidden className="h-4 w-4" /><span>{t.taken}</span>
+                      </button>
+                    </li>
+                  );
+                }
+                const care = r.kind === "care";
+                return (
+                  <li key={`${r.kind}-${i}`} className="hm-row">
+                    <span aria-hidden className={`hm-dot ${care ? "is-warn" : "is-info"}`}>
+                      {care ? <Syringe className="h-4 w-4" /> : <MessageCircleQuestion className="h-4 w-4" />}
+                    </span>
+                    {care ? (
+                      <Link href="/me/care" className="hm-row-main">
+                        <span className="hm-row-title">{r.title}</span>
+                        <span className="hm-row-sub text-warn">{t.chipDue || t.dueNow}</span>
+                      </Link>
+                    ) : (
+                      <button type="button" className="hm-row-main" onClick={() => askWith(r.title)}>
+                        <span className="hm-row-title">{r.title}</span>
+                        <span className="hm-row-sub text-info">{t.cardAttention || t.followUpsDue}</span>
+                      </button>
+                    )}
+                    <ChevronRight aria-hidden className="hm-chev rtl:-scale-x-100" />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <nav className="hm-shortcuts" aria-label={t.homeQuick}>
+            <h2 className="hm-shortcuts-h">{t.homeQuick}</h2>
+            <ul>
+              {shortcuts.map((s) => (
+                <li key={s.href}>
+                  <Link href={s.href} className="hm-shortcut" title={s.label}>
+                    <span aria-hidden className="hm-shortcut-ico"><s.icon className="h-5 w-5" /></span>
+                    <span className="hm-shortcut-lab">{s.label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          </section>
-        </div>
-      </div>
-
-      <div className="today-dock">
-        <div className="suggest-row">
-          <div className="suggest-scroller" role="list" aria-label={(t as any).suggestedForYou}>
-            {SYMPTOM_CHIPS.map((c) => {
-              const Icon = c.icon;
-              const label = (t as any).symptoms?.[c.key] || c.complaint;
-              return (
-                <button key={c.key} type="button" role="listitem" className="suggest-chip"
-                  onClick={() => askWith(c.complaint)}>
-                  <Icon aria-hidden className="h-3.5 w-3.5" />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <form className="home-composer" onSubmit={(e) => { e.preventDefault(); askWith(typed.trim() || undefined); }}>
-          <Link href="/medicines/rx" className="home-composer-btn" aria-label={(t as any).quickScan}>
-            <Camera className="h-5 w-5" />
-          </Link>
-          <div className="home-composer-field">
-            <label htmlFor="home-ask" className="sr-only">{(t as any).homeAskHint}</label>
-            <input id="home-ask" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-            {!typed && (
-              <span className="home-composer-hint" aria-hidden="true">
-                <span key={hint} className="home-composer-hint-word">{hintText}</span>
-              </span>
-            )}
-          </div>
-          <button type="submit" className="home-composer-mic" aria-label={typed.trim() ? t.send : (t as any).navAsk}>
-            {typed.trim() ? <Send className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-          </button>
-        </form>
+          </nav>
+        </section>
       </div>
     </div>
   );

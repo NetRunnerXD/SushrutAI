@@ -15,7 +15,7 @@ import { usePrefs } from "@/lib/prefs";
 import { speak } from "@/lib/voice";
 
 // ---------------------------------------------------------------- data hooks
-type DoseItem = { medication_id: string; name: string; slot: string; time: string | null; status: string | null; days_left: number | null };
+export type DoseItem = { medication_id: string; name: string; slot: string; time: string | null; status: string | null; days_left: number | null };
 
 /** Refetch when a voice action or another card changes data. */
 export function useDataChanged(fn: () => void) {
@@ -33,7 +33,7 @@ export function useDoses() {
   return { items, reload: load };
 }
 
-function minutesUntil(hhmm: string): number {
+export function minutesUntil(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   const now = new Date();
   return h * 60 + m - (now.getHours() * 60 + now.getMinutes());
@@ -45,7 +45,7 @@ export function nextDose(items: DoseItem[] | null): DoseItem | null {
     .sort((a, b) => (a.time! < b.time! ? -1 : 1))[0] ?? null;
 }
 
-async function markTaken(d: DoseItem) {
+export async function markTaken(d: DoseItem) {
   await api("/me/doses", { method: "POST", body: JSON.stringify({ medication_id: d.medication_id, slot: d.slot, status: "taken" }) });
   window.dispatchEvent(new Event("sushrut:data-changed"));
 }
