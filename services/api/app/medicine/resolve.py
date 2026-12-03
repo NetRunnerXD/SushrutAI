@@ -81,6 +81,13 @@ async def resolve(db: AsyncSession, name: str, printed: str = "", *, use_model: 
             return Resolved(name, "printed", True,
                             [{"generic": i.generic, "strength": i.strength, "unit": i.unit} for i in comp.ingredients],
                             _key(comp), await _product_for(db, _key(comp)))
+    # 2b. salts written on the prescription but not in the drug master ("Polyethylene Glycol 3350"): still what the
+    # doctor wrote, so unverified but ahead of a model guess (which named Paracetamol for a lactulose syrup).
+    comp = parse_composition(printed) if printed else None
+    if comp and comp.ingredients and all(len(i.generic) >= 4 for i in comp.ingredients):
+        return Resolved(name, "printed", False,
+                        [{"generic": i.generic, "strength": i.strength, "unit": i.unit} for i in comp.ingredients],
+                        _key(comp), await _product_for(db, _key(comp)))
     # 3. the model's knowledge (unverified)
     if use_model and name:
         comp = await _model_salt(name)

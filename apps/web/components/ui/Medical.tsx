@@ -22,7 +22,8 @@ export function Chip({ icon: Icon, children, selected, onClick, className = "" }
 type Freq = { morning?: number; afternoon?: number; night?: number; per_day?: number | null; label?: string } | null | undefined;
 const fmt = (n?: number) => (n === 0.5 ? "½" : n == null ? "0" : `${n}`.replace(".5", "½"));
 
-export function DosePictogram({ frequency, timing }: { frequency: Freq; timing?: string | null }) {
+/** compact: smaller wells for lists (the prescription review), same reading order and spoken label. */
+export function DosePictogram({ frequency, timing, compact = false }: { frequency: Freq; timing?: string | null; compact?: boolean }) {
   const { t } = useI18n();
   if (!frequency || frequency.per_day == null) {
     return <p className="font-semibold">{frequency?.label ?? t.asNeeded}</p>;
@@ -33,9 +34,9 @@ export function DosePictogram({ frequency, timing }: { frequency: Freq; timing?:
   return (
     <div className="flex flex-wrap items-center gap-2" role="img" aria-label={`${spoken}${timing ? `, ${t.timing[timing] ?? timing}` : ""}`}>
       {slots.map(([label, n, Icon]) => (
-        <span key={label} aria-hidden className="flex w-[4.25rem] flex-col items-center gap-1">
-          <span className={`well grid h-14 w-14 place-items-center rounded-full ${n ? "text-text" : "text-muted opacity-60"}`}>
-            <span className="font-mono text-[1.375rem] font-bold leading-none">{n ? fmt(n) : "–"}</span>
+        <span key={label} aria-hidden className={`flex flex-col items-center gap-1 ${compact ? "w-[3.75rem]" : "w-[4.25rem]"}`}>
+          <span className={`well grid place-items-center rounded-full ${compact ? "h-11 w-11" : "h-14 w-14"} ${n ? "text-text" : "text-muted opacity-60"}`}>
+            <span className={`font-mono font-bold leading-none ${compact ? "text-[1.125rem]" : "text-[1.375rem]"}`}>{n ? fmt(n) : "–"}</span>
           </span>
           <span className="flex items-center gap-1 text-[0.75rem] font-semibold text-muted"><Icon className="h-3.5 w-3.5" />{label}</span>
         </span>

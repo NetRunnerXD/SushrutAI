@@ -39,7 +39,7 @@ RELEASE = [
     (r"\b(orally disintegrating|mouth dissolving)\b|\b(odt|md)\b", "ODT"),
 ]
 
-_UNIT = r"(mg|mcg|µg|g|gm|iu|i\.u\.|units?|ml|%\s?w/w|%\s?w/v|%\s?v/v|%)"
+_UNIT = r"(mg|mcg|µg|gm|g|iu|i\.u\.|units?|ml|%\s?w/w|%\s?w/v|%\s?v/v|%)"
 _STRENGTH = re.compile(
     rf"(\d+(?:\.\d+)?)\s*{_UNIT}(?:\s*(?:/|\bper\b|\bin\b)\s*(\d+(?:\.\d+)?)?\s*(ml|g|gm|dose|puff)\b)?", re.I)
 _SALTS = re.compile(

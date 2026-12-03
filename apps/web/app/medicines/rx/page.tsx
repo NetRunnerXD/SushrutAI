@@ -1,7 +1,7 @@
 "use client";
 
 import { Storylines } from "@/components/answer/Storylines";
-import { Camera, CheckCircle2, Eye, EyeOff, ImageUp, Loader2, Minus, Plus } from "lucide-react";
+import { CalendarClock, CalendarDays, Camera, Check, CheckCircle2, Circle, ClipboardList, Eye, EyeOff, FlaskConical, ImageUp, Loader2, Minus, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -151,59 +151,44 @@ function RxInner() {
           <Banner tone="warning">{rx.notice}</Banner>
           {rx.alerts?.map((a: any, i: number) => <Banner key={i} tone={a.level === "high" ? "danger" : "warning"}>{a.text}</Banner>)}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
             {img && (
-              <div className="lg:sticky lg:top-20 lg:self-start">
+              <div className="lg:sticky lg:top-20">
                 <button onClick={() => setShowImg((s) => !s)} aria-expanded={showImg}
-                  className="mb-2 inline-flex min-h-12 items-center gap-2 rounded-[12px] bg-surface-2 px-4 font-semibold lg:hidden">
+                  className="inline-flex min-h-12 items-center gap-2 rounded-[12px] bg-surface-2 px-4 font-semibold lg:hidden">
                   {showImg ? <EyeOff aria-hidden className="h-5 w-5" /> : <Eye aria-hidden className="h-5 w-5" />}{showImg ? t.hidePrescription : t.showPrescription}
                 </button>
-                <div className={`${showImg ? "block" : "hidden"} lg:block`}>
-                  <div className="max-h-[70dvh] overflow-auto rounded-[16px] border border-border bg-surface">
-                    <img src={img} alt="Your prescription" style={{ width: `${zoom * 100}%` }} className="max-w-none" />
+                <figure className={`${showImg ? "block" : "hidden"} mt-2 overflow-hidden rounded-[16px] border-[1.5px] border-border bg-surface shadow-[var(--rim)] lg:mt-0 lg:block`}>
+                  <figcaption className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+                    <span className="font-semibold">{t.rxOriginal}</span>
+                    <span className="flex gap-1">
+                      <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} aria-label="Zoom out" disabled={zoom <= 1}
+                        className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40"><Minus aria-hidden className="h-5 w-5" /></button>
+                      <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} aria-label="Zoom in" disabled={zoom >= 3}
+                        className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40"><Plus aria-hidden className="h-5 w-5" /></button>
+                    </span>
+                  </figcaption>
+                  <div className="max-h-[70dvh] overflow-auto bg-surface-2 lg:max-h-[calc(100dvh-13rem)]">
+                    <img src={img} alt={t.rxOriginal} style={{ width: `${zoom * 100}%` }} className="max-w-none" />
                   </div>
-                  <div className="mt-2 flex gap-2">
-                    <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} aria-label="Zoom out" className="grid h-12 w-12 place-items-center rounded-full bg-surface-2"><Minus aria-hidden className="h-5 w-5" /></button>
-                    <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} aria-label="Zoom in" className="grid h-12 w-12 place-items-center rounded-full bg-surface-2"><Plus aria-hidden className="h-5 w-5" /></button>
-                  </div>
-                </div>
+                </figure>
               </div>
             )}
 
-            <ol className="space-y-3">
-              {rx.medications.map((m: any, i: number) => {
-                const review = m.needs_review && rx.status !== "confirmed";
-                return (
-                  <li key={i} className={`rounded-[16px] border-2 bg-surface p-4 ${review && !ticks[i] ? "border-warn bg-warn-soft" : "border-border"}`}>
-                    {review && <p className="mb-2 font-semibold text-warn">⚠ {t.rxReview}</p>}
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <label className="text-[0.875rem] text-muted">Name
-                        <input className="input mt-1 text-[1.0625rem] font-semibold text-text" value={m.name} disabled={rx.status === "confirmed"} onChange={(e) => edit(i, "name", e.target.value)} /></label>
-                      <label className="text-[0.875rem] text-muted">Strength
-                        <input className="input mt-1 text-text" value={m.strength ?? ""} disabled={rx.status === "confirmed"} onChange={(e) => edit(i, "strength", e.target.value)} /></label>
-                    </div>
-                    {m.candidates?.[0] && m.product_id && (
-                      <p className="mt-2 text-[0.875rem]">Matched: <b>{m.candidates[0].name}</b>{m.candidates[0].is_janaushadhi && <span className="ms-1 rounded bg-accent px-1.5 font-semibold text-accent-ink">{t.janAushadhi}</span>}</p>
-                    )}
-                    <div className="mt-3"><DosePictogram frequency={m.frequency} timing={m.timing} /></div>
-                    {m.duration_days && <p className="mt-2 text-[0.9375rem]">For <b>{m.duration_days} days</b></p>}
-                    {review && (
-                      <>
-                        <p className="mt-2 text-[0.875rem] text-muted">{t.rxReadLine} “{m.raw}”</p>
-                        <label className="mt-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] bg-surface px-3 font-semibold">
-                          <input type="checkbox" className="h-6 w-6 accent-[var(--brand)]" checked={!!ticks[i]}
-                                 onChange={(e) => setTicks((x) => ({ ...x, [i]: e.target.checked }))} />{t.rxChecked}
-                        </label>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-              {rx.tests?.length > 0 && <li className="rounded-[16px] bg-surface-2 p-3"><b>{t.tests}:</b> {rx.tests.join(", ")}</li>}
-            </ol>
+            <div className="min-w-0 space-y-3">
+              <RxSummary rx={rx} checked={needs.filter((i: number) => ticks[i]).length} toCheck={rx.status === "confirmed" ? 0 : needs.length} />
+              <ol className="space-y-2.5">
+                {rx.medications.map((m: any, i: number) => (
+                  <MedicineCard key={i} m={m} n={i + 1} locked={rx.status === "confirmed"}
+                    review={m.needs_review && rx.status !== "confirmed"} ticked={!!ticks[i]}
+                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)} />
+                ))}
+              </ol>
+              <RxNotes rx={rx} />
+            </div>
           </div>
           {rx.status === "confirmed" && <RxStories names={rx.medications.map((m: any) => [m.name, m.strength].filter(Boolean).join(" "))}
-            printed={rx.medications.map((m: any) => m.composition ?? "")} />}
+            printed={rx.medications.map(printedSalt)} />}
           <DisclaimerChip />
 
           <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-surface p-3 shadow-[var(--e2)] md:bottom-0 md:start-[var(--sbw)]">
@@ -229,6 +214,159 @@ function RxInner() {
 
 export default function Rx() {
   return <Suspense><RxInner /></Suspense>;
+}
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+
+/** How much per dose, from the prescription line: "5 ml", "1 sachet", "2 tablets". Not a stored field. */
+function doseAmount(raw?: string): string | null {
+  const m = raw?.match(/(?<![(\d.])(\d+(?:\.\d+)?|½|1\/2)\s*(ml|sachets?|tabs?|tablets?|caps?|capsules?|drops?|puffs?|tsp|spoons?)\b(?!\s*\))/i);
+  return m ? `${m[1]} ${m[2].toLowerCase()}` : null;
+}
+
+/** The salt as text for /medicines/storyline (`printed: list[str]`). `composition` is a list of {generic, strength,
+ *  unit} and, for a medicine not found in the database, only the brand guessed as a salt ("tab allegra"), so the
+ *  salt written on the prescription line ("Allegra: Fexofenadine(30 MG) 5 ml - …") comes first. */
+function printedSalt(m: any): string {
+  const line = typeof m.raw === "string" && m.raw.includes(":") ? m.raw.slice(m.raw.indexOf(":") + 1) : "";
+  const salt = line.split(/\s+-\s+|\s\d+(?:\.\d+)?\s*(?:ml|sachets?|tabs?|tablets?|caps?|capsules?|drops?|puffs?)\b/i)[0]?.trim();
+  if (salt && /[a-z]{4}/i.test(salt)) return salt;
+  if (typeof m.composition === "string") return m.composition;
+  if (m.product_id && Array.isArray(m.composition))
+    return m.composition.map((c: any) => [c.generic, c.strength != null ? `${c.strength} ${c.unit ?? ""}`.trim() : ""].filter(Boolean).join(" ")).join(" + ");
+  return "";
+}
+
+const same = (a?: string | null, b?: string | null) => !!a && !!b && a.replace(/\s/g, "").toLowerCase() === b.replace(/\s/g, "").toLowerCase();
+
+/** The header of the review: how many medicines, what for, who wrote it, and how many are checked. */
+function RxSummary({ rx, checked, toCheck }: { rx: any; checked: number; toCheck: number }) {
+  const { t } = useI18n();
+  const n = rx.medications.length;
+  const doc = [rx.doctor?.name, rx.doctor?.qualification, rx.doctor?.clinic].filter(Boolean).join(", ");
+  return (
+    <section className="rounded-[16px] border-[1.5px] border-border bg-surface p-3 shadow-[var(--rim)] sm:p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="display text-[1.3125rem] font-bold">{n === 1 ? t.rxMedCountOne : fill(t.rxMedCount, { n })}</h2>
+        {(doc || rx.date) && <p className="text-[0.875rem] text-muted">{[doc, rx.date].filter(Boolean).join(" · ")}</p>}
+      </div>
+      {rx.diagnosis?.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[0.875rem] text-muted">{t.rxFor}</span>
+          {rx.diagnosis.map((d: string) => <span key={d} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.875rem] font-semibold">{d}</span>)}
+        </div>
+      )}
+      {toCheck > 0 && (
+        <div className="mt-3">
+          <div className="flex items-center justify-between gap-2 text-[0.875rem]">
+            <span className="text-muted">{t.rxCompare}</span>
+            <span className={`shrink-0 font-semibold tabular-nums ${checked === toCheck ? "text-ok" : "text-warn"}`}>{fill(t.rxCheckedOf, { n: checked, m: toCheck })}</span>
+          </div>
+          <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className={`h-full rounded-full transition-[width] duration-300 ${checked === toCheck ? "bg-ok" : "bg-warn"}`}
+                 style={{ width: `${(100 * checked) / toCheck}%` }} />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** One medicine as it reads: form, name and strength, how much and when, for how long. Editing is opt-in; one
+ *  the reader is unsure of carries a margin rule until the person ticks it against the photo. */
+function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit }: {
+  m: any; n: number; review: boolean; ticked: boolean; locked: boolean;
+  onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void;
+}) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const amount = doseAmount(m.raw);
+  const form = m.form ? t.rxForm[m.form] ?? m.form : null;
+  const match = m.product_id ? m.candidates?.[0] : null;
+  const days = m.duration_days ? (m.duration_days === 1 ? t.rxOneDay : fill(t.rxDays, { n: m.duration_days })) : null;
+  const pending = review && !ticked;
+  return (
+    <li className={`relative overflow-hidden rounded-[16px] border-[1.5px] bg-surface p-3 shadow-[var(--rim)] sm:p-4
+      ${pending ? "border-warn/60" : ticked && review ? "border-ok/60" : "border-border"}`}>
+      {review && <span aria-hidden className={`absolute inset-y-0 start-0 w-1.5 ${ticked ? "bg-ok" : "bg-warn"}`} />}
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-[0.8125rem] font-bold tabular-nums">{n}</span>
+        <div className="min-w-0 flex-1">
+          {form && <p className="text-[0.8125rem] font-semibold text-muted">{form}</p>}
+          {editing ? (
+            <div className="mt-1 grid gap-2 sm:grid-cols-[2fr_1fr]">
+              <label className="text-[0.875rem] text-muted">{t.rxName}
+                <input autoFocus className="input mt-1 font-semibold text-text" value={m.name} onChange={(e) => onEdit("name", e.target.value)} /></label>
+              <label className="text-[0.875rem] text-muted">{t.rxStrength}
+                <input className="input mt-1 text-text" value={m.strength ?? ""} onChange={(e) => onEdit("strength", e.target.value)} /></label>
+            </div>
+          ) : (
+            <h3 className="text-[1.125rem] font-bold leading-snug">
+              {m.name}{m.strength && !same(m.strength, amount) && <span className="ms-2 font-mono text-[0.9375rem] font-semibold text-muted">{m.strength}</span>}
+            </h3>
+          )}
+          {match && (
+            <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxMatched} <span className="font-semibold text-text">{match.name}</span>
+              {match.is_janaushadhi && <span className="ms-1.5 rounded bg-accent px-1.5 text-[0.8125rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}</p>
+          )}
+        </div>
+        {!locked && (
+          <button onClick={() => setEditing((e) => !e)} aria-pressed={editing}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[12px] px-3 text-[0.9375rem] font-semibold text-muted hover:bg-surface-2 hover:text-text">
+            {editing ? <Check aria-hidden className="h-4 w-4" /> : <Pencil aria-hidden className="h-4 w-4" />}{editing ? t.rxEditDone : t.rxEdit}
+          </button>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:ps-10">
+        <DosePictogram frequency={m.frequency} timing={m.timing} compact />
+        {(amount || days) && (
+          <div className="flex flex-wrap gap-1.5">
+            {amount && <span className="rounded-full border border-border px-3 py-1 font-mono text-[0.9375rem] font-semibold">{amount}</span>}
+            {days && <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[0.9375rem] font-semibold">
+              <CalendarDays aria-hidden className="h-4 w-4 text-muted" />{days}</span>}
+          </div>
+        )}
+      </div>
+
+      {review && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 sm:ms-10">
+          {!ticked && <p className="text-[0.875rem] font-semibold text-warn">{t.rxReview}</p>}
+          <button onClick={() => onTick(!ticked)} aria-pressed={ticked}
+            className={`ms-auto inline-flex min-h-11 items-center gap-2 rounded-[12px] border-[1.5px] px-4 font-semibold transition-colors
+              ${ticked ? "border-ok bg-ok-soft text-ok" : "border-border-input bg-surface hover:bg-surface-2"}`}>
+            {ticked ? <CheckCircle2 aria-hidden className="h-5 w-5" /> : <Circle aria-hidden className="h-5 w-5 text-muted" />}{t.rxChecked}
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** What else the doctor wrote: advice, tests to get done, the next visit. */
+function RxNotes({ rx }: { rx: any }) {
+  const { t } = useI18n();
+  const advice: string[] = rx.advice ?? [], tests: string[] = rx.tests ?? [];
+  if (!advice.length && !tests.length && !rx.follow_up) return null;
+  return (
+    <section className="space-y-3 rounded-[16px] border-[1.5px] border-border bg-surface p-3 shadow-[var(--rim)] sm:p-4">
+      {advice.length > 0 && (
+        <div>
+          <h2 className="flex items-center gap-2 font-bold"><ClipboardList aria-hidden className="h-5 w-5 text-muted" />{t.rxAdvice}</h2>
+          <ul className="mt-1.5 list-disc space-y-1 ps-9 marker:text-muted">{advice.map((a) => <li key={a}>{a}</li>)}</ul>
+        </div>
+      )}
+      {tests.length > 0 && (
+        <div>
+          <h2 className="flex items-center gap-2 font-bold"><FlaskConical aria-hidden className="h-5 w-5 text-muted" />{t.rxTests}</h2>
+          <div className="mt-1.5 flex flex-wrap gap-1.5 ps-7">{tests.map((x) => <span key={x} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.9375rem]">{x}</span>)}</div>
+        </div>
+      )}
+      {rx.follow_up && (
+        <p className="flex items-center gap-2"><CalendarClock aria-hidden className="h-5 w-5 text-muted" /><b>{t.rxFollowUp}:</b> {rx.follow_up}</p>
+      )}
+    </section>
+  );
 }
 
 /** After saving: each medicine's salt, a cheaper same-salt option and how it went before, as short stories. */
