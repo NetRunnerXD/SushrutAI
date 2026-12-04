@@ -6,7 +6,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { LanguageButton } from "@/components/LanguagePicker";
 import { AnswerCard, plainText, RedFlagBanner, summaryOf } from "@/components/AnswerCard";
 import { ChatHistory } from "@/components/ChatHistory";
 import { ClassificationChips, ConsultationProgress, type TurnClassification } from "@/components/answer/Classification";
@@ -585,51 +587,61 @@ function AskInner() {
     return cur.filter((x) => x.id !== id);
   });
 
+  // What the assistant is doing right now, shown beside its name in the header
+  const listening = voice.state === "listening" || live.active === "talk" || live.active === "flash";
+  const presence: { key: string; label: string } = listening ? { key: "listening", label: String(t.listening).split("…")[0] }
+    : busy ? { key: draft ? "writing" : "thinking", label: String(draft ? t.writingDraft : t.thinking).replace(/…$/, "") }
+    : speech.speaking ? { key: "speaking", label: "Speaking" }
+    : { key: "ready", label: (t as any).ready || "Ready" };
+  const empty = turns.length === 0 && !busy;
+
   return (
-    <div className={`ask-page ${isV2 ? "w-full max-w-none px-1 sm:px-2" : "mx-auto max-w-4xl"}`}>
+    <div className={`ask-page ask2 ${empty ? "is-empty" : ""}`}>
       <div className="ask-top min-w-0">
-        <div className="ask-title-row flex items-center gap-1.5">
-          <h1 className="ask-title mb-0 min-w-0 flex-1 truncate">{t.askTitle}</h1>
-          <ReadPageButton compact />
-          <div className="ask-tools-mobile mb-0 flex shrink-0 items-center gap-1 lg:hidden">
-            <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-label={t.chatHistory}
-              className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
+        <InTopBar className={`ask2 ask-bar ${empty ? "is-empty" : ""}`}>
+        <div className="ask-title-row">
+          {/* the assistant's presence: once a chat starts, the orb lives here, beside its name and what it is doing */}
+          {!empty && <OrbSlot placement="dock" className="ask-orb-mini" />}
+          <div className="ask-ident">
+            <h1 className="ask-title">{t.askTitle}</h1>
+            <p className="ask-state" data-state={presence.key} role="status">
+              <span aria-hidden className="ask-state-dot" />{presence.label}
+            </p>
+          </div>
+          <span className="ask-read"><ReadPageButton compact /></span>
+          <div className="ask-tools-mobile">
+            <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-label={t.chatHistory} className="ask-tool is-icon">
               <History aria-hidden className="h-5 w-5" /></button>
             {turns.length > 0 && (
-              <button type="button" onClick={newChat} aria-label={t.newChat}
-                className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
+              <button type="button" onClick={newChat} aria-label={t.newChat} className="ask-tool is-icon">
                 <Plus aria-hidden className="h-5 w-5" /></button>
             )}
-            <button type="button" onClick={() => setAskMenuOpen(true)} aria-haspopup="dialog" aria-label="More chat tools"
-              className="grid h-10 w-10 place-items-center rounded-full border border-border-input bg-surface text-text hover:bg-surface-2">
+            <button type="button" onClick={() => setAskMenuOpen(true)} aria-haspopup="dialog" aria-label="More chat tools" className="ask-tool is-icon">
               <Ellipsis aria-hidden className="h-5 w-5" /></button>
           </div>
-          <div className="ask-tools flex-wrap items-center gap-2">
+          <div className="ask-tools">
             {/* chats live in a floating window (no side column), so the conversation always has the full width */}
-            <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog"
-              className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
-              <History aria-hidden className="h-5 w-5" /><span className="max-sm:sr-only">{t.chatHistory}</span></button>
+            <button type="button" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" className="ask-tool">
+              <History aria-hidden className="h-[1.1rem] w-[1.1rem]" /><span>{t.chatHistory}</span></button>
             {turns.length > 0 && (
-              <button type="button" onClick={newChat}
-                className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
-                <Plus aria-hidden className="h-5 w-5" /><span className="max-sm:sr-only">{t.newChat}</span></button>
+              <button type="button" onClick={newChat} className="ask-tool is-primary">
+                <Plus aria-hidden className="h-[1.1rem] w-[1.1rem]" /><span>{t.newChat}</span></button>
             )}
-            <Link href="/records?view=context" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
-              {t.navContext}</Link>
-            <button type="button" onClick={clearPatientProfile} title="Clear saved patient profile (name, age, demographics)"
-              className="inline-flex min-h-12 items-center gap-1.5 rounded-[14px] border-[1.5px] border-border-input bg-surface px-2.5 text-[0.8125rem] font-semibold text-muted hover:border-danger/40 hover:bg-danger-soft/40 hover:text-danger">
-              {profileCleared ? <Check aria-hidden className="h-4 w-4 text-ok" /> : <UserX aria-hidden className="h-4 w-4" />}
-              <span className="max-sm:sr-only">{profileCleared ? "Profile cleared" : "Clear profile"}</span>
-            </button>
+            <Link href="/records?view=context" className="ask-tool">{t.navContext}</Link>
             {desktop && (
-              <button type="button" onClick={() => setInspector(!inspector)} aria-pressed={inspector} title={`${t.inspector} (i)`}
-                className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
-                <PanelRight aria-hidden className="h-5 w-5" /><span className="max-[1279px]:sr-only">{t.inspector}</span></button>
+              <button type="button" onClick={() => setInspector(!inspector)} aria-pressed={inspector} title={`${t.inspector} (i)`} className="ask-tool">
+                <PanelRight aria-hidden className="h-[1.1rem] w-[1.1rem]" /><span className="max-[1279px]:sr-only">{t.inspector}</span></button>
             )}
+            <button type="button" onClick={clearPatientProfile} title="Clear saved patient profile (name, age, demographics)"
+              aria-label={profileCleared ? "Profile cleared" : "Clear profile"} className="ask-tool is-icon is-quiet">
+              {profileCleared ? <Check aria-hidden className="h-4 w-4 text-ok" /> : <UserX aria-hidden className="h-4 w-4" />}
+            </button>
           </div>
         </div>
+        </InTopBar>
         <Sheet open={askMenuOpen} onClose={() => setAskMenuOpen(false)} title="Chat tools">
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 sm:hidden"><ReadPageButton /><LanguageButton /></div>
             <ProfileStrip />
             <div className="flex flex-col gap-2">
               <Link href="/records?view=context" onClick={() => setAskMenuOpen(false)}
@@ -671,12 +683,20 @@ function AskInner() {
       </div>
 
       <div className="ask-thread">
-        <div className="ask-head mb-3 flex flex-col items-center">
-          <OrbSlot placement="dock" />
-          <p className="ask-status mt-1 text-[0.72rem] font-extrabold uppercase tracking-widest text-muted">{busy ? (draft ? "Speaking" : "Thinking") : "Ready"}</p>
-          {turns.length === 0 && <p className="mt-1 text-center text-[0.95rem] text-muted">Tap the orb and speak in any language.</p>}
-        </div>
-        <section aria-live="polite" aria-label="Conversation" className="mt-4 space-y-4">
+        {empty && (
+          <div className="ask-welcome">
+            <div className="ask-welcome-orb">
+              <span aria-hidden className="ask-welcome-halo" />
+              <OrbSlot placement="dock" className="ask-orb-big" />
+            </div>
+            <h2 className="ask-welcome-q" dir="auto">{(t as any).howFeeling || t.askTitle}</h2>
+            <p className="ask-welcome-sub"><MicIcon />{t.tapToSpeak}</p>
+            <div className="ask-welcome-chips">
+              <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} fallbackSymptoms />
+            </div>
+          </div>
+        )}
+        <section aria-live="polite" aria-label="Conversation" className="ask-conv">
           {foldAt > 0 && (
             <div className="rounded-[16px] border border-dashed border-border p-3">
               <p className="mb-1.5 text-[0.875rem] font-semibold text-muted">{t.earlierInChat}</p>
@@ -708,15 +728,14 @@ function AskInner() {
             />
           )}
           {(voice.interim || voice.heard) && (voice.state === "listening" || voice.state === "transcribing" || voice.state === "confirm") && (
-            <div className="ms-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] rounded-be-[4px] border border-border bg-rail px-4 py-2.5 text-rail-text">
-              {voice.interim || voice.heard}</div>
+            <div className="ask-you is-interim"><div className="ask-bubble">{voice.interim || voice.heard}</div></div>
           )}
           {turns.map((m, i) => i < foldAt ? null :
             m.role === "user" ? (
-              <div key={i} data-turn={i} className="msg-in ms-auto flex max-w-[85%] scroll-mt-20 flex-col items-end">
-                <div className="w-fit max-w-full space-y-2 whitespace-pre-wrap break-words rounded-[18px] rounded-be-[4px] border border-border bg-rail px-4 py-2.5 text-rail-text">
+              <div key={i} data-turn={i} className="ask-you msg-in scroll-mt-20">
+                <div className="ask-bubble">
                   {!!m.photos?.length && (
-                    <div className="flex flex-wrap gap-2">{m.photos.map((p) => <img key={p} src={p} alt="" className="max-h-40 rounded-[12px] object-cover" />)}</div>
+                    <div className="ask-bubble-photos">{m.photos.map((p) => <img key={p} src={p} alt="" />)}</div>
                   )}{m.text}</div>
               </div>
             ) : m.error ? (
@@ -727,7 +746,8 @@ function AskInner() {
               </div>
             ) : (
               <div key={i} data-turn={i} data-last-answer={i === turns.length - 1 ? "" : undefined}
-                className="msg-in scroll-mt-20 space-y-3">
+                className="ask-ai msg-in scroll-mt-20">
+                <p className="ask-who"><span aria-hidden className="ask-who-mark" />SushrutAI</p>
                 {m.redFlag && <RedFlagBanner rf={m.redFlag} />}
                 {m.stopped ? (
                   <>
@@ -745,16 +765,17 @@ function AskInner() {
             ),
           )}
           {busy && (draft ? (
-            <div className="space-y-2 rounded-[16px] border border-border bg-surface p-4 shadow-[var(--e1)] sm:p-5">
-              <p className="flex items-center gap-2 text-[0.875rem] font-semibold text-muted">
-                <Simmer />
-                {t.writingDraft}</p>
+            <div className="ask-ai">
+              <p className="ask-who"><span aria-hidden className="ask-who-mark is-live" />SushrutAI<span className="ask-who-note">{t.writingDraft}</span></p>
               {/* the draft is not announced word by word; the finished answer is (aria-live on the conversation) */}
-              <div aria-hidden><WordStream text={draft} live /><span className="ms-0.5 inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-pulse bg-text" /></div>
+              <div aria-hidden className="ask-draft"><WordStream text={draft} live /><span className="ask-caret" /></div>
             </div>
           ) : (
-            <div role="status" className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-4 font-semibold shadow-[var(--rim)]">
-              <Simmer />{stage === "readingAttachment" ? t.readingAttachment : t[THINKING_KEYS[thinkIdx]]}
+            <div className="ask-ai">
+              <p className="ask-who"><span aria-hidden className="ask-who-mark is-live" />SushrutAI</p>
+              <div role="status" className="ask-thinking">
+                <Simmer />{stage === "readingAttachment" ? t.readingAttachment : t[THINKING_KEYS[thinkIdx]]}
+              </div>
             </div>
           ))}
           <div ref={bottom} />
@@ -773,7 +794,7 @@ function AskInner() {
                 <ArrowDown aria-hidden className="h-4 w-4" />{newReply ? (t.newReply ?? "Latest") : "Latest"}</button>
             </div>
           )}
-          <div className={`relative rounded-[20px] border bg-surface px-2.5 py-1.5 shadow-[var(--rim),var(--e2)] transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-soft/60 ${dragging ? "border-2 border-brand" : "border-border"}`}>
+          <div className={`ask-box ${dragging ? "is-dragging" : ""}`}>
             {dragging && (
               <p aria-hidden className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-[20px] bg-brand-soft/95 font-bold text-text">{t.dropToAttach}</p>
             )}
@@ -932,7 +953,7 @@ function AskInner() {
               onPaste={(e) => { const l = Array.from(e.clipboardData.files); if (l.length) { e.preventDefault(); attach(l); } }} />
 
             {/* Bottom toolbar: attachments & context controls (left) + voice & send (right) */}
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5 border-t border-border/50 pt-1.5">
+            <div className="ask-box-bar">
               <div className="flex flex-wrap items-center gap-1.5">
                 <label htmlFor="ask-attach" className={`grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-surface-2 text-text transition-colors hover:bg-border/60 ${files.length >= MAX_FILES ? "opacity-50" : ""}`} title={t.attachImage}>
                   <Paperclip aria-hidden className="h-4 w-4" /><span className="sr-only">{t.attachImage}</span>
@@ -969,11 +990,11 @@ function AskInner() {
                 </button>
                 {busy ? (
                   <button type="button" onClick={stop} aria-label={t.stopAnswer} title={t.stopAnswer}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-text bg-surface text-text transition-transform active:scale-95">
+                    className="ask-send is-stop">
                     <Square aria-hidden className="h-3.5 w-3.5 fill-current" /></button>
                 ) : (
                   <button type="submit" disabled={uploading || !!flagged || (!text.trim() && !files.length)} aria-label={t.send}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-brand-ink shadow-sm transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:hover:brightness-100">
+                    className="ask-send">
                     <SendHorizonal aria-hidden className="h-4 w-4" /></button>
                 )}
               </div>
@@ -1007,4 +1028,17 @@ function MicIcon() {
 
 export default function Ask() {
   return <Suspense><AskInner /></Suspense>;
+}
+
+/** Puts the chat's header into the app's one top bar (#stage-top-slot in Shell), so Ask has a single bar. Where the
+ *  shell has no slot (the framed phone preview) the header stays in the page. */
+function InTopBar({ className, children }: { className: string; children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("stage-top-slot");
+    if (el) setSlot(el); else setMissing(true);
+  }, []);
+  if (slot) return createPortal(<div className={className}>{children}</div>, slot);
+  return missing ? <div className={className}>{children}</div> : null;
 }
