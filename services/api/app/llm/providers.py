@@ -716,7 +716,7 @@ async def _clinical_chat_impl(messages: list[dict], *, schema: dict | None = Non
                                        model_pref="balanced")
         if full_cloud_allowed.get() and gemini().available:
             log.warning("local model unavailable (%s); using consented Gemini fallback", e)
-            return await gemini().chat(s.gemini_model, messages, schema=schema, images=images,
+            return await gemini().chat(s.gemini_fast_model if images else s.gemini_model, messages, schema=schema, images=images,
                                        num_predict=num_predict, on_token=on_token)
         if allow_cloud and not images and groq().available and not prefer_cloud:
             # local model is down: Groq is the consented de-identified fallback, not a second try after Groq itself failed

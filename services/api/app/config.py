@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     sarvam_api_key: str = ""
     # Gemini (Google AI Studio key): the "Gemini" answer model. Flash-Lite has the larger free daily quota.
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fast_model: str = "gemini-3.5-flash-lite"
     # Live API (WebSocket audio). Separate from the text chat models above.
     gemini_live_model: str = "gemini-3.8-live"

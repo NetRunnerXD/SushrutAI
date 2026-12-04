@@ -4,6 +4,7 @@ Images stay on this device unless the person chose Gemini and gave the cloud_llm
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import Literal
@@ -75,7 +76,8 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
     try:
         try:
             results = []
-            if g_model := gemini_model_for(pref):
+            g_model = s.gemini_fast_model if gemini().available else gemini_model_for(pref)
+            if g_model:
                 try:
                     grew = await gemini().chat(g_model, [{"role": "user", "content": LAB_PROMPT}], images=[b64],
                                                temperature=0.0, num_predict=1500)
@@ -151,11 +153,8 @@ async def analyze_image(body: ImageIn, cu: CurrentUser = Depends(current_user), 
                                       temperature=temp, num_ctx=4096, num_predict=num_predict)
             return res.text, s.vlm_model
         except ProviderUnavailable:
-            g_mod = gemini_model_for("gemini" if allow_full else pref)
-            if not g_mod and allow_full and gemini().available:
-                g_mod = s.gemini_model
-            if g_mod:
-                res = await gemini().chat(g_mod, [{"role": "user", "content": prompt_text}], images=[b64],
+            if gemini().available:
+                res = await gemini().chat(s.gemini_fast_model, [{"role": "user", "content": prompt_text}], images=[b64],
                                           temperature=temp, num_predict=num_predict)
                 return res.text, res.model
             raise
@@ -173,18 +172,30 @@ async def analyze_image(body: ImageIn, cu: CurrentUser = Depends(current_user), 
                 "message": "SushrutAI can only describe medical images such as X-rays or skin photos."}
     lang = LANG_NAMES.get(body.lang, "English")
     # a dedicated screening model looks first, on the original image (MedGemma gets a contrast-adjusted copy)
-    sc = await screen(load_image(read_document(cu, doc), doc.mime), modality)
+    sc = None
+    try:
+        sc = await asyncio.wait_for(
+            screen(load_image(read_document(cu, doc), doc.mime), modality),
+            timeout=60.0,
+        )
+    except Exception:  # noqa: BLE001 — never block X-ray analysis if local screening stalls
+        log.warning("local screening timed out or failed for modality=%s; continuing with vision model", modality)
+        sc = None
+    band_ctx = ""
+    if sc and sc.get("flagged"):
+        bands = "; ".join(f"{f['plain_en'].split(' — ')[0]} ({f['band']} confidence)" for f in sc["flagged"])
+        band_ctx = f" Screening confidence bands: {bands}. Explain these confidence levels simply."
     prompt = (f"You are helping a patient in India understand a medical image ({modality.replace('_', ' ')}). "
               "Describe what is visible in plain language, mention any areas that look unusual, and say clearly "
               "that only a radiologist or specialist can give a diagnosis. Do not state a definitive diagnosis, "
               "do not recommend medicines. Keep it under 150 words. "
-              f"Answer in {lang}." + prompt_block(sc) + (f" The patient asks: {body.question}" if body.question else ""))
+              f"Answer in {lang}." + prompt_block(sc) + band_ctx + (f" The patient asks: {body.question}" if body.question else ""))
     try:
         desc_text, used_model = await _vision(prompt, num_predict=400, temp=0.2)
     except ProviderUnavailable as e:
         raise HTTPException(503, e.hint) from e
     warn = ("MedGemma-4B has limited training on this image type; treat this description as very uncertain."
-            if modality in LOW_CONFIDENCE_MODALITIES else None)
+            if (used_model == s.vlm_model and modality in LOW_CONFIDENCE_MODALITIES) else None)
     return {"modality": modality, "supported": True, "description": desc_text.strip(), "low_confidence_warning": warn,
             "screening": for_person(sc, body.lang),
             "model": used_model, "advice": "Please get this image reviewed by a radiologist or specialist.",

@@ -94,7 +94,8 @@ async def vlm_read(img: Image.Image, ocr: str | None, model_pref: str = "balance
     hint = f"\nOCR text detected on the page (may contain errors):\n{ocr[:3000]}\n" if ocr else ""
     msgs = [{"role": "user", "content": TRANSCRIBE_PROMPT.format(ocr_hint=hint)}]
     from app.llm.providers import gemini, gemini_model_for
-    if g_model := gemini_model_for(model_pref):
+    g_model = s.gemini_fast_model if gemini().available else gemini_model_for(model_pref)
+    if g_model:
         try:
             res = await gemini().chat(g_model, msgs, images=[b64], temperature=0.0, num_predict=700)
             from app.ocr.indic import normalise_transcript
