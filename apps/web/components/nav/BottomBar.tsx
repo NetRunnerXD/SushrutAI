@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, HeartPulse, Pill, UserRound, type LucideIcon } from "lucide-react";
+import { Home, HeartPulse, MessageCircle, Pill, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { OrbSlot } from "@/components/orb/OrbStage";
@@ -27,16 +27,26 @@ export function BottomBar({ tab, hidden }: { tab: TabId | null; hidden: boolean 
     const bar = rail.current;
     const ind = pill.current;
     if (!bar || !ind) return;
-    const on = tab ? bar.querySelector<HTMLElement>(`[data-tab="${tab}"]`) : null;
-    if (!on) {
-      ind.style.opacity = "0";
-      return;
-    }
-    const br = bar.getBoundingClientRect();
-    const r = on.getBoundingClientRect();
-    ind.style.opacity = "1";
-    ind.style.width = `${r.width}px`;
-    ind.style.transform = `translate3d(${r.left - br.left}px, 0, 0)`;
+    const measure = () => {
+      const on = tab ? bar.querySelector<HTMLElement>(`[data-tab="${tab}"]`) : null;
+      const br = bar.getBoundingClientRect();
+      // Hidden bar (desktop width, keyboard open): nothing to measure yet; the observer below re-runs this when it shows
+      if (!on || br.width === 0) { ind.style.opacity = "0"; return; }
+      const r = on.getBoundingClientRect();
+      ind.style.opacity = "1";
+      ind.style.width = `${r.width}px`;
+      ind.style.transform = `translate3d(${r.left - br.left}px, 0, 0)`;
+    };
+    measure();
+    // Re-measure when the bar changes size: rotating a tablet across the desktop breakpoint, or the selected tab
+    // widening to show its label, used to leave the pill at zero width (no visible current tab)
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    bar.querySelectorAll(".tab-slot").forEach((el) => ro.observe(el));
+    // Switching to a right-to-left language mirrors the tabs without resizing them, so watch the direction too
+    const mo = new MutationObserver(measure);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["dir"] });
+    return () => { ro.disconnect(); mo.disconnect(); };
   }, [tab, hidden]);
 
   const goAsk = (e: React.MouseEvent) => {
@@ -55,7 +65,9 @@ export function BottomBar({ tab, hidden }: { tab: TabId | null; hidden: boolean 
           ))}
           <li className="tab-orb-slot">
             <button type="button" className="tab-orb-disc" onClick={goAsk} aria-label={(t as any).navAsk || "Ask"}>
-              <OrbSlot placement="dock" className="orb-slot-bar" />
+              <OrbSlot placement="dock" className="orb-slot-bar">
+                <span aria-hidden className="orb-slot-fallback"><MessageCircle /></span>
+              </OrbSlot>
             </button>
           </li>
           {TABS.slice(2).map((n) => (
@@ -81,10 +93,13 @@ function TabLink({ id, href, label, current, Icon }: {
   );
 }
 
-/** Desktop rail: same order, orb as a first-class centre entry. */
-export function RailNav({ tab }: { tab: TabId | null }) {
+/** Desktop rail: same order, Ask as a first-class centre entry. It is a plain link to the Ask page: it used to fire
+ *  the orb-tap event, which on the Ask page toggled the microphone instead of opening Ask, and elsewhere raced a
+ *  second handler that sent it to a different URL. The orb docks here on other pages; on Home and Ask a glyph
+ *  stands in for it. */
+export function RailNav({ tab, askOn = false }: { tab: TabId | null; askOn?: boolean }) {
   const { t } = useI18n();
-  const goAsk = () => window.dispatchEvent(new CustomEvent("sushrut:orb-tap"));
+  const ask = (t as any).navAsk || "Ask";
   return (
     <nav aria-label="Main" className="rail-nav w-full flex-1">
       <ul>
@@ -92,11 +107,12 @@ export function RailNav({ tab }: { tab: TabId | null }) {
           <RailLink key={n.id} href={n.href} label={(t as any)[n.key]} current={tab === n.id} Icon={ICONS[n.id]} />
         ))}
         <li>
-          <button type="button" onClick={goAsk} className={`rail-orb ${tab == null ? "" : ""}`}
-            aria-label={(t as any).navAsk || "Ask"} title={(t as any).navAsk || "Ask"}>
-            <OrbSlot placement="dock" className="orb-slot-rail" />
-            <span>{(t as any).navAsk || "Ask"}</span>
-          </button>
+          <Link href="/ask" className="rail-orb" aria-current={askOn ? "page" : undefined} title={ask}>
+            <OrbSlot placement="dock" className="orb-slot-rail">
+              <span aria-hidden className="orb-slot-fallback"><MessageCircle /></span>
+            </OrbSlot>
+            <span>{ask}</span>
+          </Link>
         </li>
         {TABS.slice(2).map((n) => (
           <RailLink key={n.id} href={n.href} label={(t as any)[n.key]} current={tab === n.id} Icon={ICONS[n.id]} />

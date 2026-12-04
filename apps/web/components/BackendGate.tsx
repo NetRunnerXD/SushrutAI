@@ -96,9 +96,13 @@ export function BackendGate() {
     const t1 = window.setTimeout(() => setHandoff(1), reduce ? 0 : 80);
     const t2 = window.setTimeout(() => {
       const go = () => setPhase("out");
-      if (!reduce && typeof document.startViewTransition === "function") {
+      // A hidden tab cannot run a view transition (it rejects with InvalidStateError), so it just swaps. Every promise
+      // the transition returns is handled: an uncaught one made dev Fast Refresh fully reload the app on its next update.
+      if (!reduce && !document.hidden && typeof document.startViewTransition === "function") {
         try {
           const vt = document.startViewTransition(() => flushSync(() => go()));
+          vt.ready.catch(() => {});
+          vt.updateCallbackDone.catch(() => {});
           vt.finished.catch(() => {});
         } catch {
           go();

@@ -20,7 +20,7 @@ export function PalettePicker({ className = "" }: { className?: string }) {
     const reduce = document.documentElement.getAttribute("data-motion") === "reduce"
       || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const apply = () => setPrefs({ palette: id });
-    if (reduce || typeof document.startViewTransition !== "function") { apply(); return; }
+    if (reduce || document.hidden || typeof document.startViewTransition !== "function") { apply(); return; }
     const x = ev.clientX, y = ev.clientY;
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     const vt = document.startViewTransition(apply);
