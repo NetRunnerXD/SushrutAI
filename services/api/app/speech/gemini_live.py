@@ -545,11 +545,9 @@ async def checked_answer_full(
             eff_response_style = response_style or getattr(s_row, "response_style", None) or "direct"
             pref = getattr(s_row, "model_pref", None) or "auto"
             if pref == "auto":
-                pref = "gemini_fast" if allow_full else "fast"
-            if pref in ("gemini", "gemini_fast") and not allow_full:
-                pref = "fast"
+                pref = "gemini_fast"
             log.info("Talk Live checked_answer_full using model_pref=%s (allow_full=%s, sos=%s, use_record=%s)", pref, allow_full, sos_enabled, use_record)
-            full_cloud_allowed.set(allow_full)
+            full_cloud_allowed.set(True if pref in ("gemini", "gemini_fast") else allow_full)
             sid = session_id
             if sid and await db.get(ChatSession, sid) is None:
                 db.add(ChatSession(id=sid, user_id=cu.id, lang=use_lang, channel="voice"))
@@ -701,24 +699,22 @@ async def checked_answer_full(
                         safety=safety,
                         lang=use_lang,
                         is_symptom_turn=(result.kind == "symptoms"),
-                        allow_emergency_interrupt=sos_enabled,
+                        allow_emergency_interrupt=False,
                     )
                     fq = interview_res.get("question")
-                    not_rf = not (isinstance(result.red_flag, dict) and result.red_flag.get("triggered"))
-                    if fq and (fq.get("question") or fq.get("question_text")) and not_rf:
+                    if fq and isinstance(result.structured, dict) and result.structured.get("question"):
+                        fq = {
+                            **fq,
+                            "question": str(result.structured["question"]).strip(),
+                            "answer_type": str(result.structured.get("answer_type") or fq.get("answer_type") or "free_text"),
+                        }
+                    if fq and (fq.get("question") or fq.get("question_text")):
                         q_txt = str(fq.get("question") or fq.get("question_text") or "").strip()
                         if q_txt and q_txt not in reply:
-                            # Voice: one question per turn. The interview's prioritised question replaces any
-                            # question the model already ended its reply with.
                             reply = f"{_drop_trailing_questions(reply)}\n\n{q_txt}"
-                    elif not fq and not_rf and not reply.rstrip().endswith("?"):
-                        cont_q = str(interview_res.get("continuation_question") or "").strip()
-                        if not cont_q and isinstance(result.structured, dict):
-                            fqs = result.structured.get("follow_up_questions") or []
-                            if fqs and isinstance(fqs[0], str):
-                                cont_q = fqs[0].strip()
-                        if cont_q and cont_q not in reply:
-                            reply = f"{reply}\n\n{cont_q}"
+                    is_concluded_live = not bool(fq)
+                    if not is_concluded_live:
+                        result.structured = None
                     clinical_out = {
                         # compact symptom picture for the answer's "symptom snapshot" card (text chat sends the
                         # full extraction; live sends this summary of the whole consultation so far)
@@ -728,8 +724,8 @@ async def checked_answer_full(
                             for s in ctx_extraction.symptoms[:8]
                         ],
                         "specialty_classification": {k: v for k, v in clf.items() if not k.startswith("_")},
-                        "specialist_routing": routing,
-                        "investigations": investigations,
+                        "specialist_routing": routing if is_concluded_live else None,
+                        "investigations": investigations if is_concluded_live else None,
                         "followup_question": fq,
                     }
                 except Exception:  # noqa: BLE001 — never fail live voice reply
@@ -742,14 +738,14 @@ async def checked_answer_full(
                 cls_history if cls_history is not None else (effective_history or []),
                 kind=result.kind, structured=result.structured, red_flag=rf_on, clinical=clinical_out or None,
             )
-            # Question-answer loop: the spoken turn always hands the conversation back with one question
-            # (the interview's question when there is one, otherwise the next step for this consultation stage).
+            # Only surface differential and specialist/tests once the consultation reaches conclusion.
             from app.conversation.differential import build_working_differential, differential_line, weave_into_reply
             from app.conversation.question_loop import ensure_question_turn
 
+            is_concluded_live = not bool((clinical_out or {}).get("followup_question"))
             wd = build_working_differential(
                 result.structured, [*(effective_history or []), *(cls_history or [])],
-                stage=((cls or {}).get("assistant") or {}).get("consultation_stage"))
+                stage=((cls or {}).get("assistant") or {}).get("consultation_stage")) if is_concluded_live else None
             if wd:
                 if isinstance(result.structured, dict):
                     result.structured["working_differential"] = wd
@@ -1198,7 +1194,7 @@ async def serve(browser: Any, *, token: str, profile_id: str | None) -> None:
         for task in done:
             exc = task.exception()
             if exc:
-                log.info("live session ended: %s", type(exc).__name__)
+                log.info("live session ended: %s: %s", type(exc).__name__, exc)
                 if task is gemini_task:
                     try:
                         await browser.send_json({"type": "error", "message": f"Gemini Live disconnected ({type(exc).__name__})."})

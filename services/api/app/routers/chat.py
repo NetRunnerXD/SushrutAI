@@ -438,9 +438,16 @@ async def _persist_clinical_turn(
             safety=safety,
             lang=body.lang,
             is_symptom_turn=(result.kind == "symptoms"),
-            allow_emergency_interrupt=sos_enabled,
+            allow_emergency_interrupt=False,
+            confidence=(assessment_info or {}).get("confidence"),
         )
     followup_q = interview_res.get("question")
+    if followup_q and isinstance(result.structured, dict) and result.structured.get("question"):
+        followup_q = {
+            **followup_q,
+            "question": str(result.structured["question"]).strip(),
+            "answer_type": str(result.structured.get("answer_type") or followup_q.get("answer_type") or "free_text"),
+        }
 
     # Targeted care: the specialist is named from the first symptom turn (no "preliminary" doctor suggestion);
     # follow-up questions refine it, and a change is announced in the reply when it happens.
@@ -741,21 +748,31 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                         isolated=(body.context_scope == "chat"),
                         sos_enabled=sos_on,
                     )
-                    if payload["clinical"].get("followup_question") and isinstance(r.structured, dict):
-                        fq_q = payload["clinical"]["followup_question"]["question"]
-                        existing_fqs = list(r.structured.get("follow_up_questions") or [])
-                        r.structured["follow_up_questions"] = [q for q in existing_fqs if q != fq_q]
+                    is_concluded = not bool(payload["clinical"].get("followup_question"))
+                    if not is_concluded:
+                        payload["clinical"]["specialist_routing"] = None
+                        payload["clinical"]["investigations"] = None
+                        payload["structured"] = None
+                        r.structured = None
+                        if store:
+                            m.structured = None
+                    elif isinstance(r.structured, dict):
+                        fq_q = (payload["clinical"].get("followup_question") or {}).get("question")
+                        if fq_q:
+                            existing_fqs = list(r.structured.get("follow_up_questions") or [])
+                            r.structured["follow_up_questions"] = [q for q in existing_fqs if q != fq_q]
                 except Exception:  # noqa: BLE001 — clinical persistence never breaks delivery of answer
                     log.exception("clinical turn persistence failed")
             # Category · stage · response type for this exchange (with or without stored history)
             cls = _classify_safely(text, r.reply, body.lang, history, kind=r.kind, structured=r.structured,
                                    red_flag=bool(sos_on and r.red_flag.get("triggered")),
                                    clinical=payload.get("clinical"))
-            # Working differential: the specific conditions the symptoms match, updated at every stage
+            is_concluded = not bool((payload.get("clinical") or {}).get("followup_question"))
+            # Working differential: only surfaced once consultation reaches conclusion
             from app.conversation.differential import build_working_differential, differential_line, weave_into_reply
 
             wd = build_working_differential(r.structured, history,
-                                            stage=((cls or {}).get("assistant") or {}).get("consultation_stage"))
+                                            stage=((cls or {}).get("assistant") or {}).get("consultation_stage")) if is_concluded else None
             if wd:
                 payload["working_differential"] = wd
                 if isinstance(r.structured, dict):
