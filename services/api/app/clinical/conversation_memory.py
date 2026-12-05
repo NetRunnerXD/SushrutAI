@@ -12,7 +12,6 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-import pymupdf
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -165,7 +164,7 @@ async def generate_medical_history_pdf(
     *,
     member_name: str | None = None,
 ) -> bytes:
-    """Generate a clean, doctor-friendly downloadable PDF medical history report using PyMuPDF."""
+    """The doctor-friendly medical history report (layout in app/clinical/report_pdf.py)."""
     await scope_to(db, cu.id, cu.account_id)
     twin = await build_digital_twin(db, cu, member_name=member_name)
     summaries = await list_conversation_summaries(db, cu)
@@ -177,79 +176,6 @@ async def generate_medical_history_pdf(
         if link:
             member_name = cu.account_cipher.dec(link.name_enc)
 
-    doc = pymupdf.open()
-    page = doc.new_page(width=595, height=842)  # A4
-    y = 48.0
+    from app.clinical.report_pdf import render_report, report_context
 
-    def write_line(text: str, *, size: float = 10.5, bold: bool = False, gap: float = 15.0) -> None:
-        nonlocal page, y
-        if y > 790:
-            page = doc.new_page(width=595, height=842)
-            y = 48.0
-        font = "helv" if not bold else "hebo"
-        # Wrap long lines safely at ~88 chars
-        words = (text or "").split()
-        lines: list[str] = []
-        cur = ""
-        for w in words:
-            if len(cur) + len(w) + 1 > 88:
-                lines.append(cur)
-                cur = w
-            else:
-                cur = f"{cur} {w}".strip()
-        if cur:
-            lines.append(cur)
-        if not lines:
-            lines = [""]
-        for ln in lines:
-            if y > 790:
-                page = doc.new_page(width=595, height=842)
-                y = 48.0
-            page.insert_text((42, y), ln, fontsize=size, fontname=font)
-            y += gap
-
-    write_line("SUSHRUTAI - DOCTOR-FRIENDLY PATIENT MEDICAL HISTORY REPORT", size=13.5, bold=True, gap=20)
-    write_line(
-        f"Patient: {member_name or 'Account Holder'} | ID: {cu.id} | Age: {twin['demographics'].get('age') or 'Not recorded'} | Sex: {twin['demographics'].get('sex') or 'Not recorded'}",
-        size=10,
-    )
-    write_line(f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} (Informational summary - confirm clinically)", size=9)
-    y += 8
-
-    write_line("1. ACTIVE CONDITIONS & ALLERGIES", size=11.5, bold=True, gap=16)
-    conds = [c["name"] for c in twin["current_state"]["conditions"]]
-    allergs = [a["substance"] for a in twin["allergies"]]
-    write_line("Active Conditions: " + (", ".join(conds) if conds else "None recorded"))
-    write_line("Known Allergies: " + (", ".join(allergs) if allergs else "None recorded"))
-    y += 6
-
-    write_line("2. CURRENT MEDICATIONS", size=11.5, bold=True, gap=16)
-    meds = [f"{m['name']} ({m.get('dose') or 'dose not recorded'})" for m in twin["current_state"]["medications"]]
-    write_line(", ".join(meds) if meds else "None recorded")
-    y += 6
-
-    write_line("3. VITAL SIGNS (CURRENT vs HISTORICAL)", size=11.5, bold=True, gap=16)
-    if not twin["current_state"]["vitals"]:
-        write_line("No vitals recorded.")
-    for vt, cur in twin["current_state"]["vitals"].items():
-        hist_n = len(twin["historical_state"]["vitals"].get(vt, []))
-        write_line(f"- {vt}: {cur['value']} {cur['unit']} (recorded {cur['measured_at']}; {hist_n} prior readings)")
-    y += 6
-
-    write_line("4. LABORATORY REPORTS", size=11.5, bold=True, gap=16)
-    if not twin["lab_reports"]:
-        write_line("No laboratory results recorded.")
-    for lr in twin["lab_reports"][:12]:
-        write_line(f"- {lr['test_name']}: {lr['value']} {lr['unit'] or ''} [{lr['flag'] or 'N'}] ({lr['observed_at']})")
-    y += 6
-
-    write_line("5. RECENT CONSULTATION SUMMARIES", size=11.5, bold=True, gap=16)
-    if not summaries:
-        write_line("No consultation summaries recorded.")
-    for s in summaries[:8]:
-        write_line(f"- {s.get('date_and_time')}: {s.get('main_complaint')} | Symptoms: {', '.join(s.get('symptoms') or [])}")
-        write_line(f"  Specialist: {s.get('suggested_specialist') or 'Pending'} | Tests: {', '.join(s.get('suggested_investigations') or []) or 'None'}")
-
-    pdf_bytes = doc.tobytes()
-    doc.close()
-    return pdf_bytes
+    return render_report(report_context(twin, summaries, member_name, str(cu.id)))

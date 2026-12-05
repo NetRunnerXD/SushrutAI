@@ -157,6 +157,8 @@ async def build_digital_twin(
             "value": lr.value if lr.value is not None else lr.value_text,
             "unit": lr.unit,
             "flag": lr.flag,
+            "ref_low": lr.ref_low,
+            "ref_high": lr.ref_high,
             "observed_at": lr.observed_at.isoformat() + "Z" if lr.observed_at else None,
         }
         for lr in lab_rows[:40]
