@@ -113,15 +113,6 @@ export function VoiceLoopProvider({ children }: { children: ReactNode }) {
     if (hf.current) { stop(); setVoicePrefs({ handsFree: false }); return; }
     try { await start(); setVoicePrefs({ handsFree: true }); setPaused(false); } catch { /* mic blocked */ }
   }, [start, stop, setPaused]);
-
-  // On by default: start by itself only when the microphone is already allowed (no surprise permission prompt)
-  useEffect(() => {
-    if (voicePrefs().handsFree === false || path.startsWith("/welcome")) return;
-    let live = true;
-    navigator.permissions?.query({ name: "microphone" as PermissionName })
-      .then((p) => { if (live && p.state === "granted") start().catch(() => {}); }).catch(() => {});
-    return () => { live = false; };
-  }, [start, path]);
   // a new language means a new listener in that language
   useEffect(() => { if (hf.current) { stop(); start().catch(() => {}); } }, [lang]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hf.current?.stop(), []);

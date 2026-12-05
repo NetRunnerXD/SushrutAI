@@ -84,7 +84,7 @@ export function TodayCard() {
         {mood === "unwell" && (
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/ask/check" className="btn btn-primary"><Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
-            <Link href="/ask" className="btn btn-outline"><Mic aria-hidden className="h-5 w-5" />{t.tellAssistant}</Link>
+            <Link href="/ask?live=1" className="btn btn-outline"><Mic aria-hidden className="h-5 w-5" />{t.tellAssistant}</Link>
           </div>
         )}
         {mood === "good" && <p className="mt-2 text-muted">{t.moodGoodReply}</p>}
@@ -189,7 +189,7 @@ export function SimpleHome() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <div className={`${tile} bg-text text-bg`}>
-        <Link href="/ask" className="flex min-h-20 flex-1 items-center gap-4 rounded-[16px]">
+        <Link href="/ask?live=1" className="flex min-h-20 flex-1 items-center gap-4 rounded-[16px]">
           <Mic aria-hidden className="h-12 w-12 shrink-0" /><span className="flex-1">{t.simpleSpeak}</span></Link>
         <SpeakLabel text={t.simpleSpeak} />
       </div>

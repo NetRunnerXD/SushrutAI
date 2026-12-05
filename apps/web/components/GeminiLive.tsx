@@ -316,14 +316,6 @@ export function GeminiLiveButtons({ live }: { live: GeminiLiveState }) {
   const talk = voicePrefs().talk;
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {live.voices.includes("gemini_translate") && (
-        <button type="button" onClick={() => live.active === "translate" ? live.stop() : live.start("translate")}
-          aria-pressed={live.active === "translate"} title={t.liveInterpret}
-          className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[0.75rem] font-semibold transition-colors ${
-            live.active === "translate" ? "bg-brand-soft text-brand" : "bg-surface-2 text-muted hover:text-text"
-          }`}>
-          <Languages aria-hidden className="h-3.5 w-3.5" />{t.liveInterpret}</button>
-      )}
       {live.voices.includes("gemini_talk") && talk !== "gemini_flash" && (
         <button type="button" onClick={() => live.active === "talk" ? live.stop() : live.start("talk")}
           aria-pressed={live.active === "talk"} title={t.liveTalk}
@@ -407,7 +399,6 @@ export function GeminiLiveStatus({ live }: { live: GeminiLiveState }) {
           )}
           {live.heard && <p className="text-muted"><span className="font-semibold text-text/80">You:</span> {live.heard}</p>}
           {live.heard && live.heardClassification && <ClassificationChips c={live.heardClassification} />}
-          {live.line && <p className="font-semibold text-text"><span className="text-brand">Live AI:</span> {live.line}</p>}
         </div>
       )}
       {live.err && <p role="alert" className="px-1 text-[0.875rem] font-semibold text-danger">{live.err}</p>}

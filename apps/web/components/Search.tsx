@@ -15,7 +15,7 @@ function pages(t: any): (Row & { words: string })[] {
   const P = (href: string, label: string, icon: LucideIcon, words = "") => ({ href, label, icon, words: `${label} ${words}`.toLowerCase() });
   return [
     P("/", t.navHome, FileText, "home dashboard today"),
-    P("/ask", t.navAsk, MessageCircle, "ask chat assistant question"),
+    P("/ask?live=1", t.navAsk, MessageCircle, "ask chat assistant question"),
     P("/ask/check", t.checkSymptoms, Stethoscope, "symptom check triage"),
     P("/medicines", t.navMedicines, Pill, "medicines dose reminders cheaper generic"),
     P("/medicines/rx", t.rxTitle, FileText, "prescription upload read"),
