@@ -1,6 +1,13 @@
-> **Superseded (2026-11-21):** the Field Notebook visual design described below is replaced by **Steel & Spice**,
-> recorded in [`DESIGN.md`](../DESIGN.md) (tokens and component sidecar in `.impeccable/design.json`). The old
-> Field Notebook frontend is archived at `archive/web-field-notebook-2026-11-21/`.
+> **Superseded.** The Field Notebook visual design in this file was first replaced by **Steel & Spice**
+> ([`DESIGN.md`](../DESIGN.md), sidecar `.impeccable/design.json`). The **web** frontend has since moved
+> to the Orb Stage system: Midnight Clinic (default) and the other palettes, Fraunces/Nunito, the neural-seed
+> orb, and the Today / Health / Ask / Meds / Me information architecture. The current web contract is
+> [`apps/web/DESIGN.md`](../apps/web/DESIGN.md). The Field Notebook frontend is archived at
+> `archive/web-field-notebook-2026-11-21/`. Section 1.1 (five tabs including Records, a floating mic, and a
+> Home/Ask/Medicines/Records/Me bar) is no longer how the website is built; do not treat it as current.
+>
+> Journeys, accessibility principles, and backend-facing notes further down may still be useful as product
+> history. They have not been rewritten here.
 
 # SushrutAI — UI/UX Redesign & Expansion Plan
 

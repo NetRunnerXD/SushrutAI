@@ -189,6 +189,9 @@ components:
 
 # Design System: SushrutAI
 
+> **Web frontend (2026-12):** the live website no longer uses Steel & Spice. Colour, type, the orb, navigation, motion, and the Today/Ask layouts are documented in [`apps/web/DESIGN.md`](apps/web/DESIGN.md), with tokens in `apps/web/app/globals.css`. The Steel & Spice system and the sidecar in `.impeccable/design.json` below are retained as history (and are not the current web tokens).
+
+
 ## Overview
 
 **Creative North Star: "The Steel Tiffin"**

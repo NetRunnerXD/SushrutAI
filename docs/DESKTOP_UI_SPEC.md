@@ -1,13 +1,16 @@
 # SushrutAI — Desktop Mode & Dual-Mode Specification
 
-Status: approved 2026-11-22 · Applies to: `apps/web` · Owner: frontend
-Visual references: a dark navy glass calendar dashboard (floating pill icon rail, big greeting, translucent day tiles,
-one glowing selected tile, a solid popover card) and a Spotify glass sidebar (collapsed icon rail vs expanded labelled
-menu, glowing active notch).
+Status: §1 (dual-mode switching) is still implemented as written in `lib/ui-mode.ts` and `lib/prefs-boot.ts`.
+Applies to: `apps/web` · Owner: frontend
 
-Desktop is **not** the phone layout stretched. It is its own composition of the same data and actions, in its own
-visual world ("Night Steel Glass"), sharing fonts, numerals, status meanings, spice colours and safety rules with
-mobile ("Steel Tiffin", DESIGN.md).
+> **Visual world (2026-12):** desktop no longer has a separate "Night Steel Glass" token sheet, and it no longer
+> shares Mukta / Steel Tiffin type with mobile. Desktop and mobile both use the Orb Stage palettes and
+> Fraunces/Nunito, documented in [`apps/web/DESIGN.md`](../apps/web/DESIGN.md). Some `.d-*` frame, tile, and
+> backdrop classes remain in `apps/web/app/globals.css` for the desktop shell. Navigation on desktop is the
+> left `.orb-rail` (Today, Health, a docked orb for Ask, Meds, Me), not the older Home/Ask/Medicines/Records/Me
+> sidebar. Screen-by-screen layouts in §4 may lag the current pages.
+
+Desktop is **not** the phone layout stretched. It is its own composition of the same data and actions.
 
 ---
 
@@ -101,7 +104,7 @@ solid `#000`/`#FFF` with 2 px rings, as on mobile.
 - **Status keeps its meaning**, spices still mean people, red still means now.
 - No side stripes on boxes, no gradient text, no hard offset shadows, no animated numbers on medical values.
 
-### 2.4 Type (Mukta display · Noto Sans body · tabular numerals · 17 px root)
+### 2.4 Type (now Fraunces display · Nunito UI · Noto script fallbacks · 17 px root — see apps/web/DESIGN.md)
 | Role | Size / weight | Notes |
 |---|---|---|
 | Greeting | 2.5rem / 800 (2.75rem ≥ 1600) | "Good morning, Asha" — dashboard only |
