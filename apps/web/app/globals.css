@@ -1095,8 +1095,8 @@ button:active > .voice { scale: 0.96; }
 /* Page transitions (View Transitions API): content cross-fades with an 8px rise; frame and rail stay */
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
-::view-transition-old(page) { animation: vt-out 200ms var(--ease-in) both; }
-::view-transition-new(page) { animation: vt-in var(--t-page) var(--ease-out) both; }
+::view-transition-old(page) { animation: vt-out 120ms var(--ease-in) both; }
+::view-transition-new(page) { animation: vt-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .d-page { view-transition-name: page; }
 
 /* Entrances */
@@ -1385,21 +1385,21 @@ html[data-kb] .tab-bar { display: none; }
 }
 .ask-top { flex-shrink: 0; min-width: 0; max-width: 100%; }
 .ask-top .mb-5 { margin-bottom: 0; }
-.ask-thread { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding-bottom: 0.75rem; }
+.ask-thread { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding-bottom: 1.5rem; }
 .ask-page .composer,
 .ask-compose {
-  position: relative !important; bottom: auto !important;
-  flex-shrink: 0; margin-top: 0; z-index: 5;
-  padding-top: 0.35rem; padding-bottom: 0.35rem;
-  background: var(--bg);
+  position: sticky !important; bottom: 1rem !important;
+  flex-shrink: 0; margin-top: 0; z-index: 20;
+  padding-top: 0.5rem; padding-bottom: 0;
+  background: transparent;
   min-width: 0; width: 100%; max-width: 100%;
   box-sizing: border-box;
   overflow: visible;
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.12));
 }
 @media (max-width: 1023px) {
-  /* Tab bar is hidden on Ask; leave room so the composer radius/shadow are not flush-clipped. */
   .ask-page .composer,
-  .ask-compose { padding-bottom: 1.15rem; }
+  .ask-compose { bottom: 0.75rem !important; padding-bottom: 0; }
 }
 .ask-page .composer > *,
 .ask-compose > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
@@ -1609,8 +1609,8 @@ html[data-motion="reduce"] .logo-splash.is-out {
 /* View Transitions: only the stage body crossfades; orb, rail, and nav stay put. */
 .stage-body { view-transition-name: stage-page; }
 .orb-layer, .logo-splash, .orb-rail, .bottom-nav, .stage-top { view-transition-name: none; }
-::view-transition-old(stage-page) { animation: vt-out 200ms var(--ease-in, ease-in) both; }
-::view-transition-new(stage-page) { animation: vt-in 280ms var(--ease-out, ease-out) both; }
+::view-transition-old(stage-page) { animation: vt-out 120ms var(--ease-in, ease-in) both; }
+::view-transition-new(stage-page) { animation: vt-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 html[data-motion="reduce"] .stage-body { view-transition-name: none; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(stage-page), ::view-transition-new(stage-page) { animation: none; }

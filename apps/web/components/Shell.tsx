@@ -3,7 +3,7 @@
 import { WifiOff } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode, Suspense } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, Suspense } from "react";
 import { api, ensureSession } from "@/lib/api";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { PrefsProvider, usePrefs } from "@/lib/prefs";
@@ -89,7 +89,7 @@ function Inner({ children }: { children: ReactNode }) {
   useEffect(() => {
     const on = () => {
       if (path === "/ask" || path.startsWith("/ask/")) return;
-      router.push("/ask");
+      router.push("/ask?live=1");
     };
     window.addEventListener("sushrut:orb-tap", on);
     return () => window.removeEventListener("sushrut:orb-tap", on);
@@ -112,6 +112,15 @@ function Inner({ children }: { children: ReactNode }) {
     })();
   }, [isWelcome, wake.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const pendingVtResolve = useRef<(() => void) | null>(null);
+
+  useLayoutEffect(() => {
+    if (pendingVtResolve.current) {
+      pendingVtResolve.current();
+      pendingVtResolve.current = null;
+    }
+  }, [children]);
+
   useEffect(() => {
     if (!chosen && !isWelcome) router.replace("/welcome");
   }, [chosen, isWelcome, router]);
@@ -130,18 +139,25 @@ function Inner({ children }: { children: ReactNode }) {
       if (reduce || typeof document.startViewTransition !== "function") return;
       e.preventDefault();
       const href = url.pathname + url.search + url.hash;
-      document.startViewTransition(async () => {
+      try {
+        const vt = document.startViewTransition(
+          () =>
+            new Promise<void>((resolve) => {
+              pendingVtResolve.current?.();
+              pendingVtResolve.current = resolve;
+              router.push(href);
+              window.setTimeout(() => {
+                if (pendingVtResolve.current === resolve) {
+                  pendingVtResolve.current = null;
+                  resolve();
+                }
+              }, 1500);
+            }),
+        );
+        vt.finished.catch(() => {});
+      } catch {
         router.push(href);
-        const want = url.pathname + url.search;
-        const t0 = performance.now();
-        await new Promise<void>((resolve) => {
-          const tick = () => {
-            if (location.pathname + location.search === want || performance.now() - t0 > 1200) resolve();
-            else requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        });
-      });
+      }
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

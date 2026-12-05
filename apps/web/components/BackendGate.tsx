@@ -2,7 +2,7 @@
 
 import { FileText, IndianRupee, Mic, WifiOff, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { OrbSlot } from "@/components/orb/OrbStage";
 import { useBackendReady, readWakeOverrides, ringProgress, stageFor } from "@/lib/backend-ready";
 import { useI18n } from "@/lib/i18n";
@@ -97,7 +97,12 @@ export function BackendGate() {
     const t2 = window.setTimeout(() => {
       const go = () => setPhase("out");
       if (!reduce && typeof document.startViewTransition === "function") {
-        document.startViewTransition(() => go());
+        try {
+          const vt = document.startViewTransition(() => flushSync(() => go()));
+          vt.finished.catch(() => {});
+        } catch {
+          go();
+        }
       } else go();
     }, reduce ? 280 : 900);
     return () => { clearTimeout(t1); clearTimeout(t2); };

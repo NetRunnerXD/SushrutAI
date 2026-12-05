@@ -21,6 +21,27 @@ export default function Welcome() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [chosen, setChosen] = useState<Record<string, boolean>>({ core_service: true, history_storage: true });
   const [busy, setBusy] = useState(false);
+  const [micGranted, setMicGranted] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+
+  useEffect(() => {
+    navigator.permissions?.query?.({ name: "microphone" as PermissionName })
+      .then((res) => {
+        if (res.state === "granted") setMicGranted(true);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function requestMic() {
+    setMicError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((tr) => tr.stop());
+      setMicGranted(true);
+    } catch {
+      setMicError("Please allow microphone access in your browser to continue.");
+    }
+  }
 
   // A Gemini-backed host (the public website) must not claim "runs on this device"
   const [cloudAi, setCloudAi] = useState(false);
@@ -87,34 +108,47 @@ export default function Welcome() {
       {step === 1 && (
         <section className="space-y-4" aria-labelledby="c-title">
           <h1 id="c-title">{t.onboardTitle}</h1>
-          <div className="rounded-[18px] border-[1.5px] border-warn/50 bg-warn-soft p-4 text-warn">
-            <p className="flex gap-2 font-semibold"><Stethoscope aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />{notice?.disclaimer ?? t.disclaimerLong}</p>
-            <button onClick={() => speak(notice?.disclaimer ?? t.disclaimerLong, lang, bcp47(lang))}
-                    className="mt-2 inline-flex min-h-12 items-center gap-1.5 rounded-full bg-surface px-3 text-[0.9375rem] font-semibold text-text">
-              <Volume2 aria-hidden className="h-4 w-4" />{t.readAloud}</button>
-          </div>
           <h2>{t.consentTitle}</h2>
           <ul className="space-y-2">
-            {(notice?.purposes ?? []).map((p) => (
+            {(notice?.purposes ?? []).filter((p) => p.required).map((p) => (
               <li key={p.purpose} className="rounded-[18px] border border-border bg-surface p-4 shadow-[var(--rim)]">
-                <label className="flex cursor-pointer gap-3">
-                  <input type="checkbox" className="mt-1 h-6 w-6 shrink-0 "
-                         checked={p.required || !!chosen[p.purpose]} disabled={p.required}
-                         onChange={(e) => setChosen((c) => ({ ...c, [p.purpose]: e.target.checked }))} />
+                <div className="flex gap-3">
+                  <span className="mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ok/15 text-ok">
+                    <ShieldCheck aria-hidden className="h-4 w-4" />
+                  </span>
                   <span>
-                    <span className={`mb-1 inline-block rounded-full px-2.5 text-[0.8125rem] font-semibold
-                      ${p.required ? "bg-text text-bg" : "bg-surface-2 text-muted"}`}>
-                      {p.required ? t.consentRequired : t.consentOptional}</span>
+                    <span className="mb-1 inline-block rounded-full bg-text px-2.5 text-[0.8125rem] font-semibold text-bg">
+                      {t.consentRequired}
+                    </span>
                     <span className="block">{p.text}</span>
                   </span>
-                </label>
+                </div>
               </li>
             ))}
           </ul>
+          <div className="rounded-[18px] border border-border bg-surface p-4 shadow-[var(--rim)] space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Mic aria-hidden className="h-5 w-5 text-accent" />
+                <span className="font-semibold">Microphone permission</span>
+              </div>
+              <Button variant={micGranted ? "secondary" : "primary"} onClick={requestMic} disabled={micGranted}>
+                {micGranted ? "Microphone enabled" : "Turn on mic"}
+              </Button>
+            </div>
+            {micError && <p className="text-[0.875rem] text-warn">{micError}</p>}
+          </div>
           <p className="text-[0.875rem] text-muted">Notice {notice?.notice_version}. You can change these any time in Me → Settings.</p>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setStep(0)}>{t.back}</Button>
-            <Button size="lg" className="flex-1" loading={busy} disabled={!notice} onClick={acceptConsent}>{t.onboardAccept}</Button>
+            <Button size="lg" className="flex-1" loading={busy} disabled={!notice || !micGranted} onClick={acceptConsent}>{t.onboardAccept}</Button>
+          </div>
+          <div className="pt-2 text-[0.8125rem] text-muted">
+            <p>{notice?.disclaimer ?? t.disclaimerLong}</p>
+            <button onClick={() => speak(notice?.disclaimer ?? t.disclaimerLong, lang, bcp47(lang))}
+                    className="mt-1 inline-flex items-center gap-1 text-[0.8125rem] underline hover:text-text">
+              <Volume2 aria-hidden className="h-3.5 w-3.5" />{t.readAloud}
+            </button>
           </div>
         </section>
       )}
@@ -153,14 +187,6 @@ function ComfortOnLanguage() {
           ))}
         </div>
       </div>
-      <label className="flex cursor-pointer items-start gap-3">
-        <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={prefs.simple}
-          onChange={(e) => setPrefs({ simple: e.target.checked })} />
-        <span>
-          <span className="block font-semibold">{t.simpleMode}</span>
-          <span className="block text-[0.9375rem] text-muted">{t.simpleModeHelp}</span>
-        </span>
-      </label>
     </div>
   );
 }
