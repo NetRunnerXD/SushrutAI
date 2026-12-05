@@ -72,12 +72,13 @@ function AskInner() {
   }, []);
   const askPh = narrowAsk ? t.askPlaceholderShort : t.askPlaceholder;
   const params = useSearchParams();
+  const autoLiveStarted = useRef(false);
   const router = useRouter();
   const { openSOS: triggerSOS } = useSOS();
   const [sosEnabled, setSosEnabled] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
   const [askMenuOpen, setAskMenuOpen] = useState(false);
-  const [speechMode, setSpeechMode] = useState<"general" | "elderly">("general");
+  const [speechMode] = useState<"elderly">("elderly");
   const [responseStyle, setResponseStyle] = useState<"direct" | "detailed">("direct");
   const [liveVoice, setLiveVoice] = useState<string>("Aoede");
   useEffect(() => {
@@ -92,24 +93,17 @@ function AskInner() {
   };
   useEffect(() => {
     try {
-      const savedMode = window.localStorage.getItem("sushrut.speechMode");
-      if (savedMode === "general" || savedMode === "elderly") setSpeechMode(savedMode);
+      window.localStorage.setItem("sushrut.speechMode", "elderly");
       const savedStyle = window.localStorage.getItem("sushrut.responseStyle");
       if (savedStyle === "direct" || savedStyle === "detailed") setResponseStyle(savedStyle);
     } catch { /* ignore */ }
-    api<{ sos_enabled?: boolean; speech_mode?: "general" | "elderly"; response_style?: "direct" | "detailed" }>("/me/settings")
+    api<{ sos_enabled?: boolean; response_style?: "direct" | "detailed" }>("/me/settings")
       .then((r) => {
         setSosEnabled(r.sos_enabled !== false);
-        if (r.speech_mode === "general" || r.speech_mode === "elderly") setSpeechMode(r.speech_mode);
         if (r.response_style === "direct" || r.response_style === "detailed") setResponseStyle(r.response_style);
       })
       .catch(() => { });
   }, []);
-  const toggleSpeechMode = (next: "general" | "elderly") => {
-    setSpeechMode(next);
-    try { window.localStorage.setItem("sushrut.speechMode", next); } catch { /* ignore */ }
-    api("/me/settings", { method: "PUT", body: JSON.stringify({ speech_mode: next }) }).catch(() => { });
-  };
   const toggleResponseStyle = (next: "direct" | "detailed") => {
     setResponseStyle(next);
     try { window.localStorage.setItem("sushrut.responseStyle", next); } catch { /* ignore */ }
@@ -521,6 +515,14 @@ function AskInner() {
   const actionsRef = useRef(voice.actions);
   actionsRef.current = voice.actions;
 
+  useEffect(() => {
+    if (autoLiveStarted.current) return;
+    if (params.get("live") !== "1") return;
+    if (!live.voices.length || live.active) return;
+    autoLiveStarted.current = true;
+    live.start("talk");
+  }, [params, live]);
+
   async function toggleHandsFree() { await loop?.toggle(); }
   // While Ask is open, spoken questions and barge-in interruptions are orchestrated in place
   useEffect(() => {
@@ -612,8 +614,6 @@ function AskInner() {
                 className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
                 <Plus aria-hidden className="h-5 w-5" /><span className="max-sm:sr-only">{t.newChat}</span></button>
             )}
-            <Link href="/ask/check" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-4 font-semibold shadow-[var(--rim)] hover:bg-surface-2">
-              <Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
             <Link href="/records?view=context" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-border-input bg-surface px-3 font-semibold hover:bg-surface-2">
               {t.navContext}</Link>
             <button type="button" onClick={clearPatientProfile} title="Clear saved patient profile (name, age, demographics)"
@@ -632,9 +632,6 @@ function AskInner() {
           <div className="space-y-4">
             <ProfileStrip />
             <div className="flex flex-col gap-2">
-              <Link href="/ask/check" onClick={() => setAskMenuOpen(false)}
-                className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-border-input bg-surface px-4 font-semibold hover:bg-surface-2">
-                <Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
               <Link href="/records?view=context" onClick={() => setAskMenuOpen(false)}
                 className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-border-input bg-surface px-4 font-semibold hover:bg-surface-2">
                 {t.navContext}</Link>
@@ -721,13 +718,6 @@ function AskInner() {
                   {!!m.photos?.length && (
                     <div className="flex flex-wrap gap-2">{m.photos.map((p) => <img key={p} src={p} alt="" className="max-h-40 rounded-[12px] object-cover" />)}</div>
                   )}{m.text}</div>
-                {m.classification && <div className="mt-1"><ClassificationChips c={m.classification} align="end" /></div>}
-                {i === lastUser && !busy && (
-                  <div className="mt-1 flex justify-end">
-                    <button type="button" onClick={editLast} className="inline-flex min-h-12 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-semibold text-muted hover:bg-surface-2 hover:text-text">
-                      <Pencil aria-hidden className="h-4 w-4" />{t.editQuestion}</button>
-                  </div>
-                )}
               </div>
             ) : m.error ? (
               <div key={i}>
@@ -746,40 +736,9 @@ function AskInner() {
                   </>
                 ) : m.answer?.structured || !m.redFlag?.triggered ? <AnswerCard a={m.answer} onFollowUp={(q) => editSuggestion(q ? q + " " : "")} onAsk={(q) => send(q)} question={turns[i - 1]?.role === "user" ? turns[i - 1].text : undefined}
                   answered={i < turns.length - 1 || busy} /> : null}
-                {i === turns.length - 1 && !busy && !m.error && (
+                {i === turns.length - 1 && !busy && !m.error && cardFromAnswer(m.answer) && (
                   <div className="space-y-3 border-t border-border pt-3">
-                    {cardFromAnswer(m.answer) && (
-                      <ToolBorn card={cardFromAnswer(m.answer)!} onMore={() => send(t.askSimpler ? "Tell me more about that." : "Tell me more about that.")} />
-                    )}
-                    <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} />
-                    {(() => {
-                      const nextQ = String(m.answer?.clinical?.followup_question?.question || m.answer?.structured?.follow_up_questions?.[0] || "").trim();
-                      return nextQ ? <NextDock question={nextQ} onAsk={() => send(nextQ)} /> : null;
-                    })()}
-                  </div>
-                )}
-                {i === turns.length - 1 && !busy && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => copyAnswer(m.text)} aria-live="polite"
-                        className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[0.9375rem] font-semibold hover:bg-surface-2">
-                        {copied ? <Check aria-hidden className="h-4 w-4 text-ok" /> : <Copy aria-hidden className="h-4 w-4" />}{copied ? t.copiedAnswer : t.copyAnswer}</button>
-                      {lastUser >= 0 && (
-                        <button type="button" onClick={askAgain}
-                          className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[0.9375rem] font-semibold hover:bg-surface-2">
-                          <RotateCcw aria-hidden className="h-4 w-4" />{t.regenerate}</button>
-                      )}
-                    </div>
-                    {m.text && (() => {
-                      const words = m.text.trim().split(/\s+/).filter(Boolean).length;
-                      const sec = Math.max(5, Math.round((words / 180) * 60));
-                      const script = langOfText(m.text, lang) === "hi" ? "हिन्दी" : "English";
-                      return (
-                        <span className="text-[0.75rem] font-medium text-muted">
-                          {script} · {words} words · ~{sec >= 60 ? `${Math.round(sec / 60)}m` : `${sec}s`} read
-                        </span>
-                      );
-                    })()}
+                    <ToolBorn card={cardFromAnswer(m.answer)!} onMore={() => send(t.askSimpler ? "Tell me more about that." : "Tell me more about that.")} />
                   </div>
                 )}
               </div>
@@ -801,10 +760,6 @@ function AskInner() {
           <div ref={bottom} />
         </section>
       </div>
-
-        {turns.length === 0 && (
-          <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} fallbackSymptoms />
-        )}
 
         {/* Composer — in the Ask column, never over the thread */}
         <form ref={composer} className="composer ask-compose" onSubmit={(e) => { e.preventDefault(); send(text); }}
@@ -859,7 +814,7 @@ function AskInner() {
                   onRetake={(f) => { discardDoc(flagged.id); unattach(flagged.id); attach([f]); }} />
               </div>
             )}
-            <GeminiLiveStatus live={live} />
+            {!(live.active === "talk" || live.active === "flash") && <GeminiLiveStatus live={live} />}
             <ActionCard a={voice.actions} className="mb-1.5" />
             <HeardConfirm v={voice} className="mb-1.5" />
             {(voice.state === "listening" || voice.state === "transcribing") && (
@@ -948,6 +903,26 @@ function AskInner() {
               </div>
             )}
 
+            {live.active === "talk" || live.active === "flash" ? (
+              <div className="flex items-center justify-between gap-2.5 px-1 py-1">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                    <span aria-hidden className="eq-bars text-brand"><span /><span /><span /></span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[0.875rem] font-semibold text-text">
+                      {live.heard || (live.processing ? t.uxProcessing : t.uxListening)}
+                    </p>
+                    {live.err && <p className="truncate text-[0.75rem] text-danger">{live.err}</p>}
+                  </div>
+                </div>
+                <button type="button" onClick={live.stop} aria-label={t.stop}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-danger-soft px-3.5 text-[0.8125rem] font-semibold text-danger transition-colors hover:bg-danger/20">
+                  <Square aria-hidden className="h-3 w-3 fill-current" />{t.stop}
+                </button>
+              </div>
+            ) : (
+              <>
             {/* Top tier: slim borderless prompt input */}
             <label htmlFor="ask-text" className="sr-only">{t.askPlaceholder}</label>
             <textarea id="ask-text" name="prompt" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={askPh}
@@ -968,51 +943,6 @@ function AskInner() {
                   onClick={() => setMoreOpen(true)} aria-label="More options" title="More options">
                   <span className="text-lg leading-none">⋯</span>
                 </button>
-                <div className="hidden flex-wrap items-center gap-1.5 md:flex" data-ask-extras>
-                <div role="group" aria-label={t.scopeChat} className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
-                  {(["chat", "record"] as const).map((s) => (
-                    <button key={s} type="button" aria-pressed={scope === s} title={s === "chat" ? t.scopeChatHelp : t.scopeRecordHelp}
-                      onClick={() => { setScope(s); try { window.localStorage.setItem("sushrut.askScope", s); } catch { /* ignore */ } }}
-                      className={`min-h-8 rounded-full px-2.5 text-[0.75rem] font-semibold transition-all ${scope === s ? "bg-surface text-text shadow-[var(--rim)]" : "text-muted hover:text-text"}`}>
-                      {s === "chat" ? t.scopeChat : t.scopeRecord}</button>
-                  ))}
-                </div>
-                <div role="group" aria-label="Speech & consultation mode" className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
-                  {(["general", "elderly"] as const).map((m) => (
-                    <button key={m} type="button" aria-pressed={speechMode === m}
-                      title={m === "elderly" ? "Patient, unhurried pauses (up to 25s) and simple everyday language" : "Standard pace and clinical detail"}
-                      onClick={() => toggleSpeechMode(m)}
-                      className={`min-h-8 rounded-full px-2.5 text-[0.75rem] font-semibold transition-all ${speechMode === m ? "bg-surface text-text shadow-[var(--rim)]" : "text-muted hover:text-text"}`}>
-                      {m === "general" ? "General" : "Elderly"}</button>
-                  ))}
-                </div>
-                <div role="group" aria-label="Response style" className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
-                  {(["direct", "detailed"] as const).map((st) => (
-                    <button key={st} type="button" aria-pressed={responseStyle === st}
-                      title={st === "direct" ? "Direct, natural doctor-patient reply leading with takeaway & care" : "Detailed clinical explanation and full differential rationale"}
-                      onClick={() => toggleResponseStyle(st)}
-                      className={`min-h-8 rounded-full px-2.5 text-[0.75rem] font-semibold transition-all ${responseStyle === st ? "bg-surface text-text shadow-[var(--rim)]" : "text-muted hover:text-text"}`}>
-                      {st === "direct" ? "Direct" : "Detailed"}</button>
-                  ))}
-                </div>
-                <ModelSwitch value={model} onChange={setModel} options={modelOptions} />
-                <GeminiLiveButtons live={live} />
-                <select
-                  aria-label="Talk Live voice"
-                  title={`Voice for ${lang.toUpperCase()}`}
-                  value={liveVoice}
-                  onChange={(e) => changeLiveVoice(e.target.value)}
-                  className="h-8 rounded-full border border-border-input bg-surface-2 px-2.5 text-[0.75rem] font-semibold text-text focus:outline-none"
-                >
-                  <option value="Aoede">Aoede (Female)</option>
-                  <option value="Kore">Kore (Female)</option>
-                  <option value="Leda">Leda (Female)</option>
-                  <option value="Zephyr">Zephyr (Female)</option>
-                  <option value="Charon">Charon (Male)</option>
-                  <option value="Puck">Puck (Male)</option>
-                  <option value="Fenrir">Fenrir (Male)</option>
-                </select>
-                </div>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -1027,14 +957,14 @@ function AskInner() {
                     <X aria-hidden className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <button type="button" onClick={toggleHandsFree} aria-pressed={handsFree}
-                  aria-label={handsFree ? `${t.handsFreeOn}` : t.handsFree} title={t.handsFree}
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors ${handsFree ? "bg-brand-soft text-brand" : "bg-surface-2 text-muted hover:bg-border/60 hover:text-text"}`}>
-                  <Headphones aria-hidden className="h-4 w-4" /></button>
-                <button type="button" onClick={voice.toggle} aria-label={voice.state === "listening" ? t.listening : t.speak}
-                  aria-pressed={voice.state === "listening"} className="shrink-0 rounded-full">
-                  <VoiceWell state={voice.state} className="h-9 w-9">
-                    {voice.state === "listening" ? <span className="h-3 w-3 rounded-sm bg-current" /> : <MicIcon />}
+                <button type="button"
+                  onClick={() => live.active === "talk" || live.active === "flash" ? live.stop() : live.start("talk")}
+                  aria-label={live.active === "talk" || live.active === "flash" ? t.stop : t.liveTalk}
+                  aria-pressed={live.active === "talk" || live.active === "flash"}
+                  title={t.liveTalk}
+                  className="shrink-0 rounded-full">
+                  <VoiceWell state={live.active === "talk" || live.active === "flash" ? "listening" : "idle"} className="h-9 w-9">
+                    {live.active === "talk" || live.active === "flash" ? <span className="h-3 w-3 rounded-sm bg-current" /> : <MicIcon />}
                   </VoiceWell>
                 </button>
                 {busy ? (
@@ -1048,38 +978,16 @@ function AskInner() {
                 )}
               </div>
             </div>
+              </>
+            )}
 
             
             <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Chat options">
               <div className="space-y-3">
-                <ModelSwitch value={model} onChange={setModel} options={modelOptions} />
                 <GeminiLiveButtons live={live} />
-                <p className="text-sm text-muted">Model, live voice and consultation style live here on small screens, so the composer stays clear.</p>
+                <p className="text-sm text-muted">Live voice options live here on small screens, so the composer stays clear.</p>
               </div>
             </Sheet>
-
-            {handsFree && (
-              <div className="mt-1 space-y-1 border-t border-border/50 px-1 pt-1 text-[0.8125rem]">
-                <p className="flex flex-wrap items-center gap-1.5 font-semibold">
-                  <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-brand" />
-                  {hfState === "speech"
-                    ? t.uxListening
-                    : hfState === "waiting_for_continuation" || hfState === "pause_detected"
-                      ? t.uxWaiting
-                      : hfState === "transcribing"
-                        ? t.uxProcessing
-                        : hfState === "session_paused"
-                          ? t.uxPaused
-                          : t.handsFreeOn}
-                  <button type="button" onClick={() => { stopSpeaking(); abort.current?.abort(); if (handsFree) loop?.toggle(); }} className="ms-2 text-brand underline">{t.stop}</button>
-                </p>
-                {loop?.partialText && (
-                  <p aria-live="polite" className="rounded-[8px] bg-surface-2 px-2 py-0.5 text-[0.8125rem] italic text-muted">
-                    “{loop.partialText}…”
-                  </p>
-                )}
-              </div>
-            )}
           </div>
         </form>
     </div>

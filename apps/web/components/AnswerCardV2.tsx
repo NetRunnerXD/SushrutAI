@@ -10,7 +10,6 @@ import { api } from "@/lib/api";
 import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
 import { ActionLinks, confidenceOf, plainText } from "./AnswerCard";
-import { CheckInline } from "./answer/CheckInline";
 import { AnswerSection } from "./answer/Section";
 import { Causes } from "./answer/Causes";
 import { DoNow } from "./answer/DoNow";
@@ -21,9 +20,7 @@ import { StageSpotlight, stageTone } from "./answer/StageSpotlight";
 import { ReplyText, tidyReply } from "./answer/ReplyText";
 import { SavedFacts } from "./answer/SavedFacts";
 import { Storylines } from "./answer/Storylines";
-import {
-  Banner, ConfidencePill, DisclaimerChip, PrivacyBadge, SourceList, UrgencyBanner, type Urgency,
-} from "./ui/Trust";
+import { ConfidencePill, DisclaimerChip, PrivacyBadge, SourceList, UrgencyBanner, type Urgency } from "./ui/Trust";
 import { ListenButton } from "./Voice";
 
 const ORDER: Urgency[] = ["emergency", "see_doctor_24h", "see_doctor_week", "self_care"];
@@ -78,7 +75,6 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
           </span>
           <ListenButton label={t.readAloud} onClick={() => speak(clean, lang, bcp47(lang))} />
         </div>
-        <ClassificationChips c={a?.classification?.assistant} />
         <div className="rounded-[16px] border border-border/80 bg-surface-2/50 p-4">
           <p className="display w-full text-[1.2rem] font-bold leading-snug whitespace-pre-line">
             {c.question.replace(/ • /g, "\n• ")}
@@ -106,7 +102,6 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
   if (CONVERSATIONAL.has(kind)) {
     return (
       <article className="v2-stagger space-y-3" aria-label="SushrutAI answer">
-        <ClassificationChips c={a?.classification?.assistant} />
         <div className="w-full space-y-2 rounded-[14px] bg-surface-2/40 p-3.5 text-[1.0625rem] leading-[1.7]">
           {clean.split(/\n{2,}/).map((x, i) => <p key={i} className="whitespace-pre-wrap">{x}</p>)}
         </div>
@@ -131,10 +126,6 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
     ? ["PATIENT_EDUCATION", "GENERAL_HEALTH_QUERY"].includes(cls.primary_category) && conditions.length === 0
     : conditions.length === 0 && !a.clinical?.followup_question && (kind === "general_health" || kind === "nutrition");
   const showDoctorOrTests = !isGeneralInfo && Boolean(doctorTitle || testNames.length);
-  const responseStyle =
-    typeof window !== "undefined" && window.localStorage.getItem("sushrut.responseStyle") === "detailed"
-      ? "detailed"
-      : "direct";
 
   const stage = a.clinical?.consultation_stage as string | undefined;
   const stageLabel =
@@ -155,57 +146,93 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
     return lang === "hi" ? "नियमित" : lang === "bn" ? "নিয়মিত" : "Routine";
   };
 
+  const isConcluded = !a.clinical?.followup_question;
+  const stagesVisited: string[] = (a?.classification?.assistant?.stages_visited ?? a?.clinical?.stages_visited ?? (stage ? [stage] : []));
+  const stageSteps = [
+    { key: "gathering_history", label: lang === "hi" ? "लक्षण" : lang === "bn" ? "লক্ষণ" : "Symptoms" },
+    { key: "evaluating", label: lang === "hi" ? "आकलन" : lang === "bn" ? "মূল্যায়ন" : "Assessment" },
+    { key: "care_plan", label: lang === "hi" ? "देखभाल" : lang === "bn" ? "যত্ন" : "Care Plan" },
+  ];
+
   return (
-    <article className="ans-shell v2-stagger space-y-4" data-tone={stageTone(cls?.consultation_stage).tone}
+    <article className="ans-shell v2-stagger space-y-3.5" data-tone={stageTone(cls?.consultation_stage).tone}
       data-stage={cls?.consultation_stage ?? undefined} aria-label="SushrutAI answer">
-      {/* 1. Clinical Summary & Main Doctor Reply (or General Health / Nutrition Guide) */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {cls ? (
-              <ClassificationChips c={cls} />
-            ) : isGeneralInfo ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[0.75rem] font-bold text-emerald-700">
-                <Utensils aria-hidden className="h-3.5 w-3.5" />
-                {lang === "hi" ? "स्वास्थ्य जानकारी" : lang === "bn" ? "স্বাস্থ্য শিক্ষা" : "Patient Education"}
-              </span>
-            ) : (
-              stageLabel && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft/50 px-2.5 py-0.5 text-[0.75rem] font-bold text-brand">
-                  <Stethoscope aria-hidden className="h-3.5 w-3.5" />
-                  {stageLabel}
-                </span>
-              )
-            )}
-            {!isGeneralInfo && top && <UrgencyBanner urgency={top} specialist={doctorTitle || undefined} />}
+      {/* Android-style segmented stage hairline */}
+      {!isGeneralInfo && stage && (
+        <div className="space-y-1">
+          <div className="grid grid-cols-3 gap-1.5" aria-hidden>
+            {stageSteps.map((st, idx) => {
+              const curIdx = stage === "urgent_care" || stage === "care_plan" ? 2 : stage === "evaluating" ? 1 : 0;
+              const done = idx < curIdx || stagesVisited.includes(st.key);
+              const active = idx === curIdx;
+              return (
+                <div key={st.key} className={`h-1 rounded-full transition-all ${
+                  active ? (stage === "urgent_care" ? "bg-danger" : "bg-brand")
+                  : done ? "bg-ok/70" : "bg-border/70"
+                }`} />
+              );
+            })}
           </div>
-          <ListenButton label={t.readAloud} onClick={() => speak(clean, lang, bcp47(lang))} />
         </div>
+      )}
+
+      {/* 1. Clinical Summary & Main Doctor Reply */}
+      <div className="space-y-2.5">
+        {isConcluded ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {isGeneralInfo ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[0.75rem] font-bold text-emerald-700">
+                  <Utensils aria-hidden className="h-3.5 w-3.5" />
+                  {lang === "hi" ? "स्वास्थ्य जानकारी" : lang === "bn" ? "স্বাস্থ্য শিক্ষা" : "Patient Education"}
+                </span>
+              ) : (
+                stageLabel && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft/50 px-2.5 py-0.5 text-[0.75rem] font-bold text-brand">
+                    <Stethoscope aria-hidden className="h-3.5 w-3.5" />
+                    {stageLabel}
+                  </span>
+                )
+              )}
+              {!isGeneralInfo && top && <UrgencyBanner urgency={top} specialist={doctorTitle || undefined} />}
+            </div>
+            <ListenButton label={t.readAloud} onClick={() => speak(clean, lang, bcp47(lang))} />
+          </div>
+        ) : (
+          <div className="flex justify-end">
+            <ListenButton label={t.readAloud} onClick={() => speak(clean, lang, bcp47(lang))} />
+          </div>
+        )}
+
+        {a.red_flag?.triggered && (
+          <div role="alert" className="rounded-[14px] border border-danger/40 bg-danger-soft/50 px-3.5 py-2.5 text-[0.875rem] text-text">
+            <p className="font-bold text-danger">
+              {lang === "hi" ? "आपातकालीन चेतावनी · 108 / 112 पर कॉल करें" : lang === "bn" ? "জরুরি সতর্কতা · ১০৮ / ১১২ নম্বরে কল করুন" : "Emergency Warning · Call 108 / 112"}
+            </p>
+            {Array.isArray(a.red_flag.messages) && a.red_flag.messages.length > 0 && (
+              <p className="mt-0.5 text-text/90">{a.red_flag.messages[0]}</p>
+            )}
+          </div>
+        )}
 
         {a.clinical?.returning_patient && (
-          <Banner tone="info" title={t.returningPatientNote}>
-            {a.clinical.prior_encounter_summary && <p>{a.clinical.prior_encounter_summary}</p>}
-          </Banner>
+          <div className="rounded-[12px] border border-info/30 bg-info-soft/40 px-3 py-2 text-[0.875rem]">
+            <p className="font-semibold text-info">{t.returningPatientNote}</p>
+            {a.clinical.prior_encounter_summary && <p className="mt-0.5 text-text/90">{a.clinical.prior_encounter_summary}</p>}
+          </div>
         )}
         {a.clinical?.needs_clarification && a.clinical?.clarification_prompt && (
-          <Banner tone="warning">{a.clinical.clarification_prompt}</Banner>
-        )}
-        {s?.clinical_recap && (
-          <p className="rounded-[10px] border border-border/60 bg-surface/80 px-3 py-2 text-[0.875rem] text-muted">
-            <span className="font-semibold text-text">{lang === "hi" ? "अभी तक समझा: " : lang === "bn" ? "এখন পর্যন্ত যা বোঝা গেছে: " : "What I've understood: "}</span>
-            {s.clinical_recap}
-          </p>
+          <div className="rounded-[12px] border border-warn/35 bg-warn-soft/40 px-3 py-2 text-[0.875rem] text-text">
+            {a.clinical.clarification_prompt}
+          </div>
         )}
         <ReplyText text={rich} terms={terms} label={t.whenToSeeDoctor} />
-        <SavedFacts facts={a.saved_facts} />
-        <Storylines items={s?.storylines} />
+        {isConcluded && <SavedFacts facts={a.saved_facts} />}
+        {isConcluded && <Storylines items={s?.storylines} />}
       </div>
 
-      {/* 1b. Stage spotlight: a visual card that changes with the consultation stage */}
-      {!isGeneralInfo && <StageSpotlight a={a} lang={lang} />}
-
-      {/* 2. Separate Clickable Cards: Doctor to Visit & Specific Tests (only for clinical/disease turns) */}
-      {!isGeneralInfo && (Boolean(doctorTitle) || testNames.length > 0 || showDoctorOrTests) && (
+      {/* 2. Conclusion-only Doctor & Tests Insight Cards (collapsed summary -> expand on tap, matching Android) */}
+      {isConcluded && !isGeneralInfo && (Boolean(doctorTitle) || testNames.length > 0 || showDoctorOrTests) && (
         <div className="space-y-2.5">
           <div className="ans-bento">
             {Boolean(doctorTitle) && (
@@ -458,39 +485,41 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
         </div>
       )}
 
-      {/* 3. Possible Causes (only for clinical/disease turns) */}
-      {!isGeneralInfo && (wdiff?.conditions?.length
+      {/* 3. Possible Causes (conclusion-only, collapsed by default like Android insight cards) */}
+      {isConcluded && !isGeneralInfo && (wdiff?.conditions?.length
         ? <WorkingDifferential wd={wdiff} lang={lang} />
-        : <Causes conditions={conditions} onAsk={onAsk} defaultOpen={responseStyle === "detailed"} />)}
+        : <Causes conditions={conditions} onAsk={onAsk} defaultOpen={false} />)}
 
-      {/* 4. Space-Optimized What to Do Now & Food / Lifestyle */}
-      <div className="ans-bento">
-        <div className="min-w-0">
-          <DoNow care={kind === "symptoms" ? s?.self_care : s?.tips} watch={s?.watch_for} question={question}
-            symptomatic={kind === "symptoms"} defaultOpen />
-        </div>
-        {s?.nutrition?.length > 0 && (
+      {/* 4. Conclusion-only Action Cards: What to Do Now, Nutrition & Prohibited Food */}
+      {isConcluded && (
+        <div className="ans-bento">
           <div className="min-w-0">
-            <AnswerSection id="food" icon={Utensils} title={t.nutrition} defaultOpen={isGeneralInfo} summary={s.nutrition.length}>
-              <ul className="list-disc space-y-1 ps-5 text-[0.9375rem] leading-snug">
-                {s.nutrition.map((x: string, i: number) => <li key={i}>{x}</li>)}
-              </ul>
-            </AnswerSection>
+            <DoNow care={kind === "symptoms" ? s?.self_care : s?.tips} watch={s?.watch_for} question={question}
+              symptomatic={kind === "symptoms"} defaultOpen={false} />
           </div>
-        )}
-      </div>
-
-      {/* Inline symptom checker (from the earlier layout): step through the complaint with taps */}
-      {kind === "symptoms" && s?.suggest_check !== false && question && !answered && (
-        <AnswerSection id="check-inline" icon={Stethoscope}
-          title={lang === "hi" ? "लक्षण जाँच — कदम दर कदम" : lang === "bn" ? "উপসর্গ যাচাই — ধাপে ধাপে" : "Check this symptom step by step"}
-          defaultOpen={false}>
-          <CheckInline complaint={question} />
-        </AnswerSection>
+          {s?.nutrition?.length > 0 && (
+            <div className="min-w-0">
+              <AnswerSection id="food" icon={Utensils} title={t.nutrition} defaultOpen={false} summary={s.nutrition.length}>
+                <ul className="list-disc space-y-1 ps-5 text-[0.9375rem] leading-snug">
+                  {s.nutrition.map((x: string, i: number) => <li key={i}>{x}</li>)}
+                </ul>
+              </AnswerSection>
+            </div>
+          )}
+          {s?.prohibited_food?.length > 0 && (
+            <div className="min-w-0">
+              <AnswerSection id="prohibited-food" icon={Utensils} title={lang === "hi" ? "किन चीज़ों से परहेज़ करें" : lang === "bn" ? "যে খাবার এড়িয়ে চলবেন" : "Foods to Avoid"} defaultOpen={false} summary={s.prohibited_food.length}>
+                <ul className="list-disc space-y-1 ps-5 text-[0.9375rem] leading-snug">
+                  {s.prohibited_food.map((x: string, i: number) => <li key={i}>{x}</li>)}
+                </ul>
+              </AnswerSection>
+            </div>
+          )}
+        </div>
       )}
 
       {/* 5. Medicine links, Follow-up Question & Doctor Note */}
-      {s?.medicine_links?.length > 0 && (
+      {isConcluded && s?.medicine_links?.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {s.medicine_links.map((m: any) => (
             <Link key={m.id} href={`/medicines/${m.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[0.875rem] font-semibold">
@@ -558,51 +587,28 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
         </section>
       )}
 
-      {s?.doctor_note && (
+      {isConcluded && s?.doctor_note && (
         <section className="rounded-[14px] border border-info/30 bg-info-soft/40 p-3 text-[0.875rem]">
           <p className="font-semibold text-info">{lang === "hi" ? "डॉक्टर को दिखाते समय यह बताएं" : lang === "bn" ? "ডাক্তারকে দেখানোর সময় এটি বলুন" : "What to mention to your doctor"}</p>
           <p className="mt-0.5 text-text">{s.doctor_note}</p>
         </section>
       )}
 
-      {/* 6. Footer Trust & Actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        {kind === "symptoms" && <ConfidencePill level={confidenceOf(a)} />}
-        {a.tier && <PrivacyBadge local={a.tier === "L"} />}
-        {a.clinical?.encounter_id && (
-          <Link href="/context" className="rounded-full bg-surface-2 px-3 py-1 text-[0.8125rem] font-semibold hover:bg-border">
-            {t.navContext} →
-          </Link>
-        )}
-      </div>
-      <SourceList sources={a.citations ?? []} consulted={s?.consulted ?? []} />
-      <DisclaimerChip />
-
-      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-        {question && (
-          <button disabled={savedDoc} aria-pressed={savedDoc}
-            onClick={() => api("/me/visit-questions", { method: "POST", body: JSON.stringify({ text: question.slice(0, 300), source: "chat" }) })
-              .then(() => setSavedDoc(true)).catch(() => {})}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[0.875rem] font-semibold">
-            {savedDoc ? <Check aria-hidden className="h-4 w-4 text-ok" /> : <Stethoscope aria-hidden className="h-4 w-4" />}
-            {savedDoc ? t.savedForDoctor : t.saveForDoctor}
-          </button>
-        )}
-        <button onClick={() => { setVote("up"); sendVote("up"); }} aria-pressed={vote === "up"} aria-label={t.helpful}
-          className={`grid h-11 w-11 place-items-center rounded-full ${vote === "up" ? "bg-ok-soft text-ok" : "bg-surface-2"}`}>
-          <ThumbsUp aria-hidden className="h-4 w-4" />
-        </button>
-        <button onClick={() => { setVote("down"); sendVote("down"); }} aria-pressed={vote === "down"} aria-label={t.notHelpful}
-          className={`grid h-11 w-11 place-items-center rounded-full ${vote === "down" ? "bg-danger-soft text-danger" : "bg-surface-2"}`}>
-          <ThumbsDown aria-hidden className="h-4 w-4" />
-        </button>
-        {typeof navigator !== "undefined" && "share" in navigator && (
-          <button onClick={() => navigator.share({ title: "SushrutAI", text: `${a.reply}\n\n${t.disclaimerShort}` }).catch(() => {})}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[0.875rem] font-semibold">
-            <Share2 aria-hidden className="h-4 w-4" />{t.share}
-          </button>
-        )}
-      </div>
+      {/* 6. Footer Trust */}
+      {isConcluded && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {kind === "symptoms" && <ConfidencePill level={confidenceOf(a)} />}
+            {a.tier && <PrivacyBadge local={a.tier === "L"} />}
+            {a.clinical?.encounter_id && (
+              <Link href="/context" className="rounded-full bg-surface-2 px-3 py-1 text-[0.8125rem] font-semibold hover:bg-border">
+                {t.navContext} →
+              </Link>
+            )}
+          </div>
+          <SourceList sources={a.citations ?? []} consulted={s?.consulted ?? []} />
+        </>
+      )}
     </article>
   );
 }
