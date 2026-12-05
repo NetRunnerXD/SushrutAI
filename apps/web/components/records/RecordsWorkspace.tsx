@@ -1,5 +1,6 @@
 "use client";
 
+import { previewPdf } from "@/components/PdfPreview";
 import dynamic from "next/dynamic";
 
 import { Activity, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FlaskConical, FolderOpen, HeartPulse, History, ImageUp, Network, NotebookPen, Pill, Plus, ScanLine, Sparkles, Users, Volume2 } from "lucide-react";
@@ -24,6 +25,7 @@ import { fill, useI18n, bcp47 } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
 import { ScanViewer } from "@/components/ScanViewer";
 import { ScreeningCard } from "@/components/ScreeningCard";
+import { ImageFindingsCard } from "@/components/ImageFindingsCard";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
 
 type Tab = "context" | "status" | "library" | "labs" | "timeline" | "encounters" | "images" | "vitals" | "family" | "insights";
@@ -77,7 +79,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
   const [onlyAbn, setOnlyAbn] = useState(false);
   const [vitals, setVitals] = useState<any[]>([]);
   const [vin, setVin] = useState<Record<string, string>>({});
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(() => params.get("add") === "1");
   const [busy, setBusy] = useState<string | null>(null);
   const [lab, setLab] = useState<any>(null);
   const [imgRes, setImgRes] = useState<any>(null);
@@ -90,6 +92,11 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
     api<any[]>("/me/vitals").then(setVitals).catch(() => {});
   };
   useEffect(load, []);
+  const urlTab = params.get("view") === "context" ? "context" : (params.get("tab") as Tab | null);
+  useEffect(() => {
+    if (urlTab && TABS.includes(urlTab)) setTabState(urlTab);
+    if (params.get("add") === "1") setAddOpen(true);
+  }, [urlTab, params]);
 
   async function readLab(documentId: string) {
     setBusy("lab"); setMsg(null);
@@ -131,15 +138,17 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
     setTab(kind === "lab" ? "labs" : "images");
     run(w.u.id, kind).catch((e: any) => setMsg(e.message));
   };
-  // a document already uploaded elsewhere (attached in chat): read it straight away
+  // a document already uploaded (attached in chat, or opened from the library): read it straight away
+  const docParam = params.get("doc");
   useEffect(() => {
-    const doc = params.get("doc");
+    const doc = docParam;
     if (!doc || startedDoc.current === doc) return; // effects run twice in development: read once
     startedDoc.current = doc;
-    if (tab === "labs") readLab(doc);
-    if (tab === "images") describeImage(doc);
+    const where = urlTab ?? tab;
+    if (where === "labs") readLab(doc);
+    if (where === "images") describeImage(doc);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [docParam]);
   async function saveVitals(e: React.FormEvent) {
     e.preventDefault();
     const body = Object.entries(vin).filter(([, v]) => v).map(([type, value]) => ({ type, value: Number(value) }));
@@ -212,6 +221,11 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
     ["family", "Family", Users],
     ["insights", "Insights", Sparkles],
   ];
+  const GROUPS: { key: string; label: string; tabs: Tab[] }[] = [
+    { key: "docs", label: (t as any).recordsGroupDocs || "Documents", tabs: ["library", "labs", "images"] },
+    { key: "track", label: (t as any).recordsGroupTrack || "Tracking", tabs: ["vitals", "timeline", "encounters"] },
+    { key: "over", label: (t as any).recordsGroupOverview || "Overview", tabs: ["status", "context", "insights", "family"] },
+  ];
   const readTest = (hist: any[]) => {
     const l = hist[hist.length - 1];
     const word = l.flag === "H" ? t.flagHigh : l.flag === "L" ? t.flagLow : l.flag === "N" ? t.flagNormal : "";
@@ -233,27 +247,36 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="stage-page mx-auto max-w-6xl space-y-4 desk:max-w-none">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        {!embedded && <PageTitle sub={t.recordsHelp}>{t.recordsTitle}</PageTitle>}
-        {embedded && <h2 className="text-[0.75rem] font-extrabold uppercase tracking-[0.16em] text-muted">{(t as any).recordsSections || t.recordsTitle}</h2>}
+      {!embedded && <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle sub={t.recordsHelp}>{t.recordsTitle}</PageTitle>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={Download} onClick={() => downloadFile("/records/report.pdf", "sushrutai-medical-report.pdf")}>
+          <Button variant="secondary" icon={Download} onClick={() => previewPdf("/records/history-export", "sushrutai-medical-report.pdf")}>
             <span className="max-sm:sr-only">PDF Report</span></Button>
           <Button variant="secondary" icon={Download} onClick={() => downloadFile("/me/export/fhir", "sushrutai-health-record.json")}>
             <span className="max-sm:sr-only">{t.exportFhir}</span></Button>
         </div>
-      </div>
+      </div>}
 
-      <div role="tablist" aria-label={t.recordsTitle} className="orb-tabs">
-        {tabs.filter(([k]) => !(embedded && k === "family")).map(([k, label, Icon, count]) => (
-          <button key={k} role="tab" aria-selected={tab === k} id={`rt-${k}`} aria-controls={`rp-${k}`} onClick={() => setTab(k)}
-            className={`orb-tab relative ${tab === k ? "is-on" : ""}`}>
-            <Icon aria-hidden className="h-4 w-4" />{label}
-            {!!count && <span aria-label={fill(t.abnormalCount, { n: count })}
-              className="absolute end-1.5 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-bold text-on-tone sm:static">{count}</span>}
-          </button>
-        ))}
-      </div>
+      <div className="rw">
+      {/* Sections in three groups: what you have (documents), what changes over time (tracking), and what it adds up
+          to (overview). A side column from 1024px, one scrolling row on smaller screens. */}
+      <nav className="rw-nav" aria-label={t.recordsTitle}>
+        <div role="tablist" aria-orientation="vertical" className="rw-tabs">
+          {GROUPS.map((g) => (
+            <div key={g.key} role="presentation" className="rw-group">
+              <p className="rw-group-h" role="presentation">{g.label}</p>
+              {g.tabs.map((k) => tabs.find(([x]) => x === k)).filter((x): x is (typeof tabs)[number] => !!x && !(embedded && x[0] === "family")).map(([k, label, Icon, count]) => (
+                <button key={k} role="tab" aria-selected={tab === k} id={`rt-${k}`} aria-controls={`rp-${k}`} onClick={() => setTab(k)}
+                  className={`rw-tab ${tab === k ? "is-on" : ""}`}>
+                  <Icon aria-hidden className="rw-tab-ico" /><span className="rw-tab-label">{label}</span>
+                  {!!count && <span aria-label={fill(t.abnormalCount, { n: count })} className="rw-count">{count}</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </nav>
+      <div className="rw-panel">
       {msg && <Banner tone={[t.saved, t.valuesSaved, t.reportDeleted].includes(msg) ? "success" : "warning"}>{msg}</Banner>}
       {check && (
         <ImageCheckBanner issue={check.issue} accept={check.kind === "lab" ? "image/*,application/pdf" : "image/*"}
@@ -407,12 +430,13 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
               imgRes.supported ? (
                 <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
                   <Card className="min-w-0 lg:sticky lg:top-24">
-                    {imgDoc && <ScanViewer docId={imgDoc} findings={imgRes.screening?.flagged ?? []}
+                    {imgDoc && <ScanViewer docId={imgDoc} findings={imgRes.findings ?? imgRes.screening?.flagged ?? []}
                       label={`${t.images}: ${imgRes.modality.replace("_", " ")}`} />}
                   </Card>
                   <div className="min-w-0 space-y-3">
                     <Banner tone="warning" title={t.radiologistNeeded} />
                     {imgRes.low_confidence_warning && <Banner tone="warning">{imgRes.low_confidence_warning}</Banner>}
+                    {imgRes.findings && <ImageFindingsCard findings={imgRes.findings} quality={imgRes.image_quality} modality={imgRes.modality} />}
                     {imgRes.screening && <ScreeningCard s={imgRes.screening} />}
                     <Card className="space-y-2">
                       <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-muted">{imgRes.modality.replace("_", " ")}</p>
@@ -476,6 +500,8 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
           </div>
         )}
       </section>
+      </div>
+      </div>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
+import { previewPdf } from "@/components/PdfPreview";
 import { Bell, Download, Network, Search, ShieldCheck, Sparkles, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { api, downloadFile, switchProfile } from "@/lib/api";
+import { api, switchProfile } from "@/lib/api";
 import { flushOfflineQueue, getOfflineSyncStatus } from "@/lib/offlineSync";
 
 export function FamilyNetworkPanel() {
@@ -108,7 +109,7 @@ export function InsightsAndSummariesPanel() {
       <Card>
         <CardHeader icon={Download} title="Doctor-Friendly PDF Report & Sync Status" level={2} />
         <div className="flex flex-wrap items-center gap-3">
-          <Button icon={Download} onClick={() => downloadFile("/records/report.pdf", "sushrutai-medical-report.pdf")}>
+          <Button icon={Download} onClick={() => previewPdf("/records/history-export", "sushrutai-medical-report.pdf")}>
             Download Doctor PDF Report
           </Button>
           <span className="rounded-full bg-surface-2 px-3 py-1.5 text-[0.875rem] font-semibold">

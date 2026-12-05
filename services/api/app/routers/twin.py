@@ -225,6 +225,9 @@ async def delete_conversation_summary(
     await scope_to(db, cu.id, cu.account_id)
 
 
+# "/records/history-export" is the address the app uses: ad and privacy blockers drop requests to paths like
+# ".../report.pdf", and the browser then says only "Failed to fetch". The old path stays for anything that saved it.
+@router.get("/records/history-export")
 @router.get("/records/report.pdf")
 async def download_medical_history_pdf(
     member_id: str | None = Query(default=None),
@@ -242,3 +245,26 @@ async def download_medical_history_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="sushrutai-medical-report-{target.id[:8]}.pdf"'},
     )
+
+
+@router.get("/records/history-export/preview")
+async def preview_medical_history(
+    member_id: str | None = Query(default=None),
+    cu: CurrentUser = Depends(current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The same report as page pictures (shown like the patient card), plus the PDF itself for Download: one
+    generation for both."""
+    import base64
+
+    import pymupdf
+
+    if "core_service" not in await active_purposes(db, cu.account_id):
+        raise HTTPException(403, "Consent 'core_service' is required")
+    target = await _resolve_target_cu(db, cu, member_id)
+    pdf = await generate_medical_history_pdf(db, target)
+    await scope_to(db, cu.id, cu.account_id)
+    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
+        # 2x: sharp on phones and high-density screens (an A4 page becomes 1190 x 1684)
+        pages = [base64.b64encode(p.get_pixmap(dpi=144).tobytes("png")).decode() for p in doc]
+    return {"pages": pages, "pdf": base64.b64encode(pdf).decode()}

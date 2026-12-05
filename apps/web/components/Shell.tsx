@@ -19,6 +19,7 @@ import { useUiMode } from "@/lib/ui-mode";
 import { OrbLayer } from "./orb/OrbStage";
 import { LogoSplash } from "./LogoSplash";
 import { BackendGate } from "./BackendGate";
+import { PdfPreviewHost } from "./PdfPreview";
 import { useBackendReady } from "@/lib/backend-ready";
 import { BottomBar, RailNav } from "./nav/BottomBar";
 import { isTabScreen, tabIdOf } from "@/lib/nav";
@@ -46,6 +47,8 @@ function Inner({ children }: { children: ReactNode }) {
   const [localOnly, setLocalOnly] = useState(true);
   const isWelcome = path.startsWith("/welcome");
   const isAsk = path === "/ask" || path.startsWith("/ask/");
+  // Health is a records workspace (section nav + library + preview): it gets the room a big screen has
+  const pageMax = path === "/health" ? "max-w-[1200px] desk:max-w-[1600px]" : "max-w-[1200px]";
   const { prefs } = usePrefs();
   const mode = useUiMode();
   const wake = useBackendReady();
@@ -72,6 +75,11 @@ function Inner({ children }: { children: ReactNode }) {
   const [barAway, setBarAway] = useState(false);
 
   useEffect(() => { setBarAway(false); }, [tab, onTab]);
+  // A new page starts at its top: the pages share one scroller, which otherwise kept the last page's position
+  useLayoutEffect(() => {
+    const sc = document.querySelector(".stage-body");
+    if (sc) sc.scrollTop = 0;
+  }, [path]);
   useEffect(() => {
     const sc = document.querySelector(".stage-body");
     if (!sc) return;
@@ -88,7 +96,9 @@ function Inner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const on = () => {
-      if (path === "/ask" || path.startsWith("/ask/")) return;
+      // The Ask page handles the tap itself (it toggles the voice); anywhere else, including the symptom check
+      // under /ask/, the tap opens Ask in live voice. This is the only navigating handler, so taps never race.
+      if (path === "/ask") return;
       router.push("/ask?live=1");
     };
     window.addEventListener("sushrut:orb-tap", on);
@@ -112,56 +122,12 @@ function Inner({ children }: { children: ReactNode }) {
     })();
   }, [isWelcome, wake.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pendingVtResolve = useRef<(() => void) | null>(null);
-
-  useLayoutEffect(() => {
-    if (pendingVtResolve.current) {
-      pendingVtResolve.current();
-      pendingVtResolve.current = null;
-    }
-  }, [children]);
-
   useEffect(() => {
     if (!chosen && !isWelcome) router.replace("/welcome");
   }, [chosen, isWelcome, router]);
 
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
-      let url: URL;
-      try { url = new URL(a.href, location.href); } catch { return; }
-      if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return;
-      const reduce = document.documentElement.getAttribute("data-motion") === "reduce"
-        || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (reduce || typeof document.startViewTransition !== "function") return;
-      e.preventDefault();
-      const href = url.pathname + url.search + url.hash;
-      try {
-        const vt = document.startViewTransition(
-          () =>
-            new Promise<void>((resolve) => {
-              pendingVtResolve.current?.();
-              pendingVtResolve.current = resolve;
-              router.push(href);
-              window.setTimeout(() => {
-                if (pendingVtResolve.current === resolve) {
-                  pendingVtResolve.current = null;
-                  resolve();
-                }
-              }, 1500);
-            }),
-        );
-        vt.finished.catch(() => {});
-      } catch {
-        router.push(href);
-      }
-    };
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [router]);
+  // Links navigate natively and the new page appears at once. Clicks used to be wrapped in a View Transition
+  // that froze the old page until the new route rendered (up to 1.5 s) and then cross-faded for 300 ms.
 
   if (isWelcome) return (
     <>
@@ -169,6 +135,7 @@ function Inner({ children }: { children: ReactNode }) {
       <OrbLayer />
       <LogoSplash />
       <BackendGate />
+      <PdfPreviewHost />
     </>
   );
 
@@ -193,19 +160,22 @@ function Inner({ children }: { children: ReactNode }) {
         <Link href="/" className="mb-6 grid h-12 w-12 place-items-center" aria-label="SushrutAI home">
           <LogoMark className="h-10 w-10" />
         </Link>
-        <RailNav tab={tab} />
+        <RailNav tab={tab} askOn={isAsk} />
         <div className="rail-sos"><SOSButton /></div>
       </aside>
 
       <div className="stage-main">
+        {/* One top bar for every page. On Ask the chat's own header (its name, the assistant's status and the chat
+            tools) is portalled into #stage-top-slot and the wordmark slides away to make room (globals.css, "top bar
+            on Ask"); leaving Ask slides it back. */}
         <header className="stage-top sticky top-0 z-20 print:hidden border-b border-border/60 bg-bg">
-          <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-3 py-2 sm:px-4 lg:px-8">
-            <Link href="/" className="flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-[14px]" aria-label="Sushrut AI home">
-              <LogoMark className="h-10 w-10 lg:hidden" />
-              <span className="display truncate text-[1.25rem] lg:text-[1.5rem]">Sushrut AI</span>
+          <div className={`stage-top-row mx-auto flex ${pageMax} items-center gap-2 px-3 py-2 sm:px-4 lg:px-8`}>
+            <Link href="/" className="stage-brand flex min-h-12 shrink-0 items-center gap-2 rounded-[14px]" aria-label="Sushrut AI home">
+              <LogoMark className="stage-brand-mark h-10 w-10 lg:hidden" />
+              <span className="stage-brand-word display truncate text-[1.25rem] lg:text-[1.5rem]">Sushrut AI</span>
             </Link>
-            <div className="flex-1" />
-            {path !== "/" && <LanguageButton />}
+            <div id="stage-top-slot" className="stage-top-slot" />
+            {path !== "/" && <span className="stage-lang"><LanguageButton /></span>}
             <span className="sos-compact lg:hidden"><SOSButton compact /></span>
           </div>
           <ProfileBanner />
@@ -220,8 +190,8 @@ function Inner({ children }: { children: ReactNode }) {
             centred inside it. Padding keeps the floating tab bar from covering content. */}
         <main id="main" tabIndex={-1}
           className={`stage-body w-full flex-1 print:p-0 ${isAsk ? "ask-screen pb-0" : path === "/" ? "today-screen pb-0" : onTab ? "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12" : "pb-8 lg:pb-12"}`}>
-          <div className={`mx-auto w-full min-w-0 max-w-[1200px] px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip" : ""}`}>
-            <TabKeep tab={tab} ready={ready && !error}>{content}</TabKeep>
+          <div className={`mx-auto w-full min-w-0 ${pageMax} px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip" : ""}`}>
+            <TabKeep tab={tab} path={path} ready={ready && !error}>{content}</TabKeep>
           </div>
         </main>
 
@@ -231,6 +201,7 @@ function Inner({ children }: { children: ReactNode }) {
       <OrbLayer />
       <LogoSplash />
       <BackendGate />
+      <PdfPreviewHost />
       <DoseNotifier />
       <ServiceAlert />
     </div>
@@ -243,16 +214,18 @@ export function LogoMark({ className = "" }: { className?: string }) {
 }
 
 /** Keep visited tab roots mounted so returning to Today/Health/Meds/Me restores scroll and form state. */
-function TabKeep({ tab, ready, children }: { tab: string | null; ready: boolean; children: ReactNode }) {
+/* Every page change plays one short entrance (.page-enter in globals.css): the new page is on screen at once and
+   settles in over ~0.4 s, so nothing waits on the old page. Kept tab pages replay it when they are shown again,
+   because an animation restarts when its element comes back from display: none. */
+function TabKeep({ tab, path, ready, children }: { tab: string | null; path: string; ready: boolean; children: ReactNode }) {
   const cache = useRef<Map<string, ReactNode>>(new Map());
   // Only cache a ready page — otherwise the first skeleton paint is frozen forever.
   if (tab && ready && !cache.current.has(tab)) cache.current.set(tab, children);
-  if (!tab) return <>{children}</>;
-  if (tab && !cache.current.has(tab)) return <>{children}</>;
+  if (!tab || !cache.current.has(tab)) return <div key={`p:${path}`} className="page-enter">{children}</div>;
   return (
     <>
       {[...cache.current.entries()].map(([k, node]) => (
-        <div key={k} hidden={k !== tab} style={{ display: k === tab ? undefined : "none" }}>
+        <div key={k} className="page-enter" hidden={k !== tab} style={{ display: k === tab ? undefined : "none" }}>
           {node}
         </div>
       ))}
