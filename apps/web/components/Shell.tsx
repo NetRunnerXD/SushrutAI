@@ -3,7 +3,7 @@
 import { WifiOff } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, Suspense } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode, Suspense } from "react";
 import { api, ensureSession } from "@/lib/api";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { PrefsProvider, usePrefs } from "@/lib/prefs";
@@ -191,7 +191,10 @@ function Inner({ children }: { children: ReactNode }) {
         <main id="main" tabIndex={-1}
           className={`stage-body w-full flex-1 print:p-0 ${isAsk ? "ask-screen pb-0" : path === "/" ? "today-screen pb-0" : onTab ? "pb-[calc(1.25rem+var(--nav-h)+env(safe-area-inset-bottom))] lg:pb-12" : "pb-8 lg:pb-12"}`}>
           <div className={`mx-auto w-full min-w-0 ${pageMax} px-4 pt-5 md:px-6 lg:px-8 lg:pt-8 print:p-0 ${isAsk ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip" : ""}`}>
-            <TabKeep tab={tab} path={path} ready={ready && !error}>{content}</TabKeep>
+            {/* One copy of the page. A tab cache used to keep a wrapper per visited tab, but `children` is the router's
+                slot and always renders the current page, so every visited tab mounted it again: each page's requests
+                ran once per tab visited, and a few tab switches hit the server's rate limit. */}
+            <div key={`p:${path}`} className="page-enter">{content}</div>
           </div>
         </main>
 
@@ -217,22 +220,6 @@ export function LogoMark({ className = "" }: { className?: string }) {
 /* Every page change plays one short entrance (.page-enter in globals.css): the new page is on screen at once and
    settles in over ~0.4 s, so nothing waits on the old page. Kept tab pages replay it when they are shown again,
    because an animation restarts when its element comes back from display: none. */
-function TabKeep({ tab, path, ready, children }: { tab: string | null; path: string; ready: boolean; children: ReactNode }) {
-  const cache = useRef<Map<string, ReactNode>>(new Map());
-  // Only cache a ready page — otherwise the first skeleton paint is frozen forever.
-  if (tab && ready && !cache.current.has(tab)) cache.current.set(tab, children);
-  if (!tab || !cache.current.has(tab)) return <div key={`p:${path}`} className="page-enter">{children}</div>;
-  return (
-    <>
-      {[...cache.current.entries()].map(([k, node]) => (
-        <div key={k} className="page-enter" hidden={k !== tab} style={{ display: k === tab ? undefined : "none" }}>
-          {node}
-        </div>
-      ))}
-    </>
-  );
-}
-
 export function Shell({ children }: { children: ReactNode }) {
   return (
     <PrefsProvider>
