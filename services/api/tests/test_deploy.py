@@ -19,7 +19,10 @@ def test_neon_url_becomes_asyncpg_with_tls():
 
 
 def test_rate_limits(monkeypatch):
+    from app.config import get_settings
+
     monkeypatch.setenv("RATE_LIMIT_TEST", "1")
+    monkeypatch.setattr(get_settings(), "rate_limit_per_min", 120)  # as deployed, whatever the local .env says
     rl = RateLimiter()
     t = 1000.0
     # sign-in: 10 per minute per visitor

@@ -13,6 +13,9 @@ from app.routers import (
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# httpx logs every request URL at INFO, and Google's API takes its key in the URL (?key=...): keep keys out of logs
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 
 @asynccontextmanager
@@ -40,8 +43,6 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="SushrutAI API", version=__version__, lifespan=lifespan,
               description="Voice-first, local-first health information assistant for India. "
                           "Not a substitute for professional medical advice.")
-app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",")],
-                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
 @app.middleware("http")
@@ -68,6 +69,25 @@ async def rate_limit(request, call_next):
         return JSONResponse({"detail": "Too many requests — please wait a moment and try again."}, status_code=429,
                             headers={"Retry-After": str(wait)})
     return await call_next(request)
+
+
+@app.middleware("http")
+async def readable_errors(request, call_next):
+    """An unexpected error becomes a JSON 500 here, inside the CORS layer. Left to Starlette it is answered outside
+    CORS, without the headers, and the browser reports only "Failed to fetch" (as if the server were down)."""
+    from fastapi.responses import JSONResponse
+
+    try:
+        return await call_next(request)
+    except Exception:
+        logging.getLogger("sushrut.errors").exception("%s %s failed", request.method, request.url.path)
+        return JSONResponse({"detail": "Something went wrong on the server. Please try again."}, status_code=500)
+
+
+# Added last so it wraps the middleware above: a 429 or 500 from them still carries the CORS headers, so the
+# browser shows the reason instead of an unreadable "Failed to fetch".
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",")],
+                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
 API = "/api/v1"
