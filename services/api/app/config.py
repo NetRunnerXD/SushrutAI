@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     sarvam_api_key: str = ""
     # Gemini (Google AI Studio key): the "Gemini" answer model. Flash-Lite has the larger free daily quota.
     gemini_api_key: str = ""
+    # Where Gemini calls go. Google refuses some server regions ("User location is not supported"), so the hosted API
+    # sends them through services/gemini-relay in a served region; the shared secret keeps the relay private.
+    gemini_base_url: str = "https://generativelanguage.googleapis.com"
+    gemini_relay_secret: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fast_model: str = "gemini-3.5-flash-lite"
     # prescriptions, lab reports and X-rays (app/llm/gemini_vision.py): one fixed model, no fallback to others

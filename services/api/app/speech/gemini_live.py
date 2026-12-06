@@ -20,8 +20,7 @@ from app.safety.red_flags import check
 
 log = logging.getLogger("sushrut.gemini_live")
 
-LIVE_URL = ("wss://generativelanguage.googleapis.com/ws/"
-            "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
+LIVE_PATH = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 
 _BCP = {
     "en": "en-IN", "hi": "hi-IN", "bn": "bn-IN", "ta": "ta-IN", "te": "te-IN", "mr": "mr-IN",
@@ -1228,7 +1227,9 @@ async def connect_live(
     key = get_settings().gemini_api_key
     if not key:
         raise RuntimeError("GEMINI_API_KEY not set")
-    ws = await websockets.connect(f"{LIVE_URL}?key={key}", max_size=8_000_000, open_timeout=20)
+    from app.llm.gemini_host import gemini_ws_url, relay_headers
+    ws = await websockets.connect(f"{gemini_ws_url(LIVE_PATH)}?key={key}", max_size=8_000_000, open_timeout=20,
+                                  additional_headers=relay_headers())
     session = LiveSession(ws=ws, mode=mode, lang=lang)
     await session.send_setup(
         model, target_lang=target_lang, sos_enabled=sos_enabled,

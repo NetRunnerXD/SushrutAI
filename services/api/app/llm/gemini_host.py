@@ -1,0 +1,47 @@
+"""Where the API sends Gemini calls: Google directly, or a relay in a region Google serves (see
+services/gemini-relay). Every Gemini request builds its address and headers here."""
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from app.config import get_settings
+
+log = logging.getLogger("sushrut.gemini_host")
+
+
+def gemini_url(path: str) -> str:
+    """`path` starts with a slash, e.g. "/v1beta/models/x:generateContent"."""
+    return get_settings().gemini_base_url.rstrip("/") + path
+
+
+def gemini_ws_url(path: str) -> str:
+    base = get_settings().gemini_base_url.rstrip("/")
+    return "wss://" + base.split("://", 1)[1] + path if base.startswith("https://") else         "ws://" + base.split("://", 1)[-1] + path
+
+
+def relay_headers() -> dict[str, str]:
+    secret = get_settings().gemini_relay_secret
+    return {"X-Relay-Secret": secret} if secret else {}
+
+
+def using_relay() -> bool:
+    return "generativelanguage.googleapis.com" not in get_settings().gemini_base_url
+
+
+async def keep_relay_awake(stop: asyncio.Event, every: float = 600) -> None:
+    """A free Render service sleeps after 15 idle minutes and takes most of a minute to wake: ping the relay when
+    the API starts and every 10 minutes while it is awake, so a Gemini call never waits on it."""
+    if not using_relay():
+        return
+    import httpx
+    while not stop.is_set():
+        try:
+            async with httpx.AsyncClient(timeout=90) as c:
+                await c.get(gemini_url("/healthz"))
+        except httpx.HTTPError as e:
+            log.warning("Gemini relay not reachable: %s", type(e).__name__)
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=every)
+        except asyncio.TimeoutError:
+            pass

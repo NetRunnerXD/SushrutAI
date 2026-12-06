@@ -20,6 +20,7 @@ from typing import Any, Callable
 import httpx
 
 from app.config import get_settings
+from app.llm.gemini_host import gemini_url, relay_headers
 from app.security.pii import scrub
 
 log = logging.getLogger("sushrut.llm")
@@ -368,8 +369,9 @@ async def _read_openai_stream(response: httpx.Response, on_token: Callable[[str]
 
 async def _openai_chat(name: str, url: str, key: str, model: str, messages: list[dict], *,
                        schema: dict | None, temperature: float, num_predict: int | None,
-                       on_token: Callable[[str], None] | None, timeout: float) -> str:
-    headers = {"Authorization": f"Bearer {key}"}
+                       on_token: Callable[[str], None] | None, timeout: float,
+                       extra_headers: dict[str, str] | None = None) -> str:
+    headers = {"Authorization": f"Bearer {key}", **(extra_headers or {})}
     formats = _response_formats(schema, model)
     last: ProviderUnavailable | None = None
     for i, fmt in enumerate(formats):
@@ -457,7 +459,6 @@ class Gemini:
 
     tier = "G"
     name = "gemini"
-    base = "https://generativelanguage.googleapis.com/v1beta/openai"
 
     def __init__(self) -> None:
         self.key = get_settings().gemini_api_key
@@ -490,9 +491,10 @@ class Gemini:
         for idx, candidate in enumerate(ready):
             last_one = idx == len(ready) - 1
             try:
-                text = await _openai_chat("Gemini", f"{self.base}/chat/completions", self.key, candidate, msgs,
+                text = await _openai_chat("Gemini", gemini_url("/v1beta/openai/chat/completions"), self.key, candidate, msgs,
                                           schema=schema, temperature=temperature, num_predict=num_predict,
-                                          on_token=on_token, timeout=90 if last_one else 40)
+                                          on_token=on_token, timeout=90 if last_one else 40,
+                                          extra_headers=relay_headers())
                 return LlmResult(text, self.name, candidate, self.tier, int((time.perf_counter() - t0) * 1000), {})
             except ProviderUnavailable as e:
                 last_err = e
@@ -572,12 +574,12 @@ class GeminiAsLocal:
         if not s.gemini_api_key:
             raise _gemini_key_missing()
         out: list[list[float]] = []
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_embed_model}:batchEmbedContents"
+        url = gemini_url(f"/v1beta/models/{s.gemini_embed_model}:batchEmbedContents")
         try:
             async with httpx.AsyncClient(timeout=60) as c:
                 for i in range(0, len(texts), 100):
                     part = texts[i:i + 100]
-                    r = await c.post(url, headers={"x-goog-api-key": s.gemini_api_key}, json={"requests": [
+                    r = await c.post(url, headers={"x-goog-api-key": s.gemini_api_key, **relay_headers()}, json={"requests": [
                         {"model": f"models/{s.gemini_embed_model}", "content": {"parts": [{"text": t[:8000]}]},
                          "outputDimensionality": 1024} for t in part]})
                     if r.status_code >= 400:

@@ -30,6 +30,10 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_BASE_URL       # the relay below: Google refuses Gemini calls from Render's Singapore region
+        value: https://sushrutai-gemini-relay.onrender.com
+      - key: GEMINI_RELAY_SECRET   # the same value as the relay's RELAY_SECRET
+        sync: false
       - key: GEMINI_MODEL          # gemini-3.8-flash timed out on the free tier (Nov 2026); flash-lite is fastest
         value: gemini-3.5-flash
       - key: GEMINI_FAST_MODEL
@@ -40,3 +44,21 @@ services:
         sync: false
       - key: STORAGE_DIR           # uploaded photos; Render's disk is temporary (cleared on restart)
         value: /tmp/sushrut-storage
+
+  # Forwards the API's Gemini calls (HTTPS and the Live WebSocket) from a region Google serves. Stores nothing.
+  - type: web
+    name: sushrutai-gemini-relay
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    rootDir: services/gemini-relay
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn relay:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: RELAY_SECRET
+        sync: false

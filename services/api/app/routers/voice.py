@@ -270,10 +270,11 @@ async def _gemini_tts(text: str, lang: str, gender: str = "female") -> dict | No
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}},
         },
     }
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_tts_model}:generateContent"
+    from app.llm.gemini_host import gemini_url, relay_headers
+    url = gemini_url(f"/v1beta/models/{s.gemini_tts_model}:generateContent")
     try:
         async with httpx.AsyncClient(timeout=60) as c:
-            r = await c.post(url, params={"key": s.gemini_api_key}, json=body)
+            r = await c.post(url, params={"key": s.gemini_api_key}, headers=relay_headers(), json=body)
     except httpx.HTTPError as e:
         log.warning("Gemini TTS failed: %s", e)
         return None

@@ -29,10 +29,11 @@ import httpx
 from PIL import Image, ImageOps
 
 from app.config import get_settings
+from app.llm.gemini_host import gemini_url, relay_headers
 from app.llm.providers import ProviderUnavailable, parse_json_loose
 
 log = logging.getLogger("sushrut.gemini_vision")
-URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+URL = "/v1beta/models/{model}:generateContent"  # under the Gemini base (app/llm/gemini_host.py)
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
 _client: httpx.AsyncClient | None = None
@@ -113,7 +114,8 @@ async def read_json(prompt: str, b64: str, schema: dict, *, max_tokens: int = 40
         await _slot()
         wait = 1.0 * (2 ** i)
         try:
-            r = await _http().post(URL.format(model=m), headers={"x-goog-api-key": s.gemini_api_key}, json=body)
+            r = await _http().post(gemini_url(URL.format(model=m)),
+                                   headers={"x-goog-api-key": s.gemini_api_key, **relay_headers()}, json=body)
         except httpx.HTTPError as e:
             last = f"{type(e).__name__}: {e}"
         else:

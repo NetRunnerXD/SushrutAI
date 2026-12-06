@@ -35,9 +35,12 @@ async def lifespan(_: FastAPI):
     profile()  # read once: RAM, GPU memory, cores (shown in Settings)
     stop = asyncio.Event()
     task = asyncio.create_task(housekeeping(stop))  # releases idle speech / translation models
+    from app.llm.gemini_host import keep_relay_awake
+    relay = asyncio.create_task(keep_relay_awake(stop))  # wakes the Gemini relay with the API (when one is set)
     yield
     stop.set()
     task.cancel()
+    relay.cancel()
 
 
 app = FastAPI(title="SushrutAI API", version=__version__, lifespan=lifespan,
