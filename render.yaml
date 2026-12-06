@@ -32,8 +32,11 @@ services:
         sync: false
       - key: GEMINI_BASE_URL       # the relay below: Google refuses Gemini calls from Render's Singapore region
         value: https://sushrutai-gemini-relay.onrender.com
-      - key: GEMINI_RELAY_SECRET   # the same value as the relay's RELAY_SECRET
-        sync: false
+      - key: GEMINI_RELAY_SECRET   # read from the relay, where Render generated it
+        fromService:
+          type: web
+          name: sushrutai-gemini-relay
+          envVarKey: RELAY_SECRET
       - key: GEMINI_MODEL          # gemini-3.8-flash timed out on the free tier (Nov 2026); flash-lite is fastest
         value: gemini-3.5-flash
       - key: GEMINI_FAST_MODEL
@@ -60,5 +63,5 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
-      - key: RELAY_SECRET
-        sync: false
+      - key: RELAY_SECRET          # shared with the API (GEMINI_RELAY_SECRET); Render generates it
+        generateValue: true
