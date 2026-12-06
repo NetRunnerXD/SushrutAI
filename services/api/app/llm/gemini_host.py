@@ -35,6 +35,20 @@ async def keep_relay_awake(stop: asyncio.Event, every: float = 600) -> None:
     if not using_relay():
         return
     import httpx
+    s = get_settings()
+    if s.gemini_api_key:
+        # one check of the whole path at startup (API -> relay -> Google, secret and key), so the logs say at once
+        # whether Gemini works from here; listing a model costs no generation quota
+        try:
+            async with httpx.AsyncClient(timeout=90) as c:
+                r = await c.get(gemini_url("/v1beta/models"), params={"pageSize": 1},
+                                headers={"x-goog-api-key": s.gemini_api_key, **relay_headers()})
+            if r.status_code == 200:
+                log.info("Gemini via relay: ok")
+            else:
+                log.warning("Gemini via relay: HTTP %s %s", r.status_code, r.text[:200].replace(s.gemini_api_key, "***"))
+        except httpx.HTTPError as e:
+            log.warning("Gemini via relay: %s", type(e).__name__)
     while not stop.is_set():
         try:
             async with httpx.AsyncClient(timeout=90) as c:
