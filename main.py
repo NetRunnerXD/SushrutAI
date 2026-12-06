@@ -54,9 +54,17 @@ def fail(msg: str) -> None:
     say("main", f"\033[31m{msg}\033[0m")
 
 
+# On Windows, uvicorn --reload restarts its worker with a Ctrl+C event, and Windows delivers that to every process on
+# this console, the launcher included. When the API has just said it is reloading, that Ctrl+C is not the user's.
+_reload_seen = 0.0
+
+
 def stream(tag: str, proc: subprocess.Popen, quiet: bool = False) -> None:
+    global _reload_seen
     for raw in iter(proc.stdout.readline, b""):
         line = raw.decode("utf-8", "replace").rstrip()
+        if tag == "api" and "Reloading..." in line:
+            _reload_seen = time.monotonic()
         if line and not quiet:
             say(tag, line)
 
@@ -144,9 +152,10 @@ class Procs:
     def __init__(self) -> None:
         self.items: list[tuple[str, subprocess.Popen]] = []
 
-    def start(self, tag: str, cmd: list[str], cwd: Path, env: dict | None = None, quiet: bool = False) -> subprocess.Popen:
+    def start(self, tag: str, cmd: list[str], cwd: Path, env: dict | None = None, quiet: bool = False,
+              own_group: bool = True) -> subprocess.Popen:
         kw: dict = {}
-        if IS_WIN:  # own process group: Ctrl+C reaches only this script, which then stops the whole tree
+        if IS_WIN and own_group:  # own process group: Ctrl+C reaches only this script, which then stops the whole tree
             kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         else:
             kw["start_new_session"] = True
@@ -259,7 +268,10 @@ def start_api(procs: Procs, reload: bool, lan: list[str]) -> bool:
     if reload:
         cmd += ["--reload", "--reload-dir", "app"]
     say("api", "starting API (first start loads speech models, ~20 s)")
-    p = procs.start("api", cmd, API_DIR, env={"HF_HUB_OFFLINE": "1", "PYTHONIOENCODING": "utf-8", "CORS_ORIGINS": origins})
+    # With --reload on Windows, uvicorn restarts its worker by sending Ctrl+C. A new process group ignores Ctrl+C, so
+    # the old worker would never stop and the API would never reload: the API shares this console instead.
+    p = procs.start("api", cmd, API_DIR, env={"HF_HUB_OFFLINE": "1", "PYTHONIOENCODING": "utf-8", "CORS_ORIGINS": origins},
+                    own_group=not reload)
     return wait_for(lambda: http_ok(f"http://127.0.0.1:{API_PORT}/healthz"), 120, "API", p)
 
 
@@ -371,7 +383,8 @@ def main() -> int:
     env = load_env()
     procs = Procs()
     stop = threading.Event()
-    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    interrupted = threading.Event()  # Ctrl+C: the user's, or a reload's (see _reload_seen)
+    signal.signal(signal.SIGINT, lambda *_: (interrupted.set(), stop.set()))
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, lambda *_: stop.set())
 
@@ -416,7 +429,17 @@ def main() -> int:
         if not procs.items:
             return 0
 
-        while not stop.is_set():
+        while True:
+            if stop.is_set():
+                if not interrupted.is_set():
+                    break  # SIGTERM
+                # give the API's "Reloading..." line a moment to arrive, then decide whose Ctrl+C it was
+                time.sleep(1)
+                if time.monotonic() - _reload_seen > 5:
+                    break
+                interrupted.clear()
+                stop.clear()
+                continue
             dead = procs.died()
             if dead:
                 fail(f"{dead} stopped unexpectedly (see its output above)")

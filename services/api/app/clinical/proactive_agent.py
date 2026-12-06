@@ -24,6 +24,7 @@ from app.models import (
     Document,
     Encounter,
     FollowUpQuestion,
+    LabResult,
     Vital,
 )
 from app.security.auth import CurrentUser
@@ -56,7 +57,7 @@ async def build_proactive_followup_plan(
         .order_by(FollowUpQuestion.priority.asc())
     ))
     for fq in pending_fqs[:3]:
-        q_text = cu.cipher.dec(fq.question_enc)
+        q_text = cu.cipher.dec(fq.question_text_enc)
         items.append({
             "id": f"fq:{fq.id}",
             "kind": "pending_question",
@@ -67,24 +68,28 @@ async def build_proactive_followup_plan(
         })
 
     # 2. Pending / unconfirmed Lab Reports
+    # a report counts as reviewed once it is marked reviewed or its values were saved (as the reports list shows it)
     docs = list(await db.scalars(
-        select(Document).where(Document.user_id == cu.id, Document.kind == "lab_report")
+        select(Document).where(Document.user_id == cu.id, Document.kind == "lab_report", Document.reviewed_at.is_(None))
+        .order_by(Document.uploaded_at.desc())
     ))
-    for doc in docs[:3]:
-        if not getattr(doc, "confirmed_at", None):
-            items.append({
-                "id": f"doc:{doc.id}",
-                "kind": "pending_report",
-                "priority": "medium",
-                "title": _msg(lang, "Pending lab report confirmation", "ল্যাব রিপোর্ট নিশ্চিতকরণ বাকি", "लैब रिपोर्ट की पुष्टि बाकी"),
-                "message": _msg(
-                    lang,
-                    "Please review and confirm your uploaded lab report values.",
-                    "আপলোড করা ল্যাব রিপোর্টের মানগুলো যাচাই করে নিশ্চিত করুন।",
-                    "अपलोड की गई लैब रिपोर्ट के मान जांच कर पुष्टि करें।",
-                ),
-                "document_id": doc.id,
-            })
+    saved = set(await db.scalars(
+        select(LabResult.document_id).where(LabResult.user_id == cu.id, LabResult.document_id.is_not(None))
+    ))
+    for doc in [d for d in docs if d.id not in saved][:3]:
+        items.append({
+            "id": f"doc:{doc.id}",
+            "kind": "pending_report",
+            "priority": "medium",
+            "title": _msg(lang, "Pending lab report confirmation", "ল্যাব রিপোর্ট নিশ্চিতকরণ বাকি", "लैब रिपोर्ट की पुष्टि बाकी"),
+            "message": _msg(
+                lang,
+                "Please review and confirm your uploaded lab report values.",
+                "আপলোড করা ল্যাব রিপোর্টের মানগুলো যাচাই করে নিশ্চিত করুন।",
+                "अपलोड की गई लैब रिपोर्ट के मान जांच कर पुष्टि करें।",
+            ),
+            "document_id": doc.id,
+        })
 
     # 3. Appointment / Doctor Follow-Up from recent recommendations
     recs = list(await db.scalars(
