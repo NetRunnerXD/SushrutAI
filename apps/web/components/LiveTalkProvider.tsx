@@ -30,6 +30,7 @@ const Ctx = createContext<LiveTalkCtx | null>(null);
 const TURNS_KEY = (sid: string) => `sushrut.turns.${sid}`;
 
 export function LiveTalkProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const { lang } = useI18n();
   const path = usePathname();
   const { openSOS } = useSOS();
@@ -151,7 +152,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
     if (ctx.onAnswer !== undefined) onAnswerRef.current = ctx.onAnswer;
   }, []);
 
-  const finishLabel = lang === "bn" ? "বলা শেষ" : lang === "hi" ? "बात पूरी" : "Finished";
+  const finishLabel = t.uiFinished;
   const showFloating = !!live.active && !path.startsWith("/ask");
 
   return (
@@ -159,7 +160,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
       {children}
       {showFloating && (
         <aside
-          aria-label="Floating Talk Live"
+          aria-label={t.uiFloatingTalkLive}
           className="fixed bottom-20 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-[22px] border border-brand/35 bg-surface/95 p-3.5 shadow-[0_14px_40px_rgba(15,23,42,0.18)] backdrop-blur-md transition-all sm:bottom-6 sm:right-6"
         >
           <div className="flex items-center justify-between gap-2">
@@ -174,17 +175,17 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
               </span>
               <div>
                 <p className="text-[0.8125rem] font-bold text-text">
-                  {live.processing ? "Thinking…" : "Talk Live Active"}
+                  {live.processing ? "Thinking…" : t.uiTalkLiveActive}
                 </p>
                 <p className="text-[0.7rem] font-medium text-brand">
-                  {speechMode === "elderly" ? "Elderly Mode · Unhurried" : "Listening across tabs"}
+                  {speechMode === "elderly" ? t.uiElderlyModeUnhurried : t.uiListeningAcrossTabs}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={live.stop}
-              aria-label="Stop Talk Live"
+              aria-label={t.uiStopTalkLive}
               className="grid h-8 w-8 place-items-center rounded-full bg-danger-soft/70 text-danger hover:bg-danger-soft"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
@@ -193,7 +194,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
 
           {(live.heard || live.line) && (
             <div className="mt-2.5 max-h-24 space-y-1 overflow-y-auto rounded-[12px] bg-surface-2/80 px-2.5 py-2 text-[0.75rem]">
-              {live.heard && <p className="text-muted"><strong className="text-text">You:</strong> {live.heard}</p>}
+              {live.heard && <p className="text-muted"><strong className="text-text">{t.uiYou}</strong> {live.heard}</p>}
               {live.line && <p className="font-medium text-text"><strong className="text-brand">AI:</strong> {live.line}</p>}
             </div>
           )}
@@ -210,7 +211,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
               href="/ask"
               className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-[0.75rem] font-semibold text-brand-ink"
             >
-              <MessageCircle className="h-3.5 w-3.5" /> Open Chat
+              <MessageCircle className="h-3.5 w-3.5" /> {t.uiOpenChat}
             </Link>
           </div>
         </aside>

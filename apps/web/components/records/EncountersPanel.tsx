@@ -74,7 +74,7 @@ export function EncountersPanel() {
                   <>
                     {d.safety_alerts?.length > 0 && (
                       <div className="rounded-[12px] border border-danger bg-danger-soft p-3 text-[0.9375rem] text-danger">
-                        <p className="flex items-center gap-1.5 font-bold"><ShieldAlert className="h-4 w-4" />Safety escalation</p>
+                        <p className="flex items-center gap-1.5 font-bold"><ShieldAlert className="h-4 w-4" />{t.recSafetyEscalation}</p>
                         {d.safety_alerts.map((a: any) => <p key={a.id}>{a.guidance}</p>)}
                       </div>
                     )}

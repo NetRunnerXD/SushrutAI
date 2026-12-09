@@ -1,11 +1,12 @@
 "use client";
 
+import { useI18n, tx } from "@/lib/i18n";
 import {
-  ChevronDown, ChevronUp, Cpu, GitBranch, Layers, Network, RotateCcw,
-  Search, Sliders, Sparkles, Zap, ZoomIn, ZoomOut,
+  ChevronDown, ChevronUp, Cpu, Download, GitBranch, Layers, Maximize2, Minimize2, Network, RotateCcw,
+  Search, Sliders, SlidersHorizontal, Sparkles, Zap, ZoomIn, ZoomOut,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/Card";
 
 export interface NeuralNode {
@@ -56,7 +57,23 @@ function trunc(s: string, max = 20): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
+/** Split a name into at most two lines of about `max` characters, for "Full names". */
+function twoLines(s: string, max = 22): [string, string] {
+  if (s.length <= max) return [s, ""];
+  const words = s.split(/\s+/);
+  let a = "";
+  while (words.length && (a ? a.length + 1 : 0) + words[0].length <= max) a = a ? `${a} ${words.shift()}` : words.shift()!;
+  if (!a) a = words.shift()!.slice(0, max);
+  return [a, trunc(words.join(" "), max)];
+}
+
+/** How the graph is drawn: kept on this device between visits. */
+interface GraphPrefs { hidden: string[]; minWeight: number; showScores: boolean; edgeLabels: boolean; straight: boolean; fullLabels: boolean }
+const DEFAULT_PREFS: GraphPrefs = { hidden: [], minWeight: 0, showScores: true, edgeLabels: false, straight: false, fullLabels: false };
+const PREFS_KEY = "sushrut.graphPrefs";
+
 export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: NeuralGraphData | null; liveActive?: boolean }) {
+  const { t } = useI18n();
   const [filterKind, setFilterKind] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [isolateNeighborhood, setIsolateNeighborhood] = useState(false);
@@ -64,6 +81,31 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedEdgeIdx, setSelectedEdgeIdx] = useState<number | null>(null);
   const [archOpen, setArchOpen] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [prefs, setPrefsState] = useState<GraphPrefs>(DEFAULT_PREFS);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const maxBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    try { const saved = localStorage.getItem(PREFS_KEY); if (saved) setPrefsState({ ...DEFAULT_PREFS, ...JSON.parse(saved) }); } catch { /* ignore */ }
+  }, []);
+  const setPrefs = (patch: Partial<GraphPrefs>) => setPrefsState((p) => {
+    const next = { ...p, ...patch };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    return next;
+  });
+
+  // Full screen: Esc leaves it, and the page behind does not scroll.
+  useEffect(() => {
+    if (!maximized) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMaximized(false); };
+    window.addEventListener("keydown", onKey);
+    maxBtnRef.current?.focus();
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [maximized]);
 
   const nodes = graph?.nodes ?? [];
   const edges = graph?.edges ?? [];
@@ -92,7 +134,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
   }, [activeNode, activeEdges]);
 
   const filteredNodes = useMemo(() => {
-    let base = nodes;
+    let base = nodes.filter((n) => !prefs.hidden.includes(n.kind));
     if (filterKind !== "all") {
       const connectedIds = new Set<string>();
       nodes.filter((n) => n.kind === filterKind).forEach((n) => connectedIds.add(n.id));
@@ -121,7 +163,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
       base = base.filter((n) => connectedToActive.has(n.id));
     }
     return base;
-  }, [nodes, edges, filterKind, search, isolateNeighborhood, activeNode, connectedToActive]);
+  }, [nodes, edges, filterKind, search, isolateNeighborhood, activeNode, connectedToActive, prefs.hidden]);
 
   const layout = useMemo(() => {
     const buckets: NeuralNode[][] = [[], [], [], []];
@@ -130,7 +172,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
       buckets[col].push(n);
     });
     const maxRows = Math.max(1, ...buckets.map((b) => b.length));
-    const svgHeight = Math.max(320, 88 + maxRows * 68);
+    const svgHeight = Math.max(320, 88 + maxRows * (prefs.fullLabels ? 82 : 68));
     const pos = new Map<string, { x: number; y: number }>();
 
     buckets.forEach((colNodes, cIdx) => {
@@ -144,7 +186,53 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
     });
 
     return { pos, svgHeight };
-  }, [filteredNodes]);
+  }, [filteredNodes, prefs.fullLabels]);
+  const nodeH = prefs.fullLabels ? 60 : 46;
+
+  // Save what is on screen as a picture: the graph drawn on white, with a title and the date.
+  const downloadPng = async () => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const { width: w, height: h } = svg.viewBox.baseVal;
+    const font = getComputedStyle(document.body).fontFamily;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(w));
+    clone.setAttribute("height", String(h));
+    clone.setAttribute("font-family", font);
+    clone.querySelectorAll("title").forEach((el) => el.remove());
+    // The picture shows the whole graph clearly: no fading around the selected box, no faint links.
+    clone.querySelectorAll<SVGGElement>("g[style]").forEach((el) => { el.style.opacity = "1"; });
+    clone.querySelectorAll("path[stroke-opacity]").forEach((el) => {
+      if (Number(el.getAttribute("stroke-opacity")) < 0.65) el.setAttribute("stroke-opacity", "0.65");
+    });
+    const img = new Image();
+    await new Promise<void>((res, rej) => {
+      img.onload = () => res(); img.onerror = () => rej(new Error("svg"));
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+    });
+    const scale = 2, head = 48;
+    const canvas = document.createElement("canvas");
+    canvas.width = w * scale; canvas.height = (h + head) * scale;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h + head);
+    const now = new Date();
+    ctx.fillStyle = "#0f172a"; ctx.font = `700 15px ${font}`;
+    ctx.fillText(`SushrutAI · ${t.uiNeuralClinicalCorrelationGraph}`, 16, 24);
+    ctx.fillStyle = "#64748b"; ctx.font = `500 11px ${font}`;
+    ctx.fillText(now.toLocaleString(), 16, 40);
+    ctx.drawImage(img, 0, head, w, h);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `sushrutai-context-graph-${now.toISOString().slice(0, 10)}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  };
 
   const selectedEdge = selectedEdgeIdx !== null ? edges[selectedEdgeIdx] ?? null : null;
   const topScoredNodes = useMemo(
@@ -163,14 +251,14 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
               <Network className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-[1.0625rem] font-bold">Neural Correlation Navigator is Off</h2>
+              <h2 className="text-[1.0625rem] font-bold">{t.uiNeuralCorrelationNavigatorIs}</h2>
               <p className="text-[0.875rem] text-muted">
-                Turn on the GNN + RNN + 1D-CNN Neural Correlation Engine in Settings to map event connections and response customizations.
+                {t.uiTurnOnTheGnn}
               </p>
             </div>
           </div>
           <Link href="/me/settings" className="btn btn-secondary min-h-10 gap-2 text-sm">
-            <Sliders className="h-4 w-4" /> Open Settings
+            <Sliders className="h-4 w-4" /> {t.uiOpenSettings}
           </Link>
         </div>
       </Card>
@@ -178,7 +266,14 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
   }
 
   return (
-    <Card className="overflow-hidden border-brand/25 bg-gradient-to-br from-surface via-surface to-brand-soft/20 p-0">
+    <>
+    {maximized && <div aria-hidden className="fixed inset-0 z-[65] bg-black/50" onClick={() => setMaximized(false)} />}
+    <Card
+      role={maximized ? "dialog" : undefined}
+      aria-modal={maximized ? true : undefined}
+      aria-label={maximized ? t.uiNeuralContextCorrelationNavigator : undefined}
+      className={`border-brand/25 bg-gradient-to-br from-surface via-surface to-brand-soft/20 p-0 ${
+        maximized ? "fixed inset-2 z-[70] overflow-auto sm:inset-4" : "overflow-hidden"}`}>
       {/* Header + GPU/CPU & Model Telemetry + Architecture Expand Button */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 px-5 py-4">
         <div className="flex items-center gap-3">
@@ -186,9 +281,9 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
             <Network className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-[1.0625rem] font-bold tracking-tight">Neural Context &amp; Correlation Navigator</h2>
+            <h2 className="text-[1.0625rem] font-bold tracking-tight">{t.uiNeuralContextCorrelationNavigator}</h2>
             <p className="text-[0.8125rem] text-muted">
-              Click any node or edge to trace correlations, isolate paths, or inspect the GNN + RNN + 1D-CNN architecture.
+              {t.uiClickAnyNodeOr}
             </p>
           </div>
         </div>
@@ -197,7 +292,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
           {liveActive && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 text-brand">
               <span className="h-2 w-2 animate-ping rounded-full bg-brand" />
-              Live Sync
+              {t.uiLiveSync}
             </span>
           )}
           <span
@@ -209,13 +304,13 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
             title={graph.device_name}
           >
             {graph.gpu_boosted ? <Zap className="h-3.5 w-3.5" /> : <Cpu className="h-3.5 w-3.5" />}
-            {graph.gpu_boosted ? "GPU Boosted (CUDA)" : "CPU Engine"} · {graph.latency_ms} ms
+            {graph.gpu_boosted ? t.uiGpuBoosted : t.uiCpuEngine} · {graph.latency_ms} ms
           </span>
           <span className="rounded-full border border-border bg-surface-2 px-2.5 py-1">
-            RNN Temporal: {(graph.temporal_score * 100).toFixed(0)}%
+            {t.uiRnnTemporal} {(graph.temporal_score * 100).toFixed(0)}%
           </span>
           <span className="rounded-full border border-border bg-surface-2 px-2.5 py-1">
-            1D-CNN Motif: {(graph.cnn_motif_score * 100).toFixed(0)}%
+            {t.ui1dCnnMotif} {(graph.cnn_motif_score * 100).toFixed(0)}%
           </span>
           <button
             type="button"
@@ -224,14 +319,14 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
             className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-brand transition hover:bg-brand/15"
           >
             <Layers className="h-3.5 w-3.5" />
-            Architecture
+            {t.uiArchitecture}
             {archOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </button>
           <Link
             href="/me/settings"
             className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-muted hover:border-brand hover:text-brand"
           >
-            <Sliders className="h-3 w-3" /> Settings
+            <Sliders className="h-3 w-3" /> {t.settingsGear}
           </Link>
         </div>
       </div>
@@ -241,15 +336,15 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
         <div className="border-b border-border/80 bg-surface-2/70 px-5 py-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-[0.9375rem] font-bold">Multi-Modal Neural Correlation Architecture (PyTorch)</h3>
+              <h3 className="text-[0.9375rem] font-bold">{t.uiMultiModalNeuralCorrelation}</h3>
               <p className="text-[0.8125rem] text-muted">
-                Hardware: <span className="font-semibold text-text">{graph.device_name}</span> · Torch{" "}
-                <span className="font-mono">{graph.torch_version || "2.x"}</span> · End-to-end latency:{" "}
+                {t.uiHardware} <span className="font-semibold text-text">{graph.device_name}</span> · Torch{" "}
+                <span className="font-mono">{graph.torch_version || "2.x"}</span> {t.uiEndToEndLatency}{" "}
                 <span className="font-semibold text-text">{graph.latency_ms} ms</span>
               </p>
             </div>
             <span className="rounded-full bg-indigo-500/10 px-3 py-1 text-[0.75rem] font-semibold text-indigo-700">
-              {nodes.length} Nodes · {edges.length} Weighted Edges
+              {nodes.length} {t.uiNodes} {edges.length} {t.uiWeightedEdges}
             </span>
           </div>
 
@@ -257,13 +352,13 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
             {/* Stage 1: GNN */}
             <div className="rounded-2xl border border-border bg-surface p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-indigo-600">Stage 1 · Spatial Graph</span>
+                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-indigo-600">{t.uiStage1SpatialGraph}</span>
                 <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 font-mono text-[0.7rem] font-semibold text-indigo-700">ClinicalGNN</span>
               </div>
-              <p className="mt-1 text-[0.875rem] font-bold">2-Layer Normalized Message Passing</p>
+              <p className="mt-1 text-[0.875rem] font-bold">{t.ui2LayerNormalizedMessage}</p>
               <p className="mt-1 text-[0.75rem] text-muted">
-                Propagates clinical weights across symptoms, relations, meds, labs &amp; conditions via{" "}
-                <span className="font-mono">D⁻¹/²(A+I)D⁻¹/²</span> with ReLU &amp; residual fusion.
+                {t.uiPropagatesClinicalWeightsAcross}{" "}
+                <span className="font-mono">D⁻¹/²(A+I)D⁻¹/²</span> {t.uiWithReluResidualFusion}
               </p>
               {topScoredNodes.length > 0 && (
                 <div className="mt-2.5 space-y-1.5">
@@ -290,16 +385,16 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
             {/* Stage 2: RNN */}
             <div className="rounded-2xl border border-border bg-surface p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-emerald-600">Stage 2 · Sequence</span>
+                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-emerald-600">{t.uiStage2Sequence}</span>
                 <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-[0.7rem] font-semibold text-emerald-700">TemporalRNN (GRU)</span>
               </div>
-              <p className="mt-1 text-[0.875rem] font-bold">Chronological Trajectory Encoder</p>
+              <p className="mt-1 text-[0.875rem] font-bold">{t.uiChronologicalTrajectoryEncoder}</p>
               <p className="mt-1 text-[0.75rem] text-muted">
-                Encodes 4-D chronological vectors <span className="font-mono">[kind, severity, Δt, weight]</span> through a GRU hidden state to score symptom progression.
+                {t.uiEncodes4DChronological} <span className="font-mono">[kind, severity, Δt, weight]</span> {t.uiThroughAGruHidden}
               </p>
               <div className="mt-3">
                 <div className="flex justify-between text-[0.75rem] font-semibold">
-                  <span>Temporal Trajectory Score</span>
+                  <span>{t.uiTemporalTrajectoryScore}</span>
                   <span className="text-emerald-700">{(graph.temporal_score * 100).toFixed(1)}%</span>
                 </div>
                 <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-surface-2">
@@ -311,16 +406,16 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
             {/* Stage 3: 1D-CNN */}
             <div className="rounded-2xl border border-border bg-surface p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-cyan-600">Stage 3 · Biomarkers</span>
+                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-cyan-600">{t.uiStage3Biomarkers}</span>
                 <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 font-mono text-[0.7rem] font-semibold text-cyan-700">MotifCNN1D</span>
               </div>
-              <p className="mt-1 text-[0.875rem] font-bold">1D Convolutional Trend Scanner</p>
+              <p className="mt-1 text-[0.875rem] font-bold">{t.ui1dConvolutionalTrendScanner}</p>
               <p className="mt-1 text-[0.75rem] text-muted">
-                Slides 1D kernels (<span className="font-mono">Conv1d → ReLU → MaxPool</span>) over numeric vital &amp; lab readings to detect rising/falling motifs.
+                {t.uiSlides1dKernels}<span className="font-mono">Conv1d → ReLU → MaxPool</span>{t.uiOverNumericVitalLab}
               </p>
               <div className="mt-3">
                 <div className="flex justify-between text-[0.75rem] font-semibold">
-                  <span>Biomarker Motif Score</span>
+                  <span>{t.uiBiomarkerMotifScore}</span>
                   <span className="text-cyan-700">{(graph.cnn_motif_score * 100).toFixed(1)}%</span>
                 </div>
                 <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-surface-2">
@@ -334,7 +429,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
 
       {nodes.length === 0 ? (
         <div className="p-6 text-center text-[0.9375rem] text-muted">
-          No clinical events recorded yet. As you describe symptoms, family/friend relations, labs, vitals, or medications in chat, this navigator will map their neural correlations and response customizations.
+          {t.uiNoClinicalEventsRecorded}
         </div>
       ) : (
         <>
@@ -342,15 +437,15 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-surface-2/60 px-5 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: "all", label: `All (${nodes.length})` },
-                { id: "symptom", label: "Symptoms" },
-                { id: "lab", label: "Labs" },
-                { id: "vital", label: "Vitals" },
-                { id: "condition", label: "Conditions" },
-                { id: "medication", label: "Medications" },
-                { id: "family", label: "Family & Relations" },
-                { id: "customization", label: "Customizations" },
-              ].map((tab) => (
+                { id: "all", label: `${t.graphAll} (${nodes.length})` },
+                { id: "symptom", label: t.graphSymptoms },
+                { id: "lab", label: t.graphLabs },
+                { id: "vital", label: t.graphVitals },
+                { id: "condition", label: t.graphConditions },
+                { id: "medication", label: t.graphMeds },
+                { id: "family", label: t.uiFamilyRelations },
+                { id: "customization", label: t.graphCustomizations },
+              ].filter((tab) => tab.id === "all" || !prefs.hidden.includes(tab.id)).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -373,8 +468,8 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Find node…"
-                  aria-label="Search graph nodes"
+                  placeholder={t.uiFindNode}
+                  aria-label={t.uiSearchGraphNodes}
                   className="h-8 w-36 rounded-full border border-border bg-surface pl-8 pr-3 text-[0.75rem] outline-none focus:border-brand"
                 />
               </div>
@@ -388,13 +483,13 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                     : "border-border bg-surface text-muted hover:text-text"
                 }`}
               >
-                Isolate Path
+                {t.uiIsolatePath}
               </button>
               <div className="inline-flex items-center rounded-full border border-border bg-surface">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.15).toFixed(2)))}
-                  aria-label="Zoom out"
+                  aria-label={t.zoomOut}
                   className="p-1.5 text-muted hover:text-text"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
@@ -403,7 +498,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))}
-                  aria-label="Zoom in"
+                  aria-label={t.zoomIn}
                   className="p-1.5 text-muted hover:text-text"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
@@ -411,24 +506,115 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                 <button
                   type="button"
                   onClick={() => { setZoom(1); setFilterKind("all"); setSearch(""); setIsolateNeighborhood(false); setSelectedEdgeIdx(null); }}
-                  aria-label="Reset view"
+                  aria-label={t.uiResetView}
                   className="p-1.5 text-muted hover:text-text"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setCustomOpen((v) => !v)}
+                aria-expanded={customOpen}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] font-semibold transition ${
+                  customOpen ? "border-brand bg-brand/10 text-brand" : "border-border bg-surface text-muted hover:text-text"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> {t.graphCustomize}
+              </button>
+              <button
+                type="button"
+                onClick={() => { void downloadPng(); }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[0.75rem] font-semibold text-muted transition hover:text-text"
+              >
+                <Download className="h-3.5 w-3.5" /> {t.graphDownloadPng}
+              </button>
+              <button
+                ref={maxBtnRef}
+                type="button"
+                onClick={() => setMaximized((v) => !v)}
+                aria-pressed={maximized}
+                aria-label={maximized ? t.graphRestore : t.graphMaximize}
+                title={maximized ? t.graphRestore : t.graphMaximize}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[0.75rem] font-semibold text-muted transition hover:text-text"
+              >
+                {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                {maximized ? t.graphRestore : t.graphMaximize}
+              </button>
             </div>
           </div>
+
+          {customOpen && (
+            <div className="grid gap-4 border-b border-border/60 bg-surface-2/40 px-5 py-3.5 text-[0.8125rem] md:grid-cols-[1.4fr_1fr_1fr]">
+              <fieldset>
+                <legend className="mb-1.5 font-semibold">{t.graphShowKinds}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(KIND_STYLE).map(([kind, st]) => {
+                    const on = !prefs.hidden.includes(kind);
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setPrefs({ hidden: on ? [...prefs.hidden, kind] : prefs.hidden.filter((k) => k !== kind) })}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] font-semibold transition ${
+                          on ? "border-border bg-surface text-text" : "border-dashed border-border bg-transparent text-muted line-through"
+                        }`}
+                      >
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: on ? st.stroke : "transparent", border: `1.5px solid ${st.stroke}` }} />
+                        {tx(t, st.label)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <div>
+                <label htmlFor="graph-min-weight" className="mb-1.5 flex justify-between font-semibold">
+                  <span>{t.graphMinLink}</span>
+                  <span className="text-brand">{Math.round(prefs.minWeight * 100)}%</span>
+                </label>
+                <input
+                  id="graph-min-weight"
+                  type="range"
+                  min={0}
+                  max={0.9}
+                  step={0.05}
+                  value={prefs.minWeight}
+                  onChange={(e) => setPrefs({ minWeight: Number(e.target.value) })}
+                  className="w-full accent-[var(--brand)]"
+                />
+                <p className="mt-1 text-[0.75rem] text-muted">{t.graphMinLinkHelp}</p>
+              </div>
+              <div className="space-y-1.5">
+                {([
+                  ["showScores", t.graphShowScores],
+                  ["edgeLabels", t.graphLinkLabels],
+                  ["straight", t.graphStraight],
+                  ["fullLabels", t.graphFullNames],
+                ] as const).map(([k, label]) => (
+                  <label key={k} className="flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" checked={prefs[k]} onChange={(e) => setPrefs({ [k]: e.target.checked })} className="h-4 w-4 accent-[var(--brand)]" />
+                    {label}
+                  </label>
+                ))}
+                <button type="button" onClick={() => setPrefsState(() => { try { localStorage.removeItem(PREFS_KEY); } catch { /* ignore */ } return DEFAULT_PREFS; })}
+                  className="mt-1 text-[0.75rem] font-semibold text-brand hover:underline">
+                  {t.graphDefaults}
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Interactive Graph + Inspector */}
           <div className="grid gap-0 lg:grid-cols-[1.65fr_1fr]">
             <div className="overflow-auto border-b border-border/70 bg-surface/70 p-3 lg:border-b-0 lg:border-e">
               <div style={{ transform: `scale(${zoom})`, transformOrigin: "top left", width: `${100 / zoom}%` }}>
                 <svg
+                  ref={svgRef}
                   viewBox={`0 0 810 ${layout.svgHeight}`}
                   className="h-auto w-full min-w-[640px] select-none"
                   role="img"
-                  aria-label="Neural clinical correlation graph"
+                  aria-label={t.uiNeuralClinicalCorrelationGraph}
                 >
                   <defs>
                     <filter id="nodeGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -443,9 +629,12 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                       x={COL_X[i]}
                       y={24}
                       textAnchor="middle"
-                      className="fill-slate-500 text-[11px] font-bold uppercase tracking-wider"
+                      fill="#64748b"
+                      fontSize={11}
+                      fontWeight={700}
+                      letterSpacing="0.06em"
                     >
-                      {title}
+                      {tx(t, title).toUpperCase()}
                     </text>
                   ))}
 
@@ -453,13 +642,15 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                   {edges.map((e, idx) => {
                     const p1 = layout.pos.get(e.source);
                     const p2 = layout.pos.get(e.target);
-                    if (!p1 || !p2) return null;
+                    if (!p1 || !p2 || e.weight < prefs.minWeight) return null;
                     const isEdgeSelected = selectedEdgeIdx === idx;
                     const isHighlighted =
                       isEdgeSelected ||
                       (activeNode && (e.source === activeNode.id || e.target === activeNode.id));
                     const dx = (p2.x - p1.x) * 0.45;
-                    const d = `M ${p1.x + 76} ${p1.y} C ${p1.x + 76 + dx} ${p1.y}, ${p2.x - 76 - dx} ${p2.y}, ${p2.x - 76} ${p2.y}`;
+                    const d = prefs.straight
+                      ? `M ${p1.x + 76} ${p1.y} L ${p2.x - 76} ${p2.y}`
+                      : `M ${p1.x + 76} ${p1.y} C ${p1.x + 76 + dx} ${p1.y}, ${p2.x - 76 - dx} ${p2.y}, ${p2.x - 76} ${p2.y}`;
                     return (
                       <g key={`${e.source}-${e.target}-${idx}`} onClick={() => setSelectedEdgeIdx(idx)} className="cursor-pointer">
                         <path d={d} fill="none" stroke="transparent" strokeWidth={12} />
@@ -485,7 +676,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                     return (
                       <g
                         key={n.id}
-                        transform={`translate(${p.x - 76}, ${p.y - 23})`}
+                        transform={`translate(${p.x - 76}, ${p.y - nodeH / 2})`}
                         onClick={() => { setSelectedId(n.id); setSelectedEdgeIdx(null); }}
                         className="cursor-pointer"
                         style={{ opacity: isDimmed ? 0.45 : 1, transition: "opacity 160ms ease" }}
@@ -494,22 +685,55 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                         <title>{`${n.label} (${Math.round((n.score ?? 0) * 100)}%)${n.detail ? ` — ${n.detail}` : ""}`}</title>
                         <rect
                           width={152}
-                          height={46}
+                          height={nodeH}
                           rx={12}
                           fill={style.fill}
                           stroke={style.stroke}
                           strokeWidth={isSelected ? 2.5 : 1.3}
                         />
                         <text x={10} y={17} fontSize={9.5} fontWeight={700} fill={style.stroke}>
-                          {style.label.toUpperCase()}
+                          {trunc(tx(t, style.label).toUpperCase(), prefs.showScores ? 17 : 26)}
                         </text>
-                        <text x={142} y={17} textAnchor="end" fontSize={9.5} fontWeight={700} fill={style.text}>
-                          {Math.round((n.score ?? 0) * 100)}%
-                        </text>
-                        <text x={10} y={34} fontSize={11.5} fontWeight={600} fill={style.text}>
-                          {trunc(n.label, 19)}
-                        </text>
+                        {prefs.showScores && (
+                          <text x={142} y={17} textAnchor="end" fontSize={9.5} fontWeight={700} fill={style.text}>
+                            {Math.round((n.score ?? 0) * 100)}%
+                          </text>
+                        )}
+                        {prefs.fullLabels ? (
+                          twoLines(n.label).map((line, i) => line && (
+                            <text key={i} x={10} y={34 + i * 15} fontSize={11.5} fontWeight={600} fill={style.text}>{line}</text>
+                          ))
+                        ) : (
+                          <text x={10} y={34} fontSize={11.5} fontWeight={600} fill={style.text}>
+                            {trunc(n.label, 19)}
+                          </text>
+                        )}
                       </g>
+                    );
+                  })}
+
+                  {/* Link names: drawn last, so boxes never cover them */}
+                  {prefs.edgeLabels && edges.map((e, idx) => {
+                    const p1 = layout.pos.get(e.source);
+                    const p2 = layout.pos.get(e.target);
+                    if (!p1 || !p2 || e.weight < prefs.minWeight) return null;
+                    const isHighlighted = selectedEdgeIdx === idx || (activeNode && (e.source === activeNode.id || e.target === activeNode.id));
+                    return (
+                      <text
+                        key={`lbl-${idx}`}
+                        x={(p1.x + p2.x) / 2}
+                        y={(p1.y + p2.y) / 2 - 4}
+                        textAnchor="middle"
+                        fontSize={9}
+                        fontWeight={600}
+                        fill={isHighlighted ? "#3730a3" : "#475569"}
+                        stroke="#ffffff"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                        pointerEvents="none"
+                      >
+                        {`${e.relation.replace(/_/g, " ")} · ${Math.round(e.weight * 100)}%`}
+                      </text>
                     );
                   })}
                 </svg>
@@ -522,14 +746,14 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                 <div className="space-y-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase text-amber-800">
-                      Edge · {selectedEdge.relation.replace(/_/g, " ")}
+                      {t.uiEdge} {selectedEdge.relation.replace(/_/g, " ")}
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedEdgeIdx(null)}
                       className="text-[0.75rem] font-semibold text-muted hover:text-text"
                     >
-                      Clear
+                      {t.uiClear}
                     </button>
                   </div>
                   <p className="text-[0.875rem] font-bold">
@@ -538,7 +762,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                   </p>
                   <p className="text-[0.8125rem] text-muted">{selectedEdge.explanation}</p>
                   <p className="text-[0.75rem] font-semibold text-brand">
-                    Correlation Weight: {Math.round(selectedEdge.weight * 100)}%
+                    {t.uiCorrelationWeight} {Math.round(selectedEdge.weight * 100)}%
                   </p>
                 </div>
               ) : null}
@@ -552,12 +776,12 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
                           (KIND_STYLE[activeNode.kind] ?? KIND_STYLE.symptom).badge
                         }`}
                       >
-                        {(KIND_STYLE[activeNode.kind] ?? KIND_STYLE.symptom).label}
+                        {tx(t, (KIND_STYLE[activeNode.kind] ?? KIND_STYLE.symptom).label)}
                       </span>
                       <h3 className="mt-1.5 text-[1rem] font-bold leading-snug">{activeNode.label}</h3>
                     </div>
                     <div className="rounded-xl bg-surface-2 px-2.5 py-1 text-right">
-                      <div className="text-[0.65rem] font-bold uppercase text-muted">GNN Score</div>
+                      <div className="text-[0.65rem] font-bold uppercase text-muted">{t.uiGnnScore}</div>
                       <div className="text-[0.9375rem] font-extrabold text-brand">
                         {Math.round((activeNode.score ?? 0) * 100)}%
                       </div>
@@ -572,10 +796,10 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
 
                   <div>
                     <div className="mb-1.5 flex items-center gap-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-muted">
-                      <GitBranch className="h-3.5 w-3.5" /> Connected Correlations ({activeEdges.length})
+                      <GitBranch className="h-3.5 w-3.5" /> {t.uiConnectedCorrelations}{activeEdges.length})
                     </div>
                     {activeEdges.length === 0 ? (
-                      <p className="text-[0.8125rem] text-muted">No direct edges for this node yet.</p>
+                      <p className="text-[0.8125rem] text-muted">{t.uiNoDirectEdgesFor}</p>
                     ) : (
                       <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                         {activeEdges.map((e, i) => {
@@ -608,7 +832,7 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
               {graph.customizations.length > 0 && (
                 <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-3">
                   <div className="mb-1.5 flex items-center gap-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-indigo-700">
-                    <Sparkles className="h-3.5 w-3.5" /> How This Customizes Responses
+                    <Sparkles className="h-3.5 w-3.5" /> {t.uiHowThisCustomizesResponses}
                   </div>
                   <ul className="space-y-1 text-[0.8125rem] text-text">
                     {graph.customizations.map((c, idx) => (
@@ -625,5 +849,6 @@ export function ContextGraphNavigator({ graph, liveActive = false }: { graph?: N
         </>
       )}
     </Card>
+    </>
   );
 }

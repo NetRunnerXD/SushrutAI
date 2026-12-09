@@ -64,7 +64,7 @@ export function EmergencyProvider({ children }: { children: ReactNode }) {
             <h3 id="ecard" className="display mb-2 flex items-center gap-2 text-[1.125rem] font-bold text-danger"><ShieldAlert aria-hidden className="h-5 w-5" />{t.emergencyCard}</h3>
             {card ? (
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[1rem]">
-                {card.age != null && (<><dt className="text-muted">Age</dt><dd>{card.age}{card.sex ? ` · ${card.sex}` : ""}</dd></>)}
+                {card.age != null && (<><dt className="text-muted">{t.uiAge}</dt><dd>{card.age}{card.sex ? ` · ${card.sex}` : ""}</dd></>)}
                 <dt className="text-muted">{t.bloodGroup}</dt><dd className="font-semibold">{card.blood_group ?? "—"}</dd>
                 <dt className="text-muted">{t.allergiesLabel}</dt><dd className="font-semibold text-danger">{card.allergies.join(", ") || t.none}</dd>
                 <dt className="text-muted">{t.conditionsLabel}</dt><dd>{card.conditions.join(", ") || t.none}</dd>

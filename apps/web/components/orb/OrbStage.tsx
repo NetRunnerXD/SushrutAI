@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -21,6 +22,7 @@ function mapLoop(s: string | undefined): OrbVisualState | null {
 
 /** ONE canvas, mounted once in the shell, morphed between Home (hero) and Ask (dock) with transform only. */
 export function OrbLayer() {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const handle = useRef<OrbHandle | null>(null);
@@ -140,7 +142,7 @@ export function OrbLayer() {
     <div className="orb-layer" aria-hidden={hidden}>
       <div ref={hostRef} className="orb-host" style={{ opacity: 0 }}>
         <button type="button" onClick={onActivate} className="h-full w-full rounded-full focus:outline-none"
-          aria-label="Talk to SushrutAI">
+          aria-label={t.orbTalkToSushrutai}>
           <canvas ref={canvasRef} width={560} height={560} />
         </button>
       </div>

@@ -116,7 +116,7 @@ export function DoseTimeline({ compact = false }: { compact?: boolean }) {
                         </p>
                         {!compact && <div className="mt-2"><DosePictogram frequency={i.frequency} timing={i.timing} /></div>}
                         {i.days_left != null && i.days_left <= 3 && i.days_left >= 0 && (
-                          <p className="mt-1 text-[0.875rem] font-semibold text-warn">{i.days_left} days left — plan a refill or check with your doctor</p>
+                          <p className="mt-1 text-[0.875rem] font-semibold text-warn">{i.days_left} {t.uiDaysLeftPlanA}</p>
                         )}
                       </div>
                       <div className="flex gap-2">

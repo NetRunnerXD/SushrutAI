@@ -84,8 +84,8 @@ export default function MedicineDetail() {
         {tab === "how" && (
           <Card className="space-y-3">
             {ex?.how_to_take?.length ? <ul className="list-disc space-y-1 ps-5">{ex.how_to_take.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul> : <p className="text-muted">—</p>}
-            {ex?.with_food && <p className="rounded-[12px] bg-surface-2 p-3"><b>Food:</b> {ex.with_food}</p>}
-            <Banner tone="info" icon={Info}>Always take it exactly as your doctor prescribed. Do not change the dose yourself.</Banner>
+            {ex?.with_food && <p className="rounded-[12px] bg-surface-2 p-3"><b>{t.medsFood}</b> {ex.with_food}</p>}
+            <Banner tone="info" icon={Info}>{t.medsAlwaysTakeItExactly}</Banner>
             {ex && <ListenButton label={t.readAloud} onClick={() => say([...(ex.how_to_take ?? []), ex.with_food ?? ""].join(". "))} />}
           </Card>
         )}
@@ -106,7 +106,7 @@ export default function MedicineDetail() {
               <Banner key={i} tone={b.status === "in_force" ? "danger" : "warning"} icon={AlertTriangle} title="CDSCO">{b.description}{b.status !== "in_force" ? ` — ${b.status_note}` : ""}</Banner>
             ))}
             {!alt ? <Skeleton className="h-24" /> : alt.alternatives.length === 0 ? (
-              <p className="rounded-[12px] bg-surface-2 p-3 text-muted">No other product with exactly the same composition, form and release type yet.</p>
+              <p className="rounded-[12px] bg-surface-2 p-3 text-muted">{t.medsNoOtherProductWith}</p>
             ) : (
               <ol className="space-y-2">
                 {alt.alternatives.map((a: any) => (

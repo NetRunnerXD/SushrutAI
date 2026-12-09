@@ -14,7 +14,7 @@ import { Card, CardHeader, Skeleton } from "@/components/ui/Card";
 import { Sheet } from "@/components/ui/Sheet";
 import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { api } from "@/lib/api";
-import { bcp47, useI18n } from "@/lib/i18n";
+import { bcp47, tx, useI18n } from "@/lib/i18n";
 
 const VER_META: Record<string, { label: string; cls: string; icon: any }> = {
   CLINICIAN_CONFIRMED: { label: "Clinician confirmed", cls: "bg-ok-soft text-ok border-ok/40", icon: ShieldCheck },
@@ -25,6 +25,7 @@ const VER_META: Record<string, { label: string; cls: string; icon: any }> = {
 };
 
 function ProvenanceChip({ status }: { status?: string }) {
+  const { t } = useI18n();
   const key = (status || "PATIENT_REPORTED").toUpperCase();
   const normKey = key.includes("CLINICIAN") || key === "CONFIRMED"
     ? "CLINICIAN_CONFIRMED"
@@ -38,7 +39,7 @@ function ProvenanceChip({ status }: { status?: string }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.75rem] font-semibold ${m.cls}`}>
       <Icon aria-hidden className="h-3.5 w-3.5" />
-      <span>{m.label}</span>
+      <span>{tx(t, m.label)}</span>
     </span>
   );
 }
@@ -132,15 +133,15 @@ export function ContextPanel() {
   }
 
   async function clearAllContext() {
-    if (!window.confirm("Clear all context history (symptoms, facts, meds, relations, timeline, and assessments) for this profile?")) return;
+    if (!window.confirm(t.ctxpClearAllContextHistory)) return;
     setClearing(true);
     setMsg(null);
     try {
       await api("/clinical/context", { method: "DELETE" });
-      setMsg("All context history cleared.");
+      setMsg(t.ctxpAllContextHistoryCleared);
       load();
     } catch (e: any) {
-      setMsg(e.message || "Could not clear context history.");
+      setMsg(e.message || t.ctxpCouldNotClearContext);
     } finally {
       setClearing(false);
     }
@@ -154,10 +155,10 @@ export function ContextPanel() {
         method: "POST",
         body: JSON.stringify({ categories: [], item_ids: { [cat]: [id] } }),
       });
-      setMsg("Item deleted from context.");
+      setMsg(t.ctxpItemDeletedFromContext);
       load();
     } catch (e: any) {
-      setMsg(e.message || "Could not delete item.");
+      setMsg(e.message || t.ctxpCouldNotDeleteItem);
     } finally {
       setClearing(false);
     }
@@ -175,10 +176,10 @@ export function ContextPanel() {
       setDeleteOpen(false);
       setSelCats([]);
       setSelIds({});
-      setMsg("Selected context items deleted.");
+      setMsg(t.ctxpSelectedContextItemsDeleted);
       load();
     } catch (e: any) {
-      setMsg(e.message || "Could not delete selected items.");
+      setMsg(e.message || t.ctxpCouldNotDeleteSelected);
     } finally {
       setClearing(false);
     }
@@ -226,7 +227,7 @@ export function ContextPanel() {
             onClick={() => { setSelCats([]); setSelIds({}); setDeleteOpen(true); }}
             className="btn btn-outline min-h-12 gap-2"
           >
-            <SlidersHorizontal aria-hidden className="h-4 w-4" />Custom Delete
+            <SlidersHorizontal aria-hidden className="h-4 w-4" />{t.ctxpCustomDelete}
           </button>
           <button
             type="button"
@@ -234,7 +235,7 @@ export function ContextPanel() {
             onClick={clearAllContext}
             className="btn btn-outline min-h-12 gap-2 border-danger/40 text-danger hover:bg-danger-soft/40"
           >
-            <Trash2 aria-hidden className="h-4 w-4" />Clear All
+            <Trash2 aria-hidden className="h-4 w-4" />{t.ctxpClearAll}
           </button>
           <Link href="/ask" className="btn btn-primary min-h-12">
             <MessageCircle aria-hidden className="h-5 w-5" />{t.continueChat}
@@ -267,14 +268,14 @@ export function ContextPanel() {
                     <span className="text-[0.75rem] font-bold uppercase tracking-wide text-muted">{f.scope} · {f.category}</span>
                     <span className="font-semibold">{f.fact_key}</span>
                   </div>
-                  {f.original_quote && <p className="truncate text-[0.875rem] text-muted">Source: “{f.original_quote}”</p>}
+                  {f.original_quote && <p className="truncate text-[0.875rem] text-muted">{t.ctxpSource}{f.original_quote}”</p>}
                 </div>
                 <div className="flex items-center gap-2">
                   <ProvenanceChip status={f.verification_status} />
                   <span
                     role="button"
                     tabIndex={0}
-                    title="Delete fact"
+                    title={t.ctxpDeleteFact}
                     aria-label={`Delete ${f.fact_key}`}
                     onClick={(e) => { e.stopPropagation(); deleteSingleItem("facts", f.id); }}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); deleteSingleItem("facts", f.id); } }}
@@ -321,7 +322,7 @@ export function ContextPanel() {
                       s.severity && `Severity: ${s.severity}`,
                       s.frequency && `Frequency: ${s.frequency}`,
                       s.triggers?.length && `Triggers: ${s.triggers.join(", ")}`,
-                    ].filter(Boolean).join(" · ") || "Details still being clarified"}
+                    ].filter(Boolean).join(" · ") || t.ctxpDetailsStillBeingClarified}
                   </p>
                 </li>
               ))}
@@ -547,17 +548,17 @@ export function ContextPanel() {
 
             {selectedFact.verification_status === "CLINICIAN_CONFIRMED" ? (
               <Banner tone="info" icon={Lock}>
-                This record is clinician-confirmed and locked against unauthorized edits.
+                {t.ctxpThisRecordIsClinician}
               </Banner>
             ) : (
               <div className="space-y-2 border-t border-border pt-3">
                 <label className="block text-[0.875rem] font-semibold">
-                  Correct extracted value
+                  {t.ctxpCorrectExtractedValue}
                   <textarea rows={3} className="input mt-1 font-mono text-[0.875rem]" value={editText} onChange={(e) => setEditText(e.target.value)} />
                 </label>
                 <label className="block text-[0.875rem] font-semibold">
-                  Reason for correction
-                  <input className="input mt-1" value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="e.g. Actually started five days ago" />
+                  {t.ctxpReasonForCorrection}
+                  <input className="input mt-1" value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder={t.ctxpEGActuallyStarted} />
                 </label>
                 <Button size="lg" loading={busy} onClick={saveFactCorrection} icon={CheckCircle2}>{t.save}</Button>
               </div>
@@ -567,14 +568,14 @@ export function ContextPanel() {
       </Sheet>
 
       {/* Customized Context Deletion Sheet */}
-      <Sheet open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Custom Delete Context History">
+      <Sheet open={deleteOpen} onClose={() => setDeleteOpen(false)} title={t.ctxpCustomDeleteContextHistory}>
         <div className="space-y-4">
           <p className="text-[0.875rem] text-muted">
-            Select whole categories or pick individual items to remove from your clinical context and neural graph.
+            {t.ctxpSelectWholeCategoriesOr}
           </p>
 
           <div>
-            <h3 className="mb-2 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">Delete by Category</h3>
+            <h3 className="mb-2 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{t.ctxpDeleteByCategory}</h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {[
                 { id: "facts", label: `Extracted Facts (${facts.length})` },
@@ -605,31 +606,31 @@ export function ContextPanel() {
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="text-[0.8125rem] font-bold uppercase tracking-wide text-muted">Or Pick Individual Items</h3>
+            <h3 className="text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{t.ctxpOrPickIndividualItems}</h3>
             <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
               {allSymptoms.map((s) => (
                 <label key={`sym-${s.id}`} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-surface px-3 py-2 text-[0.8125rem]">
                   <input type="checkbox" checked={(selIds.symptoms ?? []).includes(s.id)} onChange={() => toggleItem("symptoms", s.id)} className="h-4 w-4 accent-brand" />
-                  <span className="font-semibold capitalize">Symptom: {s.name}</span>
+                  <span className="font-semibold capitalize">{t.ctxpSymptom} {s.name}</span>
                   <span className="text-muted">({s.status})</span>
                 </label>
               ))}
               {meds.map((m) => (
                 <label key={`med-${m.id}`} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-surface px-3 py-2 text-[0.8125rem]">
                   <input type="checkbox" checked={(selIds.medications ?? []).includes(m.id)} onChange={() => toggleItem("medications", m.id)} className="h-4 w-4 accent-brand" />
-                  <span className="font-semibold">Med: {m.name}</span>
+                  <span className="font-semibold">{t.ctxpMed} {m.name}</span>
                 </label>
               ))}
               {allergies.map((a) => (
                 <label key={`all-${a.id}`} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-surface px-3 py-2 text-[0.8125rem]">
                   <input type="checkbox" checked={(selIds.allergies ?? []).includes(a.id)} onChange={() => toggleItem("allergies", a.id)} className="h-4 w-4 accent-brand" />
-                  <span className="font-semibold text-danger">Allergy: {a.substance}</span>
+                  <span className="font-semibold text-danger">{t.ctxpAllergy} {a.substance}</span>
                 </label>
               ))}
               {vitals.map((v) => (
                 <label key={`vit-${v.id}`} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-surface px-3 py-2 text-[0.8125rem]">
                   <input type="checkbox" checked={(selIds.vitals ?? []).includes(v.id)} onChange={() => toggleItem("vitals", v.id)} className="h-4 w-4 accent-brand" />
-                  <span className="font-semibold">Vital: {v.type} {v.value} {v.unit}</span>
+                  <span className="font-semibold">{t.ctxpVital} {v.type} {v.value} {v.unit}</span>
                 </label>
               ))}
               {facts.slice(0, 20).map((f) => (
@@ -642,14 +643,14 @@ export function ContextPanel() {
           </div>
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>{t.cancel}</Button>
             <Button
               loading={clearing}
               disabled={selCats.length === 0 && Object.values(selIds).every((arr) => arr.length === 0)}
               onClick={submitCustomDelete}
               icon={Trash2}
             >
-              Delete Selected
+              {t.ctxpDeleteSelected}
             </Button>
           </div>
         </div>

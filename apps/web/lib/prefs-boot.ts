@@ -4,7 +4,7 @@ export const PREFS_KEY = "sushrut.prefs";
 export const PREFS_BOOT = `try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}'),r=document.documentElement;
 var L=localStorage.getItem('sushrut.lang');if(L){r.lang=L;if(L==='ur')r.dir='rtl';}
 r.setAttribute('data-palette',p.palette||'midnight');
-if(p.theme==='light'||p.theme==='dark')r.setAttribute('data-theme',p.theme);
+if(p.theme==='light'||p.theme==='dark'||p.theme==='dim')r.setAttribute('data-theme',p.theme);
 else if(!p.theme)r.setAttribute('data-theme','dark');
 if(p.text&&p.text!=='md')r.setAttribute('data-text',p.text);
 if(p.contrast==='high')r.setAttribute('data-contrast','high');if(p.motion==='reduce')r.setAttribute('data-motion','reduce');if(p.sidebar==='rail')r.setAttribute('data-sidebar','rail');

@@ -11,7 +11,7 @@ import { Sparkline, VITAL_META } from "@/components/Trends";
 import { VoiceOrb } from "@/components/Voice";
 import { DisclaimerChip } from "@/components/ui/Trust";
 import { api } from "@/lib/api";
-import { fill, useI18n } from "@/lib/i18n";
+import { fill, useI18n, tx } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
 import { DayCalendar } from "./DayCalendar";
 import { DoseRail } from "./DoseRail";
@@ -135,7 +135,7 @@ function Vitals({ vitals }: { vitals: any[] }) {
   const rows: [string, string, string | null, any[]][] = [];
   const sys = series("bp_sys"), dia = series("bp_dia");
   if (sys.length && dia.length) rows.push(["bp_sys", "BP", `${sys.at(-1)!.v}/${dia.at(-1)!.v}`, sys]);
-  for (const k of ["glucose_f", "weight"]) { const s = series(k); if (s.length) rows.push([k, VITAL_META[k].label, `${s.at(-1)!.v}`, s]); }
+  for (const k of ["glucose_f", "weight"]) { const s = series(k); if (s.length) rows.push([k, tx(t, VITAL_META[k].label), `${s.at(-1)!.v}`, s]); }
   return (
     <section aria-label={t.healthSnapshot} className="d-tile space-y-2 p-5">
       <div className="flex items-baseline justify-between gap-2"><h2 className="text-[1.0625rem] font-bold">{t.healthSnapshot}</h2>

@@ -56,7 +56,7 @@ export function BottomBar({ tab, hidden }: { tab: TabId | null; hidden: boolean 
   };
 
   return (
-    <nav aria-label="Main" className={`tab-bar print:hidden lg:hidden ${hidden ? "is-away" : ""}`}>
+    <nav aria-label={t.deskMain} className={`tab-bar print:hidden lg:hidden ${hidden ? "is-away" : ""}`}>
       <div className="tab-bar-shell">
         <ul ref={rail} className="tab-bar-slots">
           <span ref={pill} className="tab-pill" aria-hidden />
@@ -64,7 +64,7 @@ export function BottomBar({ tab, hidden }: { tab: TabId | null; hidden: boolean 
             <TabLink key={n.id} id={n.id} href={n.href} label={(t as any)[n.key]} current={tab === n.id} Icon={ICONS[n.id]} />
           ))}
           <li className="tab-orb-slot">
-            <button type="button" className="tab-orb-disc" onClick={goAsk} aria-label={(t as any).navAsk || "Ask"}>
+            <button type="button" className="tab-orb-disc" onClick={goAsk} aria-label={t.navAsk}>
               <OrbSlot placement="dock" className="orb-slot-bar">
                 <span aria-hidden className="orb-slot-fallback"><MessageCircle /></span>
               </OrbSlot>
@@ -99,9 +99,9 @@ function TabLink({ id, href, label, current, Icon }: {
  *  stands in for it. */
 export function RailNav({ tab, askOn = false }: { tab: TabId | null; askOn?: boolean }) {
   const { t } = useI18n();
-  const ask = (t as any).navAsk || "Ask";
+  const ask = t.navAsk;
   return (
-    <nav aria-label="Main" className="rail-nav w-full flex-1">
+    <nav aria-label={t.deskMain} className="rail-nav w-full flex-1">
       <ul>
         {TABS.slice(0, 2).map((n) => (
           <RailLink key={n.id} href={n.href} label={(t as any)[n.key]} current={tab === n.id} Icon={ICONS[n.id]} />

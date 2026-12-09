@@ -20,7 +20,7 @@ export default function EmergencyPage() {
         </Link>
         <PageTitle>{t.sosTitle ?? "SOS"}</PageTitle>
       </div>
-      <p className="text-muted">108 · 112 · Tele-MANAS 14416</p>
+      <p className="text-muted">{t.sos108112TeleManas}</p>
     </div>
   );
 }

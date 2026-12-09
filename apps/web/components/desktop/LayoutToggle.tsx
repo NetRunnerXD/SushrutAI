@@ -13,7 +13,7 @@ export function LayoutToggle() {
   const toDesktop = mode === "mobile";
   const Icon = toDesktop ? Monitor : Smartphone;
   return (
-    <button type="button" onClick={() => setPrefs({ ui: toDesktop ? "desktop" : "mobile" })} title="Ctrl+Shift+D"
+    <button type="button" onClick={() => setPrefs({ ui: toDesktop ? "desktop" : "mobile" })} title={t.deskCtrlShiftD}
       className="btn btn-outline"><Icon aria-hidden className="h-5 w-5" />{toDesktop ? t.useDesktopLayout : t.useMobileLayout}</button>
   );
 }

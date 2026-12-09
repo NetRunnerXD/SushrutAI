@@ -67,7 +67,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
           ? `পরামর্শ · প্রশ্ন ${c.step}`
           : `Consultation · Question ${c.step}`;
     return (
-      <article className="v2-stagger space-y-3" aria-label="SushrutAI question">
+      <article className="v2-stagger space-y-3" aria-label={t.uiSushrutaiQuestion}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft/50 px-3 py-1 text-[0.75rem] font-bold text-brand">
             <Stethoscope aria-hidden className="h-3.5 w-3.5" />
@@ -101,7 +101,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
 
   if (CONVERSATIONAL.has(kind)) {
     return (
-      <article className="v2-stagger space-y-3" aria-label="SushrutAI answer">
+      <article className="v2-stagger space-y-3" aria-label={t.uiSushrutaiAnswer}>
         <div className="w-full space-y-2 rounded-[14px] bg-surface-2/40 p-3.5 text-[1.0625rem] leading-[1.7]">
           {clean.split(/\n{2,}/).map((x, i) => <p key={i} className="whitespace-pre-wrap">{x}</p>)}
         </div>
@@ -129,10 +129,10 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
 
   const stage = a.clinical?.consultation_stage as string | undefined;
   const stageLabel =
-    stage === "urgent_care" ? (lang === "hi" ? "तुरंत देखभाल सलाह" : lang === "bn" ? "জরুরি পরামর্শ" : "Urgent Care Guidance")
-    : stage === "gathering_history" ? (lang === "hi" ? "परामर्श · लक्षण समझ रहे हैं" : lang === "bn" ? "পরামর্শ · লক্ষণ বোঝা হচ্ছে" : "Consultation · Understanding Symptoms")
-    : stage === "evaluating" ? (lang === "hi" ? "आकलन और संभावित कारण" : lang === "bn" ? "মূল্যায়ন ও সম্ভাব্য কারণ" : "Assessment & Possibilities")
-    : stage === "care_plan" ? (lang === "hi" ? "देखभाल और अगले कदम" : lang === "bn" ? "যত্ন ও পরবর্তী ধাপ" : "Care Plan & Next Steps")
+    stage === "urgent_care" ? (t.uiUrgentCareGuidance)
+    : stage === "gathering_history" ? (t.uiConsultationUnderstandingSymptoms)
+    : stage === "evaluating" ? (t.uiAssessmentPossibilities)
+    : stage === "care_plan" ? (t.uiCarePlanNextSteps)
     : null;
 
   const addTests = () => Promise.all(testNames.slice(0, 5).map((x) =>
@@ -141,22 +141,22 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
   const showLabs = () => api<Lab[]>("/reports/labs").then((l) => setLabs(matchLabs(testNames, l))).catch(() => setLabs(null));
 
   const priorityLabel = (p?: string) => {
-    if (p === "urgent_evaluation") return lang === "hi" ? "तुरंत" : lang === "bn" ? "জরুরি" : "Urgent";
-    if (p === "considered_later") return lang === "hi" ? "ज़रूरत पड़ने पर" : lang === "bn" ? "প্রয়োজনে" : "Conditional";
-    return lang === "hi" ? "नियमित" : lang === "bn" ? "নিয়মিত" : "Routine";
+    if (p === "urgent_evaluation") return t.ansUrgent;
+    if (p === "considered_later") return t.uiConditional;
+    return t.uiRoutine;
   };
 
   const isConcluded = !a.clinical?.followup_question;
   const stagesVisited: string[] = (a?.classification?.assistant?.stages_visited ?? a?.clinical?.stages_visited ?? (stage ? [stage] : []));
   const stageSteps = [
-    { key: "gathering_history", label: lang === "hi" ? "लक्षण" : lang === "bn" ? "লক্ষণ" : "Symptoms" },
-    { key: "evaluating", label: lang === "hi" ? "आकलन" : lang === "bn" ? "মূল্যায়ন" : "Assessment" },
-    { key: "care_plan", label: lang === "hi" ? "देखभाल" : lang === "bn" ? "যত্ন" : "Care Plan" },
+    { key: "gathering_history", label: t.ansSymptoms },
+    { key: "evaluating", label: t.uiAssessment },
+    { key: "care_plan", label: t.uiCarePlan },
   ];
 
   return (
     <article className="ans-shell v2-stagger space-y-3.5" data-tone={stageTone(cls?.consultation_stage).tone}
-      data-stage={cls?.consultation_stage ?? undefined} aria-label="SushrutAI answer">
+      data-stage={cls?.consultation_stage ?? undefined} aria-label={t.uiSushrutaiAnswer}>
       {/* Android-style segmented stage hairline */}
       {!isGeneralInfo && stage && (
         <div className="space-y-1">
@@ -184,7 +184,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
               {isGeneralInfo ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[0.75rem] font-bold text-emerald-700">
                   <Utensils aria-hidden className="h-3.5 w-3.5" />
-                  {lang === "hi" ? "स्वास्थ्य जानकारी" : lang === "bn" ? "স্বাস্থ্য শিক্ষা" : "Patient Education"}
+                  {t.uiPatientEducation}
                 </span>
               ) : (
                 stageLabel && (
@@ -207,7 +207,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
         {a.red_flag?.triggered && (
           <div role="alert" className="rounded-[14px] border border-danger/40 bg-danger-soft/50 px-3.5 py-2.5 text-[0.875rem] text-text">
             <p className="font-bold text-danger">
-              {lang === "hi" ? "आपातकालीन चेतावनी · 108 / 112 पर कॉल करें" : lang === "bn" ? "জরুরি সতর্কতা · ১০৮ / ১১২ নম্বরে কল করুন" : "Emergency Warning · Call 108 / 112"}
+              {t.uiEmergencyWarningCall108}
             </p>
             {Array.isArray(a.red_flag.messages) && a.red_flag.messages.length > 0 && (
               <p className="mt-0.5 text-text/90">{a.red_flag.messages[0]}</p>
@@ -251,16 +251,16 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                     <Stethoscope aria-hidden className="h-4 w-4" />
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.72rem] font-bold text-brand">
-                    {routing?.tier_label?.split(" ")[0] || (lang === "hi" ? "डॉक्टर" : lang === "bn" ? "ডাক্তার" : "Doctor")}
+                    {routing?.tier_label?.split(" ")[0] || (t.ansDoctor)}
                     <ChevronDown aria-hidden className={`h-3.5 w-3.5 transition-transform duration-200 ${activeBox === "doctor" ? "rotate-180" : ""}`} />
                   </span>
                 </div>
                 <div className="min-w-0 space-y-0.5 break-words">
                   <p className="text-[0.7rem] font-bold uppercase tracking-wider text-muted">
-                    {lang === "hi" ? "किस डॉक्टर को दिखाएं" : lang === "bn" ? "কোন ডাক্তার দেখাবেন" : "Doctor to Visit"}
+                    {t.uiDoctorToVisit}
                   </p>
                   <p className="text-[0.95rem] font-bold leading-snug text-text">
-                    {doctorTitle || "General Physician"}
+                    {doctorTitle || t.uiGeneralPhysician}
                   </p>
                   {routing?.recommended_qualification ? (
                     <p className="text-[0.78rem] leading-snug text-muted">{routing.recommended_qualification}</p>
@@ -272,7 +272,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                   )}
                   {routing?.confidence === "best_guess" && (
                     <p className="text-[0.72rem] font-semibold text-muted">
-                      {lang === "hi" ? "सबसे उपयुक्त विभाग" : lang === "bn" ? "সবচেয়ে উপযুক্ত বিভাগ" : "Most likely department"}
+                      {t.uiMostLikelyDepartment}
                     </p>
                   )}
                 </div>
@@ -301,7 +301,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                 </div>
                 <div className="min-w-0 space-y-0.5 break-words">
                   <p className="text-[0.7rem] font-bold uppercase tracking-wider text-muted">
-                    {lang === "hi" ? "संभावित जांच" : lang === "bn" ? "সম্ভাব্য পরীক্ষা" : "Specific Tests"}
+                    {t.uiSpecificTests}
                   </p>
                   {testNames.length ? (
                     <p className="text-[0.95rem] font-bold leading-snug text-text">
@@ -309,11 +309,11 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                     </p>
                   ) : (
                     <p className="text-[0.875rem] font-semibold text-muted">
-                      {lang === "hi" ? "डॉक्टर तय करेंगे" : lang === "bn" ? "চিকিৎসক নির্ধারণ করবেন" : "Decided after exam"}
+                      {t.uiDecidedAfterExam}
                     </p>
                   )}
                   <p className="text-[0.78rem] leading-snug text-muted">
-                    {lang === "hi" ? "विवरण के लिए टैप करें" : lang === "bn" ? "বিস্তারিত দেখতে ট্যাপ করুন" : "Tap for details & rationale"}
+                    {t.uiTapForDetailsRationale}
                   </p>
                 </div>
               </button>
@@ -323,7 +323,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
           {activeBox === "doctor" && (
             <div className="v2-panel-in space-y-3 rounded-[16px] border border-brand/35 bg-brand-soft/25 p-3.5 text-[0.9375rem]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-bold text-text">{routing?.doctor_title || doctorTitle || "General Physician"}</p>
+                <p className="font-bold text-text">{routing?.doctor_title || doctorTitle || t.uiGeneralPhysician}</p>
                 {routing?.tier_label && (
                   <span className="rounded-full bg-surface px-2.5 py-0.5 text-[0.75rem] font-bold text-brand shadow-[var(--rim)]">
                     {routing.tier_label}
@@ -332,10 +332,10 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
               </div>
               {(routing?.department || routing?.recommended_qualification) && (
                 <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 rounded-[12px] border border-border/70 bg-surface p-2.5 text-[0.875rem] sm:grid-cols-[auto_1fr]">
-                  {routing?.department && (<><dt className="font-semibold text-muted">Department</dt><dd className="min-w-0 break-words">{routing.department}</dd></>)}
-                  {routing?.recommended_qualification && (<><dt className="font-semibold text-muted">Qualification</dt><dd className="min-w-0 break-words font-semibold text-text">{routing.recommended_qualification}</dd></>)}
-                  {routing?.qualification_pathway && (<><dt className="font-semibold text-muted">Training path</dt><dd className="min-w-0 break-words text-text/85">{routing.qualification_pathway}</dd></>)}
-                  {routing?.consult_timing && (<><dt className="font-semibold text-muted">When</dt><dd className={`min-w-0 break-words ${routing.urgency === "emergency" ? "font-bold text-danger" : routing.urgency === "priority" ? "font-semibold text-warn" : ""}`}>{routing.consult_timing}</dd></>)}
+                  {routing?.department && (<><dt className="font-semibold text-muted">{t.uiDepartment}</dt><dd className="min-w-0 break-words">{routing.department}</dd></>)}
+                  {routing?.recommended_qualification && (<><dt className="font-semibold text-muted">{t.uiQualification}</dt><dd className="min-w-0 break-words font-semibold text-text">{routing.recommended_qualification}</dd></>)}
+                  {routing?.qualification_pathway && (<><dt className="font-semibold text-muted">{t.uiTrainingPath}</dt><dd className="min-w-0 break-words text-text/85">{routing.qualification_pathway}</dd></>)}
+                  {routing?.consult_timing && (<><dt className="font-semibold text-muted">{t.uiWhen}</dt><dd className={`min-w-0 break-words ${routing.urgency === "emergency" ? "font-bold text-danger" : routing.urgency === "priority" ? "font-semibold text-warn" : ""}`}>{routing.consult_timing}</dd></>)}
                 </dl>
               )}
               {routing?.why_appropriate && <p className="text-[0.875rem] leading-relaxed text-text/90">{routing.why_appropriate}</p>}
@@ -362,7 +362,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
               {routing?.referral_plan?.length ? (
                 <div className="space-y-1.5">
                   <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted">
-                    {routing.qualification_tier === "emergency" ? "After emergency care" : "Second specialist — only if"}
+                    {routing.qualification_tier === "emergency" ? t.uiAfterEmergencyCare : t.uiSecondSpecialistOnlyIf}
                   </p>
                   <ul className="space-y-1.5">
                     {routing.referral_plan.map((r, i) => (
@@ -376,17 +376,17 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                 </div>
               ) : routing?.alternative ? (
                 <p className="text-[0.8125rem] text-text/85">
-                  <strong className="text-text">Alternative:</strong> {routing.alternative.doctor_title} ({routing.alternative.qualification}) — {routing.alternative.when}
+                  <strong className="text-text">{t.uiAlternative}</strong> {routing.alternative.doctor_title} ({routing.alternative.qualification}) — {routing.alternative.when}
                 </p>
               ) : null}
               {routing?.possible_considerations?.length ? (
                 <p className="text-[0.8125rem] text-text/85">
-                  <strong className="text-text">Conditions to rule out:</strong> {routing.possible_considerations.join(" · ")}
+                  <strong className="text-text">{t.uiConditionsToRuleOut}</strong> {routing.possible_considerations.join(" · ")}
                 </p>
               ) : null}
               {routing?.carry_to_visit?.length ? (
                 <div>
-                  <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted">Carry to your visit</p>
+                  <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted">{t.uiCarryToYourVisit}</p>
                   <ul className="mt-1 list-disc space-y-0.5 ps-5 text-[0.8125rem]">
                     {routing.carry_to_visit.map((c, i) => <li key={i}>{c}</li>)}
                   </ul>
@@ -394,7 +394,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
               ) : null}
               {routing?.emergency_warning_signs?.length && routing.qualification_tier !== "emergency" ? (
                 <div className="rounded-[10px] border border-danger/30 bg-danger-soft/40 px-2.5 py-2">
-                  <p className="text-[0.75rem] font-bold uppercase tracking-wider text-danger">Go to emergency / call 108 if</p>
+                  <p className="text-[0.75rem] font-bold uppercase tracking-wider text-danger">{t.uiGoToEmergencyCall}</p>
                   <ul className="mt-1 list-disc space-y-0.5 ps-5 text-[0.8125rem] text-text">
                     {routing.emergency_warning_signs.map((c, i) => <li key={i}>{c}</li>)}
                   </ul>
@@ -402,7 +402,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
               ) : null}
               {routing?.qualification_glossary && Object.keys(routing.qualification_glossary).length > 0 && (
                 <details className="text-[0.8125rem]">
-                  <summary className="cursor-pointer font-semibold text-brand">What do these degrees mean?</summary>
+                  <summary className="cursor-pointer font-semibold text-brand">{t.uiWhatDoTheseDegrees}</summary>
                   <dl className="mt-1.5 space-y-1">
                     {Object.entries(routing.qualification_glossary).map(([k, v]) => (
                       <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline text-text/85">{v}</dd></div>
@@ -440,9 +440,9 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                           : "bg-brand-soft/60 text-brand"
                         }`}>{priorityLabel(inv.priority_context)}</span>
                       </div>
-                      {inv.what_it_evaluates && <p className="mt-1 text-[0.8125rem] text-muted"><strong className="text-text/80">What it checks:</strong> {inv.what_it_evaluates}</p>}
-                      {inv.why_relevant && <p className="mt-0.5 text-[0.875rem] text-text/90"><strong className="text-text/80">Why: </strong>{inv.why_relevant}</p>}
-                      {inv.interpreted_by && <p className="mt-0.5 text-[0.8125rem] text-muted"><strong className="text-text/80">Read by:</strong> {inv.interpreted_by}</p>}
+                      {inv.what_it_evaluates && <p className="mt-1 text-[0.8125rem] text-muted"><strong className="text-text/80">{t.uiWhatItChecks}</strong> {inv.what_it_evaluates}</p>}
+                      {inv.why_relevant && <p className="mt-0.5 text-[0.875rem] text-text/90"><strong className="text-text/80">{t.uiWhy} </strong>{inv.why_relevant}</p>}
+                      {inv.interpreted_by && <p className="mt-0.5 text-[0.8125rem] text-muted"><strong className="text-text/80">{t.uiReadBy}</strong> {inv.interpreted_by}</p>}
                       {inv.safety_considerations && <p className="mt-0.5 text-[0.8125rem] font-medium text-warn">{inv.safety_considerations}</p>}
                     </li>
                   ))}
@@ -452,7 +452,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
                   {fallbackTests.map((x, i) => <li key={i}>{x}</li>)}
                 </ul>
               ) : (
-                <p className="text-[0.875rem] text-muted">No specific tests are required right now; your doctor will advise after examination.</p>
+                <p className="text-[0.875rem] text-muted">{t.uiNoSpecificTestsAre}</p>
               )}
               {!!testNames.length && (
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -508,7 +508,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
           )}
           {s?.prohibited_food?.length > 0 && (
             <div className="min-w-0">
-              <AnswerSection id="prohibited-food" icon={Utensils} title={lang === "hi" ? "किन चीज़ों से परहेज़ करें" : lang === "bn" ? "যে খাবার এড়িয়ে চলবেন" : "Foods to Avoid"} defaultOpen={false} summary={s.prohibited_food.length}>
+              <AnswerSection id="prohibited-food" icon={Utensils} title={t.uiFoodsToAvoid} defaultOpen={false} summary={s.prohibited_food.length}>
                 <ul className="list-disc space-y-1 ps-5 text-[0.9375rem] leading-snug">
                   {s.prohibited_food.map((x: string, i: number) => <li key={i}>{x}</li>)}
                 </ul>
@@ -537,7 +537,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
             </h3>
             {answered && (
               <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-0.5 text-[0.75rem] font-semibold text-ok">
-                <Check aria-hidden className="h-3.5 w-3.5" />Answered
+                <Check aria-hidden className="h-3.5 w-3.5" />{t.uiAnswered}
               </span>
             )}
           </div>
@@ -550,7 +550,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
             const fq = a.clinical.followup_question;
             const ansType = fq.answer_type as string | undefined;
             const chips = ansType === "duration"
-              ? (lang === "hi" ? ["आज से", "2–3 दिन से", "1 हफ़्ते से ज़्यादा"] : lang === "bn" ? ["আজ থেকে", "২–৩ দিন", "এক সপ্তাহের বেশি"] : ["Since today", "2–3 days", "More than a week"])
+              ? (lang === "hi" ? ["आज से", "2–3 दिन से", "1 हफ़्ते से ज़्यादा"] : lang === "bn" ? ["আজ থেকে", "২–৩ দিন", "এক সপ্তাহের বেশি"] : [t.uiSinceToday, "2–3 days", t.uiMoreThanAWeek])
               : ansType === "severity"
                 ? (lang === "hi" ? ["हल्का", "मध्यम", "तेज़ / गंभीर"] : lang === "bn" ? ["হালকা", "মাঝারি", "তীব্র"] : ["Mild", "Moderate", "Severe"])
                 : ansType === "free_text" ? [] : [t.yes, t.no, t.unsure];
@@ -570,7 +570,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
       {!a.clinical?.followup_question && !answered && s?.follow_up_questions?.length > 0 && onAsk && (
         <section className="rounded-[16px] border border-brand/25 bg-brand-soft/20 p-3.5">
           <p className="mb-2 text-[0.8125rem] font-bold text-brand">
-            {lang === "hi" ? "बातचीत जारी रखें" : lang === "bn" ? "পরামর্শ চালিয়ে যান" : "Continue the consultation"}
+            {t.uiContinueTheConsultation}
           </p>
           <div className="flex flex-wrap gap-2">
             {s.follow_up_questions.slice(0, 3).map((qText: string, idx: number) => (
@@ -589,7 +589,7 @@ export function AnswerCardV2({ a, onFollowUp, onAsk, question, answered }: {
 
       {isConcluded && s?.doctor_note && (
         <section className="rounded-[14px] border border-info/30 bg-info-soft/40 p-3 text-[0.875rem]">
-          <p className="font-semibold text-info">{lang === "hi" ? "डॉक्टर को दिखाते समय यह बताएं" : lang === "bn" ? "ডাক্তারকে দেখানোর সময় এটি বলুন" : "What to mention to your doctor"}</p>
+          <p className="font-semibold text-info">{t.uiWhatToMentionTo}</p>
           <p className="mt-0.5 text-text">{s.doctor_note}</p>
         </section>
       )}

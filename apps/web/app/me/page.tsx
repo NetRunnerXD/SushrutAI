@@ -13,7 +13,7 @@ import { Chip } from "@/components/ui/Medical";
 import { Sheet } from "@/components/ui/Sheet";
 import { Banner } from "@/components/ui/Trust";
 import { api } from "@/lib/api";
-import { fill, useI18n } from "@/lib/i18n";
+import { fill, useI18n, tx } from "@/lib/i18n";
 
 const COMMON_ALLERGIES = ["Penicillin", "Sulfa drugs", "Aspirin / NSAIDs", "Peanuts", "Dust", "Seafood", "Eggs", "Milk"];
 const COMMON_CONDITIONS = ["Diabetes", "High blood pressure", "Asthma", "Thyroid", "Heart disease", "Kidney disease", "Arthritis"];
@@ -152,12 +152,12 @@ function MeProfile() {
           ))}
         </ul>
         <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4">
-          {COMMON_ALLERGIES.filter((x) => !allergies.some((a) => a.substance === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addAllergy(x)}>{x}</Chip>)}
+          {COMMON_ALLERGIES.filter((x) => !allergies.some((a) => a.substance === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addAllergy(x)}>{tx(t, x)}</Chip>)}
         </div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addAllergy(addA); }}>
           <label className="sr-only" htmlFor="addA">{t.allergiesLabel}</label>
-          <input id="addA" className="input" value={addA} onChange={(e) => setAddA(e.target.value)} placeholder="Other allergy…" />
-          <Button type="submit" variant="secondary" icon={Plus} aria-label="Add allergy" />
+          <input id="addA" className="input" value={addA} onChange={(e) => setAddA(e.target.value)} placeholder={t.meOtherAllergy} />
+          <Button type="submit" variant="secondary" icon={Plus} aria-label={t.meAddAllergy} />
         </form>
       </Card>
 
@@ -171,12 +171,12 @@ function MeProfile() {
           ))}
         </ul>
         <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4">
-          {COMMON_CONDITIONS.filter((x) => !conds.some((c) => c.display === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addCond(x)}>{x}</Chip>)}
+          {COMMON_CONDITIONS.filter((x) => !conds.some((c) => c.display === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addCond(x)}>{tx(t, x)}</Chip>)}
         </div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addCond(addC); }}>
           <label className="sr-only" htmlFor="addC">{t.conditionsLabel}</label>
-          <input id="addC" className="input" value={addC} onChange={(e) => setAddC(e.target.value)} placeholder="Other condition…" />
-          <Button type="submit" variant="secondary" icon={Plus} aria-label="Add condition" />
+          <input id="addC" className="input" value={addC} onChange={(e) => setAddC(e.target.value)} placeholder={t.meOtherCondition} />
+          <Button type="submit" variant="secondary" icon={Plus} aria-label={t.meAddCondition} />
         </form>
       </Card>
 
@@ -194,39 +194,39 @@ function MeProfile() {
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={sections.find((s) => s.key === edit)?.title ?? ""}>
         <div className="space-y-4">
           {edit === "basics" && (<>
-            <Field label="Name"><input type="text" className="input" value={draft.name ?? ""} onChange={(e) => set("name", e.target.value)} placeholder="Patient full name" autoComplete="name" /></Field>
-            <Field label="Age (years)"><input type="text" inputMode="numeric" className="input font-mono" value={draft.age ?? ""} onChange={(e) => set("age", e.target.value.replace(/\D/g, ""))} placeholder="e.g. 38" /></Field>
-            <Field label="Date of birth"><input type="date" className="input" value={draft.dob ?? ""} onChange={(e) => set("dob", e.target.value)} autoComplete="bday" /></Field>
-            <Field label="Sex"><Seg label="Sex" value={draft.sex} onChange={(v) => set("sex", v)} options={[["female", "Female"], ["male", "Male"], ["intersex", "Intersex"]]} /></Field>
-            <Field label="State"><select className="input" value={draft.state_code ?? ""} onChange={(e) => set("state_code", e.target.value || null)}>
+            <Field label={t.rxName}><input type="text" className="input" value={draft.name ?? ""} onChange={(e) => set("name", e.target.value)} placeholder={t.mePatientFullName} autoComplete="name" /></Field>
+            <Field label={t.meAgeYears}><input type="text" inputMode="numeric" className="input font-mono" value={draft.age ?? ""} onChange={(e) => set("age", e.target.value.replace(/\D/g, ""))} placeholder="e.g. 38" /></Field>
+            <Field label={t.dobLabel}><input type="date" className="input" value={draft.dob ?? ""} onChange={(e) => set("dob", e.target.value)} autoComplete="bday" /></Field>
+            <Field label={t.sexLabel}><Seg label={t.sexLabel} value={draft.sex} onChange={(v) => set("sex", v)} options={[["female", t.female], ["male", t.male], ["intersex", t.meIntersex]]} /></Field>
+            <Field label={t.meState}><select className="input" value={draft.state_code ?? ""} onChange={(e) => set("state_code", e.target.value || null)}>
               <option value="">—</option>{STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></Field>
-            <Field label={t.healthcareAccessLabel}><input className="input" value={draft.healthcare_access ?? ""} onChange={(e) => set("healthcare_access", e.target.value)} placeholder="e.g. PHC 5 km away, district hospital 20 km" /></Field>
-            <Field label={t.readingPrefLabel}><Seg label={t.readingPrefLabel} value={draft.literacy_level} onChange={(v) => set("literacy_level", v)} options={[["limited", "Very simple words"], ["non_reader", "Voice / very simple"], ["fluent", "Standard detail"]]} /></Field>
+            <Field label={t.healthcareAccessLabel}><input className="input" value={draft.healthcare_access ?? ""} onChange={(e) => set("healthcare_access", e.target.value)} placeholder={t.meEGPhc5} /></Field>
+            <Field label={t.readingPrefLabel}><Seg label={t.readingPrefLabel} value={draft.literacy_level} onChange={(v) => set("literacy_level", v)} options={[["limited", t.meVerySimpleWords], ["non_reader", t.meVoiceVerySimple], ["fluent", t.meStandardDetail]]} /></Field>
           </>)}
           {edit === "body" && (<>
             <Field label={t.bloodGroup}><Seg label={t.bloodGroup} value={draft.blood_group} onChange={(v) => set("blood_group", v)}
               options={["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => [b, b])} /></Field>
-            <Field label="Height (cm)"><input className="input font-mono" inputMode="numeric" value={draft.height_cm ?? ""} onChange={(e) => set("height_cm", e.target.value.replace(/\D/g, ""))} /></Field>
-            <Field label="Weight (kg)"><input className="input font-mono" inputMode="decimal" value={draft._weight ?? ""} onChange={(e) => set("_weight", e.target.value.replace(/[^\d.]/g, ""))} /></Field>
-            <p className="text-[0.875rem] text-muted">BMI uses Asian-Indian cut-offs: 23 and above is overweight, 25 and above is obese.</p>
+            <Field label={t.meHeightCm}><input className="input font-mono" inputMode="numeric" value={draft.height_cm ?? ""} onChange={(e) => set("height_cm", e.target.value.replace(/\D/g, ""))} /></Field>
+            <Field label={t.meWeightKg}><input className="input font-mono" inputMode="decimal" value={draft._weight ?? ""} onChange={(e) => set("_weight", e.target.value.replace(/[^\d.]/g, ""))} /></Field>
+            <p className="text-[0.875rem] text-muted">{t.meBmiUsesAsianIndian}</p>
           </>)}
           {edit === "lifestyle" && (<>
-            <Field label="Diet"><Seg label="Diet" value={draft.diet} onChange={(v) => set("diet", v)} options={[["veg", "Vegetarian"], ["non_veg", "Non-veg"], ["eggetarian", "Eggetarian"], ["vegan", "Vegan"], ["jain", "Jain"]]} /></Field>
-            <Field label="Smoking"><Seg label="Smoking" value={draft.smoking_status} onChange={(v) => set("smoking_status", v)} options={[["never", "Never"], ["former", "Used to"], ["current", "Yes"]]} /></Field>
-            <Field label="Chew tobacco (gutka / khaini)?"><Seg label="Tobacco" value={draft.tobacco_chewing === true ? "y" : draft.tobacco_chewing === false ? "n" : null}
+            <Field label={t.meDiet}><Seg label={t.meDiet} value={draft.diet} onChange={(v) => set("diet", v)} options={[["veg", t.meVegetarian], ["non_veg", t.meNonVeg], ["eggetarian", t.meEggetarian], ["vegan", t.meVegan], ["jain", t.meJain]]} /></Field>
+            <Field label={t.meSmoking}><Seg label={t.meSmoking} value={draft.smoking_status} onChange={(v) => set("smoking_status", v)} options={[["never", t.meNever], ["former", t.meUsedTo], ["current", t.yes]]} /></Field>
+            <Field label={t.meChewTobaccoGutkaKhaini}><Seg label={t.meTobacco} value={draft.tobacco_chewing === true ? "y" : draft.tobacco_chewing === false ? "n" : null}
               onChange={(v) => set("tobacco_chewing", v === "y" ? true : v === "n" ? false : null)} options={[["n", t.no], ["y", t.yes]]} /></Field>
-            <Field label="Physical activity"><Seg label="Activity" value={draft.activity_level} onChange={(v) => set("activity_level", v)} options={[["sedentary", "Mostly sitting"], ["light", "Light"], ["moderate", "Moderate"], ["active", "Active"]]} /></Field>
-            <Field label={t.occupationLabel}><input className="input" value={draft.occupation ?? ""} onChange={(e) => set("occupation", e.target.value)} placeholder="e.g. Farming, shopkeeper, teacher" /></Field>
-            <Field label={t.sleepLabel}><input className="input" value={draft.sleep ?? ""} onChange={(e) => set("sleep", e.target.value)} placeholder="e.g. 6 hours, waking up often" /></Field>
-            <Field label={t.hydrationLabel}><input className="input" value={draft.hydration ?? ""} onChange={(e) => set("hydration", e.target.value)} placeholder="e.g. Drinking less water, poor appetite" /></Field>
+            <Field label={t.mePhysicalActivity}><Seg label={t.meActivity} value={draft.activity_level} onChange={(v) => set("activity_level", v)} options={[["sedentary", t.meMostlySitting], ["light", t.themeLight], ["moderate", t.meModerate], ["active", t.meActive]]} /></Field>
+            <Field label={t.occupationLabel}><input className="input" value={draft.occupation ?? ""} onChange={(e) => set("occupation", e.target.value)} placeholder={t.meEGFarmingShopkeeper} /></Field>
+            <Field label={t.sleepLabel}><input className="input" value={draft.sleep ?? ""} onChange={(e) => set("sleep", e.target.value)} placeholder={t.meEG6Hours} /></Field>
+            <Field label={t.hydrationLabel}><input className="input" value={draft.hydration ?? ""} onChange={(e) => set("hydration", e.target.value)} placeholder={t.meEGDrinkingLess} /></Field>
           </>)}
           {edit === "women" && (
-            <Field label="Pregnancy"><Seg label="Pregnancy" value={draft.pregnancy_status} onChange={(v) => set("pregnancy_status", v)}
-              options={[["not_pregnant", "Not pregnant"], ["pregnant", "Pregnant"], ["possibly_pregnant", "Maybe"]]} /></Field>
+            <Field label={t.mePregnancy}><Seg label={t.mePregnancy} value={draft.pregnancy_status} onChange={(v) => set("pregnancy_status", v)}
+              options={[["not_pregnant", t.meNotPregnant], ["pregnant", t.cardPregnant], ["possibly_pregnant", t.meMaybe]]} /></Field>
           )}
           {edit === "contact" && (
             <Field label={t.emergencyContact}><input className="input" value={draft.emergency_contact ?? ""} onChange={(e) => set("emergency_contact", e.target.value)}
-              placeholder="Name and phone, e.g. Asha 98765 43210" autoComplete="tel" /></Field>
+              placeholder={t.meNameAndPhoneE} autoComplete="tel" /></Field>
           )}
           <Button size="lg" className="w-full" onClick={save}>{t.save}</Button>
         </div>

@@ -50,7 +50,7 @@ function MedicinesInner() {
       {catalogue && <p className="text-muted">{(t as any).catBody}</p>}
       {!catalogue && (
         <p className="flex flex-wrap gap-2">
-          <Link href="/medicines?view=catalogue" className="btn btn-outline">{(t as any).catTitle || "Medicine prices"}</Link>
+          <Link href="/medicines?view=catalogue" className="btn btn-outline">{t.catTitle}</Link>
         </p>
       )}
 
@@ -60,12 +60,12 @@ function MedicinesInner() {
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
           <input id="msearch" type="search" className="input ps-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.medsSearch} />
         </div>
-        <button className="btn btn-primary" disabled={searching || q.trim().length < 2}><Search aria-hidden className="h-5 w-5" /><span className="sr-only sm:not-sr-only">Search</span></button>
+        <button className="btn btn-primary" disabled={searching || q.trim().length < 2}><Search aria-hidden className="h-5 w-5" /><span className="sr-only sm:not-sr-only">{t.searchLabel}</span></button>
       </form>
 
       {results && (
-        <section aria-live="polite" aria-label="Search results">
-          {results.length === 0 ? <p className="rounded-[12px] bg-surface-2 p-3 text-muted">No match. Try the medicine and strength, e.g. "Paracetamol 650".</p> : (
+        <section aria-live="polite" aria-label={t.medsSearchResults}>
+          {results.length === 0 ? <p className="rounded-[12px] bg-surface-2 p-3 text-muted">{t.medsNoMatchTryThe}</p> : (
             <ul className="space-y-2">
               {results.map((p) => (
                 <li key={p.id}>
@@ -109,7 +109,7 @@ function MedicinesInner() {
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{m.name}</p>
                       <AskAbout compact refId={`med:${m.id}`} label={m.name} /></div>
                     <DosePictogram frequency={m.frequency} timing={m.timing} />
-                    {m.end_date && <p className="mt-1.5 text-[0.875rem] text-muted">Until {new Date(m.end_date).toLocaleDateString()}</p>}
+                    {m.end_date && <p className="mt-1.5 text-[0.875rem] text-muted">{t.medsUntil} {new Date(m.end_date).toLocaleDateString()}</p>}
                   </li>
                 ))}
               </ul>

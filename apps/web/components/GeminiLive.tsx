@@ -101,7 +101,7 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
             localBargeInAtRef.current = Date.now();
             handleRef.current?.interruptAudio();
             playAudioCue("barge_in_ack", { elderly });
-            setInterruptionHint("Listening to you…");
+            setInterruptionHint(t.askListeningToYou);
             // The mic was gated while the AI spoke, so nothing new has been transcribed yet:
             // heardRef still holds the previous question. Send no text and let the server
             // classify the patient's actual words once Gemini transcribes them.
@@ -196,10 +196,10 @@ export function useGeminiLive({ lang, sessionId, useRecord, speechMode = "genera
             turnClassificationRef.current = ev.classification ? { ...ev.classification, question: ev.question } : null;
           }
           if (ev.type === "barge_in_ack") {
-            if (ev.interruption_type === "CORRECTION") setInterruptionHint("Correction noted");
-            else if (ev.interruption_type === "ADDED_SYMPTOM") setInterruptionHint("Symptom added");
+            if (ev.interruption_type === "CORRECTION") setInterruptionHint(t.uiCorrectionNoted);
+            else if (ev.interruption_type === "ADDED_SYMPTOM") setInterruptionHint(t.uiSymptomAdded);
             else if (ev.interruption_type === "THINKING_PAUSE") {
-              setInterruptionHint("Take your time…");
+              setInterruptionHint(t.uiTakeYourTime);
               playAudioCue("thinking_pause", { elderly });
             }
             // Playback was already cut locally when the barge-in was detected; calling interruptAudio()
@@ -346,14 +346,14 @@ export function GeminiLiveButtons({ live }: { live: GeminiLiveState }) {
 export function GeminiLiveStatus({ live }: { live: GeminiLiveState }) {
   const { t, lang } = useI18n();
   if (!live.active && !live.heard && !live.line && !live.processing && !live.err) return null;
-  const finishLabel = lang === "bn" ? "আমি বলা শেষ করেছি" : lang === "hi" ? "मेरी बात पूरी हो गई है" : "I'm finished speaking";
+  const finishLabel = t.uiIMFinishedSpeaking;
   const pauseHint = live.speechMode === "elderly" && live.active && !live.processing
     ? live.pauseSec >= 25
-      ? (lang === "bn" ? "আপনি কি আর কিছু বলতে চাইছেন, নাকি আমি পরের প্রশ্নটা করব?" : lang === "hi" ? "क्या आप कुछ और जोड़ना चाहते हैं, या मैं अगला सवाल पूछूँ?" : "Would you like to add anything else, or should I ask the next question?")
+      ? (t.uiWouldYouLikeTo)
       : live.pauseSec >= 15
-        ? (lang === "bn" ? "কোনো তাড়া নেই, আপনি সময় নিয়ে বলুন।" : lang === "hi" ? "कोई जल्दी नहीं है, आप आराम से बोलिए।" : "No rush — take your time to remember…")
+        ? (t.uiNoRushTakeYour)
         : live.pauseSec >= 3
-          ? (lang === "bn" ? "শুনছি — আপনার সময় নিয়ে বলুন…" : lang === "hi" ? "सुन रहा हूँ — आराम से बोलें…" : "Taking your time — still listening…")
+          ? (t.uiTakingYourTimeStill)
           : null
     : null;
   return (
@@ -366,14 +366,14 @@ export function GeminiLiveStatus({ live }: { live: GeminiLiveState }) {
                 {live.processing ? (
                   <>
                     <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-                    <span>{t.uxProcessing || "Processing request…"}</span>
+                    <span>{t.uxProcessing || t.uiProcessingRequest}</span>
                   </>
                 ) : (
                   <span>{pauseHint || t.listening || "Listening…"}</span>
                 )}
                 {live.doctorClarifying && (
                   <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-700">
-                    {lang === "bn" ? "ডাক্তার সংক্ষেপে জিজ্ঞাসা করছেন…" : lang === "hi" ? "डॉक्टर थोड़ा स्पष्ट पूछ रहे हैं…" : "Doctor gently clarifying…"}
+                    {t.uiDoctorGentlyClarifying}
                   </span>
                 )}
                 {live.interruptionHint && !live.doctorClarifying && (
@@ -397,7 +397,7 @@ export function GeminiLiveStatus({ live }: { live: GeminiLiveState }) {
               )}
             </div>
           )}
-          {live.heard && <p className="text-muted"><span className="font-semibold text-text/80">You:</span> {live.heard}</p>}
+          {live.heard && <p className="text-muted"><span className="font-semibold text-text/80">{t.uiYou}</span> {live.heard}</p>}
           {live.heard && live.heardClassification && <ClassificationChips c={live.heardClassification} />}
         </div>
       )}

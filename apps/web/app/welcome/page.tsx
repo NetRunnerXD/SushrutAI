@@ -101,7 +101,7 @@ export default function Welcome() {
             <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustSources}</li>
             <li className="flex gap-2"><Stethoscope aria-hidden className="h-5 w-5 shrink-0 text-warn" />{t.trustDoctor}</li>
           </ul>
-          <p className="font-mono text-[0.875rem] text-muted">108 · 112 · Tele-MANAS 14416</p>
+          <p className="font-mono text-[0.875rem] text-muted">{t.sos108112TeleManas}</p>
         </section>
       )}
 
@@ -130,15 +130,15 @@ export default function Welcome() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <Mic aria-hidden className="h-5 w-5 text-accent" />
-                <span className="font-semibold">Microphone permission</span>
+                <span className="font-semibold">{t.welcomeMicrophonePermission}</span>
               </div>
               <Button variant={micGranted ? "secondary" : "primary"} onClick={requestMic} disabled={micGranted}>
-                {micGranted ? "Microphone enabled" : "Turn on mic"}
+                {micGranted ? t.welcomeMicrophoneEnabled : t.welcomeTurnOnMic}
               </Button>
             </div>
             {micError && <p className="text-[0.875rem] text-warn">{micError}</p>}
           </div>
-          <p className="text-[0.875rem] text-muted">Notice {notice?.notice_version}. You can change these any time in Me → Settings.</p>
+          <p className="text-[0.875rem] text-muted">{t.welcomeNotice} {notice?.notice_version}. You can change these any time in Me → Settings.</p>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setStep(0)}>{t.back}</Button>
             <Button size="lg" className="flex-1" loading={busy} disabled={!notice || !micGranted} onClick={acceptConsent}>{t.onboardAccept}</Button>

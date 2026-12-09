@@ -157,13 +157,13 @@ function LoopPill({ paused, state, hasPartial, lang, onFinish, onResume, onOff, 
   onFinish: () => void; onResume: () => void; onOff: () => void; labels: any;
 }) {
   const showFinish = !paused && (hasPartial || state === "waiting_for_continuation" || state === "speech");
-  const finishLabel = lang === "bn" ? "আমি বলা শেষ করেছি" : lang === "hi" ? "मैंने बोल दिया है" : "I'm finished speaking";
+  const finishLabel = t.uiIMFinishedSpeaking;
   return (
     <div role="status" aria-live="polite"
       className="fixed start-1/2 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[0.875rem] font-semibold shadow-[var(--rim),var(--e2)] rtl:translate-x-1/2 print:hidden">
       {paused ? <Pause aria-hidden className="h-4 w-4 text-warn" />
         : <Mic aria-hidden className={`h-4 w-4 ${state === "speech" ? "text-brand" : "text-ok"}`} />}
-      <span>{paused ? t.voicePaused : state === "waiting_for_continuation" ? (lang === "bn" ? "ধীরে বলুন, শুনছি…" : "Still listening…") : t.voiceLoopOn}</span>
+      <span>{paused ? t.voicePaused : state === "waiting_for_continuation" ? (t.uiStillListening) : t.voiceLoopOn}</span>
       {showFinish && (
         <button type="button" onClick={onFinish} className="rounded-full bg-brand px-2.5 py-0.5 text-[0.8125rem] text-brand-ink">
           {finishLabel}

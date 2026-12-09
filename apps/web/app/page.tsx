@@ -109,7 +109,7 @@ function TodayHome() {
   }, [reduce, hints.length]);
   const [typed, setTyped] = useState("");
 
-  const question = first ? fill(t.homePromptNamed || "How are you feeling today, {name}?", { name: first }) : (t.homePrompt || "How are you feeling today?");
+  const question = first ? fill(t.homePromptNamed || "How are you feeling today, {name}?", { name: first }) : (t.homePrompt || t.homePrompt);
 
   const shortcuts: { href: string; icon: typeof HeartPulse; label: string }[] = [
     { href: "/health", icon: HeartPulse, label: t.quickHealth },

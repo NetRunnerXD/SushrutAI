@@ -21,7 +21,7 @@ import { PANEL_ORDER, Sparkline, StatusTag, TrendChart, TrendWord, VITAL_META, p
 import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { api, downloadFile } from "@/lib/api";
 const ContextPanel = dynamic(() => import("@/app/context/page").then((m) => ({ default: m.ContextPanel })), { loading: () => <div className="skeleton h-40" aria-busy="true" /> });
-import { fill, useI18n, bcp47 } from "@/lib/i18n";
+import { fill, useI18n, bcp47, tx } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
 import { ScanViewer } from "@/components/ScanViewer";
 import { ScreeningCard } from "@/components/ScreeningCard";
@@ -184,12 +184,12 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
   const pairs = sys.flatMap((s) => { const d = dia.find((q) => Math.abs(q.t - s.t) < 120_000); return d ? [{ t: s.t, s: s.v, d: d.v }] : []; });
   const charts: { key: string; title: string; unit: string; series: Series[] }[] = [];
   if (pairs.length) charts.push({ key: "bp", title: "Blood pressure", unit: "mmHg", series: [
-    { name: "Upper (systolic)", color: "series-1", points: pairs.map((p) => ({ t: p.t, v: p.s })), lo: VITAL_META.bp_sys.lo, hi: VITAL_META.bp_sys.hi },
-    { name: "Lower (diastolic)", color: "series-2", points: pairs.map((p) => ({ t: p.t, v: p.d })), lo: VITAL_META.bp_dia.lo, hi: VITAL_META.bp_dia.hi }] });
+    { name: tx(t, "Upper (systolic)"), color: "series-1", points: pairs.map((p) => ({ t: p.t, v: p.s })), lo: VITAL_META.bp_sys.lo, hi: VITAL_META.bp_sys.hi },
+    { name: tx(t, "Lower (diastolic)"), color: "series-2", points: pairs.map((p) => ({ t: p.t, v: p.d })), lo: VITAL_META.bp_dia.lo, hi: VITAL_META.bp_dia.hi }] });
   for (const type of ["glucose_f", "glucose_pp", "glucose_r", "weight", "hr", "spo2", "temp", "rr", "waist"]) {
     const p = pts(type);
     const m = VITAL_META[type];
-    if (p.length) charts.push({ key: type, title: m.label, unit: m.unit, series: [{ name: m.label, color: "series-1", points: p, lo: m.lo, hi: m.hi }] });
+    if (p.length) charts.push({ key: type, title: tx(t, m.label), unit: m.unit, series: [{ name: tx(t, m.label), color: "series-1", points: p, lo: m.lo, hi: m.hi }] });
   }
 
   // timeline: grouped by day, newest first
@@ -203,7 +203,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
   const eventText = (e: any): string => {
     if (e.type !== "vital" || !e.summary) return e.summary || "—";
     const [code, ...rest] = e.summary.split(" ");
-    return `${VITAL_META[code]?.label ?? code} ${rest.join(" ")}`;
+    return `${tx(t, VITAL_META[code]?.label ?? code)} ${rest.join(" ")}`;
   };
   const eventHref = (e: any): string | Tab =>
     e.type === "prescription" && e.id ? `/medicines/rx?id=${e.id}` : e.type === "lab" ? "labs"
@@ -218,13 +218,13 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
     ["encounters", t.encountersTab, History],
     ["images", t.images, ScanLine],
     ["vitals", t.vitals, HeartPulse],
-    ["family", "Family", Users],
-    ["insights", "Insights", Sparkles],
+    ["family", t.recFamilyTab, Users],
+    ["insights", t.recInsightsTab, Sparkles],
   ];
   const GROUPS: { key: string; label: string; tabs: Tab[] }[] = [
-    { key: "docs", label: (t as any).recordsGroupDocs || "Documents", tabs: ["library", "labs", "images"] },
-    { key: "track", label: (t as any).recordsGroupTrack || "Tracking", tabs: ["vitals", "timeline", "encounters"] },
-    { key: "over", label: (t as any).recordsGroupOverview || "Overview", tabs: ["status", "context", "insights", "family"] },
+    { key: "docs", label: t.recordsGroupDocs, tabs: ["library", "labs", "images"] },
+    { key: "track", label: t.recordsGroupTrack, tabs: ["vitals", "timeline", "encounters"] },
+    { key: "over", label: t.recordsGroupOverview, tabs: ["status", "context", "insights", "family"] },
   ];
   const readTest = (hist: any[]) => {
     const l = hist[hist.length - 1];
@@ -251,7 +251,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
         <PageTitle sub={t.recordsHelp}>{t.recordsTitle}</PageTitle>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" icon={Download} onClick={() => previewPdf("/records/history-export", "sushrutai-medical-report.pdf")}>
-            <span className="max-sm:sr-only">PDF Report</span></Button>
+            <span className="max-sm:sr-only">{t.healthPdfReport}</span></Button>
           <Button variant="secondary" icon={Download} onClick={() => downloadFile("/me/export/fhir", "sushrutai-health-record.json")}>
             <span className="max-sm:sr-only">{t.exportFhir}</span></Button>
         </div>
@@ -379,7 +379,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
             </div>
             {busy === "lab" && <Card role="status" className="animate-pulse">{t.labReading}</Card>}
             {lab && <Banner tone={lab.abnormal?.length ? "danger" : "success"} title={lab.abnormal?.length ? t.abnormal : t.flagNormal}>
-              {lab.abnormal?.length ? lab.abnormal.join(" · ") : null}<p className="mt-1">{lab.notice}</p></Banner>}
+              {lab.abnormal?.length ? lab.abnormal.join(" · ") : null}</Banner>}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2>{t.labResults}</h2>
               <label className="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" className="h-5 w-5" checked={onlyAbn} onChange={(e) => setOnlyAbn(e.target.checked)} />{t.onlyAbnormal}</label>
@@ -388,7 +388,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
               <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
                 {panelList.map((g) => (
                   <Card key={g.name} className="min-w-0">
-                    <CardHeader icon={FlaskConical} title={g.name} level={3} action={g.abn > 0 &&
+                    <CardHeader icon={FlaskConical} title={tx(t, g.name)} level={3} action={g.abn > 0 &&
                       <span className="rounded-full bg-danger-soft px-2.5 py-1 text-[0.8125rem] font-semibold text-danger">{fill(t.abnormalCount, { n: g.abn })}</span>} />
                     <ul className="divide-y divide-border">
                       {g.tests.map((hist) => {

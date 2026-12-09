@@ -139,7 +139,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
         ? `परामर्श · सवाल ${c.step}`
         : `Consultation · Question ${c.step}`;
     return (
-      <article className="space-y-3" aria-label="SushrutAI question">
+      <article className="space-y-3" aria-label={t.uiSushrutaiQuestion}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft/45 px-2.5 py-0.5 text-[0.75rem] font-semibold text-brand">
             <Stethoscope aria-hidden className="h-3.5 w-3.5" />
@@ -147,7 +147,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
           </span>
           {typeof c.plausible_count === "number" && c.plausible_count > 3 && (
             <span className="text-[0.75rem] font-medium text-muted">
-              {lang === "hi" ? "संभावित कारण सीमित कर रहे हैं" : "Narrowing possibilities"}
+              {t.uiNarrowingPossibilities}
             </span>
           )}
         </div>
@@ -170,7 +170,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
 
   if (CONVERSATIONAL.has(kind)) {
     return (
-      <article className="space-y-3" aria-label="SushrutAI answer">
+      <article className="space-y-3" aria-label={t.uiSushrutaiAnswer}>
         <div className="max-w-[68ch] space-y-2 text-[1.0625rem] leading-[1.7]">
           {clean.split(/\n{2,}/).map((x, i) => <p key={i} className="whitespace-pre-wrap">{x}</p>)}</div>
         <ActionLinks actions={s?.actions} />
@@ -182,14 +182,14 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
 
   const stage = a.clinical?.consultation_stage as string | undefined;
   const stageLabel =
-    stage === "urgent_care" ? (lang === "hi" ? "तुरंत देखभाल सलाह" : "Urgent Care Guidance")
-    : stage === "gathering_history" ? (lang === "hi" ? "परामर्श · लक्षण समझ रहे हैं" : "Consultation · Understanding Symptoms")
-    : stage === "evaluating" ? (lang === "hi" ? "आकलन और संभावित कारण" : "Assessment & Possibilities")
-    : stage === "care_plan" ? (lang === "hi" ? "देखभाल और अगले कदम" : "Care Plan & Next Steps")
+    stage === "urgent_care" ? (t.uiUrgentCareGuidance)
+    : stage === "gathering_history" ? (t.uiConsultationUnderstandingSymptoms)
+    : stage === "evaluating" ? (t.uiAssessmentPossibilities)
+    : stage === "care_plan" ? (t.uiCarePlanNextSteps)
     : null;
 
   return (
-    <article className="space-y-4" aria-label="SushrutAI answer">
+    <article className="space-y-4" aria-label={t.uiSushrutaiAnswer}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {stageLabel && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft/45 px-2.5 py-0.5 text-[0.75rem] font-semibold text-brand">
@@ -206,7 +206,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
       )}
       {s?.clinical_recap && (
         <p className="rounded-[12px] border border-border/70 bg-surface-2/70 px-3 py-2 text-[0.875rem] text-muted">
-          <span className="font-semibold text-text">{lang === "hi" ? "अभी तक समझा: " : "What I've understood: "}</span>
+          <span className="font-semibold text-text">{t.uiWhatIVeUnderstood}</span>
           {s.clinical_recap}
         </p>
       )}
@@ -252,7 +252,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
         const isSeverity = ansType === "severity";
         const durationChips = lang === "hi"
           ? ["आज से", "2–3 दिन से", "1 हफ़्ते से ज़्यादा"]
-          : ["Since today", "2–3 days", "More than a week"];
+          : [t.uiSinceToday, "2–3 days", t.uiMoreThanAWeek];
         const severityChips = lang === "hi"
           ? ["हल्का", "मध्यम", "तेज़ / गंभीर"]
           : ["Mild", "Moderate", "Severe"];
@@ -264,7 +264,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
               </h3>
               {answered && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-0.5 text-[0.75rem] font-semibold text-ok">
-                  <Check aria-hidden className="h-3.5 w-3.5" />Answered
+                  <Check aria-hidden className="h-3.5 w-3.5" />{t.uiAnswered}
                 </span>
               )}
             </div>
@@ -297,7 +297,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
 
       {s?.doctor_note && (
         <section className="rounded-[14px] border border-info/30 bg-info-soft/40 p-3 text-[0.875rem]">
-          <p className="font-semibold text-info">{lang === "hi" ? "डॉक्टर को दिखाते समय यह बताएं" : "What to mention to your doctor"}</p>
+          <p className="font-semibold text-info">{t.uiWhatToMentionTo}</p>
           <p className="mt-0.5 text-text">{s.doctor_note}</p>
         </section>
       )}
@@ -324,7 +324,7 @@ function AnswerCardV1({ a, onFollowUp, onAsk, question, answered }: {
       )}
       {a.clinical?.investigations?.length > 0 && (
         <section className="space-y-1.5 rounded-[14px] border border-border bg-surface-2 p-3 text-[0.875rem]">
-          <p className="font-bold">Tests to discuss with a doctor</p>
+          <p className="font-bold">{t.uiTestsToDiscussWith}</p>
           <ul className="space-y-1">
             {a.clinical.investigations.map((inv: any, idx: number) => (
               <li key={idx}>

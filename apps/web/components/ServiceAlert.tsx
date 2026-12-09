@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { AlertTriangle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SERVICE_ERROR_EVENT, type ServiceErrorDetail } from "@/lib/api";
@@ -11,6 +12,7 @@ const DEDUPE_MS = 4000;
 
 /** Global floating popup notifying the user whenever any backend API or AI/speech model fails, with reason. */
 export function ServiceAlert() {
+  const { t } = useI18n();
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const recent = useRef<Map<string, number>>(new Map());
@@ -80,7 +82,7 @@ export function ServiceAlert() {
               <p className="text-[0.75rem] leading-snug text-muted [overflow-wrap:anywhere]">{item.hint}</p>
             )}
           </div>
-          <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss alert"
+          <button type="button" onClick={() => dismiss(item.id)} aria-label={t.uiDismissAlert}
             className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
             <X aria-hidden className="h-4 w-4" />
           </button>

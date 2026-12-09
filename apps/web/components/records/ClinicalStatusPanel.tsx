@@ -173,10 +173,10 @@ export function ClinicalStatusPanel() {
                       {[sx.duration_text, sx.onset_text].filter(Boolean).join(" · ")}
                     </span>
                   )}
-                  {sx.triggers?.length > 0 && <span>Triggers: {sx.triggers.join(", ")}</span>}
-                  {sx.functional_impact && <span>Impact: {sx.functional_impact}</span>}
+                  {sx.triggers?.length > 0 && <span>{t.recTriggers} {sx.triggers.join(", ")}</span>}
+                  {sx.functional_impact && <span>{t.recImpact} {sx.functional_impact}</span>}
                   {sx.last_reported_at && (
-                    <span>Updated: {new Date(sx.last_reported_at).toLocaleDateString(bcp47(lang))}</span>
+                    <span>{t.recUpdated} {new Date(sx.last_reported_at).toLocaleDateString(bcp47(lang))}</span>
                   )}
                 </div>
 

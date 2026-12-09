@@ -108,9 +108,9 @@ export function NextSteps({ specialist, tests, urgent, defaultOpen, routing, inv
       : "border-brand/30 bg-brand-soft/45 text-brand";
 
   const priorityLabel = (p?: string) => {
-    if (p === "urgent_evaluation") return lang === "hi" ? "तुरंत जांच" : lang === "bn" ? "জরুরি পরীক্ষা" : "Urgent";
-    if (p === "considered_later") return lang === "hi" ? "बाद में विचार" : lang === "bn" ? "পরে বিবেচ্য" : "Consider later";
-    return lang === "hi" ? "प्रारंभिक जांच" : lang === "bn" ? "প্রাথমিক পরীক্ষা" : "Initial evaluation";
+    if (p === "urgent_evaluation") return t.ansUrgent;
+    if (p === "considered_later") return t.ansConsiderLater;
+    return t.ansInitialEvaluation;
   };
 
   return (
@@ -125,9 +125,9 @@ export function NextSteps({ specialist, tests, urgent, defaultOpen, routing, inv
             <span className="font-bold text-text">{routing.recommended_title}</span>
           </div>
           <div className="flex flex-wrap gap-1.5 text-[0.8125rem] text-muted">
-            <span>{lang === "hi" ? "मुख्य विभाग:" : lang === "bn" ? "প্রধান বিভাগ:" : "Primary:"} <strong className="text-text">{routing.primary_specialty}</strong></span>
+            <span>{t.ansPrimary} <strong className="text-text">{routing.primary_specialty}</strong></span>
             {!!routing.secondary_specialties?.length && (
-              <span>· {lang === "hi" ? "सहयोगी विभाग:" : lang === "bn" ? "সহযোগী বিভাগ:" : "Multidisciplinary:"} <strong className="text-text">{routing.secondary_specialties.join(", ")}</strong></span>
+              <span>· {t.ansMultidisciplinary} <strong className="text-text">{routing.secondary_specialties.join(", ")}</strong></span>
             )}
           </div>
           {routing.why_appropriate && <p className="text-[0.875rem] leading-snug text-text/90">{routing.why_appropriate}</p>}
@@ -152,24 +152,20 @@ export function NextSteps({ specialist, tests, urgent, defaultOpen, routing, inv
                 {inv.why_relevant && <p className="mt-1 text-[0.875rem] text-text/90">{inv.why_relevant}</p>}
                 {inv.what_it_evaluates && (
                   <p className="mt-0.5 text-[0.8125rem] text-muted">
-                    <span className="font-semibold">{lang === "hi" ? "क्या जांचता है:" : lang === "bn" ? "কী পরীক্ষা করে:" : "Evaluates:"}</span> {inv.what_it_evaluates}
+                    <span className="font-semibold">{t.ansEvaluates}</span> {inv.what_it_evaluates}
                   </p>
                 )}
                 {inv.safety_considerations && (
                   <p className="mt-0.5 text-[0.8125rem] font-medium text-warn">{inv.safety_considerations}</p>
                 )}
                 {inv.already_in_records && inv.existing_record_summary && (
-                  <p className="mt-0.5 text-[0.8125rem] text-info">In your records: {inv.existing_record_summary}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-info">{t.ansInYourRecords} {inv.existing_record_summary}</p>
                 )}
               </li>
             ))}
           </ul>
           <p className="text-[0.8125rem] text-muted">
-            {lang === "hi"
-              ? "जांच की आवश्यकता का अंतिम निर्णय आपके डॉक्टर शारीरिक परीक्षण के बाद करेंगे।"
-              : lang === "bn"
-                ? "পরীক্ষার প্রয়োজন আছে কি না তা আপনার চিকিৎসক শারীরিক পরীক্ষার পর সিদ্ধান্ত নেবেন।"
-                : "Your treating doctor will decide which tests are actually necessary after clinical examination."}
+            {t.ansYourTreatingDoctorWill}
           </p>
         </div>
       ) : !!tests?.length && (

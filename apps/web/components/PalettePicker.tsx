@@ -1,5 +1,6 @@
 "use client";
 
+import { tx, useI18n } from "@/lib/i18n";
 import { Check } from "lucide-react";
 import { usePrefs, type PaletteId } from "@/lib/prefs";
 
@@ -12,6 +13,7 @@ const PALETTES: { id: PaletteId; name: string; blurb: string; bg: string; acc: s
 
 /** Visual colourway picker with live swatches and a circular-reveal theme switch. */
 export function PalettePicker({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
   const current = (prefs.palette || "midnight") as PaletteId;
 
@@ -33,7 +35,7 @@ export function PalettePicker({ className = "" }: { className?: string }) {
   };
 
   return (
-    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${className}`} role="radiogroup" aria-label="Theme">
+    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${className}`} role="radiogroup" aria-label={t.theme}>
       {PALETTES.map((p) => {
         const on = current === p.id;
         return (
@@ -46,8 +48,8 @@ export function PalettePicker({ className = "" }: { className?: string }) {
               {on && <span className="absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-brand text-brand-ink"><Check className="h-4 w-4" strokeWidth={3} /></span>}
             </span>
             <span className="block bg-surface px-3 py-2">
-              <span className="block font-semibold">{p.name}</span>
-              <span className="block text-[0.8125rem] text-muted">{p.blurb}</span>
+              <span className="block font-semibold">{tx(t, p.name)}</span>
+              <span className="block text-[0.8125rem] text-muted">{tx(t, p.blurb)}</span>
             </span>
           </button>
         );

@@ -125,7 +125,7 @@ function VisitSummary() {
                    p.height_cm && `${p.height_cm} cm`, p.weight_kg && `${p.weight_kg} kg`, p.bmi && `BMI ${p.bmi} (${p.bmi_category})`]
                    .filter(Boolean).join(" · ")}</p>
               {(p.pregnancy_status === "pregnant" || p.pregnancy_status === "possibly_pregnant") &&
-                <p className="font-bold text-danger">Pregnancy: {p.pregnancy_status.replace("_", " ")}</p>}
+                <p className="font-bold text-danger">{t.mePregnancy2} {p.pregnancy_status.replace("_", " ")}</p>}
             </div>
             <p className="text-[0.875rem] text-muted">{fill(t.visitGenerated, { date: day(s.generated_at) })}</p>
           </header>
@@ -136,7 +136,7 @@ function VisitSummary() {
 
           <Section title={t.visitConditions} empty={!s.conditions.length && none}>
             <p>{s.conditions.join(", ")}</p>
-            {p.family_history?.length > 0 && <p className="text-muted">Family history: {p.family_history.join(", ")}</p>}
+            {p.family_history?.length > 0 && <p className="text-muted">{t.meFamilyHistory} {p.family_history.join(", ")}</p>}
           </Section>
 
           <Section title={t.visitMeds} empty={!s.medicines.length && none}>
@@ -195,8 +195,8 @@ function VisitSummary() {
             <Section title={t.visitChecks}>
               <ul className="space-y-2">{s.symptom_checks.map((c: any, i: number) => (
                 <li key={i}><span className="text-muted">{day(c.at)} — </span><span className="font-semibold">{c.complaint}</span>
-                  {c.yes_answers.length > 0 && <span className="block text-[0.9375rem]">Said yes to: {c.yes_answers.join("; ")}</span>}
-                  {c.possible.length > 0 && <span className="block text-[0.9375rem] text-muted">App suggested discussing: {c.possible.join(", ")}</span>}
+                  {c.yes_answers.length > 0 && <span className="block text-[0.9375rem]">{t.meSaidYesTo} {c.yes_answers.join("; ")}</span>}
+                  {c.possible.length > 0 && <span className="block text-[0.9375rem] text-muted">{t.meAppSuggestedDiscussing} {c.possible.join(", ")}</span>}
                 </li>))}</ul>
             </Section>)}
 

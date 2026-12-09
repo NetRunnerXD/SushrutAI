@@ -88,7 +88,7 @@ export default function FamilyPage() {
 
       <p className="flex items-start gap-2 text-[0.9375rem] text-muted">
         <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-muted" />
-        Your privacy choices (Settings → Privacy) also apply to the family members you manage.
+        {t.meYourPrivacyChoicesSettings}
       </p>
 
       <Sheet open={open} onClose={close} title={editing ? `${t.editLabel}: ${editing.name}` : t.addMember}>

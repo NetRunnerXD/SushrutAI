@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { AlertTriangle, Check, CircleDot } from "lucide-react";
 
 /** Backend classification of one conversation turn (app/conversation/classification.py). */
@@ -41,23 +42,24 @@ const CATEGORY_TONE: Record<string, string> = {
 
 /** Category · stage · response type chips for one message. Renders nothing for an unclassified (old) message. */
 export function ClassificationChips({ c, align = "start" }: { c?: TurnClassification | null; align?: "start" | "end" }) {
+  const { t } = useI18n();
   if (!c?.primary_category) return null;
   const tone = CATEGORY_TONE[c.primary_category] ?? "border-border bg-surface-2 text-muted";
   const emergency = c.safety_level === "EMERGENCY";
   return (
     <div className={`flex flex-wrap items-center gap-1.5 text-[0.6875rem] font-semibold ${align === "end" ? "justify-end" : ""}`}
-      aria-label="Conversation classification">
-      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${tone}`} title="Conversation category">
+      aria-label={t.ansConversationClassification}>
+      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${tone}`} title={t.ansConversationCategory}>
         {emergency && <AlertTriangle aria-hidden className="h-3 w-3" />}
         {c.labels?.primary_category ?? c.primary_category}
       </span>
       {c.labels?.secondary_categories?.map((s) => (
-        <span key={s} className="rounded-full border border-border/70 px-2 py-0.5 text-muted" title="Also involves">+ {s}</span>
+        <span key={s} className="rounded-full border border-border/70 px-2 py-0.5 text-muted" title={t.ansAlsoInvolves}>+ {s}</span>
       ))}
-      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted" title="Consultation stage">
+      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted" title={t.ansConsultationStage}>
         {c.labels?.consultation_stage ?? c.consultation_stage}
       </span>
-      <span className="rounded-full px-1.5 py-0.5 text-muted/90" title="Response type">· {c.labels?.response_type ?? c.response_type}</span>
+      <span className="rounded-full px-1.5 py-0.5 text-muted/90" title={t.ansResponseType}>· {c.labels?.response_type ?? c.response_type}</span>
     </div>
   );
 }
@@ -65,6 +67,7 @@ export function ClassificationChips({ c, align = "start" }: { c?: TurnClassifica
 /** Stages visited in this consultation, in first-visit order, with the active one highlighted.
  *  Stages can be revisited (a correction returns to Assessment Review); the active one is always the latest. */
 export function ConsultationProgress({ items, pending }: { items: (TurnClassification | null | undefined)[]; pending?: string | null }) {
+  const { t } = useI18n();
   const seen: { stage: string; label: string }[] = [];
   let active: string | null = null;
   let emergency = false;
@@ -78,7 +81,7 @@ export function ConsultationProgress({ items, pending }: { items: (TurnClassific
   }
   if (!seen.length) return null;
   return (
-    <nav aria-label="Consultation progress"
+    <nav aria-label={t.ansConsultationProgress}
       className={`rounded-[14px] border px-3 py-2 ${emergency ? "border-danger/40 bg-danger-soft/40" : "border-border/70 bg-surface-2/50"}`}>
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-[0.75rem]">
         {seen.map((s, i) => {
@@ -100,7 +103,7 @@ export function ConsultationProgress({ items, pending }: { items: (TurnClassific
         })}
       </ol>
       {pending && (
-        <p className="mt-1.5 text-[0.75rem] text-muted"><span className="font-semibold text-text">Still needed: </span>{pending}</p>
+        <p className="mt-1.5 text-[0.75rem] text-muted"><span className="font-semibold text-text">{t.ansStillNeeded} </span>{pending}</p>
       )}
     </nav>
   );

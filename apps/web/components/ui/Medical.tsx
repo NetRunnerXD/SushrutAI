@@ -112,8 +112,9 @@ export function VitalCard({ label, value, unit, status, trend, icon: Icon }: {
 
 /* ---------------- step indicator ---------------- */
 export function Steps({ steps, current }: { steps: string[]; current: number }) {
+  const { t } = useI18n();
   return (
-    <ol className="flex items-center gap-2" aria-label="Progress">
+    <ol className="flex items-center gap-2" aria-label={t.uiProgress}>
       {steps.map((s, i) => (
         <li key={s} aria-current={i === current ? "step" : undefined} className="flex flex-1 items-center gap-2">
           <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.875rem] font-semibold

@@ -25,7 +25,7 @@ function pages(t: any): (Row & { words: string })[] {
     P("/me/family", t.family, FileText, "family child parent"),
     P("/me/visit", t.visitTitle, Stethoscope, "doctor visit summary print pdf"),
     P("/me/card", t.cardTitle, IdCard, "patient card image share whatsapp png jpg photo emergency blood group"),
-    P("/me/care", t.careTitle ?? "Vaccines & check-ups", ShieldAlert, "vaccine immunisation pregnancy check-up anc"),
+    P("/me/care", t.careTitle ?? t.careTitle, ShieldAlert, "vaccine immunisation pregnancy check-up anc"),
     P("/me/settings", t.settingsTitle, FileText, "settings language text size dark privacy"),
   ];
 }

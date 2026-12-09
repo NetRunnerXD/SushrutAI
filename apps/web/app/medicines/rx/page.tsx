@@ -10,7 +10,7 @@ import { Card, PageTitle } from "@/components/ui/Card";
 import { DosePictogram, Steps } from "@/components/ui/Medical";
 import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { API, api, authFetch } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { tx, useI18n } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
 
@@ -141,14 +141,13 @@ function RxInner() {
       {stage && (
         <Card className="flex items-center gap-3" role="status">
           <Loader2 aria-hidden className="h-6 w-6 animate-spin text-muted" />
-          <div><p className="font-semibold">{t.rxReading}</p><p className="text-muted">{STAGE[stage] ?? stage}</p></div>
+          <div><p className="font-semibold">{t.rxReading}</p><p className="text-muted">{tx(t, STAGE[stage] ?? stage)}</p></div>
         </Card>
       )}
       {err && <Banner tone="danger">{err}</Banner>}
 
       {rx && (
         <>
-          <Banner tone="warning">{rx.notice}</Banner>
           {rx.alerts?.map((a: any, i: number) => <Banner key={i} tone={a.level === "high" ? "danger" : "warning"}>{a.text}</Banner>)}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -162,9 +161,9 @@ function RxInner() {
                   <figcaption className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
                     <span className="font-semibold">{t.rxOriginal}</span>
                     <span className="flex gap-1">
-                      <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} aria-label="Zoom out" disabled={zoom <= 1}
+                      <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} aria-label={t.zoomOut} disabled={zoom <= 1}
                         className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40"><Minus aria-hidden className="h-5 w-5" /></button>
-                      <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} aria-label="Zoom in" disabled={zoom >= 3}
+                      <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} aria-label={t.zoomIn} disabled={zoom >= 3}
                         className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40"><Plus aria-hidden className="h-5 w-5" /></button>
                     </span>
                   </figcaption>

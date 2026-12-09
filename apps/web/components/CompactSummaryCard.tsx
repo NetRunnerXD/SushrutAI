@@ -111,6 +111,7 @@ export function CompactSummaryCard({
   onUpdate?: (next: CompactPatientSummary) => void;
   onDelete?: () => void;
 }) {
+  const { t } = useI18n();
   const { lang } = useI18n();
   const L = LABELS[lang] ?? LABELS.en;
   const [open, setOpen] = useState(false);
@@ -231,7 +232,7 @@ export function CompactSummaryCard({
         <div className="mt-3 flex flex-wrap items-end gap-2 rounded-[12px] border border-border bg-surface-2 p-2.5">
           <label className="text-[0.8125rem] font-semibold">
             {L.name}
-            <input className="input mt-1 min-h-10" value={nameInput} onChange={(e) => setNameInput(e.target.value)} placeholder="e.g. Rahim" />
+            <input className="input mt-1 min-h-10" value={nameInput} onChange={(e) => setNameInput(e.target.value)} placeholder={t.uiEGRahim} />
           </label>
           <label className="w-24 text-[0.8125rem] font-semibold">
             {L.age}
@@ -260,13 +261,13 @@ export function CompactSummaryCard({
           </div>
           <div className="rounded-[12px] bg-surface-2 p-2.5">
             <p className="font-bold text-muted">{L.details}</p>
-            <p>Duration: {summary.symptom_details.duration} · Location: {summary.symptom_details.location}</p>
-            <p>Severity: {summary.symptom_details.severity} · Associated: {summary.symptom_details.associated_symptoms}</p>
+            <p>{t.uiDuration} {summary.symptom_details.duration} {t.uiLocation} {summary.symptom_details.location}</p>
+            <p>{t.uiSeverity} {summary.symptom_details.severity} {t.uiAssociated} {summary.symptom_details.associated_symptoms}</p>
           </div>
           <div className="rounded-[12px] bg-surface-2 p-2.5">
             <p className="font-bold text-muted">{L.history}</p>
-            <p>Conditions: {summary.medical_history.previous_conditions}</p>
-            <p>Meds: {summary.medical_history.current_medications} · Allergies: {summary.medical_history.known_allergies}</p>
+            <p>{t.uiConditions} {summary.medical_history.previous_conditions}</p>
+            <p>{t.uiMeds} {summary.medical_history.current_medications} {t.uiAllergies} {summary.medical_history.known_allergies}</p>
           </div>
           <div className="rounded-[12px] bg-surface-2 p-2.5">
             <p className="font-bold text-muted">{L.assessment}</p>
@@ -275,9 +276,9 @@ export function CompactSummaryCard({
           </div>
           <div className="rounded-[12px] bg-surface-2 p-2.5">
             <p className="font-bold text-muted">{L.recs}</p>
-            <p>Doctor: {summary.recommendations.recommended_doctor} ({summary.recommendations.reason_for_referral})</p>
-            <p>Tests: {summary.recommendations.possible_investigations}</p>
-            <p>Food: {summary.recommendations.general_food_guidance}</p>
+            <p>{t.uiDoctor} {summary.recommendations.recommended_doctor} ({summary.recommendations.reason_for_referral})</p>
+            <p>{t.uiTests} {summary.recommendations.possible_investigations}</p>
+            <p>{t.medsFood} {summary.recommendations.general_food_guidance}</p>
           </div>
         </div>
       )}

@@ -32,7 +32,7 @@ export function ClinicalTimelinePanel() {
                 <span className="font-semibold">{ev.event_type.replace(/_/g, " ")}</span>
                 {ev.discrepancy_flag && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-[0.75rem] font-semibold text-warn">
-                    <AlertTriangle aria-hidden className="h-3.5 w-3.5" />Discrepancy
+                    <AlertTriangle aria-hidden className="h-3.5 w-3.5" />{t.recDiscrepancy}
                   </span>
                 )}
               </div>

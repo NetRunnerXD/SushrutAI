@@ -136,7 +136,7 @@ export function TrendChart({ title, unit, series, height = 170 }: { title: strin
   return (
     <div className="space-y-2">
       {two && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.875rem]" aria-label="Legend">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.875rem]" aria-label={t.uiLegend}>
           {series.map((s) => (
             <li key={s.name} className="flex items-center gap-1.5">
               <span aria-hidden className="inline-block h-0.5 w-5 rounded-full" style={{ background: `var(--${s.color})` }} />

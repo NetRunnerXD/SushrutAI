@@ -175,7 +175,7 @@ function AskInner() {
   const [listKey, setListKey] = useState(0);                 // bump to refresh the chat list
   const [profileCleared, setProfileCleared] = useState(false);
   const clearPatientProfile = async () => {
-    if (!window.confirm("Clear your saved patient profile (name, age, demographics)?")) return;
+    if (!window.confirm(t.askClearYourSavedPatient)) return;
     try {
       await api("/me/profile", { method: "DELETE" });
       setProfileCleared(true);
@@ -536,7 +536,7 @@ function AskInner() {
       setBusy(false);
       setDraft(null);
       playAudioCue("barge_in_ack");
-      setBargeInHint("Listening to you…");
+      setBargeInHint(t.askListeningToYou);
       if (bargeInTimer.current) window.clearTimeout(bargeInTimer.current);
       bargeInTimer.current = window.setTimeout(() => setBargeInHint(""), 2500);
     });
@@ -592,7 +592,7 @@ function AskInner() {
   const presence: { key: string; label: string } = listening ? { key: "listening", label: String(t.listening).split("…")[0] }
     : busy ? { key: draft ? "writing" : "thinking", label: String(draft ? t.writingDraft : t.thinking).replace(/…$/, "") }
     : speech.speaking ? { key: "speaking", label: "Speaking" }
-    : { key: "ready", label: (t as any).ready || "Ready" };
+    : { key: "ready", label: t.ready };
   const empty = turns.length === 0 && !busy;
 
   return (
@@ -616,7 +616,7 @@ function AskInner() {
               <button type="button" onClick={newChat} aria-label={t.newChat} className="ask-tool is-icon">
                 <Plus aria-hidden className="h-5 w-5" /></button>
             )}
-            <button type="button" onClick={() => setAskMenuOpen(true)} aria-haspopup="dialog" aria-label="More chat tools" className="ask-tool is-icon">
+            <button type="button" onClick={() => setAskMenuOpen(true)} aria-haspopup="dialog" aria-label={t.askMoreChatTools} className="ask-tool is-icon">
               <Ellipsis aria-hidden className="h-5 w-5" /></button>
           </div>
           <div className="ask-tools">
@@ -632,14 +632,14 @@ function AskInner() {
               <button type="button" onClick={() => setInspector(!inspector)} aria-pressed={inspector} title={`${t.inspector} (i)`} className="ask-tool">
                 <PanelRight aria-hidden className="h-[1.1rem] w-[1.1rem]" /><span className="max-[1279px]:sr-only">{t.inspector}</span></button>
             )}
-            <button type="button" onClick={clearPatientProfile} title="Clear saved patient profile (name, age, demographics)"
-              aria-label={profileCleared ? "Profile cleared" : "Clear profile"} className="ask-tool is-icon is-quiet">
+            <button type="button" onClick={clearPatientProfile} title={t.askClearSavedPatientProfile}
+              aria-label={profileCleared ? t.askProfileCleared : t.askClearProfile} className="ask-tool is-icon is-quiet">
               {profileCleared ? <Check aria-hidden className="h-4 w-4 text-ok" /> : <UserX aria-hidden className="h-4 w-4" />}
             </button>
           </div>
         </div>
         </InTopBar>
-        <Sheet open={askMenuOpen} onClose={() => setAskMenuOpen(false)} title="Chat tools">
+        <Sheet open={askMenuOpen} onClose={() => setAskMenuOpen(false)} title={t.askChatTools}>
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 sm:hidden"><ReadPageButton /><LanguageButton /></div>
             <ProfileStrip />
@@ -649,7 +649,7 @@ function AskInner() {
                 {t.navContext}</Link>
               <button type="button" onClick={() => { clearPatientProfile(); setAskMenuOpen(false); }}
                 className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-border-input bg-surface px-4 font-semibold text-muted hover:bg-danger-soft/40 hover:text-danger">
-                <UserX aria-hidden className="h-4 w-4" />Clear profile</button>
+                <UserX aria-hidden className="h-4 w-4" />{t.askClearProfile}</button>
             </div>
           </div>
         </Sheet>
@@ -696,7 +696,7 @@ function AskInner() {
             </div>
           </div>
         )}
-        <section aria-live="polite" aria-label="Conversation" className="ask-conv">
+        <section aria-live="polite" aria-label={t.askConversation} className="ask-conv">
           {foldAt > 0 && (
             <div className="rounded-[16px] border border-dashed border-border p-3">
               <p className="mb-1.5 text-[0.875rem] font-semibold text-muted">{t.earlierInChat}</p>
@@ -845,7 +845,7 @@ function AskInner() {
                     <>
                       <Waveform levels={voice.levels} className="w-24 shrink-0" />
                       <span className="truncate text-[0.875rem] font-semibold text-text">
-                        {voice.interim || (voice.quietMic ? "Speak a little closer…" : t.listening)}
+                        {voice.interim || (voice.quietMic ? t.askSpeakALittleCloser : t.listening)}
                       </span>
                     </>
                   ) : (
@@ -855,7 +855,7 @@ function AskInner() {
                   )}
                 </div>
                 <span className="hidden shrink-0 rounded-full bg-surface/80 px-2 py-0.5 text-[0.7rem] font-semibold text-muted sm:inline">
-                  Alt+M · Esc
+                  {t.askAltMEsc}
                 </span>
               </div>
             )}
@@ -883,7 +883,7 @@ function AskInner() {
                       <span /><span /><span /><span /><span />
                     </span>
                     <span className="truncate font-semibold text-brand">
-                      Speaking aloud{speech.gender ? ` · ${speech.gender === "male" ? "Male" : "Female"}` : ""}
+                      {t.askSpeakingAloud}{speech.gender ? ` · ${speech.gender === "male" ? "Male" : "Female"}` : ""}
                     </span>
                     {speech.engine && (
                       <span className="hidden truncate rounded-full bg-surface/80 px-2 py-0.5 text-[0.75rem] text-muted sm:inline">
@@ -893,14 +893,14 @@ function AskInner() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn}
-                      aria-label={captionsOn ? "Hide live captions" : "Show live captions"}
-                      title={captionsOn ? "Live captions on" : "Live captions off"}
+                      aria-label={captionsOn ? t.askHideLiveCaptions : t.askShowLiveCaptions}
+                      title={captionsOn ? t.askLiveCaptionsOn : t.askLiveCaptionsOff}
                       className={`grid h-7 w-7 place-items-center rounded-full transition-colors ${captionsOn ? "bg-brand text-brand-ink" : "bg-surface/80 text-muted hover:bg-surface hover:text-text"}`}>
                       <Captions aria-hidden className="h-3.5 w-3.5" />
                     </button>
                     <button type="button" onClick={toggleCues} aria-pressed={cuesOn}
-                      aria-label={cuesOn ? "Mute voice audio chimes" : "Enable voice audio chimes"}
-                      title={cuesOn ? "Audio cues on" : "Audio cues muted"}
+                      aria-label={cuesOn ? t.askMuteVoiceAudioChimes : t.askEnableVoiceAudioChimes}
+                      title={cuesOn ? t.askAudioCuesOn : t.askAudioCuesMuted}
                       className="grid h-7 w-7 place-items-center rounded-full bg-surface/80 text-muted transition-colors hover:bg-surface hover:text-text">
                       {cuesOn ? <Volume2 aria-hidden className="h-3.5 w-3.5" /> : <VolumeX aria-hidden className="h-3.5 w-3.5" />}
                     </button>
@@ -961,7 +961,7 @@ function AskInner() {
                     onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) attach(l); }} />
                 </label>
                 <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted md:hidden"
-                  onClick={() => setMoreOpen(true)} aria-label="More options" title="More options">
+                  onClick={() => setMoreOpen(true)} aria-label={t.askMoreOptions} title={t.askMoreOptions}>
                   <span className="text-lg leading-none">⋯</span>
                 </button>
               </div>
@@ -973,7 +973,7 @@ function AskInner() {
                   </span>
                 )}
                 {text.trim().length > 0 && (
-                  <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label="Clear text" title="Clear text"
+                  <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label={t.askClearText} title={t.askClearText}
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
                     <X aria-hidden className="h-3.5 w-3.5" />
                   </button>
@@ -1003,10 +1003,10 @@ function AskInner() {
             )}
 
             
-            <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Chat options">
+            <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={t.askChatOptions}>
               <div className="space-y-3">
                 <GeminiLiveButtons live={live} />
-                <p className="text-sm text-muted">Live voice options live here on small screens, so the composer stays clear.</p>
+                <p className="text-sm text-muted">{t.askLiveVoiceOptionsLive}</p>
               </div>
             </Sheet>
           </div>

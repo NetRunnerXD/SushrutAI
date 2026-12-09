@@ -26,12 +26,12 @@ async function failure(r: Response | null, t: any): Promise<string> {
     // blocker, usually): say that, not "server down".
     const up = await fetch(`${apiRoot()}/healthz`, { cache: "no-store" }).then((h) => h.ok, () => false);
     return up
-      ? (t.pdfBlocked ?? "Your browser stopped the download. If you use an ad or privacy blocker, allow this site in it, then try again.")
-      : (t.pdfOffline ?? "Can't reach the SushrutAI server. Check that it is running, then try again.");
+      ? (t.pdfBlocked ?? t.pdfBlocked)
+      : (t.pdfOffline ?? t.pdfOffline);
   }
-  if (r.status === 429) return t.pdfBusy ?? "Too many requests just now. Wait a minute, then try again.";
+  if (r.status === 429) return t.pdfBusy ?? t.pdfBusy;
   const detail = await r.json().then((j) => (typeof j?.detail === "string" ? j.detail : ""), () => "");
-  return detail ? `${t.pdfFailed ?? "Couldn't load the report."} ${detail}` : `${t.pdfFailed ?? "Couldn't load the report."} (${r.status})`;
+  return detail ? `${t.pdfFailed ?? t.pdfFailed} ${detail}` : `${t.pdfFailed ?? t.pdfFailed} (${r.status})`;
 }
 
 export function PdfPreviewHost() {
@@ -100,7 +100,7 @@ export function PdfPreviewHost() {
     const a = document.createElement("a");
     a.href = url; a.download = req.name; a.click();
   };
-  const title = req.title ?? t.pdfReportTitle ?? "Medical report";
+  const title = req.title ?? t.pdfReportTitle ?? t.uiMedicalReport;
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-stretch justify-center sm:items-center sm:p-6" role="presentation">
@@ -128,12 +128,12 @@ export function PdfPreviewHost() {
                 <p className="text-danger">{error}</p>
                 <button type="button" onClick={() => setAttempt((n) => n + 1)}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-border-input bg-surface px-4 font-semibold">
-                  <RotateCw aria-hidden className="h-4 w-4" />{t.tryAgain ?? "Try again"}</button>
+                  <RotateCw aria-hidden className="h-4 w-4" />{t.tryAgain ?? t.retry}</button>
               </div>
             </div>
           ) : !url ? (
             <p role="status" className="grid h-full place-items-center p-6 text-center text-muted">
-              <span className="flex flex-col items-center gap-3"><span className="skeleton h-40 w-32 rounded-[10px]" />{t.pdfPreparing ?? "Preparing your report…"}</span></p>
+              <span className="flex flex-col items-center gap-3"><span className="skeleton h-40 w-32 rounded-[10px]" />{t.pdfPreparing ?? t.pdfPreparing}</span></p>
           ) : (
             // the pages as pictures, framed like the patient card
             <ol className="flex flex-col items-center gap-4 p-3 sm:gap-6 sm:p-6">

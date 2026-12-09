@@ -12,7 +12,7 @@ import { Card, CardHeader, PageTitle } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
 import { api, downloadFile, setTokens } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tx } from "@/lib/i18n";
 import { PalettePicker } from "@/components/PalettePicker";
 import { usePrefs, type PaletteId } from "@/lib/prefs";
 import { useUiMode } from "@/lib/ui-mode";
@@ -49,7 +49,7 @@ export default function SettingsPage() {
   const { prefs, setPrefs } = usePrefs();
   const desktop = useUiMode() === "desktop";
   const SECTIONS: [string, string][] = [
-    ["s-colour", (t as any).appearance || "Appearance"], ["s-ai", "AI engine"], ["s-lang", t.language],
+    ["s-colour", t.appearance], ["s-ai", t.setAiEngineNav], ["s-lang", t.language],
     ["s-display", t.display], ["reminders", t.reminders], ["s-privacy", t.privacy], ["s-help", t.help],
   ];
   const [current, setCurrent] = useState("s-lang");
@@ -130,19 +130,19 @@ export default function SettingsPage() {
       <div className="min-w-0 space-y-4">
 
       <Card id="s-colour" className="scroll-mt-28 space-y-3">
-        <CardHeader title={(t as any).appearance || "Appearance"} sub="The palette updates live — try a few." />
+        <CardHeader title={t.appearance} sub={t.setThePaletteUpdatesLive} />
         <PalettePicker />
         <div>
-          <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">Light or dark</p>
+          <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">{t.setLightDimOrDark}</p>
           <div className="flex flex-wrap gap-2">
-            {([["auto", (t as any).themeSystem || t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const).map(([v, l]) => (
+            {([["auto", (t as any).themeSystem || t.themeAuto], ["light", t.themeLight], ["dim", t.themeDim], ["dark", t.themeDark]] as const).map(([v, l]) => (
               <Chip key={v} selected={prefs.theme === v} onClick={() => setPrefs({ theme: v })}>{l}</Chip>
             ))}
-            <Chip selected={prefs.contrast === "high"} onClick={() => setPrefs({ contrast: prefs.contrast === "high" ? "normal" : "high" })}>{(t as any).highContrast || "High contrast"}</Chip>
+            <Chip selected={prefs.contrast === "high"} onClick={() => setPrefs({ contrast: prefs.contrast === "high" ? "normal" : "high" })}>{t.highContrast}</Chip>
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">{(t as any).assistantOrb || "Assistant orb"}</p>
+          <p className="mb-1.5 text-[0.8rem] font-extrabold uppercase tracking-widest text-muted">{t.assistantOrb}</p>
           <div className="grid grid-cols-2 gap-2">
             {([["neural", (t as any).orbNeural, (t as any).orbNeuralHelp], ["classic", (t as any).orbClassic, (t as any).orbClassicHelp]] as const).map(([id, name, help]) => (
               <button key={id} type="button" onClick={() => setPrefs({ orbStyle: id })}
@@ -157,7 +157,7 @@ export default function SettingsPage() {
 
       {s && (
         <Card id="s-ai" className="scroll-mt-28 space-y-5">
-          <CardHeader icon={Cpu} title="AI Backend" sub="Configure answer models, translation models, local & cloud speech engines, and voice preferences." />
+          <CardHeader icon={Cpu} title={t.setAiBackend} sub={t.setConfigureAnswerModelsTranslation} />
 
           {/* 1. Answer AI Model */}
           <div className="space-y-2">
@@ -200,7 +200,7 @@ export default function SettingsPage() {
 
           {/* 2. Translation Model */}
           <div className="space-y-2 border-t border-border pt-4">
-            <Group label="Preferred Translation Model">
+            <Group label={t.setPreferredTranslationModel}>
               {([
                 ["auto", "Auto (Recommended)"],
                 ["indictrans2", "IndicTrans2 (Local)"],
@@ -218,33 +218,33 @@ export default function SettingsPage() {
                       }
                       update({ translation_model: k });
                     }}>
-                    {label}
+                    {tx(t, label)}
                   </Chip>
                 );
               })}
             </Group>
             <p className="text-[0.875rem] text-muted">
-              Auto uses IndicTrans2 locally for native scripts and local LLM for Hinglish/Banglish; Gemini API translates remotely when consented.
+              {t.setAutoUsesIndictrans2Locally}
             </p>
           </div>
 
           {/* 3. Local TTS Voice Gender & Engine */}
           <div className="space-y-3 border-t border-border pt-4">
-            <Group label="Consultation & Speech Mode">
+            <Group label={t.setConsultationSpeechMode}>
               {([
                 ["general", "General (Standard Pace)"],
-                ["elderly", "Elderly & Patient-Friendly (Longer Pauses, Simpler Words)"],
+                ["elderly", t.setElderlyPatientFriendlyLonger],
               ] as const).map(([k, label]) => (
                 <Chip key={k} selected={(s.speech_mode ?? "general") === k}
                   onClick={() => {
                     update({ speech_mode: k });
                     try { localStorage.setItem("sushrut.speechMode", k); } catch { /* ignore */ }
                   }}>
-                  {label}
+                  {tx(t, label)}
                 </Chip>
               ))}
             </Group>
-            <Group label="Response Style">
+            <Group label={t.setResponseStyle}>
               {([
                 ["direct", "Direct (Natural & Concise)"],
                 ["detailed", "Detailed (Full Rationale)"],
@@ -254,19 +254,19 @@ export default function SettingsPage() {
                     update({ response_style: k });
                     try { localStorage.setItem("sushrut.responseStyle", k); } catch { /* ignore */ }
                   }}>
-                  {label}
+                  {tx(t, label)}
                 </Chip>
               ))}
             </Group>
-            <Group label="Local TTS Voice Gender">
+            <Group label={t.setLocalTtsVoiceGender}>
               {([["female", "Female (Default)"], ["male", "Male"]] as const).map(([k, label]) => (
                 <Chip key={k} selected={(s.tts_voice_gender ?? "female") === k}
                   onClick={() => update({ tts_voice_gender: k })}>
-                  {label}
+                  {tx(t, label)}
                 </Chip>
               ))}
             </Group>
-            <Group label="Local TTS Engine">
+            <Group label={t.setLocalTtsEngine}>
               {([
                 ["auto", "Auto (Kokoro + Parler / MMS)"],
                 ["kokoro", "Kokoro-82M (Fast HI/EN)"],
@@ -275,12 +275,12 @@ export default function SettingsPage() {
               ] as const).map(([k, label]) => (
                 <Chip key={k} selected={(s.tts_engine ?? "auto") === k}
                   onClick={() => update({ tts_engine: k })}>
-                  {label}
+                  {tx(t, label)}
                 </Chip>
               ))}
             </Group>
             <p className="text-[0.875rem] text-muted">
-              Kokoro-82M, Indic Parler-TTS, Gemini TTS, and device voices follow Female/Male selection; MMS-TTS uses one built-in voice per language.
+              {t.setKokoro82mIndicParler}
             </p>
           </div>
 
@@ -299,7 +299,7 @@ export default function SettingsPage() {
       <Card id="s-lang" className="scroll-mt-28">
         <CardHeader icon={Languages} title={t.langVoice} />
         <LanguageGrid />
-        {s && <Toggle label="Read answers aloud automatically" help="When you ask by voice, the first sentence of the answer is spoken."
+        {s && <Toggle label={t.setReadAnswersAloudAutomatically} help={t.setWhenYouAskBy}
                       checked={s.voice_autoplay} onChange={(v) => update({ voice_autoplay: v })} />}
         <div className="pt-2"><Group label={t.speechSpeed}>
           {([["slow", t.speedSlow], ["normal", t.speedNormal], ["fast", t.speedFast]] as const).map(([v, l]) => (
@@ -326,16 +326,16 @@ export default function SettingsPage() {
             <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })} className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
           ))}
         </Group>
-        <Toggle label={t.highContrast} help="Black text and borders for low vision." checked={prefs.contrast === "high"} onChange={(v) => setPrefs({ contrast: v ? "high" : "normal" })} />
-        <Toggle label={t.reduceMotion} help="Turns off pulsing and sliding animations." checked={prefs.motion === "reduce"} onChange={(v) => setPrefs({ motion: v ? "reduce" : "auto" })} />
+        <Toggle label={t.highContrast} help={t.setBlackTextAndBorders} checked={prefs.contrast === "high"} onChange={(v) => setPrefs({ contrast: v ? "high" : "normal" })} />
+        <Toggle label={t.reduceMotion} help={t.setTurnsOffPulsingAnd} checked={prefs.motion === "reduce"} onChange={(v) => setPrefs({ motion: v ? "reduce" : "auto" })} />
         <div className="space-y-1.5 border-t border-border pt-3">
-          <Group label="Chat Response Layout">
-            {([["v1", "Chat v1 (Classic)"], ["v2", "Chat v2 (Modular Cards)"]] as const).map(([v, l]) => (
+          <Group label={t.setChatResponseLayout}>
+            {([["v1", t.setChatV1Classic], ["v2", t.setChatV2ModularCards]] as const).map(([v, l]) => (
               <Chip key={v} selected={(prefs.chatUi ?? "v2") === v} onClick={() => setPrefs({ chatUi: v })}>{l}</Chip>
             ))}
           </Group>
           <p className="text-[0.875rem] text-muted">
-            v2 displays Doctor to Visit and Specific Tests side-by-side as clickable cards with modular Causes, Food & Lifestyle, and Action sections.
+            {t.setV2DisplaysDoctorTo}
           </p>
         </div>
       </Card>
@@ -364,10 +364,10 @@ export default function SettingsPage() {
 
       <Card id="s-privacy" className="scroll-mt-28 space-y-1">
         <CardHeader icon={Lock} title={t.privacy} />
-        {s && <Toggle label="SOS Emergency Trigger (108 / 112)" help="Automatically interrupt chat and Talk Live with emergency 108 / 112 guidance when critical red-flag symptoms are detected. Turn off to continue conversing without stopping." checked={s.sos_enabled !== false} onChange={(v) => update({ sos_enabled: v })} />}
-        {s && <Toggle label="Neural Correlation Engine (GNN + RNN + CNN)" help="Use GPU/CPU neural graph & temporal models to connect symptoms, labs, medications, and family signals for personalized responses." checked={s.neural_correlation_enabled !== false} onChange={(v) => update({ neural_correlation_enabled: v })} />}
+        {s && <Toggle label={t.setSosEmergencyTrigger108} help={t.setAutomaticallyInterruptChatAnd} checked={s.sos_enabled !== false} onChange={(v) => update({ sos_enabled: v })} />}
+        {s && <Toggle label={t.setNeuralCorrelationEngineGnn} help={t.setUseGpuCpuNeural} checked={s.neural_correlation_enabled !== false} onChange={(v) => update({ neural_correlation_enabled: v })} />}
         {s && <Toggle label={t.offlineMode} help={t.offlineModeHelp} checked={s.offline_mode} disabled={s.offline_forced_by_server} onChange={(v) => update({ offline_mode: v })} />}
-        {Object.entries(CONSENT_LABEL).map(([k, l]) => <Toggle key={k} label={l} checked={consents.includes(k)} onChange={(v) => toggleConsent(k, v)} />)}
+        {Object.entries(CONSENT_LABEL).map(([k, l]) => <Toggle key={k} label={tx(t, l)} checked={consents.includes(k)} onChange={(v) => toggleConsent(k, v)} />)}
         <div className="flex flex-wrap gap-2 pt-3">
           <Button variant="secondary" icon={Download} onClick={() => downloadFile("/me/export", "sushrutai-my-data.json")}>{t.exportData}</Button>
           <Button variant="danger" icon={Trash2} onClick={erase}>{t.deleteData}</Button>
@@ -378,13 +378,13 @@ export default function SettingsPage() {
         <CardHeader icon={HelpCircle} title={t.help} />
         <Banner tone="info" title={t.aboutAi}>
           <ul className="list-disc space-y-1 ps-5">
-            <li>The assistant runs on small AI models on this device. It can be wrong — it is not a doctor.</li>
-            <li>It reads about 9 in 10 printed lab-report values correctly, and about half of handwritten prescriptions — always check.</li>
-            <li>Emergency words (like chest pain or difficulty breathing) are detected by fixed rules, before the AI answers.</li>
-            <li>For X-rays it only describes what it sees; a radiologist must review every image.</li>
+            <li>{t.setTheAssistantRunsOn}</li>
+            <li>{t.setItReadsAbout9}</li>
+            <li>{t.setEmergencyWordsLikeChest}</li>
+            <li>{t.setForXRaysIt}</li>
           </ul>
         </Banner>
-        <p className="font-semibold">Ambulance 108 · Emergency 112 · Tele-MANAS 14416 · eSanjeevani (free teleconsultation)</p>
+        <p className="font-semibold">{t.setAmbulance108Emergency112}</p>
       </Card>
       </div>
       </div>

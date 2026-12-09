@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { ChevronDown, Pill, Sparkles } from "lucide-react";
 import { useState } from "react";
 
@@ -12,6 +13,7 @@ export type BornCard = {
 
 /** A tool card that appears as if it left the orb, then can collapse to a chip. */
 export function ToolBorn({ card, onMore }: { card: BornCard; onMore?: () => void }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(true);
   if (!open) {
     return (
@@ -32,13 +34,13 @@ export function ToolBorn({ card, onMore }: { card: BornCard; onMore?: () => void
       </div>
       <div className="flex flex-col items-end gap-1">
         {card.when && <span className="font-mono text-[0.95rem] font-extrabold text-brand">{card.when}</span>}
-        <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface" aria-label="Collapse">
+        <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface" aria-label={t.askCollapse}>
           <ChevronDown aria-hidden className="h-4 w-4" />
         </button>
       </div>
       {onMore && (
         <button type="button" onClick={onMore} className="col-span-3 mt-1 text-start text-[0.85rem] font-semibold text-brand underline">
-          Tell me more
+          {t.askTellMeMore}
         </button>
       )}
     </article>
@@ -46,11 +48,12 @@ export function ToolBorn({ card, onMore }: { card: BornCard; onMore?: () => void
 }
 
 export function NextDock({ question, onAsk }: { question: string; onAsk: () => void }) {
+  const { t } = useI18n();
   if (!question) return null;
   return (
     <div className="dock-next mb-2 flex min-h-12 items-center gap-2.5 rounded-[18px] border border-border bg-surface px-3 py-1.5">
       <p className="m-0 flex-1 text-[0.92rem] font-semibold">{question}</p>
-      <button type="button" onClick={onAsk} aria-label="Ask this next"
+      <button type="button" onClick={onAsk} aria-label={t.askAskThisNext}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand text-brand-ink">
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
           <path d="M5 12h12M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />

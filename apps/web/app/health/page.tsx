@@ -10,7 +10,7 @@ import { RecordsWorkspace } from "@/components/records/RecordsWorkspace";
 import { Sparkline, statusOf, VITAL_META } from "@/components/Trends";
 import { api, downloadFile } from "@/lib/api";
 import { formatChatDate } from "@/lib/safe";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tx } from "@/lib/i18n";
 
 /* Health. The records come first (their section nav is a side column on desktop, a scrolling row on phones), then
    a band with the latest readings (one tile per measure, tap to see its trend) beside the recent consultations.
@@ -58,7 +58,7 @@ function HealthHome() {
         <div className="hp-exports">
           <ReadPageButton />
           <button type="button" className="hp-pill" onClick={() => previewPdf("/records/history-export", "sushrutai-medical-report.pdf")}
-            title="PDF Report"><Download aria-hidden className="h-4 w-4" /><span>PDF Report</span></button>
+            title={t.healthPdfReport}><Download aria-hidden className="h-4 w-4" /><span>{t.healthPdfReport}</span></button>
           <button type="button" className="hp-pill" onClick={() => downloadFile("/me/export/fhir", "sushrutai-health-record.json")}
             title={t.exportFhir}><Download aria-hidden className="h-4 w-4" /><span>{t.exportFhir}</span></button>
         </div>
@@ -84,7 +84,7 @@ function HealthHome() {
               <span aria-hidden className="hp-vital-start-ico"><HeartPulse className="h-6 w-6" /></span>
               <span className="min-w-0 flex-1">
                 <span className="hp-vital-start-title">{t.addReading}</span>
-                <span className="hp-vital-start-body">{TILES.map((x) => x.label ?? VITAL_META[x.types[0]]?.label).join(", ")}</span>
+                <span className="hp-vital-start-body">{TILES.map((x) => tx(t, x.label ?? VITAL_META[x.types[0]]?.label ?? "")).join(", ")}</span>
               </span>
               <Plus aria-hidden className="h-5 w-5 shrink-0" />
             </button>
@@ -95,7 +95,7 @@ function HealthHome() {
               const last = s.map((x) => x.at(-1));
               const has = last.every(Boolean) && last.length > 0;
               const meta = VITAL_META[tile.types[0]];
-              const label = tile.label ?? meta?.label ?? tile.key;
+              const label = tx(t, tile.label ?? meta?.label ?? tile.key);
               const unit = meta?.unit ?? "";
               const status = has ? tile.types.map((ty, i) => statusOf(last[i]!.v, VITAL_META[ty]?.lo, VITAL_META[ty]?.hi))
                 .find((x) => x === "high" || x === "low") ?? statusOf(last[0]!.v, meta?.lo, meta?.hi) : null;

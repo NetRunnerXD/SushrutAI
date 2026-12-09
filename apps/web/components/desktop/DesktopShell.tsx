@@ -53,14 +53,14 @@ export function DesktopShell({ nav, active, online, localOnly, logo, children }:
       <div className="d-frame relative mx-4 my-4 flex min-h-[calc(100dvh-2rem)] min-[1600px]:mx-5 min-[1600px]:my-5">
         {/* rail column: 108px for the floating pill; 280px when the labelled menu is pinned (it then pushes the content) */}
         <div className={`relative shrink-0 transition-[width] duration-[280ms] ease-[var(--ease-out)] ${pinned ? "w-[280px] max-[1279px]:w-[108px]" : "w-[108px]"}`}>
-          <aside aria-label="Main" onMouseEnter={enter} onMouseLeave={leave} onFocus={() => setHover(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false); }}
+          <aside aria-label={t.deskMain} onMouseEnter={enter} onMouseLeave={leave} onFocus={() => setHover(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false); }}
             className={`sticky top-4 z-30 ms-4 flex h-[calc(100dvh-4rem)] max-h-[880px] flex-col rounded-[38px] border border-[var(--d-tile-line)] py-4 transition-[width,background-color,box-shadow] duration-[280ms] ease-[var(--ease-out)]
               ${expanded ? "w-[248px] bg-[var(--d-pop)] shadow-[var(--e3)]" : "w-[76px] bg-[var(--d-tile)]"}`}>
-            <Link href="/" aria-label="SushrutAI home" className="mx-auto mb-5 flex items-center gap-3 self-stretch px-3.5">
+            <Link href="/" aria-label={t.deskSushrutaiHome} className="mx-auto mb-5 flex items-center gap-3 self-stretch px-3.5">
               {logo}
               {expanded && <span className="d-rise display truncate text-[1.25rem] font-extrabold">SushrutAI</span>}
             </Link>
-            <nav aria-label="Main" className="flex-1">
+            <nav aria-label={t.deskMain} className="flex-1">
               <ul className="space-y-1.5 px-3.5">
                 {nav.map((n) => {
                   const on = active(n.href);
@@ -87,7 +87,7 @@ export function DesktopShell({ nav, active, online, localOnly, logo, children }:
                 ${expanded ? "max-h-24 translate-y-0 pb-2 opacity-100 duration-[240ms] delay-[140ms]" : "pointer-events-none max-h-0 translate-y-1 opacity-0 duration-[120ms]"}`}>
                 <div className="space-y-2">
                   <PrivacyBadge local={localOnly} />
-                  <p className="font-mono text-[0.8125rem] leading-relaxed text-muted">108 · 112 · Tele-MANAS 14416</p>
+                  <p className="font-mono text-[0.8125rem] leading-relaxed text-muted">{t.sos108112TeleManas}</p>
                 </div>
               </div>
               <button type="button" onClick={() => setPrefs({ deskRail: pinned ? "icons" : "pinned" })} aria-pressed={pinned}

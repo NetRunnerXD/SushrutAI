@@ -141,7 +141,7 @@ function Inner({ children }: { children: ReactNode }) {
 
   const content = error ? (
     <div role="alert" className="rounded-[16px] border-[1.5px] border-danger bg-danger-soft p-4 text-danger">
-      Cannot reach the SushrutAI server ({error}). Start it with: python main.py
+      {t.uiCannotReachTheSushrutai}{error}{t.uiStartItWithPython}
     </div>
   ) : ready ? children : (
     <div className="space-y-3" aria-busy="true"><div className="skeleton h-28" /><div className="skeleton h-40" /></div>
@@ -156,8 +156,8 @@ function Inner({ children }: { children: ReactNode }) {
         {t.skipToContent}
       </a>
 
-      <aside className="orb-rail print:!hidden" aria-label="Main">
-        <Link href="/" className="mb-6 grid h-12 w-12 place-items-center" aria-label="SushrutAI home">
+      <aside className="orb-rail print:!hidden" aria-label={t.deskMain}>
+        <Link href="/" className="mb-6 grid h-12 w-12 place-items-center" aria-label={t.deskSushrutaiHome}>
           <LogoMark className="h-10 w-10" />
         </Link>
         <RailNav tab={tab} askOn={isAsk} />
@@ -170,7 +170,7 @@ function Inner({ children }: { children: ReactNode }) {
             on Ask"); leaving Ask slides it back. */}
         <header className="stage-top sticky top-0 z-20 print:hidden border-b border-border/60 bg-bg">
           <div className={`stage-top-row mx-auto flex ${pageMax} items-center gap-2 px-3 py-2 sm:px-4 lg:px-8`}>
-            <Link href="/" className="stage-brand flex min-h-12 shrink-0 items-center gap-2 rounded-[14px]" aria-label="Sushrut AI home">
+            <Link href="/" className="stage-brand flex min-h-12 shrink-0 items-center gap-2 rounded-[14px]" aria-label={t.uiSushrutAiHome}>
               <LogoMark className="stage-brand-mark h-10 w-10 lg:hidden" />
               <span className="stage-brand-word display truncate text-[1.25rem] lg:text-[1.5rem]">Sushrut AI</span>
             </Link>

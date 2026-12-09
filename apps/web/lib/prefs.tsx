@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 /** Display preferences: stored per device (localStorage), applied as data-* attributes on <html>. */
 export type PaletteId = "midnight" | "original" | "ocean" | "wellness";
 export type Prefs = {
-  text: "md" | "lg" | "xl"; theme: "auto" | "light" | "dark"; contrast: "normal" | "high"; motion: "auto" | "reduce";
+  text: "md" | "lg" | "xl"; theme: "auto" | "light" | "dim" | "dark"; contrast: "normal" | "high"; motion: "auto" | "reduce";
   palette: PaletteId;                 // Orb Stage colourway (Me > Settings)
   orbStyle: "neural" | "classic";     // Neural seed constellation or a simple classic orb
   rate: "slow" | "normal" | "fast";   // read-aloud speed
