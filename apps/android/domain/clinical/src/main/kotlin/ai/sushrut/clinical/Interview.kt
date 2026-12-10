@@ -113,6 +113,7 @@ object InterviewEngine {
     private val PAUSE = Rx("\\b(?:pause|wait a bit|talk later|hold on|take a break|রুকো|পরে বলবো|একটু থামুন)\\b", true)
     private val WS = Regex("\\s+")
     private val cache = HashMap<String, Rx>()
+    private val wordCache = HashMap<String, Regex>()
     private fun has(pattern: String, text: String) = cache.getOrPut(pattern) { Rx(pattern) }.containsMatchIn(text)
 
     private val CARE_LOOP = listOf(
@@ -153,6 +154,10 @@ object InterviewEngine {
         userText: String, extraction: Extraction, safety: SafetyAssessment, memory: InterviewMemory = InterviewMemory(),
         alreadyAsked: Set<String> = emptySet(), lang: String = "en", isSymptomTurn: Boolean = false,
         allowEmergencyInterrupt: Boolean = true,
+        /** The whole question budget (Diagnose depth), when the person chose one. */
+        budget: Int? = null,
+        /** How a consultation that opened without a named symptom continues: "sweep", "sleep_mood" or "described". */
+        openingTopic: String? = null,
     ): InterviewResult {
         if (allowEmergencyInterrupt && (safety.escalateNow || safety.interruptQuestioning)) return InterviewResult("URGENT_ESCALATION")
         detectPatientControl(userText)?.let { return InterviewResult(it) }
@@ -163,13 +168,27 @@ object InterviewEngine {
         val triggers = (extraction.symptoms.flatMap { it.triggers } + memory.activeSymptomTriggers).map { it.lowercase() }.distinct()
         val full = listOf(answered, pos.joinToString(" "), triggers.joinToString(" ")).joinToString(" ").lowercase()
         val c = mutableListOf<InterviewGap>()
-        fun anyIn(vararg w: String) = w.any { it in full }
+        // Latin cue words match at a word start only ("spin" must not match "spine", "pet" not "carpet"); other
+        // scripts are matched as written.
+        fun anyIn(vararg w: String) = w.any { word ->
+            if (word.all { it.code < 128 }) wordCache.getOrPut(word) { Regex("(?<![a-z])" + Regex.escape(word) + if (word.length <= 3) "(?![a-z])" else "") }.containsMatchIn(full)
+            else word in full
+        }
 
-        val isDizz = anyIn("dizz", "vertigo", "spin", "head heaviness", "weakness", "malaise", "faint", "lightheaded")
+        // Real dizziness only: plain tiredness or weakness is not dizziness and must not start a heart/lung screen.
+        val isDizz = anyIn("dizz", "vertigo", "spinning", "room spin", "head heaviness", "faint", "lightheaded", "light headed",
+            "light-headed", "মাথা ঘোর", "चक्कर")
+        // Feeling unwell in general ("malaise") is not weakness: it gets the body-system check below, not the
+        // blood-pressure/sugar-medicine questions meant for weakness on standing.
+        val isWeak = "weakness" in pos || anyIn("weakness")
         val isPositional = anyIn("turn head", "turning my head", "turning head", "rolling over", "pillow", "পাশ ফিরলে", "মাথা ঘোর")
         val isOrtho = anyIn("stand up", "standing", "when i stand", "might faint", "feel faint", "দাঁড়ালে", "অজ্ঞান")
-        if (isDizz) {
-            if ("chest pain" !in neg && "shortness of breath" !in neg && "chest pain" !in full && "breathing" !in full)
+        if (isDizz || isWeak) {
+            // Heart/lung screen only where it fits the complaint: dizziness that is not the head-turning (inner-ear)
+            // kind, or fainting / dizziness on standing or exertion. Never for weakness or tiredness alone.
+            val cardiacFit = isDizz && !isPositional ||
+                anyIn("faint", "blackout", "black out", "exert", "stairs", "walking", "palpitation", "heart racing", "অজ্ঞান", "बेहोश")
+            if (cardiacFit && "chest pain" !in neg && "shortness of breath" !in neg && !anyIn("chest", "breath", "palpitation"))
                 c += InterviewGap("rf_chest_breath", "associated", 1, "Screen for chest pain, palpitations, or breathing trouble alongside dizziness/weakness",
                     "Are you feeling any chest pain, fast heartbeat, or shortness of breath along with this?",
                     "এর সাথে কি বুকে ব্যথা, বুক ধড়ফড় বা শ্বাসকষ্ট হচ্ছে?",
@@ -191,8 +210,9 @@ object InterviewEngine {
                         "Do you feel nauseous or feel like vomiting when the spinning happens?",
                         "মাথা ঘোরার সময় কি বমি ভাব বা বমি হচ্ছে?",
                         "चक्कर आने पर क्या जी मिचलाने या उल्टी जैसा लगता है?")
-            } else if (isOrtho || "weakness" in pos) {
-                if ("fainting" !in neg && !has("faint|blackout|অজ্ঞান|চোখের সামনে অন্ধকার", answered))
+            } else if (isOrtho || isWeak) {
+                // Only when they described dizziness or unsteadiness on standing; never "you mentioned..." for tiredness.
+                if ((isOrtho || isDizz) && "fainting" !in neg && !has("faint|blackout|অজ্ঞান|চোখের সামনে অন্ধকার", answered))
                     c += InterviewGap("rf_fainting", "associated", 1, "Postural symptoms warrant checking presyncope, vision darkening, or fainting",
                         "does your vision go dark or have you felt like you might faint?",
                         "দাঁড়ালে কি চোখের সামনে অন্ধকার হয়ে আসে বা মনে হয় অজ্ঞান হয়ে যাবেন?",
@@ -244,7 +264,14 @@ object InterviewEngine {
         val isHeadache = listOf("headache", "head heaviness").any { it in pos } ||
             anyIn("headache", "migraine", "sir dard", "matha betha", "মাথাব্যথা", "সর্দি", "सिरदर्द")
         if (isHeadache) {
-            if (!has("stiff neck|fever|blur|double vision|light|vomit|ঘাড়|আলো|চোখ|रोशनी", answered))
+            // With fever, the fever screen already asks about severe headache and a stiff neck: only what it leaves out
+            if ("fever" in pos) {
+                if (!has("sudden|thunderclap|blur|double vision|হঠাৎ|ঝাপসা|अचानक|धुंधला", answered))
+                    c += InterviewGap("rf_headache_neuro", "associated", 1, "Screen for headache red flags the fever screen leaves out (sudden severe onset, vision changes)",
+                        "Did this headache start suddenly and very severely, or come with blurred or double vision?",
+                        "এই মাথাব্যথা কি হঠাৎ খুব তীব্রভাবে শুরু হয়েছে, বা চোখে ঝাপসা বা দুটো করে দেখছেন?",
+                        "क्या यह सिरदर्द अचानक बहुत तेज़ शुरू हुआ, या साथ में धुंधला या दो-दो दिखाई दे रहा है?")
+            } else if (!has("stiff neck|fever|blur|double vision|light|vomit|ঘাড়|আলো|চোখ|रोशनी", answered))
                 c += InterviewGap("rf_headache_neuro", "associated", 1, "Screen for red flags in headache (sudden severe onset, neck stiffness, vision changes, fever)",
                     "Did this headache come on suddenly like a thunderclap, or with fever, neck stiffness, or blurred vision?",
                     "এই মাথাব্যথা কি হঠাৎ খুব তীব্রভাবে শুরু হয়েছে, বা সাথে জ্বর, ঘাড় শক্ত লাগা বা চোখে ঝাপসা দেখা আছে?",
@@ -309,6 +336,34 @@ object InterviewEngine {
                     "Did this start after a fall or heavy lifting, and do you feel any swelling, numbness, or tingling going down an arm or leg?",
                     "এটি কি পড়ে গিয়ে বা ভারী কিছু তোলার পর শুরু হয়েছে, এবং ফোলা বা হাত-পায়ে ঝিঁঝিঁ বা অবশ ভাব আছে কি?",
                     "क्या यह चोट लगने या भारी सामान उठाने के बाद शुरू हुआ, और क्या सूजन या हाथ-पैर में झुनझुनी या सुन्नपन है?")
+        }
+
+        // No symptom named yet ("not feeling well", "not sure"): a short body-system check finds the complaint.
+        if (openingTopic == "sweep" && pos.none { it != "malaise" }) {
+            if (!has("fever|temperature|hot|shiver|chill|জ্বর|গা গরম|कंपकंपी|बुखार", answered))
+                c += InterviewGap("sweep_fever", "associated", 1, "No symptom named yet: check for fever first",
+                    "Have you had a fever, or felt hot or shivery?",
+                    "আপনার কি জ্বর হয়েছে, বা গা গরম লাগছে বা কাঁপুনি হচ্ছে?",
+                    "क्या आपको बुखार हुआ है, या शरीर गरम लग रहा है या कंपकंपी हो रही है?")
+            if (!has("pain|ache|hurt|ব্যথা|दर्द", answered))
+                c += InterviewGap("sweep_pain", "location", 1, "No symptom named yet: check for pain anywhere",
+                    "Do you have any pain or discomfort anywhere — for example your head, stomach, back or joints?",
+                    "কোথাও কি ব্যথা বা অস্বস্তি আছে — যেমন মাথা, পেট, কোমর বা গাঁটে?",
+                    "क्या कहीं दर्द या बेचैनी है — जैसे सिर, पेट, कमर या जोड़ों में?")
+            c += InterviewGap("sweep_appetite_sleep", "associated", 2, "No symptom named yet: appetite, sleep and energy",
+                "How have your appetite, sleep and energy been over the last few days?",
+                "গত কয়েক দিনে আপনার খিদে, ঘুম আর শক্তি কেমন আছে?",
+                "पिछले कुछ दिनों में आपकी भूख, नींद और ताक़त कैसी रही है?")
+            c += InterviewGap("sweep_mood", "associated", 3, "No symptom named yet: stress or low mood can feel like being unwell",
+                "Have you been feeling stressed, worried or low recently?",
+                "ইদানীং কি আপনি চাপ, দুশ্চিন্তা বা মন খারাপ অনুভব করছেন?",
+                "क्या हाल में आप तनाव, चिंता या उदासी महसूस कर रहे हैं?")
+        }
+        if (openingTopic == "sleep_mood") {
+            c += InterviewGap("sleep_mood_detail", "character", 1, "Sleep or mood: which it is shapes the rest of the questions",
+                "Is it mostly trouble sleeping, feeling low, or feeling worried or stressed — and how is it affecting your day?",
+                "সমস্যাটা মূলত ঘুম না হওয়া, মন খারাপ, নাকি দুশ্চিন্তা বা চাপ — আর এতে দিনের কাজে কতটা প্রভাব পড়ছে?",
+                "दिक्कत ज़्यादातर नींद न आने की है, उदासी की, या चिंता और तनाव की — और इससे आपके दिन पर कितना असर पड़ रहा है?")
         }
 
         val hasSignal = pos.isNotEmpty() || memory.hasDiscrepancies || isSymptomTurn
@@ -395,7 +450,10 @@ object InterviewEngine {
                     "क्या आप अभी धूम्रपान या तंबाकू का सेवन करते हैं, या पहले करते थे?")
         }
 
-        val remaining = c.filter { it.key !in alreadyAsked }.sortedBy { it.priority }   // stable, like Python's sort
+        // A short interview spends its few questions on the complaint itself and its warning signs: background
+        // questions (priority 4: previous episodes, long-term conditions, name) wait for a longer one.
+        val budgeted = if (budget != null && budget <= 5) c.filter { it.priority < 4 } else c
+        val remaining = budgeted.filter { it.key !in alreadyAsked }.sortedBy { it.priority }   // stable, like Python's sort
         if (remaining.isEmpty()) {
             val next = CARE_LOOP.firstOrNull { it[0] !in alreadyAsked }
             return InterviewResult("SUFFICIENT_INFORMATION", continuationKey = next?.get(0),

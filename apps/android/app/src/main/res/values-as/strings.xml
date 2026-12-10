@@ -359,7 +359,6 @@
     <string name="scan_reading">ফটোখন পঢ়া হৈ আছে… ইয়াৰ বাবে অলপ সময় লাগিব পাৰে।</string>
     <string name="scan_failed">পঢ়িব পৰা নগ\'ল: %1$s</string>
     <string name="scan_nothing">পঢ়িব পৰা একো পোৱা নগ\'ল। ভাল পোহৰত, সম্পূৰ্ণ পৃষ্ঠাখন দেখা কৈ এখন স্পষ্ট ফটো তুলি চেষ্টা কৰক।</string>
-    <string name="scan_check">যন্ত্ৰই পঢ়িছে — কাগজখনৰ লগত প্ৰতিটো লাইন মিলাই চাব। কেৱল ডাক্তৰেহে ক\'ব পাৰে ইয়াৰ অৰ্থ কি।</string>
     <string name="scan_unsure">স্পষ্টকৈ পঢ়া যোৱা নাই —দয়া কৰি পৰীক্ষা কৰক</string>
     <string name="scan_add_to_profile">এই ঔষধবোৰ প্ৰ\'ফাইলত যোগ কৰক</string>
     <string name="scan_set_reminder">ৰিমাইণ্ডাৰ ছেট কৰক</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">এই ৰিডিংটো মচি পেলাব নেকি?</string>
     <string name="scan_delete_body">চেভ কৰা ৰিডিংটো এই ফোনটোৰ পৰা আঁতৰাই দিয়া হৈছে।</string>
     <string name="scan_by">%1$s ৰ দ্বাৰা পঢ়া হৈছে</string>
+    <string name="scan_xray">এক্স-ৰে</string>
+    <string name="scan_xray_hint">ফিল্মখন উজ্জ্বল খিৰিকী বা স্ক্ৰীণৰ ওপৰত সমানকৈ ৰাখি, গোটেই ফিল্মখনৰ সন্মুখৰ পৰা ফটো লওক।</string>
+    <string name="scan_findings_title">AI ৰিডাৰে কি লক্ষ্য কৰিলে</string>
+    <string name="scan_findings_none">এই ছবিত স্পষ্টকৈ অস্বাভাৱিক একো পোৱা নগ\'ল।</string>
+    <string name="scan_none_chest">ইয়াৰ পৰা সমস্যা নাই বুলি নিশ্চিত নহয়: AI ৰিডাৰে কিছুমান হাওঁফাওঁৰ সংক্ৰমণ ধৰিব নোৱাৰে। জ্বৰ, কাহ বা উশাহৰ কষ্ট থাকিলে চিকিৎসক দেখুৱাওক।</string>
+    <string name="scan_none_bone">ইয়াৰ পৰা হাড় ভঙা নাই বুলি নিশ্চিত নহয়: AI ৰিডাৰে বহুতো সৰু ভাঙোন ধৰিব নোৱাৰে। লৰাওঁতে, হেঁচোঁতে বা ভৰ দিওঁতে বিষ পালে চিকিৎসক দেখুৱাওক।</string>
+    <string name="scan_urgent">আজিয়েই চিকিৎসক দেখুৱাওক</string>
+    <string name="scan_quality_limited">এই ছবিখন উপযুক্ত নহয় (বেঁকা, আন্ধাৰ বা কটা), সেয়ে পঢ়াটো কম নিশ্চিত।</string>
+    <string name="scan_likely">সম্ভাৱনা বেছি</string>
+    <string name="scan_possible">হ\'ব পাৰে</string>
+    <string name="scan_confidence">%1$d%% নিশ্চিত</string>
+    <string name="scan_not_image">এইটো এক্স-ৰে বা চিকিৎসা-ছবি যেন লগা নাই। কাগজৰ বাবে প্ৰেছক্ৰিপচন বা লেব ৰিপ\'ৰ্ট বাছক।</string>
+    <string name="scan_confirm">এইবোৰ চিকিৎসক বা ৰেডিঅ\'লজিষ্টে নিশ্চিত কৰিবলগীয়া ইংগিত, ৰোগ নিৰ্ণয় নহয়।</string>
     <string name="timeline_record">প্ৰেছক্ৰিপচন / ৰিপৰ্ট</string>
     <string name="remove_line">আঁতৰাওক</string>
     <string name="card_sources">উৎসসমূহ</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ডাক্তৰৰ সৈতে আলোচনা কৰিবলগীয়া স্বাস্থ্যৰ কথা।</string>
     <string name="chat_card_updated">আপডেটেড</string>
     <string name="chat_answer_aloud">জোৰেৰে উত্তৰ দিয়ক — Sushrut AI শুন আছে</string>
+    <string name="card_prohibited_food">এৰাই চলিবলগীয়া খাদ্য</string>
+    <string name="settings_transcribe_model">কথাৰ পৰা লিখনিলৈ মডেল</string>
+    <string name="card_n_foods">%1$dটা বস্তু</string>
+    <string name="settings_diagnose">ৰোগ নিৰ্ণয়</string>
+    <string name="diagnose_short">চুটি · ৫</string>
+    <string name="diagnose_medium">মজলীয়া · ১০</string>
+    <string name="diagnose_long">দীঘল · ১৫</string>
+    <string name="settings_diagnose_note">সিদ্ধান্ত দিয়াৰ আগতে মই কিমান প্ৰশ্ন সুধিম। চুটিটো সোনকালে হয়; দীঘলটোৱে অধিক কাৰণ পৰীক্ষা কৰে। স্পষ্ট ক্ষেত্ৰত অলপ আগতেও শেষ হ\'ব পাৰে।</string>
 </resources>

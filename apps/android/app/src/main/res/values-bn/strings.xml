@@ -359,7 +359,6 @@
     <string name="scan_reading">ছবি পড়া হচ্ছে… এক মিনিট লাগতে পারে।</string>
     <string name="scan_failed">পড়া গেল না: %1$s</string>
     <string name="scan_nothing">পড়ার মতো কিছু পাওয়া যায়নি। ভালো আলোয়, পুরো পাতা রেখে আরও পরিষ্কার ছবি তুলুন।</string>
-    <string name="scan_check">যন্ত্রে পড়া — প্রতিটি লাইন কাগজের সঙ্গে মিলিয়ে নিন। এর মানে কী, তা কেবল ডাক্তার বলতে পারেন।</string>
     <string name="scan_unsure">স্পষ্ট পড়া যায়নি — মিলিয়ে নিন</string>
     <string name="scan_add_to_profile">এই ওষুধগুলো প্রোফাইলে যোগ করুন</string>
     <string name="scan_set_reminder">রিমাইন্ডার দিন</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">এটি মুছবেন?</string>
     <string name="scan_delete_body">সেভ করা লেখাটি এই ফোন থেকে মুছে যাবে।</string>
     <string name="scan_by">%1$s পড়েছে</string>
+    <string name="scan_xray">এক্স-রে</string>
+    <string name="scan_xray_hint">ফিল্মটি উজ্জ্বল জানালা বা স্ক্রিনের উপর সমানভাবে রেখে, পুরো ফিল্ম সোজাসুজি ছবি তুলুন।</string>
+    <string name="scan_findings_title">AI রিডার যা লক্ষ করেছে</string>
+    <string name="scan_findings_none">এই ছবিতে স্পষ্টভাবে অস্বাভাবিক কিছু পাওয়া যায়নি।</string>
+    <string name="scan_none_chest">এতে সমস্যা নেই বলা যায় না: AI রিডার কিছু ফুসফুসের সংক্রমণ ধরতে পারে না। জ্বর, কাশি বা শ্বাসকষ্ট থাকলে ডাক্তার দেখান।</string>
+    <string name="scan_none_bone">এতে হাড় ভাঙেনি বলা যায় না: AI রিডার অনেক ছোট ফাটল ধরতে পারে না। নাড়াতে, চাপ দিতে বা ভর দিতে ব্যথা হলে ডাক্তার দেখান।</string>
+    <string name="scan_urgent">আজই ডাক্তার দেখান</string>
+    <string name="scan_quality_limited">ছবিটি ঠিক আদর্শ নয় (বাঁকা, অন্ধকার বা কাটা), তাই পড়া কম নিশ্চিত।</string>
+    <string name="scan_likely">সম্ভবত আছে</string>
+    <string name="scan_possible">থাকতে পারে</string>
+    <string name="scan_confidence">%1$d%% নিশ্চিত</string>
+    <string name="scan_not_image">এটি এক্স-রে বা মেডিক্যাল ছবি মনে হচ্ছে না। কাগজের জন্য প্রেসক্রিপশন বা ল্যাব রিপোর্ট বেছে নিন।</string>
+    <string name="scan_confirm">এগুলি ডাক্তার বা রেডিওলজিস্টের যাচাইয়ের জন্য ইঙ্গিত, রোগনির্ণয় নয়।</string>
     <string name="timeline_record">প্রেসক্রিপশন / রিপোর্ট</string>
     <string name="remove_line">সরান</string>
     <string name="card_sources">সূত্র</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ডাক্তারের সাথে আলোচনার জন্য স্বাস্থ্য তথ্য।</string>
     <string name="chat_card_updated">আপডেট হয়েছে</string>
     <string name="chat_answer_aloud">জোরে উত্তর দিন — Sushrut AI শুনছে</string>
+    <string name="settings_diagnose">রোগ নির্ণয়</string>
+    <string name="diagnose_short">ছোট · ৫</string>
+    <string name="diagnose_medium">মাঝারি · ১০</string>
+    <string name="diagnose_long">দীর্ঘ · ১৫</string>
+    <string name="settings_diagnose_note">সিদ্ধান্ত জানানোর আগে আমি কতগুলো প্রশ্ন করব। ছোট তাড়াতাড়ি হয়; দীর্ঘ আরও কারণ যাচাই করে। পরিষ্কার ক্ষেত্রে একটু আগেও শেষ হতে পারে।</string>
+    <string name="card_prohibited_food">যে খাবার এড়িয়ে চলবেন</string>
+    <string name="settings_transcribe_model">কথা থেকে লেখার মডেল</string>
+    <string name="card_n_foods">%1$dটি জিনিস</string>
 </resources>

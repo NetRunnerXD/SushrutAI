@@ -128,7 +128,12 @@ object LiveTalk {
                 "someone has — say what it can be linked to and which kind of doctor (specialist) to see and how soon when concluding. Common " +
                 "home care (rest, fluids, ORS, warm compress) is fine. Keep the consultation flowing normally even when urgent symptoms are mentioned (the app displays the emergency warning card on screen).\n" +
                 "STYLE: plain everyday words, no lists, no markdown, and never a disclaimer such as 'this is not a diagnosis' or " +
-                "'this is not medical advice'. Don't end the conversation yourself."
+                "'this is not medical advice'. Don't end the conversation yourself.\n" +
+                "HEARING: the person is talking about their health. Phone speech is often misheard: when what you heard names " +
+                "an object, clothing or something unrelated to health in what is clearly a sentence about how they feel " +
+                "(for example 'আমার সোয়েটারটা কেমন একটা লাগছে' is almost certainly 'আমার শরীরটা কেমন একটা লাগছে' — my body " +
+                "feels strange), understand it as the health complaint it sounds like. If you truly cannot tell what they " +
+                "meant, briefly ask them to say it again instead of answering about something irrelevant."
         )
         append(languageRule(lang, lock))
         append(persona(introDone))
@@ -204,6 +209,9 @@ object LiveTalk {
     }
 
     /** `audio/pcm;rate=24000` → 24000. Anything else falls back to 24 kHz, which is what Live speaks. */
+    /** Silence before Live ends the person's turn: long enough for a pause mid-sentence; longer for older people. */
+    fun endSilenceMs(elderly: Boolean): Int = if (elderly) 2_000 else 1_500
+
     fun sampleRate(mime: String): Int = Regex("rate=(\\d+)").find(mime)?.groupValues?.get(1)?.toIntOrNull() ?: 24_000
 }
 

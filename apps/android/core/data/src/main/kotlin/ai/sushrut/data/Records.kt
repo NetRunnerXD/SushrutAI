@@ -51,13 +51,38 @@ data class LabReading(val lab: String = "", val date: String = "", val results: 
     val abnormal: List<LabValue> get() = results.filter { it.flag == "H" || it.flag == "L" }
 }
 
+/** One finding on a medical image, as shown: only those the reader is sure enough of (see DocumentParsing.findings). */
+@Serializable
+data class ImageFinding(
+    val text: String,                    // in plain words
+    val label: String = "",              // the radiology term
+    val location: String = "",
+    val category: String = "other",
+    val confidence: Int = 0,             // 0-100
+    val band: String = "possible",       // possible | likely
+    val urgent: Boolean = false,
+    val box: List<Int>? = null,          // [ymin, xmin, ymax, xmax], 0-1000 on the image
+)
+
+@Serializable
+data class ImageReading(
+    val modality: String = "other",      // chest_xray | other_xray | ct | mri | ultrasound | skin | …
+    val bodyPart: String = "",
+    val view: String = "",
+    val quality: String = "good",        // good | limited | poor
+    val summary: String = "",
+    val findings: List<ImageFinding> = emptyList(),
+    val supported: Boolean = true,       // false: a document or ordinary photo, not a medical image
+)
+
 /** One saved reading. [source]: gemini | server. */
 @Serializable
 data class HealthRecord(
-    val kind: String,                    // prescription | lab
+    val kind: String,                    // prescription | lab | xray
     val source: String,
     val prescription: PrescriptionReading? = null,
     val lab: LabReading? = null,
+    val image: ImageReading? = null,
 )
 
 data class SavedRecord(val id: Long, val at: Long, val record: HealthRecord)
@@ -81,7 +106,7 @@ object Readings {
 
     /** "13.0 - 17.0", "<200", "> 40", "3.5–5.0" → low/high. */
     fun range(text: String): Pair<Double?, Double?> {
-        val t = text.trim()
+        val t = text.trim().replace(Regex("""(?<=\d),(?=\d{2,3}(?:\D|$))"""), "")   // "1,50,000 - 4,50,000"
         Regex("""(-?\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(-?\d+(?:\.\d+)?)""").find(t)?.let { return it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }
         Regex("""(?:<|≤|upto|up to|less than)\s*(-?\d+(?:\.\d+)?)""", RegexOption.IGNORE_CASE).find(t)?.let { return null to it.groupValues[1].toDouble() }
         Regex("""(?:>|≥|more than|above)\s*(-?\d+(?:\.\d+)?)""", RegexOption.IGNORE_CASE).find(t)?.let { return it.groupValues[1].toDouble() to null }

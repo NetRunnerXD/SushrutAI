@@ -51,6 +51,8 @@ data class AppSettings(
     val languageLock: Boolean = true,
     /** direct: a short doctor-like reply; detailed: fuller explanation of causes and care. */
     val responseStyle: String = "direct",
+    /** Diagnose depth: "short" (5 questions), "medium" (10) or "long" (15) before the conclusion. */
+    val diagnoseDepth: String = "medium",
     val palette: PaletteChoice = PaletteChoice.ORIGINAL,
     val orb: OrbChoice = OrbChoice.NEURAL,
 ) {
@@ -125,6 +127,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val speechLanguage = stringPreferencesKey("speech_language")
         val languageLock = booleanPreferencesKey("language_lock")
         val responseStyle = stringPreferencesKey("response_style")
+        val diagnoseDepth = stringPreferencesKey("diagnose_depth")
         val tokens = stringPreferencesKey("server_tokens_enc")
         val activeMember = stringPreferencesKey("active_member")
         val palette = stringPreferencesKey("palette")
@@ -153,6 +156,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             liveNative = p[K.liveNative] ?: true,
             speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
             responseStyle = p[K.responseStyle] ?: "direct",
+                diagnoseDepth = p[K.diagnoseDepth] ?: "medium",
             palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: d.palette,
             orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: d.orb,
         )
@@ -174,6 +178,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 liveNative = p[K.liveNative] ?: true,
                 speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
                 responseStyle = p[K.responseStyle] ?: "direct",
+                diagnoseDepth = p[K.diagnoseDepth] ?: "medium",
                 palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: PaletteChoice.ORIGINAL,
                 orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: OrbChoice.NEURAL,
             )
@@ -190,6 +195,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             p[K.speechLanguage] = n.speechLanguage.takeIf { it in setOf("en", "bn", "hi") }.orEmpty()
             p[K.languageLock] = n.languageLock
             p[K.responseStyle] = if (n.responseStyle == "detailed") "detailed" else "direct"
+            p[K.diagnoseDepth] = if (n.diagnoseDepth in setOf("short", "medium", "long")) n.diagnoseDepth else "medium"
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
             p[K.transcribeModel] = AppSettings.usableTranscribeModel(n.transcribeModel)
             p[K.palette] = n.palette.name; p[K.orb] = n.orb.name

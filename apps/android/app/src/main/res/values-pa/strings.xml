@@ -359,7 +359,6 @@
     <string name="scan_reading">ਫ਼ੋਟੋ ਪੜ੍ਹ ਰਿਹਾ ਹੈ… ਇਸ ਵਿੱਚ ਇੱਕ ਮਿੰਟ ਲੱਗ ਸਕਦਾ ਹੈ।</string>
     <string name="scan_failed">ਇਸਨੂੰ ਪੜ੍ਹ ਨਹੀਂ ਸਕਿਆ: %1$s</string>
     <string name="scan_nothing">ਪੜ੍ਹਨਯੋਗ ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ। ਚੰਗੀ ਰੋਸ਼ਨੀ ਵਿੱਚ ਇੱਕ ਸਾਫ਼ ਫ਼ੋਟੋ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਿਸ ਵਿੱਚ ਪੂਰਾ ਪੰਨਾ ਦਿਖਾਈ ਦੇਵੇ।</string>
-    <string name="scan_check">ਮਸ਼ੀਨ ਦੁਆਰਾ ਪੜ੍ਹਿਆ ਗਿਆ — ਕਾਗਜ਼ ਨਾਲ ਹਰ ਲਾਈਨ ਦੀ ਜਾਂਚ ਕਰੋ। ਸਿਰਫ਼ ਇੱਕ ਡਾਕਟਰ ਹੀ ਦੱਸ ਸਕਦਾ ਹੈ ਕਿ ਇਸਦਾ ਤੁਹਾਡੇ ਲਈ ਕੀ ਮਤਲਬ ਹੈ।</string>
     <string name="scan_unsure">ਸ ਸਾਫ ਨਹੀਂ ਪੜ੍ਹਿਆ ਜਾ ਰਿਹਾ — ਕਿਰਪਾ ਕਰਕੇ ਜਾਂਚ ਕਰੋ</string>
     <string name="scan_add_to_profile">ਇਹ ਦਵਾਈਆਂ ਪ੍ਰੋਫਾਈਲ ਵਿੱਚ ਜੋੜੋ</string>
     <string name="scan_set_reminder">ਯਾਦ-ਦਹਾਨੀ ਸੈੱਟ ਕਰੋ</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">ਕੀ ਇਹ ਰੀਡਿੰਗ ਮਿਟਾਉਣੀ ਹੈ?</string>
     <string name="scan_delete_body">ਸੇਵ ਕੀਤੀ ਰੀਡਿੰਗ ਇਸ ਫ਼ੋਨ ਵਿੱਚੋਂ ਹਟਾ ਦਿੱਤੀ ਗਈ ਹੈ।</string>
     <string name="scan_by">%1$s ਵੱਲੋਂ ਪੜ੍ਹਿਆ ਗਿਆ</string>
+    <string name="scan_xray">ਐਕਸ-ਰੇ</string>
+    <string name="scan_xray_hint">ਫ਼ਿਲਮ ਨੂੰ ਚਮਕਦਾਰ ਖਿੜਕੀ ਜਾਂ ਸਕ੍ਰੀਨ \'ਤੇ ਸਿੱਧਾ ਰੱਖੋ ਅਤੇ ਪੂਰੀ ਫ਼ਿਲਮ ਦੀ ਸਾਹਮਣੇ ਤੋਂ ਫ਼ੋਟੋ ਲਓ।</string>
+    <string name="scan_findings_title">AI ਰੀਡਰ ਨੇ ਕੀ ਦੇਖਿਆ</string>
+    <string name="scan_findings_none">ਇਸ ਤਸਵੀਰ ਵਿੱਚ ਸਾਫ਼ ਤੌਰ \'ਤੇ ਕੁਝ ਅਸਧਾਰਨ ਨਹੀਂ ਮਿਲਿਆ।</string>
+    <string name="scan_none_chest">ਇਸ ਨਾਲ ਸਮੱਸਿਆ ਨਾ ਹੋਣਾ ਪੱਕਾ ਨਹੀਂ ਹੁੰਦਾ: AI ਰੀਡਰ ਫੇਫੜਿਆਂ ਦੀਆਂ ਕੁਝ ਲਾਗਾਂ ਨਹੀਂ ਫੜਦਾ। ਬੁਖ਼ਾਰ, ਖੰਘ ਜਾਂ ਸਾਹ ਚੜ੍ਹੇ ਤਾਂ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ।</string>
+    <string name="scan_none_bone">ਇਸ ਨਾਲ ਹੱਡੀ ਨਾ ਟੁੱਟਣਾ ਪੱਕਾ ਨਹੀਂ ਹੁੰਦਾ: AI ਰੀਡਰ ਕਈ ਛੋਟੇ ਫ਼ਰੈਕਚਰ ਨਹੀਂ ਫੜਦਾ। ਹਿਲਾਉਣ, ਦਬਾਉਣ ਜਾਂ ਭਾਰ ਪਾਉਣ \'ਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ।</string>
+    <string name="scan_urgent">ਅੱਜ ਹੀ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ</string>
+    <string name="scan_quality_limited">ਇਹ ਤਸਵੀਰ ਠੀਕ ਨਹੀਂ ਹੈ (ਟੇਢੀ, ਹਨੇਰੀ ਜਾਂ ਕੱਟੀ ਹੋਈ), ਇਸ ਲਈ ਪੜ੍ਹਤ ਘੱਟ ਪੱਕੀ ਹੈ।</string>
+    <string name="scan_likely">ਸੰਭਾਵੀ</string>
+    <string name="scan_possible">ਹੋ ਸਕਦਾ ਹੈ</string>
+    <string name="scan_confidence">%1$d%% ਭਰੋਸਾ</string>
+    <string name="scan_not_image">ਇਹ ਐਕਸ-ਰੇ ਜਾਂ ਮੈਡੀਕਲ ਤਸਵੀਰ ਨਹੀਂ ਲੱਗਦੀ। ਕਾਗ਼ਜ਼ਾਂ ਲਈ ਨੁਸਖ਼ਾ ਜਾਂ ਲੈਬ ਰਿਪੋਰਟ ਚੁਣੋ।</string>
+    <string name="scan_confirm">ਇਹ ਡਾਕਟਰ ਜਾਂ ਰੇਡੀਓਲੋਜਿਸਟ ਵੱਲੋਂ ਜਾਂਚਣ ਲਈ ਸੰਕੇਤ ਹਨ, ਨਿਦਾਨ ਨਹੀਂ।</string>
     <string name="timeline_record">ਪਰਚੀ / ਰਿਪੋਰਟ</string>
     <string name="remove_line">ਹਟਾਓ</string>
     <string name="card_sources">ਸਰੋਤ</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ਡਾਕਟਰ ਨਾਲ ਗੱਲ ਕਰਨ ਲਈ ਸਿਹਤ ਜਾਣਕਾਰੀ।</string>
     <string name="chat_card_updated">ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ</string>
     <string name="chat_answer_aloud">ਉੱਚੀ ਆਵਾਜ਼ ਵਿੱਚ ਜਵਾਬ ਦਿਓ — Sushrut AI ਸੁਣ ਰਿਹਾ ਹੈ</string>
+    <string name="card_prohibited_food">ਪਰਹੇਜ਼ ਕਰਨ ਵਾਲੇ ਖਾਣੇ</string>
+    <string name="settings_transcribe_model">ਬੋਲੀ ਤੋਂ ਲਿਖਤ ਮਾਡਲ</string>
+    <string name="card_n_foods">%1$d ਚੀਜ਼ਾਂ</string>
+    <string name="settings_diagnose">ਜਾਂਚ</string>
+    <string name="diagnose_short">ਛੋਟਾ · 5</string>
+    <string name="diagnose_medium">ਦਰਮਿਆਨਾ · 10</string>
+    <string name="diagnose_long">ਲੰਮਾ · 15</string>
+    <string name="settings_diagnose_note">ਨਤੀਜਾ ਦੱਸਣ ਤੋਂ ਪਹਿਲਾਂ ਮੈਂ ਕਿੰਨੇ ਸਵਾਲ ਪੁੱਛਾਂ। ਛੋਟਾ ਜਲਦੀ ਹੁੰਦਾ ਹੈ; ਲੰਮਾ ਹੋਰ ਕਾਰਨਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਸਾਫ਼ ਮਾਮਲੇ ਵਿੱਚ ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ ਵੀ ਖ਼ਤਮ ਹੋ ਸਕਦਾ ਹੈ।</string>
 </resources>

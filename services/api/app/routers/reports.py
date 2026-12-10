@@ -264,6 +264,7 @@ async def _gemini_image(cu: CurrentUser, db: AsyncSession, body: ImageIn) -> dic
         "findings": [{"key": f["category"], "text": f["plain"] or f["label"], "label": f["label"],
                       "location": f["location"], "confidence": f["confidence"], "band": f["band"],
                       "urgent": f["urgent"], "screen_agrees": f["screen_agrees"], "overlay": pic,
+                      "box_2d": f["box_2d"],  # the phone app draws its own boxes on the film it holds
                       "region": "approx" if pic else None}
                      for f, pic in zip(items, pics)],
         "none_found": not items,

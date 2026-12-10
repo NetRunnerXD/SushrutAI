@@ -359,7 +359,6 @@
     <string name="scan_reading">புகைப்படத்தைப் படிக்கிறது… இதற்கு ஒரு நிமிடம் ஆகலாம்.</string>
     <string name="scan_failed">படிக்க முடியவில்லை: %1$s</string>
     <string name="scan_nothing">படிப்பதற்கு ஏதும் கிடைக்கவில்லை. வெளிச்சமான இடத்தில், முழுப் பக்கமும் தெரியும் வகையில் தெளிவாகப் புகைப்படம் எடுக்கவும்.</string>
-    <string name="scan_check">மெஷின் மூலமாகப் படிக்கப்பட்டது — ஒவ்வொரு வரியையும் ரிப்போர்ட்டுடன் ஒப்பிட்டுக் கொள்ளுங்கள். இது உங்களுக்கு என்ன அர்த்தம் என்று டாக்டர் மட்டுமே சொல்ல முடியும்.</string>
     <string name="scan_unsure">தெளிவாகப் படிக்க முடியவில்லை — சரிபார்க்கவும்</string>
     <string name="scan_add_to_profile">இந்த மருந்துகளை ப்ரொஃபைலில் சேர்க்கவும்</string>
     <string name="scan_set_reminder">நினைவூட்டலை அமைக்கவும்</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">இந்த அளவை நீக்கவா?</string>
     <string name="scan_delete_body">சேமிக்கப்பட்ட அளவு இந்த phone-லிருந்து அகற்றப்படும்.</string>
     <string name="scan_by">%1$s மூலம் படிக்கப்பட்டது</string>
+    <string name="scan_xray">எக்ஸ்-ரே</string>
+    <string name="scan_xray_hint">ஃபிலிமை வெளிச்சமான ஜன்னல் அல்லது திரை மீது சமமாக வைத்து, முழு ஃபிலிமையும் நேராகப் படம் எடுங்கள்.</string>
+    <string name="scan_findings_title">AI வாசிப்பான் கவனித்தவை</string>
+    <string name="scan_findings_none">இந்தப் படத்தில் தெளிவாக அசாதாரணமானது எதுவும் காணப்படவில்லை.</string>
+    <string name="scan_none_chest">இதனால் பிரச்சனை இல்லை என்று உறுதியாகாது: AI வாசிப்பான் சில நுரையீரல் தொற்றுகளைத் தவறவிடுகிறது. காய்ச்சல், இருமல் அல்லது மூச்சுத்திணறல் இருந்தால் மருத்துவரைப் பாருங்கள்.</string>
+    <string name="scan_none_bone">இதனால் எலும்பு முறியவில்லை என்று உறுதியாகாது: AI வாசிப்பான் பல சிறிய முறிவுகளைத் தவறவிடுகிறது. அசைக்க, அழுத்த அல்லது எடை வைக்க வலித்தால் மருத்துவரைப் பாருங்கள்.</string>
+    <string name="scan_urgent">இன்றே மருத்துவரைப் பாருங்கள்</string>
+    <string name="scan_quality_limited">இந்தப் படம் சரியாக இல்லை (சாய்ந்த, இருண்ட அல்லது வெட்டப்பட்ட), அதனால் வாசிப்பு குறைவாக உறுதியானது.</string>
+    <string name="scan_likely">வாய்ப்பு அதிகம்</string>
+    <string name="scan_possible">இருக்கலாம்</string>
+    <string name="scan_confidence">%1$d%% உறுதி</string>
+    <string name="scan_not_image">இது எக்ஸ்-ரே அல்லது மருத்துவப் படமாகத் தெரியவில்லை. காகிதங்களுக்கு மருந்துச்சீட்டு அல்லது ஆய்வக அறிக்கையைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="scan_confirm">இவை மருத்துவர் அல்லது கதிரியக்க நிபுணர் உறுதிப்படுத்த வேண்டிய குறிப்புகள், நோயறிதல் அல்ல.</string>
     <string name="timeline_record">மருத்துவரின் குறிப்பு / ரிப்போர்ட்</string>
     <string name="remove_line">அகற்று</string>
     <string name="card_sources">மூலங்கள்</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">டாக்டரிடம் பேச வேண்டிய மருத்துவத் தகவல்கள்.</string>
     <string name="chat_card_updated">புதுப்பிக்கப்பட்டது</string>
     <string name="chat_answer_aloud">சத்தமாகப் பதில் சொல்லுங்கள் — சுஸ்ருத் AI கேட்கிறது</string>
+    <string name="card_prohibited_food">தவிர்க்க வேண்டிய உணவுகள்</string>
+    <string name="settings_transcribe_model">பேச்சிலிருந்து எழுத்து மாதிரி</string>
+    <string name="card_n_foods">%1$d பொருட்கள்</string>
+    <string name="settings_diagnose">நோய் கண்டறிதல்</string>
+    <string name="diagnose_short">சுருக்கம் · 5</string>
+    <string name="diagnose_medium">நடுத்தரம் · 10</string>
+    <string name="diagnose_long">விரிவு · 15</string>
+    <string name="settings_diagnose_note">முடிவைச் சொல்லும் முன் நான் எத்தனை கேள்விகள் கேட்க வேண்டும். சுருக்கம் விரைவானது; விரிவு அதிக காரணங்களைச் சரிபார்க்கும். தெளிவான நிலையில் சற்று முன்பே முடியலாம்.</string>
 </resources>

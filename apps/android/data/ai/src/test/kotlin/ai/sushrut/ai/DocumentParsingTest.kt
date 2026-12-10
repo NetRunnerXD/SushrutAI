@@ -15,7 +15,7 @@ class DocumentParsingTest {
              "diagnosis":["URTI"],"tests":["CBC"],"advice":["Plenty of fluids"]}```""")!!
         val p = DocumentParsing.geminiPrescription(o)
         assertEquals("Dr. A. Sen", p.doctor)
-        assertEquals(listOf("Tab Augmentin", "Pan D"), p.medicines.map { it.name })   // nameless rows dropped
+        assertEquals(listOf("Augmentin", "Pan D"), p.medicines.map { it.name })   // nameless rows dropped, "Tab" prefix off
         assertEquals(5, p.medicines[0].durationDays)
         assertTrue(p.medicines[1].unsure)
         assertEquals(listOf("CBC"), p.tests)
@@ -46,6 +46,76 @@ class DocumentParsingTest {
             {"test_name":"sodium","display":"Sodium","value":139,"value_text":"139","unit":"mmol/L","ref_low":135,"ref_high":145,"flag":null}]}""")!!)
         assertEquals(listOf("Haemoglobin", "Sodium"), lab.results.map { it.test })
         assertEquals("L", lab.results[0].flag); assertNull(lab.results[1].flag)
+    }
+
+    @Test fun `gemini prescription in the server's schema`() {
+        val p = DocumentParsing.geminiPrescription(DocumentParsing.obj("""{"is_prescription":true,"doctor_name":"Dr. R. Das",
+            "clinic":"Care Clinic","date":"03/12/2026","diagnosis":["Viral fever"],"medicines":[
+              {"as_written":"Tab Dolo 650 1-0-1 x 5 days after food","name":"Tab. Dolo 650","form":"tablet","strength":"650 mg",
+               "frequency":"1-0-1","timing":"after food","duration":"x 5 days","legibility":"clear"},
+              {"as_written":"Cap Pan D OD bf 2 wks","name":"Pan D","frequency":"OD","timing":"before breakfast","duration":"2 wks","legibility":"partly"},
+              {"as_written":"Dolo 650 SOS","name":"Dolo 650","frequency":"SOS","legibility":"clear"},
+              {"as_written":"Drink plenty of water","name":"Drink plenty of water","legibility":"clear"}],
+            "tests":["CBC"],"advice":["Rest"],"follow_up":"Review after 5 days"}""")!!)
+        assertEquals("Dr. R. Das", p.doctor)
+        assertEquals(listOf("Dolo 650", "Pan D"), p.medicines.map { it.name })   // duplicate and advice lines dropped
+        assertEquals(listOf(5, 14), p.medicines.map { it.durationDays })
+        assertEquals(listOf(false, true), p.medicines.map { it.unsure })       // "partly" read: check it
+        assertEquals(listOf("Rest", "Review after 5 days"), p.advice)
+    }
+
+    @Test fun `not a prescription reads as empty`() {
+        val p = DocumentParsing.geminiPrescription(DocumentParsing.obj("""{"is_prescription":false,"medicines":[{"name":"Crocin","legibility":"clear"}]}""")!!)
+        assertTrue(p.medicines.isEmpty())
+    }
+
+    @Test fun `gemini lab in the server's schema - range decides the flag`() {
+        val r = DocumentParsing.geminiLab(DocumentParsing.obj("""{"is_lab_report":true,"report_date":"01/12/2026","tests":[
+            {"name":"* Haemoglobin","result":"10.2","unit":"g/dL","reference_range":"13.0 - 17.0","flag":"none"},
+            {"name":"Platelet count","result":"1,52,000","unit":"/cumm","reference_range":"1,50,000 - 4,50,000","flag":"L"},
+            {"name":"HbA1c","result":"7.1","unit":"%","reference_range":"","flag":"H"},
+            {"name":"Urine colour","result":"Pale yellow","unit":"","reference_range":"","flag":"none"},
+            {"name":"#","result":"5","unit":"","reference_range":"","flag":"none"}]}""")!!)
+        assertEquals("01/12/2026", r.date)
+        assertEquals(listOf("Haemoglobin", "Platelet count", "HbA1c", "Urine colour"), r.results.map { it.test })
+        // printed L ignored where a range is printed and the value is inside it; printed H kept where there is no range
+        assertEquals(listOf("L", null, "H", null), r.results.map { it.flag })
+    }
+
+    @Test fun `x-ray findings below the cutoff and devices are not shown`() {
+        val im = DocumentParsing.geminiImage(DocumentParsing.obj("""{"modality":"chest_xray","body_part":"chest","view":"PA",
+            "image_quality":"good","review":"…","summary":"A chest X-ray.","findings":[
+              {"label":"right lower zone consolidation","category":"lung_opacity","plain":"A cloudy patch in the right lung",
+               "location":"right lower lung","confidence":92,"box_2d":[560,120,780,400],"urgent":false},
+              {"label":"cardiomegaly","category":"cardiomegaly","plain":"Large heart","location":"centre","confidence":70,"box_2d":[400,300,700,700],"urgent":false},
+              {"label":"ECG lead","category":"device","plain":"A lead","location":"chest","confidence":99,"box_2d":[10,10,50,50],"urgent":false},
+              {"label":"pneumothorax","category":"pneumothorax","plain":"Air around the lung","location":"left upper","confidence":97,"box_2d":[0,0,1000,1000],"urgent":true}]}""")!!)
+        assertTrue(im.supported)
+        assertEquals(listOf(97, 92), im.findings.map { it.confidence })
+        assertEquals(listOf("likely", "possible"), im.findings.map { it.band })
+        assertNull(im.findings[0].box)                       // a box over the whole film is not a real box
+        assertEquals(listOf(560, 120, 780, 400), im.findings[1].box)
+        assertTrue(im.findings[0].urgent)
+    }
+
+    @Test fun `a document is not a medical image`() {
+        val im = DocumentParsing.geminiImage(DocumentParsing.obj("""{"modality":"prescription","image_quality":"good","findings":[],"summary":"A prescription."}""")!!)
+        assertTrue(!im.supported)
+    }
+
+    @Test fun `server image shape`() {
+        val im = DocumentParsing.serverImage(DocumentParsing.obj("""{"modality":"other_xray","supported":true,"description":"A wrist X-ray.",
+            "body_part":"left wrist","image_quality":"limited","findings":[{"key":"fracture","text":"A break near the wrist",
+            "label":"distal radius fracture","location":"left wrist","confidence":93,"band":"possible","urgent":true,"box_2d":[300,200,500,450]}]}""")!!)
+        assertEquals("A wrist X-ray.", im.summary)
+        assertEquals("fracture", im.findings[0].category)
+        assertEquals(listOf(300, 200, 500, 450), im.findings[0].box)
+        assertTrue(!DocumentParsing.serverImage(DocumentParsing.obj("""{"modality":"photo","supported":false,"message":"Not a medical image"}""")!!).supported)
+    }
+
+    @Test fun `durations`() {
+        assertEquals(5, DocumentParsing.days("x 5d")); assertEquals(14, DocumentParsing.days("2 weeks"))
+        assertEquals(30, DocumentParsing.days("1 month")); assertNull(DocumentParsing.days("SOS"))
     }
 
     @Test fun `junk is not a reading`() {

@@ -209,6 +209,12 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
             Text(stringResource(R.string.settings_engine_note), style = Sushrut.type.bodyMedium, color = c.text)
         }
 
+        SectionLabel(stringResource(R.string.settings_diagnose))
+        // How many questions the interview asks before it gives the conclusion
+        ChoiceChips(listOf("short" to stringResource(R.string.diagnose_short), "medium" to stringResource(R.string.diagnose_medium),
+            "long" to stringResource(R.string.diagnose_long)), s.diagnoseDepth, { d -> vm.update { it.copy(diagnoseDepth = d) } })
+        Text(stringResource(R.string.settings_diagnose_note), style = Sushrut.type.bodyMedium, color = c.textMuted)
+
         SectionLabel(stringResource(R.string.settings_language))
         // The conversation language (and the app's screens where translated); replies always stay in it
         ChoiceChips(ai.sushrut.conversation.Languages.ALL.map { it.code to it.native }, s.language,

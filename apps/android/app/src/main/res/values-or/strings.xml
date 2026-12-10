@@ -359,7 +359,6 @@
     <string name="scan_reading">ଫଟୋ ପଢ଼ାଯାଉଛି… ଏଥିପାଇଁ କିଛି ସମୟ ଲାଗିପାରେ।</string>
     <string name="scan_failed">ପଢ଼ିବାରେ ବିଫଳ ହେଲା: %1$s</string>
     <string name="scan_nothing">ପଢ଼ିବା ଭଳି କିଛି ମିଳିଲା ନାହିଁ। ଭଲ ଆଲୋକରେ, ସମାଗ୍ନ ପୃଷ୍ଠାକୁ ଦୃଶ୍ୟମାନ କରି ଏକ ସ୍ପଷ୍ଟ ଫଟୋ ନେବାକୁ ଚେଷ୍ଟା କରନ୍ତୁ।</string>
-    <string name="scan_check">ଏହା ଏକ ମେସିନ୍ ଦ୍ୱାରା ପଢ଼ାଯାଇଛି — କାଗଜ ସହିତ ପ୍ରତ୍ୟେକ ଧାଡ଼ି ଯାଞ୍ଚ କରନ୍ତୁ। କେବଳ ଜଣେ ଡାକ୍ତର କହିପାରିବେ ଏହାର ଅର୍ଥ ଆପଣଙ୍କ ପାଇଁ କ’ଣ।</string>
     <string name="scan_unsure">ସଷ୍ଟ ଭାବରେ ପଢ଼ିହେଉନାହିଁ — ଦୟାକରି ଯାଞ୍ଚ କରନ୍ତୁ</string>
     <string name="scan_add_to_profile">ଏହି ଔଷଧଗୁଡ଼ିକୁ ପ୍ରୋଫାଇଲରେ ଯୋଡ଼ନ୍ତୁ</string>
     <string name="scan_set_reminder">Reminder ସେଟ୍ କରନ୍ତୁ</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">ଏହି ପାଠକୁ Delete କରିବେ?</string>
     <string name="scan_delete_body">Saved ହୋଇଥିବା ପାଠ ଏହି phone ରୁ ହଟିଯିବ।</string>
     <string name="scan_by">%1$s ଦ୍ୱାରା ପଢାଯାଇଛି</string>
+    <string name="scan_xray">ଏକ୍ସ-ରେ</string>
+    <string name="scan_xray_hint">ଫିଲ୍ମକୁ ଉଜ୍ଜ୍ୱଳ ଝରକା ବା ସ୍କ୍ରିନ ଉପରେ ସମତଳ ରଖି, ପୂରା ଫିଲ୍ମର ସାମ୍ନାରୁ ଫଟୋ ନିଅନ୍ତୁ।</string>
+    <string name="scan_findings_title">AI ରିଡର କ\'ଣ ଲକ୍ଷ୍ୟ କଲା</string>
+    <string name="scan_findings_none">ଏହି ଛବିରେ ସ୍ପଷ୍ଟ ଭାବେ ଅସ୍ୱାଭାବିକ କିଛି ମିଳିଲା ନାହିଁ।</string>
+    <string name="scan_none_chest">ଏଥିରୁ ସମସ୍ୟା ନାହିଁ ବୋଲି ନିଶ୍ଚିତ ହୁଏ ନାହିଁ: AI ରିଡର କିଛି ଫୁସଫୁସ ସଂକ୍ରମଣ ଧରିପାରେ ନାହିଁ। ଜ୍ୱର, କାଶ ବା ନିଶ୍ୱାସ କଷ୍ଟ ଥିଲେ ଡାକ୍ତର ଦେଖାନ୍ତୁ।</string>
+    <string name="scan_none_bone">ଏଥିରୁ ହାଡ଼ ଭାଙ୍ଗିନାହିଁ ବୋଲି ନିଶ୍ଚିତ ହୁଏ ନାହିଁ: AI ରିଡର ଅନେକ ଛୋଟ ଭଙ୍ଗା ଧରିପାରେ ନାହିଁ। ହଲାଇଲେ, ଚାପିଲେ ବା ଓଜନ ଦେଲେ ଯନ୍ତ୍ରଣା ହେଲେ ଡାକ୍ତର ଦେଖାନ୍ତୁ।</string>
+    <string name="scan_urgent">ଆଜି ହିଁ ଡାକ୍ତର ଦେଖାନ୍ତୁ</string>
+    <string name="scan_quality_limited">ଏହି ଛବି ଠିକ୍ ନୁହେଁ (ବଙ୍କା, ଅନ୍ଧାର ବା କଟା), ତେଣୁ ପଢ଼ିବା କମ୍ ନିଶ୍ଚିତ।</string>
+    <string name="scan_likely">ସମ୍ଭାବନା ଅଧିକ</string>
+    <string name="scan_possible">ହୋଇପାରେ</string>
+    <string name="scan_confidence">%1$d%% ନିଶ୍ଚିତ</string>
+    <string name="scan_not_image">ଏହା ଏକ୍ସ-ରେ ବା ଡାକ୍ତରୀ ଛବି ପରି ଲାଗୁନାହିଁ। କାଗଜ ପାଇଁ ପ୍ରେସକ୍ରିପସନ ବା ଲ୍ୟାବ ରିପୋର୍ଟ ବାଛନ୍ତୁ।</string>
+    <string name="scan_confirm">ଏଗୁଡ଼ିକ ଡାକ୍ତର ବା ରେଡିଓଲୋଜିଷ୍ଟଙ୍କ ଯାଞ୍ଚ ପାଇଁ ସଙ୍କେତ, ରୋଗ ନିର୍ଣ୍ଣୟ ନୁହେଁ।</string>
     <string name="timeline_record">ପ୍ରେସକ୍ରିପସନ୍ / ରିପୋର୍ଟ</string>
     <string name="remove_line">ହଟାନ୍ତୁ</string>
     <string name="card_sources">ସ୍ରୋତ</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ଡକ୍ଟରଙ୍କ ସହିତ ପରାମର୍ଶ କରିବା ପାଇଁ ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା।</string>
     <string name="chat_card_updated">ଅପଡେଟ୍ ହୋଇଛି</string>
     <string name="chat_answer_aloud">ଜୋରରେ କୁହନ୍ତୁ — Sushrut AI ଶୁଣୁଛି</string>
+    <string name="card_prohibited_food">ଏଡ଼ାଇବାକୁ ଥିବା ଖାଦ୍ୟ</string>
+    <string name="settings_transcribe_model">କଥାରୁ ଲେଖା ମଡେଲ</string>
+    <string name="card_n_foods">%1$dଟି ଜିନିଷ</string>
+    <string name="settings_diagnose">ରୋଗ ନିର୍ଣ୍ଣୟ</string>
+    <string name="diagnose_short">ଛୋଟ · 5</string>
+    <string name="diagnose_medium">ମଧ୍ୟମ · 10</string>
+    <string name="diagnose_long">ଲମ୍ବା · 15</string>
+    <string name="settings_diagnose_note">ସିଦ୍ଧାନ୍ତ ଦେବା ପୂର୍ବରୁ ମୁଁ କେତେ ପ୍ରଶ୍ନ ପଚାରିବି। ଛୋଟଟି ଶୀଘ୍ର ହୁଏ; ଲମ୍ବାଟି ଅଧିକ କାରଣ ଯାଞ୍ଚ କରେ। ସ୍ପଷ୍ଟ କ୍ଷେତ୍ରରେ ଟିକେ ଆଗରୁ ମଧ୍ୟ ଶେଷ ହୋଇପାରେ।</string>
 </resources>

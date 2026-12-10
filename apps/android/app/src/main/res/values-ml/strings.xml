@@ -359,7 +359,6 @@
     <string name="scan_reading">ഫോട്ടോ വായിക്കുന്നു… ഇതിന് ഒരു മിനിറ്റ് എടുത്തേക്കാം.</string>
     <string name="scan_failed">വായിക്കാനായില്ല: %1$s</string>
     <string name="scan_nothing">വായിക്കാൻ പാകത്തിലുള്ളതൊന്നും കണ്ടെത്തിയില്ല. പേപ്പർ മുഴുവൻ ഉൾപ്പെടുന്ന രീതിയിൽ നല്ല വെളിച്ചമുള്ള വ്യക്തമായ ഫോട്ടോ എടുക്കുക.</string>
-    <string name="scan_check">യന്ത്രം വായിച്ചതാണ് — പേപ്പറുമായി ഓരോ വരിയും ഒത്തു നോക്കുക. ഇത് നിങ്ങൾക്ക് എന്താണ് അർത്ഥമാക്കുന്നത് എന്ന് ഡോക്ടർക്ക് മാത്രമേ പറയാൻ കഴിയൂ.</string>
     <string name="scan_unsure">വ്യക്തമല്ല — പരിശോധിക്കൂ</string>
     <string name="scan_add_to_profile">ഈ മരുന്നുകൾ പ്രൊഫൈലിൽ ചേർക്കൂ</string>
     <string name="scan_set_reminder">ഓർമ്മപ്പെടുത്തൽ വെയ്ക്കൂ</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">ഈ വിവരം ഡിലീറ്റ് ചെയ്യണോ?</string>
     <string name="scan_delete_body">സേവ് ചെയ്ത ഈ വിവരം ഫോണിൽ നിന്ന് നീക്കം ചെയ്തു.</string>
     <string name="scan_by">%1$s വായിച്ചു</string>
+    <string name="scan_xray">എക്സ്-റേ</string>
+    <string name="scan_xray_hint">ഫിലിം വെളിച്ചമുള്ള ജനലിലോ സ്ക്രീനിലോ നിരപ്പായി വച്ച്, ഫിലിം മുഴുവൻ നേരെ ഫോട്ടോ എടുക്കുക.</string>
+    <string name="scan_findings_title">AI റീഡർ ശ്രദ്ധിച്ചത്</string>
+    <string name="scan_findings_none">ഈ ചിത്രത്തിൽ വ്യക്തമായി അസാധാരണമായൊന്നും കണ്ടെത്തിയില്ല.</string>
+    <string name="scan_none_chest">ഇതുകൊണ്ട് പ്രശ്നമില്ലെന്ന് ഉറപ്പാകുന്നില്ല: AI റീഡർ ചില ശ്വാസകോശ അണുബാധകൾ കാണാതെ പോകുന്നു. പനി, ചുമ, ശ്വാസംമുട്ട് ഉണ്ടെങ്കിൽ ഡോക്ടറെ കാണുക.</string>
+    <string name="scan_none_bone">ഇതുകൊണ്ട് എല്ല് ഒടിഞ്ഞിട്ടില്ലെന്ന് ഉറപ്പാകുന്നില്ല: AI റീഡർ പല ചെറിയ ഒടിവുകളും കാണാതെ പോകുന്നു. അനക്കുമ്പോഴോ അമർത്തുമ്പോഴോ ഭാരം കൊടുക്കുമ്പോഴോ വേദനയുണ്ടെങ്കിൽ ഡോക്ടറെ കാണുക.</string>
+    <string name="scan_urgent">ഇന്നുതന്നെ ഡോക്ടറെ കാണുക</string>
+    <string name="scan_quality_limited">ഈ ചിത്രം അനുയോജ്യമല്ല (ചരിഞ്ഞതോ ഇരുണ്ടതോ മുറിഞ്ഞതോ), അതിനാൽ വായന കുറച്ച് ഉറപ്പില്ലാത്തതാണ്.</string>
+    <string name="scan_likely">സാധ്യത കൂടുതൽ</string>
+    <string name="scan_possible">ആയിരിക്കാം</string>
+    <string name="scan_confidence">%1$d%% ഉറപ്പ്</string>
+    <string name="scan_not_image">ഇത് എക്സ്-റേ അല്ലെങ്കിൽ മെഡിക്കൽ ചിത്രമായി തോന്നുന്നില്ല. കടലാസുകൾക്ക് കുറിപ്പടി അല്ലെങ്കിൽ ലാബ് റിപ്പോർട്ട് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="scan_confirm">ഇവ ഡോക്ടറോ റേഡിയോളജിസ്റ്റോ സ്ഥിരീകരിക്കേണ്ട സൂചനകളാണ്, രോഗനിർണയമല്ല.</string>
     <string name="timeline_record">കുറിപ്പടി / റിപ്പോർട്ട്</string>
     <string name="remove_line">ഒഴിവാക്കുക</string>
     <string name="card_sources">ഉറവിടങ്ങൾ</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ഡോക്ടറോട് സംസാരിക്കാനുള്ള ആരോഗ്യ വിവരങ്ങൾ.</string>
     <string name="chat_card_updated">മാറ്റങ്ങൾ വരുത്തി</string>
     <string name="chat_answer_aloud">ശബ്‌ദത്തിൽ മറുപടി പറയുക — സുശ്രുത് AI കേൾക്കുന്നുണ്ട്</string>
+    <string name="card_prohibited_food">ഒഴിവാക്കേണ്ട ഭക്ഷണങ്ങൾ</string>
+    <string name="settings_transcribe_model">സംസാരത്തിൽ നിന്ന് എഴുത്ത് മോഡൽ</string>
+    <string name="card_n_foods">%1$d ഇനങ്ങൾ</string>
+    <string name="settings_diagnose">രോഗനിർണയം</string>
+    <string name="diagnose_short">ചെറുത് · 5</string>
+    <string name="diagnose_medium">ഇടത്തരം · 10</string>
+    <string name="diagnose_long">നീളം · 15</string>
+    <string name="settings_diagnose_note">നിഗമനം പറയുന്നതിന് മുമ്പ് ഞാൻ എത്ര ചോദ്യങ്ങൾ ചോദിക്കണം. ചെറുത് വേഗത്തിലാണ്; നീളമുള്ളത് കൂടുതൽ കാരണങ്ങൾ പരിശോധിക്കും. വ്യക്തമായ സാഹചര്യത്തിൽ അൽപ്പം നേരത്തെ തീരാം.</string>
 </resources>

@@ -112,6 +112,10 @@ data class EngineState(
     val questionsAsked: Int = 0,
     val lastTopCondition: String? = null,
     val topConditionStreak: Int = 0,
+    /** Opening questions asked before any symptom was named (not part of the question budget). */
+    val openingAsked: Int = 0,
+    /** How a consultation that opened vaguely continues (see [Opening]): "sweep", "sleep_mood" or "described". */
+    val openingTopic: String? = null,
 )
 
 /** What the user's profile tells the engine (confirmed facts only). */

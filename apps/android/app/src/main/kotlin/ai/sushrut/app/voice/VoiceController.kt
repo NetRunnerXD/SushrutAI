@@ -1,5 +1,6 @@
 package ai.sushrut.app.voice
 
+import ai.sushrut.clinical.QuestionLoop
 import ai.sushrut.ai.AiRouter
 import ai.sushrut.ai.LiveTalk
 import ai.sushrut.ai.LiveTalkConfig
@@ -564,7 +565,7 @@ class VoiceController(
                         // The interview's question must be asked during questioning (never after conclusion or when cards were emitted)
                         val q = nextQuestion
                         if (q != null && toolCards == null && facts?.allowCards != true &&
-                            !followUpSent && !endedWithQuestion && !safetySent && !Persona.isCloser(patientSaid)) {
+                            !followUpSent && !QuestionLoop.replyAsks(a, q) && !safetySent && !Persona.isCloser(patientSaid)) {
                             followUpSent = true
                             android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
                             flushNote(); sayTurn(LiveTalk.followUpTurn(q))

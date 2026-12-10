@@ -8,6 +8,8 @@ import android.content.Context
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Voice
+import com.google.firebase.ai.type.ActivityDetectionConfig
+import com.google.firebase.ai.type.RealtimeInputConfig
 import com.google.firebase.ai.type.SpeechConfig
 import com.google.firebase.ai.type.AudioTranscriptionConfig
 import com.google.firebase.ai.type.FunctionDeclaration
@@ -80,6 +82,16 @@ internal class FirebaseLiveSession(
                 // A locked language also fixes the voice's language, so the speech never drifts to another one
                 val voice = Voice(config.voiceName?.takeIf { it.isNotBlank() } ?: "Aoede")
                 speechConfig = if (config.lockLanguage) SpeechConfig(voice, ai.sushrut.conversation.Languages.bcp47(config.lang)) else SpeechConfig(voice)
+                // The default end of turn fires on a short breath, so the reply cut the person off mid-sentence
+                realtimeInputConfig = RealtimeInputConfig.builder()
+                    .setAutomaticActivityDetection(
+                        ActivityDetectionConfig.builder()
+                            .setEndSensitivity(ActivityDetectionConfig.Sensitivity.LOW)
+                            .setSilenceDurationMs(LiveTalk.endSilenceMs(config.elderly))
+                            .setPrefixPaddingMs(300)
+                            .build(),
+                    )
+                    .build()
             },
             // Native: Gemini Live answers itself. Checked: it may only read the phone's answer from the tool.
             tools = if (config.native) listOf(Tool.functionDeclarations(listOf(

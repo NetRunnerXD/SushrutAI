@@ -359,7 +359,6 @@
     <string name="scan_reading">फोटो वाचत आहे… याला एक मिनिट लागू शकतो.</string>
     <string name="scan_failed">वाचता आले नाही: %1$s</string>
     <string name="scan_nothing">काही वाचण्यासारखे सापडले नाही. चांगल्या प्रकाशात स्पष्ट फोटो काढा, ज्यामध्ये संपूर्ण पान दिसत असेल.</string>
-    <string name="scan_check">मशीनद्वारे वाचले आहे — कागदाशी प्रत्येक ओळ तपासा. फक्त डॉक्टरच सांगू शकतात की याचा तुमच्यासाठी काय अर्थ आहे.</string>
     <string name="scan_unsure">स्पष्ट दिसत नाही — कृपया तपासा</string>
     <string name="scan_add_to_profile">ही औषधे प्रोफाईलमध्ये टाका</string>
     <string name="scan_set_reminder">आठवण ठेवा (रिमाइंडर) लावून द्या</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">हे रीडिंग डिलीट करायचे का?</string>
     <string name="scan_delete_body">सेव्ह केलेले रीडिंग या फोनमधून काढून टाकले जाईल.</string>
     <string name="scan_by">%1$s ने वाचले</string>
+    <string name="scan_xray">एक्स-रे</string>
+    <string name="scan_xray_hint">फिल्म उजळ खिडकीवर किंवा स्क्रीनवर सपाट ठेवा आणि संपूर्ण फिल्मचा समोरून फोटो घ्या.</string>
+    <string name="scan_findings_title">AI रीडरला काय दिसले</string>
+    <string name="scan_findings_none">या प्रतिमेत स्पष्टपणे असामान्य काही आढळले नाही.</string>
+    <string name="scan_none_chest">यावरून समस्या नाही असे ठरत नाही: AI रीडरकडून फुफ्फुसाचे काही संसर्ग सुटतात. ताप, खोकला किंवा दम लागत असल्यास डॉक्टरांना दाखवा.</string>
+    <string name="scan_none_bone">यावरून हाड मोडले नाही असे ठरत नाही: AI रीडरकडून अनेक लहान फ्रॅक्चर सुटतात. हलवताना, दाबताना किंवा भार देताना दुखत असल्यास डॉक्टरांना दाखवा.</string>
+    <string name="scan_urgent">आजच डॉक्टरांना दाखवा</string>
+    <string name="scan_quality_limited">ही प्रतिमा योग्य नाही (तिरकी, अंधारी किंवा कापलेली), त्यामुळे वाचन कमी खात्रीचे आहे.</string>
+    <string name="scan_likely">शक्यता जास्त</string>
+    <string name="scan_possible">असू शकते</string>
+    <string name="scan_confidence">%1$d%% खात्री</string>
+    <string name="scan_not_image">हे एक्स-रे किंवा वैद्यकीय प्रतिमा वाटत नाही. कागदांसाठी प्रिस्क्रिप्शन किंवा लॅब रिपोर्ट निवडा.</string>
+    <string name="scan_confirm">हे डॉक्टर किंवा रेडिओलॉजिस्टने तपासण्यासाठी संकेत आहेत, निदान नाही.</string>
     <string name="timeline_record">प्रिस्क्रिप्शन / रिपोर्ट</string>
     <string name="remove_line">काढून टाका</string>
     <string name="card_sources">स्त्रोत (सोर्सेस)</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">डॉक्टरांशी बोलायची माहिती.</string>
     <string name="chat_card_updated">अपडेट केले</string>
     <string name="chat_answer_aloud">मोठ्याने उत्तर द्या — Sushrut AI ऐकत आहे</string>
+    <string name="card_prohibited_food">टाळायचे पदार्थ</string>
+    <string name="settings_transcribe_model">बोलण्यातून लेखन मॉडेल</string>
+    <string name="card_n_foods">%1$d गोष्टी</string>
+    <string name="settings_diagnose">निदान</string>
+    <string name="diagnose_short">लहान · 5</string>
+    <string name="diagnose_medium">मध्यम · 10</string>
+    <string name="diagnose_long">मोठे · 15</string>
+    <string name="settings_diagnose_note">निष्कर्ष सांगण्यापूर्वी मी किती प्रश्न विचारावे. लहान लवकर होते; मोठे अधिक कारणे तपासते. स्पष्ट प्रकरणात थोडे आधीही संपू शकते.</string>
 </resources>

@@ -8,6 +8,8 @@ internal object EngineText {
         "dizziness" to listOf("dizziness", "মাথা ঘোরা", "चक्कर"),
         "head heaviness" to listOf("head heaviness", "মাথা ভার", "सिर भारी"),
         "headache" to listOf("headache", "মাথাব্যথা", "सिरदर्द"),
+        "loss of appetite" to listOf("loss of appetite", "খিদে না থাকা", "भूख न लगना"),
+        "insomnia" to listOf("trouble sleeping", "ঘুম না হওয়া", "नींद न आना"),
         "weakness" to listOf("weakness", "দুর্বলতা", "कमज़ोरी"),
         "malaise" to listOf("feeling unwell", "অস্বস্তি", "बेचैनी"),
         "fever" to listOf("fever", "জ্বর", "बुखार"),

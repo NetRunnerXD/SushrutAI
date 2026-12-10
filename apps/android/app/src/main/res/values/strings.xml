@@ -385,7 +385,6 @@
     <string name="scan_reading">Reading the photo… this can take a minute.</string>
     <string name="scan_failed">Couldn\'t read it: %1$s</string>
     <string name="scan_nothing">Nothing readable was found. Try a sharper photo in good light, with the whole page in view.</string>
-    <string name="scan_check">Read by a machine — check each line against the paper. Only a doctor can say what it means for you.</string>
     <string name="scan_unsure">Not clearly readable — please check</string>
     <string name="scan_add_to_profile">Add these medicines to the profile</string>
     <string name="scan_set_reminder">Set a reminder</string>
@@ -413,6 +412,19 @@
     <string name="scan_delete_title">Delete this reading?</string>
     <string name="scan_delete_body">The saved reading is removed from this phone.</string>
     <string name="scan_by">Read by %1$s</string>
+    <string name="scan_xray">X-ray</string>
+    <string name="scan_xray_hint">Lay the film flat on a bright window or screen and photograph the whole film, straight on.</string>
+    <string name="scan_findings_title">What the AI reader noticed</string>
+    <string name="scan_findings_none">Nothing clearly unusual was found on this image.</string>
+    <string name="scan_none_chest">This does not rule out a problem: the AI reader misses some lung infections. If you have fever, cough or breathlessness, see a doctor.</string>
+    <string name="scan_none_bone">This does not rule out a break: the AI reader misses many small fractures. If it hurts to move, press or put weight on it, see a doctor.</string>
+    <string name="scan_urgent">See a doctor today</string>
+    <string name="scan_quality_limited">This image is not ideal (rotated, dark or cropped), so the read is less certain.</string>
+    <string name="scan_likely">Likely</string>
+    <string name="scan_possible">Possible</string>
+    <string name="scan_confidence">%1$d%% sure</string>
+    <string name="scan_not_image">This does not look like an X-ray or medical image. For papers, choose Prescription or Lab report.</string>
+    <string name="scan_confirm">These are hints for a doctor or radiologist to confirm, not a diagnosis.</string>
     <string name="timeline_record">Prescription / report</string>
     <string name="remove_line">Remove</string>
     <string name="card_sources">Sources</string>
@@ -574,4 +586,9 @@
     <string name="chat_more_note">Health information to discuss with a doctor.</string>
     <string name="chat_card_updated">Updated</string>
     <string name="chat_answer_aloud">Answer aloud — Sushrut AI is listening</string>
+    <string name="settings_diagnose">Diagnose</string>
+    <string name="diagnose_short">Short · 5</string>
+    <string name="diagnose_medium">Medium · 10</string>
+    <string name="diagnose_long">Long · 15</string>
+    <string name="settings_diagnose_note">How many questions I ask before giving the conclusion. Shorter is quicker; longer rules out more causes. A clear-cut complaint can finish a little early.</string>
 </resources>

@@ -6,6 +6,7 @@ import ai.sushrut.clinical.ConversationClassifier
 import ai.sushrut.clinical.DiagnosticClassification
 import ai.sushrut.clinical.DiagnosticClassifier
 import ai.sushrut.clinical.Differential
+import ai.sushrut.clinical.DiagnoseDepth
 import ai.sushrut.clinical.DifferentialConvergence
 import ai.sushrut.clinical.PossibleCondition
 import ai.sushrut.clinical.Extraction
@@ -31,6 +32,8 @@ data class TurnInput(
     val state: EngineState,
     val profile: ProfileFacts = ProfileFacts(),
     val now: LocalDateTime = LocalDateTime.now(),
+    /** The person's chosen question budget (Settings → Diagnose); null keeps the complexity-adaptive window. */
+    val depth: DiagnoseDepth? = null,
 )
 
 data class TurnOutput(
@@ -73,7 +76,15 @@ object ConsultationEngine {
         val diagnostic: DiagnosticClassification? = null,
         val questionsAskedBefore: Int = 0,
         internal val memoryForConvergence: InterviewMemory = InterviewMemory(),
+        /** An opening turn (no symptom named yet), answered by the device with topics to tap. */
+        val opening: Opening.Step? = null,
+        internal val openingAskedNext: Int = 0,
+        internal val openingTopicNext: String? = null,
+        internal val thirdParty: Boolean = false,
     ) {
+        /** The opening step's acknowledgement and question, in the conversation's language. */
+        internal val openingWords: Pair<String, String?>? get() = opening?.let { Opening.reply(it, input.lang, thirdParty) }
+
         /** The person is ending the conversation ("thank you", "ok bye"): a sign-off, no cards and no question. */
         val closerTurn: Boolean get() = closing && !emergency
         /** A greeting or a sign-off: the phone answers it itself and adds no cards. */
@@ -94,10 +105,12 @@ object ConsultationEngine {
             Regex("\\b(which|what|whom|who) (kind of )?(doctor|specialist)|\\btests?\\b|ডাক্তার|পরীক্ষা|डॉक्टर|जाँच|जांच", RegexOption.IGNORE_CASE).containsMatchIn(text)
 
         /** The AI is asked for everything except plain greetings/closings (emergencies still show SOS card without blocking AI). */
-        val wantsAi: Boolean get() = !smallTalk && !(patient.primaryCategory == "CONVERSATION" && (closing || !hasComplaint))
+        val wantsAi: Boolean get() = !smallTalk && !(patient.primaryCategory == "CONVERSATION" && (closing || !hasComplaint)) &&
+            // Opening turns are the device's own words, except in languages it has no words for
+            (opening == null || !Languages.hasEngineText(input.lang))
 
         fun aiRequest(style: String = "direct"): AiRequest {
-            val window = DifferentialConvergence.complexityWindow(all, memoryForConvergence, safety.escalateNow)
+            val window = DifferentialConvergence.complexityWindow(all, memoryForConvergence, safety.escalateNow, input.depth)
             val willHitMax = phaseForTurn == ConsultationPhase.QUESTIONING &&
                 (questionsAskedBefore + 1) >= window.maxQuestions
             return AiRequest(
@@ -106,17 +119,18 @@ object ConsultationEngine {
                     symptoms = all.symptoms.distinctBy { it.name }.map { EngineText.symptom(it.name, "en") + (it.duration?.let { d -> " ($d)" } ?: "") },
                     doctor = routing?.recommendedTitle, timing = routing?.consultTiming,
                     tests = tests.filter { it.priority != "Conditional" }.map { it.name },
-                    nextQuestion = if (phaseForTurn == ConsultationPhase.QUESTIONING && !willHitMax)
-                        interview?.question?.question else null,
+                    nextQuestion = if (opening != null) openingWords?.second
+                        else if (phaseForTurn == ConsultationPhase.QUESTIONING && !willHitMax) interview?.question?.question else null,
                     routingAlreadySaid = routingAlreadySaid,
                     phase = phaseForTurn,
                     questionsAsked = questionsAskedBefore,
                     minQuestions = window.minQuestions,
                     maxQuestions = window.maxQuestions,
                     allowDiagnosisAndCards = willHitMax,
-                    allowFollowUpQuestion = phaseForTurn == ConsultationPhase.QUESTIONING && !willHitMax,
+                    allowFollowUpQuestion = if (opening != null) openingWords?.second != null
+                        else phaseForTurn == ConsultationPhase.QUESTIONING && !willHitMax,
                 ),
-                symptomatic = hasComplaint || phaseForTurn == ConsultationPhase.QUESTIONING,
+                symptomatic = hasComplaint || phaseForTurn == ConsultationPhase.QUESTIONING || openingWords?.second != null,
                 style = style,
             )
         }
@@ -180,7 +194,44 @@ object ConsultationEngine {
             isSmallTalk = closing || greetingTurn,
         )
         val retriggered = afterConclusion && diagnostic.triggersQuestioning
+        // Opening: the person hasn't named a symptom yet ("I'm not feeling well"). Ask what troubles them most, with
+        // topics to tap, before any clinical question; these turns stay out of the question budget.
+        val concreteEver = all.symptoms.any { it.name != "malaise" }
+        val openingAsked = input.state.openingAsked
+        val openable = input.state.phase == ConsultationPhase.IDLE && !saf.escalateNow && !closing && !greetingTurn && !concreteEver
+        var chosenTopic: String? = null
+        val openingStep: Opening.Step? = when {
+            !openable -> null
+            openingAsked >= 1 && Opening.isPainChip(text) -> Opening.Step.PAIN_WHERE
+            openingAsked >= 1 && Opening.isOtherChip(text) -> Opening.Step.DESCRIBE
+            openingAsked >= 1 && Opening.isNothing(text) -> if (openingAsked == 1) Opening.Step.RETRY else Opening.Step.REST
+            openingAsked >= 1 -> {
+                chosenTopic = when {
+                    Opening.isSleepMood(text) -> Opening.TOPIC_SLEEP_MOOD
+                    Opening.isStillVague(text) -> Opening.TOPIC_SWEEP
+                    else -> Opening.TOPIC_DESCRIBED
+                }
+                null
+            }
+            Opening.isVague(text) -> Opening.Step.TOPIC
+            // "No" with nothing on record (after a greeting): no made-up "when did this start?"
+            Opening.isNothing(text) && input.history.any { it.role == "assistant" } -> Opening.Step.REST
+            else -> null
+        }
+        // They answered the opening question: the interview starts now, whatever they said
+        val handOver = openingStep == null && openingAsked >= 1 && input.state.phase == ConsultationPhase.IDLE &&
+            !saf.escalateNow && !closing && !greetingTurn
+        val openingAskedNext = when (openingStep) {
+            Opening.Step.TOPIC -> 1
+            Opening.Step.RETRY, Opening.Step.PAIN_WHERE, Opening.Step.DESCRIBE -> openingAsked + 1
+            Opening.Step.REST -> 0
+            null -> if (handOver) 0 else openingAsked
+        }
+        val openingTopicNext = chosenTopic ?: input.state.openingTopic
+
         val phaseForTurn = when {
+            openingStep != null -> ConsultationPhase.IDLE
+            handOver -> ConsultationPhase.QUESTIONING
             input.state.phase == ConsultationPhase.QUESTIONING -> ConsultationPhase.QUESTIONING
             diagnostic.triggersQuestioning -> ConsultationPhase.QUESTIONING
             afterConclusion -> ConsultationPhase.POST_CONCLUSION
@@ -199,8 +250,10 @@ object ConsultationEngine {
         val excludedInterviewKeys = setOf("clarify_unidentified_med", "profile_gap_name")
         val rawInterview = if (shouldAskInterview) InterviewEngine.nextQuestion(
             norm, ext, saf, interviewMemory, priorAskedKeys + excludedInterviewKeys, lang,
-            isSymptomTurn = ext.symptoms.isNotEmpty(),
+            isSymptomTurn = ext.symptoms.isNotEmpty() || handOver,
             allowEmergencyInterrupt = false,
+            budget = input.depth?.questions,
+            openingTopic = openingTopicNext,
         )
         else null
         val askedKeys = priorAskedKeys.toMutableSet()
@@ -233,6 +286,8 @@ object ConsultationEngine {
             history = history, patient = patient, closing = closing, interview = interview, askedKeys = askedKeys,
             greetingTurn = greetingTurn, phaseForTurn = phaseForTurn, diagnostic = diagnostic,
             questionsAskedBefore = questionsAskedBefore, memoryForConvergence = interviewMemory,
+            opening = openingStep, openingAskedNext = openingAskedNext, openingTopicNext = openingTopicNext,
+            thirdParty = SubjectContext.detect(signal).isThirdParty,
         )
     }
 
@@ -295,6 +350,7 @@ object ConsultationEngine {
                 modelReadyToConclude = model?.readyToConclude ?: false,
                 patientDeclined = interview?.outcome == "PATIENT_DECLINED",
                 emergency = saf.escalateNow,
+                depth = input.depth,
             )
         } else null
 
@@ -319,7 +375,17 @@ object ConsultationEngine {
             }
         } else null
 
-        if (small) {
+        val openingWords = p.openingWords
+        if (openingWords != null) {
+            val (ack, q) = openingWords
+            if (modelReply != null && !Languages.hasEngineText(lang)) {
+                // Tamil, Telugu …: the AI asked in that language; no English card under it
+                reply = modelReply
+            } else {
+                reply = listOfNotNull(ack, q).joinToString(" ")
+                question = q?.let { QuestionCard("opening_" + p.opening!!.name.lowercase(), it, "topic", null, Opening.chips(p.opening, lang)) }
+            }
+        } else if (small) {
             // A greeting gets who Sushrut AI is; a "thank you" gets a sign-off. Live's own spoken words are kept.
             reply = modelReply?.takeIf { model?.provider == "live" }
                 ?: if (p.closerTurn) Persona.closingReply(lang) else Persona.greetingReply(lang)
@@ -361,7 +427,9 @@ object ConsultationEngine {
                     conditions = hiddenConditionsDto
                 }
                 if (isConcludingTurn) {
-                    val refined = refineRoutingForConclusion(routing, tests, conditions, model?.specialist, p.all, saf, input.profile)
+                    // The doctor the reply itself names wins: the card must match what the person read or heard
+                    val named = model?.reply?.let(SpokenSpecialist::find)?.takeIf { it != "General Medicine" }
+                    val refined = refineRoutingForConclusion(routing, tests, conditions, named ?: model?.specialist, p.all, saf, input.profile)
                     routing = refined.first
                     tests = refined.second
                 }
@@ -452,6 +520,8 @@ object ConsultationEngine {
                 questionsAsked = if (isQuestioning) (p.questionsAskedBefore + 1) else 0,
                 lastTopCondition = if (isConcludingTurn) null else convergence?.nextTopCondition ?: input.state.lastTopCondition,
                 topConditionStreak = if (isConcludingTurn) 0 else convergence?.streak ?: input.state.topConditionStreak,
+                openingAsked = p.openingAskedNext,
+                openingTopic = if (isConcludingTurn) null else p.openingTopicNext,
             ),
             suggestions = suggestions(p.ext, text, input.profile, input.history.lastOrNull { it.role == "assistant" }?.cards?.question),
             emergency = saf.escalateNow, routing = routing, investigations = tests,
@@ -555,7 +625,8 @@ object ConsultationEngine {
         // 1. Resolve model-provided specialist across ALL 27 specialties via RoutingData.LEGACY_SPECIALIST / SPECIALISTS
         val specNorm = modelSpecialist?.trim()?.lowercase().orEmpty()
         val modelSpecialtyKey = if (specNorm.isNotEmpty()) {
-            ai.sushrut.clinical.data.RoutingData.LEGACY_SPECIALIST.entries.firstOrNull { (k, v) ->
+            ai.sushrut.clinical.data.RoutingData.LEGACY_SPECIALIST.keys.firstOrNull { it.equals(specNorm, true) }
+                ?: ai.sushrut.clinical.data.RoutingData.LEGACY_SPECIALIST.entries.firstOrNull { (k, v) ->
                 k.equals(specNorm, true) || v.equals(specNorm, true) ||
                     specNorm.contains(v.lowercase().removeSuffix("ist").removeSuffix("ian")) ||
                     specNorm.contains(k.lowercase().take(6))

@@ -359,7 +359,6 @@
     <string name="scan_reading">ఫోటోను చదువుతోంది… దీనికి ఒక నిమిషం పట్టవచ్చు.</string>
     <string name="scan_failed">చదవలేకపోయింది: %1$s</string>
     <string name="scan_nothing">చదవగలిగేది ఏమీ కనుగొనబడలేదు. మంచి వెలుతురులో, పేపరు మొత్తం కనిపించేలా మరింత స్పష్టమైన ఫోటోను ప్రయత్నించండి.</string>
-    <string name="scan_check">మెషిన్ ద్వారా చదవబడింది — ప్రతి పంక్తిని పేపర్‌తో సరిపోల్చుకోండి. ఇది మీ కోసం ఏమి అర్థం ఇస్తుందో డాక్టర్ మాత్రమే చెప్పగలరు.</string>
     <string name="scan_unsure">స్పష్టంగా చదవలేకపోతున్నాం — దయచేసి తనిఖీ చేయండి</string>
     <string name="scan_add_to_profile">ఈ మందులను ప్రొఫైల్‌కు జోడించండి</string>
     <string name="scan_set_reminder">రిమైండర్ సెట్ చేయండి</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">ఈ రీడింగ్‌ను తొలగించాలా?</string>
     <string name="scan_delete_body">సేవ్ చేసిన రీడింగ్ ఈ ఫోన్ నుండి తొలగించబడుతుంది.</string>
     <string name="scan_by">%1$s ద్వారా చదవబడింది</string>
+    <string name="scan_xray">ఎక్స్-రే</string>
+    <string name="scan_xray_hint">ఫిల్మ్‌ను వెలుతురు ఉన్న కిటికీ లేదా స్క్రీన్‌పై సమంగా ఉంచి, మొత్తం ఫిల్మ్‌ను ఎదురుగా ఫోటో తీయండి.</string>
+    <string name="scan_findings_title">AI రీడర్ గమనించినవి</string>
+    <string name="scan_findings_none">ఈ చిత్రంలో స్పష్టంగా అసాధారణమైనదేమీ కనిపించలేదు.</string>
+    <string name="scan_none_chest">దీనితో సమస్య లేదని ఖచ్చితం కాదు: AI రీడర్ కొన్ని ఊపిరితిత్తుల ఇన్ఫెక్షన్లను గుర్తించలేదు. జ్వరం, దగ్గు లేదా ఆయాసం ఉంటే డాక్టర్‌ను చూడండి.</string>
+    <string name="scan_none_bone">దీనితో ఎముక విరగలేదని ఖచ్చితం కాదు: AI రీడర్ చాలా చిన్న ఫ్రాక్చర్లను గుర్తించలేదు. కదిలించినా, నొక్కినా లేదా బరువు పెట్టినా నొప్పి ఉంటే డాక్టర్‌ను చూడండి.</string>
+    <string name="scan_urgent">ఈరోజే డాక్టర్‌ను చూడండి</string>
+    <string name="scan_quality_limited">ఈ చిత్రం సరిగా లేదు (వంకరగా, చీకటిగా లేదా కత్తిరించినట్లు), కాబట్టి చదవడం తక్కువ ఖచ్చితం.</string>
+    <string name="scan_likely">అవకాశం ఎక్కువ</string>
+    <string name="scan_possible">ఉండవచ్చు</string>
+    <string name="scan_confidence">%1$d%% ఖచ్చితం</string>
+    <string name="scan_not_image">ఇది ఎక్స్-రే లేదా వైద్య చిత్రంలా లేదు. కాగితాల కోసం ప్రిస్క్రిప్షన్ లేదా ల్యాబ్ రిపోర్ట్ ఎంచుకోండి.</string>
+    <string name="scan_confirm">ఇవి డాక్టర్ లేదా రేడియాలజిస్ట్ నిర్ధారించాల్సిన సూచనలు, రోగనిర్ధారణ కాదు.</string>
     <string name="timeline_record">ప్రిస్క్రిప్షన్ / రిపోర్ట్</string>
     <string name="remove_line">తొలగించు</string>
     <string name="card_sources">మూలాలు</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">డాక్టర్‌తో మాట్లాడటానికి ఆరోగ్య సమాచారం.</string>
     <string name="chat_card_updated">నవీకరించబడింది</string>
     <string name="chat_answer_aloud">బిగ్గరగా జవాబు ఇవ్వండి — సుశ్రుత్ AI వింటోంది</string>
+    <string name="card_prohibited_food">మానుకోవాల్సిన ఆహారాలు</string>
+    <string name="settings_transcribe_model">మాట నుండి రాత మోడల్</string>
+    <string name="card_n_foods">%1$d అంశాలు</string>
+    <string name="settings_diagnose">రోగ నిర్ధారణ</string>
+    <string name="diagnose_short">చిన్న · 5</string>
+    <string name="diagnose_medium">మధ్యస్థ · 10</string>
+    <string name="diagnose_long">పొడవు · 15</string>
+    <string name="settings_diagnose_note">ముగింపు చెప్పే ముందు నేను ఎన్ని ప్రశ్నలు అడగాలి. చిన్నది త్వరగా అవుతుంది; పొడవైనది ఎక్కువ కారణాలను పరిశీలిస్తుంది. స్పష్టమైన సందర్భంలో కొంచెం ముందే ముగియవచ్చు.</string>
 </resources>

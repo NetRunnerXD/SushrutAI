@@ -35,10 +35,35 @@ class ConversationParityTest {
                 res.question?.let { asked += it.key }
                 res.continuationKey?.let { asked += it }
             }
+            if (text in RELEVANCE_FIXES) {
+                // The app deliberately leaves out screens the complaint doesn't point to (Python still asks them)
+                val wrong = got.mapNotNull { it[1] }.filter { it in setOf("rf_chest_breath", "skin_trigger_spread", "rf_fainting") }
+                return@mapNotNull if (wrong.isEmpty()) null else "[$lang] $text\n   unrelated screen asked: $wrong"
+            }
             if (want == got || text in GoldenParityTest.KNOWN_PY_BUGS) null else "[$lang] $text\n   py=$want\n   kt=$got"
         }
         report("interview", bad, rows.size)
     }
+
+    /**
+     * Complaints where Python asks a screen the symptoms don't point to: a heart/lung screen for tiredness or weakness
+     * alone, "you mentioned feeling unsteady when standing" when nobody did, or a rash question because "kharash"
+     * (a scratchy throat) contains "rash". The app no longer asks these; the test checks it doesn't.
+     */
+    private val RELEVANCE_FIXES = setOf(
+        "I feel tired after lunch every day",
+        "2 din se naak beh rahi hai, cheenk aa rahi hai aur gale me halki kharash hai",
+        "Fever for 7 days, stomach pain and weakness, doctor said maybe typhoid",
+        "सात दिन से बुखार, पेट दर्द और कमजोरी है, डॉक्टर ने टाइफाइड बोला",
+        "7 din se bukhar, pet dard aur kamzori hai, doctor ne typhoid bola",
+        "I feel tired all the time, my Hb is 9. What foods help?",
+        "हमेशा थकान रहती है, मेरा हीमोग्लोबिन 9 है। कौन से खाने मदद करेंगे?",
+        "I can't sleep at night and feel tired",
+        "I can't sleep at night and wake up tired. What should I do?",
+        "I feel weak and have a headache after working in the sun. What should I do?",
+        "numbness and weakness on one side since 2 days",
+        "mild tiredness since today",
+    )
 
     private fun conds(r: JsonObject) = strs(r["conds"]).map { PossibleCondition(it) }
 

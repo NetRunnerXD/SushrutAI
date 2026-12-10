@@ -359,7 +359,6 @@
     <string name="scan_reading">ફોટો વાંચી રહ્યા છીએ… આમાં એક મિનિટ લાગી શકે છે.</string>
     <string name="scan_failed">વાંચી શકાકું નહીં: %1$s</string>
     <string name="scan_nothing">કંઈ વાંચી શકાય તેવું મળ્યું નથી. સારા અજવાળામાં અને આખું પાનું દેખાય તેવો સ્પષ્ટ ફોટો લો.</string>
-    <string name="scan_check">મશીન દ્વારા વંચાયેલું — કાગળ સાથે દરેક લાઇન ચકાસો. ફક્ત ડૉક્ટર જ કહી શકે છે કે તેનો તમારા માટે શું અર્થ છે.</string>
     <string name="scan_unsure">બરાબર વંચાતું નથી — કૃપા કરીને તપાસો</string>
     <string name="scan_add_to_profile">આ દવાઓ પ્રોફાઇલમાં ઉમેરો</string>
     <string name="scan_set_reminder">રિમાઇન્ડર સેટ કરો</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">આ રિડિંગ કાઢી નાખવું છે?</string>
     <string name="scan_delete_body">સેવ કરેલું રિડિંગ આ ફોનમાંથી નીકળી જશે.</string>
     <string name="scan_by">%1$s દ્વારા વાંચેલું</string>
+    <string name="scan_xray">એક્સ-રે</string>
+    <string name="scan_xray_hint">ફિલ્મને તેજસ્વી બારી કે સ્ક્રીન પર સપાટ મૂકો અને આખી ફિલ્મનો સામેથી ફોટો લો.</string>
+    <string name="scan_findings_title">AI રીડરે શું જોયું</string>
+    <string name="scan_findings_none">આ છબીમાં સ્પષ્ટ રીતે અસામાન્ય કંઈ મળ્યું નથી.</string>
+    <string name="scan_none_chest">આથી સમસ્યા નથી એમ નક્કી થતું નથી: AI રીડર ફેફસાંના કેટલાક ચેપ ચૂકી જાય છે. તાવ, ઉધરસ કે શ્વાસ ચડતો હોય તો ડૉક્ટરને બતાવો.</string>
+    <string name="scan_none_bone">આથી હાડકું તૂટ્યું નથી એમ નક્કી થતું નથી: AI રીડર ઘણાં નાના ફ્રેક્ચર ચૂકી જાય છે. હલાવતાં, દબાવતાં કે વજન મૂકતાં દુખે તો ડૉક્ટરને બતાવો.</string>
+    <string name="scan_urgent">આજે જ ડૉક્ટરને બતાવો</string>
+    <string name="scan_quality_limited">આ છબી યોગ્ય નથી (ત્રાંસી, અંધારી કે કપાયેલી), તેથી વાંચન ઓછું ચોક્કસ છે.</string>
+    <string name="scan_likely">સંભવિત</string>
+    <string name="scan_possible">હોઈ શકે</string>
+    <string name="scan_confidence">%1$d%% ખાતરી</string>
+    <string name="scan_not_image">આ એક્સ-રે કે તબીબી છબી લાગતી નથી. કાગળો માટે પ્રિસ્ક્રિપ્શન કે લૅબ રિપોર્ટ પસંદ કરો.</string>
+    <string name="scan_confirm">આ ડૉક્ટર કે રેડિયોલોજિસ્ટે ચકાસવાના સંકેતો છે, નિદાન નથી.</string>
     <string name="timeline_record">પ્રિસ્ક્રિપ્શન / રિપોર્ટ</string>
     <string name="remove_line">કાઢી નાખો</string>
     <string name="card_sources">સ્ત્રોત</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ડૉક્ટર સાથે વાત કરવાની તબિયતની માહિતી.</string>
     <string name="chat_card_updated">અપડેટ કર્યું</string>
     <string name="chat_answer_aloud">મોટેથી બોલો — સુશ્રુત AI સાંભળી રહ્યું છે</string>
+    <string name="card_prohibited_food">ટાળવાના ખોરાક</string>
+    <string name="settings_transcribe_model">બોલીથી લખાણ મોડેલ</string>
+    <string name="card_n_foods">%1$d વસ્તુઓ</string>
+    <string name="settings_diagnose">નિદાન</string>
+    <string name="diagnose_short">ટૂંકું · 5</string>
+    <string name="diagnose_medium">મધ્યમ · 10</string>
+    <string name="diagnose_long">લાંબું · 15</string>
+    <string name="settings_diagnose_note">નિષ્કર્ષ આપતા પહેલાં હું કેટલા પ્રશ્નો પૂછું. ટૂંકું ઝડપી છે; લાંબું વધુ કારણો તપાસે છે. સ્પષ્ટ કિસ્સામાં થોડું વહેલું પણ પૂરું થઈ શકે.</string>
 </resources>

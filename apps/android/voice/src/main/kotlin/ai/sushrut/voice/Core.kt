@@ -134,7 +134,11 @@ class Vad(private val cfg: VadConfig = VadConfig.GENERAL, private val elderly: B
     private val preRoll = ArrayDeque<ShortArray>()
     private val turn = ArrayList<ShortArray>()
 
+    /** Mic loudness ÷ reply loudness while only the reply is heard; starts pessimistic (as loud as the reply). */
+    var coupling = 1f; private set
     var lastRms = 0f; private set
+
+    private companion object { const val MIN_ECHO_FACTOR = 0.2f }
 
     fun reset() { loudMs = 0; quietMs = 0; bargeGap = 0; voicedMs = 0; inSpeech = false; preRoll.clear(); turn.clear() }
 
@@ -148,8 +152,14 @@ class Vad(private val cfg: VadConfig = VadConfig.GENERAL, private val elderly: B
         val rms = Pcm.rms(frame); lastRms = rms
         speakingFor = if (assistantSpeaking) (if (speakingFor < 0) 0 else speakingFor + FRAME_MS) else -1
         val scale = if (elderly) 0.7f else 1f
-        val gate = if (assistantSpeaking) maxOf(0.045f * scale, noise * 4.5f, echoRms * echoFactor) else maxOf(0.02f * scale, noise * 3f)
+        // How much of the reply the mic actually picks up (mic ÷ reply loudness), learnt from the reply's quiet-listener
+        // frames. [echoFactor] is the worst case; a phone that hears little of its own speaker needs much less, so a
+        // normal voice can interrupt instead of having to out-shout the reply.
+        val factor = if (echoRms > 0.002f) minOf(echoFactor, maxOf(coupling * 3f, MIN_ECHO_FACTOR)) else echoFactor
+        val gate = if (assistantSpeaking) maxOf(0.045f * scale, noise * 4.5f, echoRms * factor) else maxOf(0.02f * scale, noise * 3f)
         val loud = (!assistantSpeaking || speakingFor > cfg.ttsOnsetIgnoreMs) && rms > gate
+        if (assistantSpeaking && !loud && echoRms > 0.002f && speakingFor > cfg.ttsOnsetIgnoreMs)
+            coupling = coupling * 0.95f + minOf(rms / echoRms, 2f) * 0.05f
         if (!loud && !assistantSpeaking && !inSpeech) noise = noise * 0.98f + rms * 0.02f
 
         if (assistantSpeaking) {

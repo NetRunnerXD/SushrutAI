@@ -72,7 +72,7 @@ class PcmStreamPlayer(
     @Volatile var playing = false
         private set
 
-    /** Raw loudness of the audio most recently received — the echo reference for barge-in. */
+    /** Raw loudness of the audio being played right now — the echo reference for barge-in. */
     @Volatile var rms = 0f
         private set
 
@@ -88,8 +88,8 @@ class PcmStreamPlayer(
 
     fun write(samples: ShortArray, sampleRate: Int) {
         if (samples.isEmpty() || sampleRate <= 0 || closed) return
-        rms = Pcm.rms(samples)
-        level = Pcm.level(rms)
+        // rms/level follow what is being played (set per slice in play()), not what was just received: Live
+        // sends a whole answer in a second or two, so the last chunk's loudness said nothing about the speaker now
         lastWriteAt = System.nanoTime()
         playing = true
         queue.offer(Chunk(samples, sampleRate, gen))
@@ -118,7 +118,7 @@ class PcmStreamPlayer(
         gen++
         queue.clear()
         playing = false
-        level = 0f
+        level = 0f; rms = 0f
         synchronized(lock) {
             val t = sink ?: return
             Log.i(TAG, "stop (barge-in/interrupt): dropping queued audio")
@@ -169,7 +169,11 @@ class PcmStreamPlayer(
             val t = synchronized(lock) {
                 if (c.gen != gen) null else ensureLocked(c.rate)?.also { busy = true }
             } ?: return
-            val n = runCatching { t.write(c.samples, off, minOf(slice, c.samples.size - off)) }.getOrElse { -1 }
+            val len = minOf(slice, c.samples.size - off)
+            val r = Pcm.rms(c.samples.copyOfRange(off, off + len))
+            // The echo reference decays rather than dropping: the room and the track buffer keep the sound a little longer
+            rms = maxOf(r, rms * 0.85f); level = Pcm.level(rms)
+            val n = runCatching { t.write(c.samples, off, len) }.getOrElse { -1 }
             synchronized(lock) {
                 busy = false
                 if (n > 0) { written += n; framesTotal += n }

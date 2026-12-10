@@ -9,6 +9,8 @@ import ai.sushrut.app.ui.common.Field
 import ai.sushrut.app.ui.common.ScreenScaffold
 import ai.sushrut.app.ui.common.SwitchRow
 import ai.sushrut.data.HealthRecord
+import ai.sushrut.data.ImageFinding
+import ai.sushrut.data.ImageReading
 import ai.sushrut.data.LabReading
 import ai.sushrut.data.PrescriptionReading
 import ai.sushrut.data.ProfileRepository
@@ -18,6 +20,7 @@ import ai.sushrut.data.ReminderDetails
 import ai.sushrut.data.ReminderRepository
 import ai.sushrut.data.RxMedicine
 import ai.sushrut.data.SavedRecord
+import ai.sushrut.data.SettingsRepository
 import ai.sushrut.designsystem.ButtonTone
 import ai.sushrut.designsystem.SectionLabel
 import ai.sushrut.designsystem.Spacing
@@ -35,9 +38,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +68,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +92,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -104,6 +122,7 @@ class ScanViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val reminders: ReminderRepository,
     private val scheduler: ReminderScheduler,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     val state = MutableStateFlow<ScanState>(ScanState.Idle)
     val saved = records.records.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -117,7 +136,8 @@ class ScanViewModel @Inject constructor(
         // The camera's copy is only needed for this reading
         withContext(Dispatchers.IO) { File(ctx.cacheDir, "scan").listFiles()?.forEach { it.delete() } }
         val (reader, why) = router.reader()
-        val out = reader?.read(kind, jpeg, "image/jpeg") ?: why!!
+        val lang = settings.settings.first().language
+        val out = reader?.read(kind, jpeg, "image/jpeg", lang) ?: why!!
         state.value = when (out) {
             is ReadOutcome.Ok -> ScanState.Review(out.record, bmp)
             is ReadOutcome.Failed -> ScanState.Failed(kind, out.detail)
@@ -148,9 +168,10 @@ class ScanViewModel @Inject constructor(
     }
 
     companion object {
-        /** Decodes (respecting the camera's rotation on Android 9+) and scales the longest side to 1600 px. */
+        /** Decodes (respecting the camera's rotation on Android 9+) and scales the longest side to 2048 px: the size
+         *  the server's readers send Gemini, so faint handwriting and thin fracture lines survive. */
         fun load(ctx: Context, uri: Uri): Bitmap {
-            val max = 1600
+            val max = 2048
             val bmp = if (Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
                 val s = maxOf(info.size.width, info.size.height)
                 if (s > max) d.setTargetSize(info.size.width * max / s, info.size.height * max / s)
@@ -192,7 +213,9 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     SushrutChip(stringResource(R.string.scan_prescription), kind == "prescription", { kind = "prescription" })
                     SushrutChip(stringResource(R.string.scan_lab), kind == "lab", { kind = "lab" })
+                    SushrutChip(stringResource(R.string.scan_xray), kind == "xray", { kind = "xray" })
                 }
+                if (kind == "xray") Text(stringResource(R.string.scan_xray_hint), style = Sushrut.type.bodyMedium, color = c.textMuted)
                 SushrutButton(stringResource(R.string.scan_take_photo), { camera.launch(photoUri) }, Modifier.fillMaxWidth(), icon = Icons.Filled.PhotoCamera)
                 SushrutButton(stringResource(R.string.scan_pick), { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     Modifier.fillMaxWidth(), icon = Icons.Filled.PhotoLibrary, tone = ButtonTone.SECONDARY)
@@ -211,25 +234,21 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                 }
                 SushrutButton(stringResource(R.string.voice_retry), vm::reset, Modifier.fillMaxWidth())
             }
-            is ScanState.Review -> {
+            is ScanState.Review -> if (s.record.image != null) XrayReview(s.record, s.record.image!!, s.preview, s.savedId, vm) else {
                 s.preview?.let { Preview(it) }
                 val empty = (s.record.prescription?.medicines?.isEmpty() ?: true) && (s.record.lab?.results?.isEmpty() ?: true)
                 if (empty) {
                     SushrutCard(Modifier.fillMaxWidth(), tint = c.warnSoft) { Text(stringResource(R.string.scan_nothing), style = Sushrut.type.bodyLarge, color = c.text) }
                     SushrutButton(stringResource(R.string.voice_retry), vm::reset, Modifier.fillMaxWidth())
                 } else {
-                    SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
-                        Text(stringResource(R.string.scan_check), style = Sushrut.type.bodyMedium, color = c.text)
-                        Text(stringResource(R.string.scan_by, if (s.record.source == "server") "Sushrut AI server" else "Gemini"),
-                            style = Sushrut.type.labelMedium, color = c.textMuted)
-                    }
+                    ReadBy(s.record)
                     s.record.prescription?.let { PrescriptionReview(s.record, it, profile?.allergies.orEmpty(), s.savedId, vm) }
                     s.record.lab?.let { LabReview(s.record, it, s.savedId, vm) }
-                    if (s.savedId != null) TextButton(onClick = { deleting = s.savedId }) {
-                        Text(stringResource(R.string.delete), color = c.danger, style = Sushrut.type.labelLarge)
-                    }
                 }
             }
+        }
+        (st as? ScanState.Review)?.savedId?.let { id ->
+            TextButton(onClick = { deleting = id }) { Text(stringResource(R.string.delete), color = c.danger, style = Sushrut.type.labelLarge) }
         }
     }
     deleting?.let { id ->
@@ -257,6 +276,12 @@ private fun SavedList(saved: List<SavedRecord>?, open: (SavedRecord) -> Unit) {
                 Text(stringResource(R.string.scan_prescription) + (p.doctor.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
                     style = Sushrut.type.titleMedium, color = c.text)
                 Text(p.medicines.joinToString { it.name }, style = Sushrut.type.bodyMedium, color = c.textMuted, maxLines = 2)
+            }
+            r.record.image?.let { im ->
+                Text(stringResource(R.string.scan_xray) + im.bodyPart.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                    style = Sushrut.type.titleMedium, color = c.text)
+                Text(if (im.findings.isEmpty()) stringResource(R.string.scan_findings_none) else im.findings.joinToString { it.text },
+                    style = Sushrut.type.bodyMedium, color = if (im.findings.isNotEmpty()) c.warn else c.textMuted, maxLines = 2)
             }
             r.record.lab?.let { l ->
                 Text(stringResource(R.string.scan_lab) + (l.lab.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
@@ -379,4 +404,100 @@ private fun SaveRow(record: HealthRecord, onSave: () -> Unit, vm: ScanViewModel)
 private fun Flag(text: String, fg: Color, bg: Color) {
     Text(text, style = Sushrut.type.labelLarge, color = fg,
         modifier = Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = Spacing.md, vertical = Spacing.xs))
+}
+
+@Composable
+private fun ReadBy(record: HealthRecord) {
+    Text(stringResource(R.string.scan_by, if (record.source == "server") "Sushrut AI server" else "Gemini"),
+        style = Sushrut.type.labelMedium, color = Sushrut.colors.textMuted)
+}
+
+/** An X-ray or other medical image: the film with numbered boxes, the summary, and each finding the reader is sure
+ *  enough of (the same cutoffs as the server, services/api/app/vision/gemini_xray.py). */
+@Composable
+private fun XrayReview(record: HealthRecord, im: ImageReading, preview: Bitmap?, savedId: Long?, vm: ScanViewModel) {
+    val c = Sushrut.colors
+    if (!im.supported) {
+        preview?.let { Preview(it) }
+        SushrutCard(Modifier.fillMaxWidth(), tint = c.warnSoft) {
+            Text(stringResource(R.string.scan_not_image), style = Sushrut.type.bodyLarge, color = c.text)
+        }
+        SushrutButton(stringResource(R.string.voice_retry), vm::reset, Modifier.fillMaxWidth())
+        return
+    }
+    preview?.let { Film(it, im.findings) }
+    ReadBy(record)
+    if (im.bodyPart.isNotBlank() || im.view.isNotBlank())
+        Text(listOf(im.bodyPart, im.view).filter { it.isNotBlank() }.joinToString(" · ").replaceFirstChar { it.uppercase() },
+            style = Sushrut.type.titleMedium, color = c.text)
+    if (im.summary.isNotBlank()) Text(im.summary, style = Sushrut.type.bodyLarge, color = c.text)
+    if (im.quality != "good") Text(stringResource(R.string.scan_quality_limited), style = Sushrut.type.bodyMedium, color = c.warn)
+    SectionLabel(stringResource(R.string.scan_findings_title))
+    if (im.findings.isEmpty()) {
+        Text(stringResource(R.string.scan_findings_none), style = Sushrut.type.bodyLarge, color = c.text)
+        // the reader misses many small fractures and some lung infections, so a clear read is not an all-clear
+        when (im.modality) {
+            "chest_xray" -> stringResource(R.string.scan_none_chest)
+            "other_xray" -> stringResource(R.string.scan_none_bone)
+            else -> null
+        }?.let { SushrutCard(Modifier.fillMaxWidth(), tint = c.warnSoft) { Text(it, style = Sushrut.type.bodyMedium, color = c.text) } }
+    }
+    im.findings.forEachIndexed { i, f -> FindingCard(i + 1, f) }
+    Text(stringResource(R.string.scan_confirm), style = Sushrut.type.bodyMedium, color = c.textMuted)
+    if (savedId == null) SaveRow(record, { vm.save(record, emptyList(), false) }, vm)
+}
+
+@Composable
+private fun FindingCard(n: Int, f: ImageFinding) {
+    val c = Sushrut.colors
+    val tone = if (f.band == "likely") c.danger else c.warn
+    SushrutCard(Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(28.dp).background(tone, CircleShape), contentAlignment = Alignment.Center) {
+                Text("$n", style = Sushrut.type.labelLarge, color = c.surface)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(f.text, style = Sushrut.type.titleMedium, color = c.text)
+                listOf(f.location, f.label).filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let {
+                    Text(it.joinToString(" · "), style = Sushrut.type.bodyMedium, color = c.textMuted)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    Flag(stringResource(if (f.band == "likely") R.string.scan_likely else R.string.scan_possible), tone,
+                        if (f.band == "likely") c.dangerSoft else c.warnSoft)
+                    Text(stringResource(R.string.scan_confidence, f.confidence), style = Sushrut.type.labelMedium, color = c.textMuted)
+                }
+                if (f.urgent) Text(stringResource(R.string.scan_urgent), style = Sushrut.type.labelLarge, color = c.danger)
+            }
+        }
+    }
+}
+
+/** The film at its own proportions, with each finding's approximate box and number drawn over it. */
+@Composable
+private fun Film(b: Bitmap, findings: List<ImageFinding>) {
+    val c = Sushrut.colors
+    val measurer = rememberTextMeasurer()
+    val ratio = b.width.toFloat() / b.height
+    Box(Modifier.fillMaxWidth().widthIn(max = 560.dp).aspectRatio(ratio.coerceIn(0.5f, 2f)).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+        Image(b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.matchParentSize())
+        Canvas(Modifier.matchParentSize()) {
+            // where the Fit-scaled bitmap sits inside the box
+            val scale = minOf(size.width / b.width, size.height / b.height)
+            val w = b.width * scale; val h = b.height * scale
+            val ox = (size.width - w) / 2; val oy = (size.height - h) / 2
+            findings.forEachIndexed { i, f ->
+                val box = f.box ?: return@forEachIndexed
+                val col = if (f.band == "likely") c.danger else c.warn
+                val tl = Offset(ox + box[1] / 1000f * w, oy + box[0] / 1000f * h)
+                val sz = Size((box[3] - box[1]) / 1000f * w, (box[2] - box[0]) / 1000f * h)
+                drawRect(Color.Black.copy(alpha = 0.55f), tl, sz, style = Stroke(5.dp.toPx()))
+                drawRect(col, tl, sz, style = Stroke(2.5.dp.toPx()))
+                val r = 11.dp.toPx()
+                val centre = Offset(tl.x + r, (tl.y - r - 2.dp.toPx()).coerceAtLeast(oy + r))
+                drawCircle(col, r, centre)
+                val label = measurer.measure("${i + 1}", TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                drawText(label, topLeft = Offset(centre.x - label.size.width / 2f, centre.y - label.size.height / 2f))
+            }
+        }
+    }
 }

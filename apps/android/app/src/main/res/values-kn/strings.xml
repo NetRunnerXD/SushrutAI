@@ -359,7 +359,6 @@
     <string name="scan_reading">ಫೋಟೋ ಓದಲಾಗುತ್ತಿದೆ… ಇದಕ್ಕೆ ಒಂದು ನಿಮಿಷ ಹಿಡಿಯಬಹುದು.</string>
     <string name="scan_failed">ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ: %1$s</string>
     <string name="scan_nothing">ಓದಬಹುದಾದ ಯಾವುದೇ ಅಂಶ ಕಂಡುಬಂದಿಲ್ಲ. ಉತ್ತಮ ಬೆಳಕಿನಲ್ಲಿ, ಸಂಪೂರ್ಣ ಪುಟವು ಕಾಣುವಂತೆ ಸ್ಪಷ್ಟವಾದ ಫೋಟೋ ತೆಗೆಯಿರಿ.</string>
-    <string name="scan_check">ಯಂತ್ರದಿಂದ ಓದಲಾಗಿದೆ — ಪ್ರತಿ ಸಾಲನ್ನು ಕಾಗದದೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ. ಇದು ನಿಮಗೆ ಏನೆಂದು ಡಾಕ್ಟರ್ ಮಾತ್ರ ಹೇಳಬಲ್ಲರು.</string>
     <string name="scan_unsure">ಸ್ಪಷ್ಟವಾಗಿ ಓದಲು ಆಗುತ್ತಿಲ್ಲ — ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ</string>
     <string name="scan_add_to_profile">ಈ ಔಷಧಿಗಳನ್ನು ಪ್ರೊಫೈಲ್‌ಗೆ ಸೇರಿಸಿ</string>
     <string name="scan_set_reminder">ನೆನಪನ್ನು (ರಿಮೈಂಡರ್) ಸೆಟ್ ಮಾಡಿ</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">ಈ ವರದಿಯನ್ನು ಅಳಿಸಬೇಕೆ?</string>
     <string name="scan_delete_body">ಉಳಿಸಿದ ವರದಿಯನ್ನು ಈ ಫೋನ್‌ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.</string>
     <string name="scan_by">%1$s ಓದಿದ್ದಾರೆ</string>
+    <string name="scan_xray">ಎಕ್ಸ್-ರೇ</string>
+    <string name="scan_xray_hint">ಫಿಲ್ಮ್ ಅನ್ನು ಪ್ರಕಾಶಮಾನ ಕಿಟಕಿ ಅಥವಾ ಪರದೆಯ ಮೇಲೆ ಸಮತಟ್ಟಾಗಿ ಇಟ್ಟು, ಇಡೀ ಫಿಲ್ಮ್‌ನ ಎದುರಿನಿಂದ ಫೋಟೋ ತೆಗೆಯಿರಿ.</string>
+    <string name="scan_findings_title">AI ರೀಡರ್ ಗಮನಿಸಿದ್ದು</string>
+    <string name="scan_findings_none">ಈ ಚಿತ್ರದಲ್ಲಿ ಸ್ಪಷ್ಟವಾಗಿ ಅಸಹಜವಾದದ್ದೇನೂ ಕಂಡುಬಂದಿಲ್ಲ.</string>
+    <string name="scan_none_chest">ಇದರಿಂದ ಸಮಸ್ಯೆ ಇಲ್ಲವೆಂದು ಖಚಿತವಾಗುವುದಿಲ್ಲ: AI ರೀಡರ್ ಕೆಲವು ಶ್ವಾಸಕೋಶದ ಸೋಂಕುಗಳನ್ನು ತಪ್ಪಿಸುತ್ತದೆ. ಜ್ವರ, ಕೆಮ್ಮು ಅಥವಾ ಉಸಿರಾಟದ ತೊಂದರೆ ಇದ್ದರೆ ವೈದ್ಯರನ್ನು ಕಾಣಿ.</string>
+    <string name="scan_none_bone">ಇದರಿಂದ ಮೂಳೆ ಮುರಿದಿಲ್ಲವೆಂದು ಖಚಿತವಾಗುವುದಿಲ್ಲ: AI ರೀಡರ್ ಅನೇಕ ಸಣ್ಣ ಮುರಿತಗಳನ್ನು ತಪ್ಪಿಸುತ್ತದೆ. ಅಲುಗಾಡಿಸಿದಾಗ, ಒತ್ತಿದಾಗ ಅಥವಾ ಭಾರ ಹಾಕಿದಾಗ ನೋವಾದರೆ ವೈದ್ಯರನ್ನು ಕಾಣಿ.</string>
+    <string name="scan_urgent">ಇಂದೇ ವೈದ್ಯರನ್ನು ಕಾಣಿ</string>
+    <string name="scan_quality_limited">ಈ ಚಿತ್ರ ಸರಿಯಾಗಿಲ್ಲ (ಓರೆ, ಕತ್ತಲು ಅಥವಾ ಕತ್ತರಿಸಿದ), ಆದ್ದರಿಂದ ಓದು ಕಡಿಮೆ ಖಚಿತ.</string>
+    <string name="scan_likely">ಸಾಧ್ಯತೆ ಹೆಚ್ಚು</string>
+    <string name="scan_possible">ಇರಬಹುದು</string>
+    <string name="scan_confidence">%1$d%% ಖಚಿತ</string>
+    <string name="scan_not_image">ಇದು ಎಕ್ಸ್-ರೇ ಅಥವಾ ವೈದ್ಯಕೀಯ ಚಿತ್ರದಂತೆ ಕಾಣುತ್ತಿಲ್ಲ. ಕಾಗದಗಳಿಗೆ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಅಥವಾ ಲ್ಯಾಬ್ ವರದಿ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="scan_confirm">ಇವು ವೈದ್ಯರು ಅಥವಾ ರೇಡಿಯಾಲಜಿಸ್ಟ್ ದೃಢಪಡಿಸಬೇಕಾದ ಸೂಚನೆಗಳು, ರೋಗನಿರ್ಣಯವಲ್ಲ.</string>
     <string name="timeline_record">ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ / ವರದಿ</string>
     <string name="remove_line">ತೆಗೆದುಹಾಕಿ</string>
     <string name="card_sources">ಮೂಲಗಳು</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">ಡಾಕ್ಟರ್ ಜೊತೆ ಮಾತನಾಡಲು ಆರೋಗ್ಯದ ಮಾಹಿತಿ.</string>
     <string name="chat_card_updated">ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="chat_answer_aloud">ಜೋರಾಗಿ ಉತ್ತರಿಸಿ — ಸುಶ್ರುತ್ AI ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ</string>
+    <string name="card_prohibited_food">ತಪ್ಪಿಸಬೇಕಾದ ಆಹಾರಗಳು</string>
+    <string name="settings_transcribe_model">ಮಾತಿನಿಂದ ಪಠ್ಯ ಮಾದರಿ</string>
+    <string name="card_n_foods">%1$d ವಸ್ತುಗಳು</string>
+    <string name="settings_diagnose">ರೋಗ ಪತ್ತೆ</string>
+    <string name="diagnose_short">ಚಿಕ್ಕ · 5</string>
+    <string name="diagnose_medium">ಮಧ್ಯಮ · 10</string>
+    <string name="diagnose_long">ದೀರ್ಘ · 15</string>
+    <string name="settings_diagnose_note">ತೀರ್ಮಾನ ಹೇಳುವ ಮೊದಲು ನಾನು ಎಷ್ಟು ಪ್ರಶ್ನೆ ಕೇಳಬೇಕು. ಚಿಕ್ಕದು ಬೇಗ ಮುಗಿಯುತ್ತದೆ; ದೀರ್ಘವಾದದ್ದು ಹೆಚ್ಚು ಕಾರಣಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಸ್ಪಷ್ಟ ಸಂದರ್ಭದಲ್ಲಿ ಸ್ವಲ್ಪ ಬೇಗ ಮುಗಿಯಬಹುದು.</string>
 </resources>

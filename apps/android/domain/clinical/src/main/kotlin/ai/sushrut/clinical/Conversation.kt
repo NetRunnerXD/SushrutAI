@@ -365,6 +365,41 @@ object QuestionLoop {
         return pick(lang, ConversationData.ANYTHING_ELSE)
     }
 
+    private val FRAGMENT_END = Regex("[.!?।？\\n]")
+    private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}\\p{M}]+"), " ").trim()
+
+    /** The reply's last words after its final full stop / question mark / line break, when it stops mid-sentence. */
+    fun danglingFragment(reply: String): String {
+        val t = reply.trimEnd()
+        val i = FRAGMENT_END.findAll(t).lastOrNull()?.range?.last ?: -1
+        return t.substring(i + 1).trim()
+    }
+
+    /** A spoken reply cut off while asking [question] ("Did this headache start …"): its unfinished start is dropped. */
+    fun dropDanglingStart(reply: String, question: String): String {
+        val frag = danglingFragment(reply)
+        val f = norm(frag)
+        if (f.split(' ').size < 2 || !norm(question).startsWith(f)) return reply
+        return reply.trimEnd().removeSuffix(frag).trimEnd()
+    }
+
+    /**
+     * True when a spoken reply already asks (or was cut off while asking) a question, so the app must not make the
+     * voice ask [question] again: it ends with "?", contains the question, or stops mid-way through it — Live's
+     * transcript can end before its audio does, and re-asking then made the person hear the question twice.
+     */
+    fun replyAsks(reply: String, question: String?): Boolean {
+        if (endsWithQuestion(reply)) return true
+        if (question.isNullOrBlank()) return false
+        val q = norm(question)
+        if (q.isNotEmpty() && q in norm(reply)) return true
+        val words = norm(danglingFragment(reply)).split(' ').filter { it.isNotEmpty() }
+        if (words.size < 2) return false
+        if (q.startsWith(words.joinToString(" "))) return true
+        val qWords = q.split(' ').toSet()
+        return words.count { it in qWords } * 2 >= words.size
+    }
+
     /** Returns (reply ending in exactly one question, the question used). */
     fun ensureQuestionTurn(reply: String, lang: String = "en", stage: String? = null, priorityQuestion: String? = null,
                            patientClosing: Boolean = false, askedTexts: List<String> = emptyList()): Pair<String, String?> {
@@ -373,7 +408,7 @@ object QuestionLoop {
         if (!priorityQuestion.isNullOrBlank()) {
             val q = priorityQuestion.trim()
             if (q in text) return text to q
-            return "${dropTrailingQuestions(text)}\n\n$q".trim() to q
+            return "${dropTrailingQuestions(dropDanglingStart(text, q))}\n\n$q".trim() to q
         }
         if (endsWithQuestion(text)) return text to null
         val q = nextStageQuestion(stage, lang, askedTexts + text)

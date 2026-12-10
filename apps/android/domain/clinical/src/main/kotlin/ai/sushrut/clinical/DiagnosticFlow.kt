@@ -130,6 +130,19 @@ object DiagnosticClassifier {
     }
 }
 
+/**
+ * How many questions the person wants before the conclusion (Settings → Diagnose). [questions] is the most the
+ * interview asks; a clear-cut presentation may conclude a little earlier when the evidence has converged.
+ */
+enum class DiagnoseDepth(val code: String, val questions: Int) {
+    SHORT("short", 5), MEDIUM("medium", 10), LONG("long", 15);
+
+    companion object {
+        val DEFAULT = MEDIUM
+        fun of(code: String?): DiagnoseDepth = entries.firstOrNull { it.code == code } ?: DEFAULT
+    }
+}
+
 data class ComplexityWindow(
     val minQuestions: Int,
     val maxQuestions: Int,
@@ -165,6 +178,23 @@ object DifferentialConvergence {
     const val READINESS_THRESHOLD = 0.72f
 
     fun complexityWindow(
+        all: Extraction,
+        memory: InterviewMemory,
+        emergency: Boolean,
+        depth: DiagnoseDepth? = null,
+    ): ComplexityWindow {
+        val adaptive = adaptiveWindow(all, memory, emergency)
+        if (depth == null) return adaptive
+        // The chosen depth sets the budget. Simple complaints may stop up to a fifth early once readiness is high;
+        // moderate ones one question early; complex or high-stakes ones use the whole budget.
+        // The window counts the assistant's replies, and the conclusion is a reply of its own: N questions, then the
+        // conclusion as reply N + 1.
+        val max = depth.questions
+        val slack = when (adaptive.level) { "simple" -> max / 5; "moderate" -> 1; else -> 0 }
+        return ComplexityWindow(minQuestions = (max - slack).coerceAtLeast(1) + 1, maxQuestions = max + 1, level = adaptive.level)
+    }
+
+    private fun adaptiveWindow(
         all: Extraction,
         memory: InterviewMemory,
         emergency: Boolean,
@@ -267,8 +297,9 @@ object DifferentialConvergence {
         modelReadyToConclude: Boolean,
         patientDeclined: Boolean,
         emergency: Boolean = false,
+        depth: DiagnoseDepth? = null,
     ): ConvergenceDecision {
-        val window = complexityWindow(all, memory, emergency)
+        val window = complexityWindow(all, memory, emergency, depth)
         val cSlots = slotCoverage(all, memory, askedKeys, profileAge, profileSex)
         val margin = groundedMargin(hiddenConditions, all, userTexts)
         val topName = hiddenConditions.firstOrNull()?.nameEn?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }

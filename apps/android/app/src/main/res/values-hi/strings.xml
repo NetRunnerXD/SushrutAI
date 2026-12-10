@@ -359,7 +359,6 @@
     <string name="scan_reading">फोटो पढ़ी जा रही है… इसमें एक मिनट लग सकता है।</string>
     <string name="scan_failed">पढ़ा नहीं जा सका: %1$s</string>
     <string name="scan_nothing">पढ़ने योग्य कुछ नहीं मिला। अच्छी रोशनी में साफ फोटो लें, जिसमें पूरा पेज दिखाई दे।</string>
-    <string name="scan_check">मशीन द्वारा पढ़ा गया — कागज से हर लाइन की जांच करें। केवल एक डॉक्टर ही बता सकता है कि इसका आपके लिए क्या मतलब है।</string>
     <string name="scan_unsure">साफ़ नहीं पढ़ा जा रहा — कृपया जांच लें</string>
     <string name="scan_add_to_profile">ये दवाएं प्रोफाइल में जोड़ें</string>
     <string name="scan_set_reminder">याद दिलाने का समय सेट करें</string>
@@ -387,6 +386,19 @@
     <string name="scan_delete_title">क्या यह रीडिंग डिलीट करें?</string>
     <string name="scan_delete_body">सेव की गई रीडिंग इस फोन से हटा दी जाएगी।</string>
     <string name="scan_by">%1$s द्वारा पढ़ा गया</string>
+    <string name="scan_xray">एक्स-रे</string>
+    <string name="scan_xray_hint">फ़िल्म को किसी चमकीली खिड़की या स्क्रीन पर सीधा रखें और पूरी फ़िल्म की सामने से फ़ोटो लें।</string>
+    <string name="scan_findings_title">AI रीडर ने क्या देखा</string>
+    <string name="scan_findings_none">इस तस्वीर में साफ़ तौर पर कुछ असामान्य नहीं मिला।</string>
+    <string name="scan_none_chest">इससे समस्या न होना तय नहीं होता: AI रीडर फेफड़ों के कुछ संक्रमण नहीं पकड़ पाता। बुखार, खाँसी या साँस फूलने पर डॉक्टर को दिखाएँ।</string>
+    <string name="scan_none_bone">इससे हड्डी न टूटना तय नहीं होता: AI रीडर कई छोटे फ्रैक्चर नहीं पकड़ पाता। हिलाने, दबाने या वज़न डालने पर दर्द हो तो डॉक्टर को दिखाएँ।</string>
+    <string name="scan_urgent">आज ही डॉक्टर को दिखाएँ</string>
+    <string name="scan_quality_limited">यह तस्वीर ठीक नहीं है (टेढ़ी, अँधेरी या कटी हुई), इसलिए पढ़ना कम पक्का है।</string>
+    <string name="scan_likely">संभावित</string>
+    <string name="scan_possible">हो सकता है</string>
+    <string name="scan_confidence">%1$d%% भरोसा</string>
+    <string name="scan_not_image">यह एक्स-रे या मेडिकल तस्वीर नहीं लगती। काग़ज़ों के लिए पर्चा या लैब रिपोर्ट चुनें।</string>
+    <string name="scan_confirm">ये डॉक्टर या रेडियोलॉजिस्ट के लिए जाँचने के संकेत हैं, निदान नहीं।</string>
     <string name="timeline_record">पर्ची / रिपोर्ट</string>
     <string name="remove_line">हटाएं</string>
     <string name="card_sources">स्रोत</string>
@@ -546,4 +558,12 @@
     <string name="chat_more_note">डॉक्टर से बात करने की हेल्थ जानकारी।</string>
     <string name="chat_card_updated">अपडेट हो गया</string>
     <string name="chat_answer_aloud">बोलकर जवाब दें — Sushrut AI सुन रहा है</string>
+    <string name="settings_diagnose">जाँच</string>
+    <string name="diagnose_short">छोटा · 5</string>
+    <string name="diagnose_medium">मध्यम · 10</string>
+    <string name="diagnose_long">लंबा · 15</string>
+    <string name="settings_diagnose_note">नतीजा बताने से पहले मैं कितने सवाल पूछूँ। छोटा जल्दी है; लंबा ज़्यादा कारणों को परखता है। साफ़ मामले में यह थोड़ा पहले भी खत्म हो सकता है।</string>
+    <string name="card_prohibited_food">इन चीज़ों से परहेज़ करें</string>
+    <string name="settings_transcribe_model">बोली से लिखाई मॉडल</string>
+    <string name="card_n_foods">%1$d चीज़ें</string>
 </resources>

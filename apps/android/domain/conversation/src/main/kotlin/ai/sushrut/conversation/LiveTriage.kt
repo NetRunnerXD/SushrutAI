@@ -98,7 +98,8 @@ object LiveTriage {
             else appendLine("Doctor to tell, exactly as given: ${f.doctor ?: "-"}${f.timing?.let { " ($it)" } ?: ""}" +
                 (if (f.tests.isNotEmpty()) "; tests: ${f.tests.joinToString()}" else "") + ".")
         } else if (f.phase == ConsultationPhase.QUESTIONING) {
-            appendLine("DIAGNOSTIC QUESTIONING PHASE (${f.questionsAsked}/${f.maxQuestions}): Do NOT mention possible diseases, doctors, tests, or prohibited foods yet.")
+            appendLine("DIAGNOSTIC QUESTIONING PHASE (question ${f.questionsAsked + 1} of at most ${f.maxQuestions - 1}): Do NOT mention possible diseases, doctors, tests, or prohibited foods yet.")
+            appendLine(Prompts.RELEVANCE_RULE.removePrefix("- "))
         }
         when {
             f.phase == ConsultationPhase.CONCLUDED || f.phase == ConsultationPhase.POST_CONCLUSION ->

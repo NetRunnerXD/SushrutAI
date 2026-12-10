@@ -184,7 +184,7 @@ object SymptomExtractor {
     }
 
     fun extract(text: String?, ref: LocalDateTime = LocalDateTime.now()): Extraction {
-        val norm = translate(translate(text ?: "", BN, ASCII), HI, ASCII).trim()
+        val norm = Spelling.normalize(translate(translate(text ?: "", BN, ASCII), HI, ASCII)).trim()
         val global = TemporalExtractor.extract(norm, ref)
         val globalTriggers = X.TRIGGERS.filter { it.pattern.containsMatchIn(norm) }.map { it.label }
         val globalImpacts = X.IMPACT.filter { it.pattern.containsMatchIn(norm) }.map { it.label }
@@ -193,7 +193,7 @@ object SymptomExtractor {
         val symptoms = mutableListOf<Symptom>()
         val negated = mutableListOf<Symptom>()
         val seen = mutableSetOf<String>()
-        for (entry in X.SYMPTOM_LEXICON) {
+        for (entry in X.SYMPTOM_LEXICON + Spelling.EXTRA_SYMPTOMS) {
             val m = entry.pattern.find(norm) ?: continue
             if (!seen.add(entry.name)) continue
             val sent = sentenceFor(norm, m.start(), m.end())

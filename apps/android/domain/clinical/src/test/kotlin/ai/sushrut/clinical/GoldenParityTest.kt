@@ -42,6 +42,15 @@ class GoldenParityTest {
             "दो हफ्ते से ज़्यादा बुखार, पेट फूला हुआ और वज़न घट रहा है, हम बिहार में रहते हैं",
             // Python misses "मेरी माँ" (my mother: \b after candrabindu ँ), so it asks the patient's own age instead.
             "मेरी माँ का टीबी का इलाज शुरू हुआ है। यह कितने समय चलता है, क्या ठीक लगने पर बंद कर सकते हैं?",
+            // The app recognises poor sleep as a complaint and spoken "सिर में दर्द" as a headache (Spelling.kt);
+            // Python finds no symptom in these, so it neither questions nor routes them the same way.
+            "I have been feeling sad and hopeless for weeks and can't sleep",
+            "कई हफ्तों से उदास और निराश महसूस कर रहा हूँ, नींद नहीं आती",
+            "kai hafton se udaas aur hopeless feel kar raha hoon, neend nahi aati",
+            "सिर में दर्द और चक्कर",
+            "I can't sleep at night and feel tired",
+            "I can't sleep at night and wake up tired. What should I do?",
+            "मुझे बार-बार आधे सिर में दर्द होता है, क्या करूँ?",
         )
 
         fun report(name: String, mismatches: List<String>, total: Int) {

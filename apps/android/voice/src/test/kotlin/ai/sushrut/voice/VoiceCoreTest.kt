@@ -82,6 +82,17 @@ class VoiceCoreTest {
         assertEquals(1, talk.count { it == VadEvent.BargeIn })
     }
 
+    @Test fun `a normal voice interrupts a loud reply once the phone has learnt it hears little of its speaker`() {
+        val v = Vad()
+        v.feed(1000) { quiet() }
+        // Loud reply (≈0.2), but the mic only picks up a faint echo (≈0.02): the old fixed 1.1× gate needed 0.22
+        val echo = (0 until 2000 / FRAME_MS).mapNotNull { v.process(speech(0.03), true, echoRms = 0.2f, echoFactor = 1.1f) }
+        assertTrue(echo.isEmpty())
+        // Speaking at an ordinary level (≈0.1) now interrupts
+        val talk = (0 until 900 / FRAME_MS).mapNotNull { v.process(speech(0.14), true, echoRms = 0.2f, echoFactor = 1.1f) }
+        assertEquals(1, talk.count { it == VadEvent.BargeIn })
+    }
+
     @Test fun `choppy short words still interrupt (gaps between syllables don't reset the count)`() {
         val v = Vad()
         v.feed(1000) { quiet() }

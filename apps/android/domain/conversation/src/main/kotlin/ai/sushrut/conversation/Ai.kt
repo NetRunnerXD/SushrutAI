@@ -146,13 +146,20 @@ object Prompts {
         if (p.allergies.isNotEmpty()) appendLine("- Allergies: ${p.allergies.joinToString()}")
         appendLine("CLINICAL REASONING STATE (from the app's checked rules — keep your answer consistent with it)")
         if (f.symptoms.isNotEmpty()) appendLine("- Symptoms so far: ${f.symptoms.joinToString()}")
-        appendLine("- Consultation phase: ${f.phase.name} (questions asked so far: ${f.questionsAsked}/${f.maxQuestions}, min ${f.minQuestions})")
+        if (f.phase == ConsultationPhase.QUESTIONING && !f.allowDiagnosisAndCards) {
+            // The window counts replies; the last reply is the conclusion, so the budget is one question less.
+            val budget = f.maxQuestions - 1
+            appendLine("- Consultation phase: QUESTIONING — this reply asks question ${f.questionsAsked + 1} of at most $budget " +
+                "(the conclusion comes after question $budget, or earlier from question ${f.minQuestions - 1} if the picture is already clear). " +
+                "Spend each remaining question on what best separates the likely causes.")
+        } else appendLine("- Consultation phase: ${f.phase.name}")
         if (f.allowDiagnosisAndCards) {
             f.doctor?.let { appendLine("- Doctor the app recommends: $it${f.timing?.let { t -> " ($t)" } ?: ""}") }
             if (f.tests.isNotEmpty()) appendLine("- Tests the app suggests: ${f.tests.joinToString()}")
             if (f.routingAlreadySaid && (f.doctor != null || f.tests.isNotEmpty())) appendLine(REPEAT_RULE)
         } else if (f.phase == ConsultationPhase.QUESTIONING) {
             appendLine("- DO NOT suggest any doctor, specialist, tests, or possible diseases in `reply` yet — still in diagnostic questioning.")
+            appendLine(RELEVANCE_RULE)
         }
         if (f.allowFollowUpQuestion) {
             f.nextQuestion?.let { appendLine("- The app will ask this next, so do NOT end with a different question: \"$it\"") }
@@ -160,6 +167,11 @@ object Prompts {
             appendLine("- Do NOT ask any follow-up questions in your reply.")
         }
     }
+
+    /** Questions stay on the complaint: no screening for organ systems the person's symptoms don't point to. */
+    const val RELEVANCE_RULE = "- Ask only about things that fit the symptoms the person described. Do NOT screen for chest pain, " +
+        "palpitations or breathlessness unless they mentioned chest, heart, breathing, dizziness or fainting; never repeat a " +
+        "question already asked, and never ask about a symptom they already said they don't have."
 
     /** Told once: the cards keep showing the doctor and tests, so the words never restate them. */
     const val REPEAT_RULE = "- The doctor and tests above were ALREADY TOLD to the person in an earlier turn and have not changed. " +

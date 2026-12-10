@@ -1,5 +1,6 @@
 package ai.sushrut.app.ui.consultation
 
+import ai.sushrut.clinical.DiagnoseDepth
 import ai.sushrut.ai.LiveTalk
 import ai.sushrut.conversation.Persona
 import ai.sushrut.conversation.ConditionDto
@@ -95,6 +96,8 @@ class ConsultationViewModel @Inject constructor(
     val ui: StateFlow<ConsultationUi> = _ui.asStateFlow()
     val settings = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     private var engineState = EngineState()
+    /** The question budget chosen in Settings → Diagnose. */
+    private fun depth() = DiagnoseDepth.of(settings.value.diagnoseDepth)
 
     init {
         viewModelScope.launch {
@@ -209,7 +212,7 @@ class ConsultationViewModel @Inject constructor(
             val profile = profiles.current()
             val prepared = try {
                 withContext(Dispatchers.Default) {
-                    ConsultationEngine.prepare(TurnInput(text, cur.language, cur.turns, engineState, profile.facts()))
+                    ConsultationEngine.prepare(TurnInput(text, cur.language, cur.turns, engineState, profile.facts(), depth = depth()))
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -312,7 +315,7 @@ class ConsultationViewModel @Inject constructor(
     private suspend fun liveFacts(said: String): LiveFacts = withContext(Dispatchers.Default) {
         val cur = _ui.value
         val lang = Languages.forTurn(said, cur.language, cur.locked)
-        val p = ConsultationEngine.prepare(TurnInput(said, lang, cur.turns, engineState, profiles.current().facts()))
+        val p = ConsultationEngine.prepare(TurnInput(said, lang, cur.turns, engineState, profiles.current().facts(), depth = depth()))
         // A greeting or a "thank you": no cards, no next question
         if (p.smallTalk) {
             val name = Languages.name(lang)
@@ -345,8 +348,11 @@ class ConsultationViewModel @Inject constructor(
                     " and foods to avoid.")
                 appendLine("3) Do NOT ask any follow-up questions.")
             } else if (inAdaptiveWindow) {
-                appendLine("NOW: You are at question ${facts.questionsAsked + 1}/${facts.maxQuestions}.")
+                appendLine("NOW: You are at question ${facts.questionsAsked + 1} of at most ${facts.maxQuestions - 1}.")
                 appendLine("- If you have enough clarity to conclude: call ${LiveTalk.CARDS_TOOL} (with possible_conditions, self_care, prohibited_food, watch_for), speak the conclusion (specialist, tests, foods to avoid), and ask NO questions.")
+                // The app's doctor and tests: without them the voice picked its own specialist and the card disagreed
+                facts.doctor?.let { appendLine("  When you conclude, the doctor to name is exactly: $it${facts.timing?.let { t -> " ($t)" } ?: ""} — never a different specialist.") }
+                if (facts.tests.isNotEmpty()) appendLine("  Tests to name exactly: ${facts.tests.joinToString()}.")
                 appendLine("- Otherwise: do NOT call ${LiveTalk.CARDS_TOOL} and do NOT mention diseases/doctors/tests yet; ask ONE focused symptom question.")
             } else if (facts.phase == ConsultationPhase.QUESTIONING) {
                 appendLine("NOW: 1) Do NOT call ${LiveTalk.CARDS_TOOL} yet. Do NOT mention possible diseases, doctors, tests, or prohibited foods.")
@@ -372,7 +378,7 @@ class ConsultationViewModel @Inject constructor(
         val userTurn = ChatTurn(exchangeId?.let { liveUserId(it) } ?: UUID.randomUUID().toString(), "user", userText, System.currentTimeMillis())
         val out = runCatching {
             withContext(Dispatchers.Default) {
-                val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts()))
+                val p = ConsultationEngine.prepare(TurnInput(userText, cur.language, cur.turns, engineState, profiles.current().facts(), depth = depth()))
                 // The same cards as text mode: the phone's (symptoms, doctor, tests, question) plus what Live explained
                 val endedWithQuestion = spoken.trim().let { it.endsWith('?') || it.endsWith('？') }
                 ConsultationEngine.compose(p, ModelAnswer(

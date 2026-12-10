@@ -211,7 +211,7 @@ class ServerAiProvider(
      * Photo reading on the server: upload the image (`POST /documents`), then a lab report is read at once
      * (`POST /reports/parse`, not saved there) and a prescription goes through a background job that is polled.
      */
-    override suspend fun read(kind: String, image: ByteArray, mime: String): ReadOutcome = withContext(Dispatchers.IO) {
+    override suspend fun read(kind: String, image: ByteArray, mime: String, lang: String): ReadOutcome = withContext(Dispatchers.IO) {
         val slow = http.newBuilder().readTimeout(java.time.Duration.ofMinutes(5)).build()
         fun get(path: String, token: String): JsonObject = http.newCall(Request.Builder().url(url(path))
             .header("Authorization", "Bearer $token").get().build()).execute().use { r ->
@@ -222,7 +222,7 @@ class ServerAiProvider(
         try {
             authed { token ->
                 val upload = MultipartBody.Builder().setType(MultipartBody.FORM)
-                    .addFormDataPart("kind", if (kind == "lab") "lab_report" else "prescription")
+                    .addFormDataPart("kind", when (kind) { "lab" -> "lab_report"; "xray" -> "xray"; else -> "prescription" })
                     .addFormDataPart("file", if (mime == "image/png") "photo.png" else "photo.jpg", image.toRequestBody(mime.toMediaType()))
                     .build()
                 val docId = http.newCall(Request.Builder().url(url("documents")).header("Authorization", "Bearer $token").post(upload).build())
@@ -231,7 +231,16 @@ class ServerAiProvider(
                         if (!r.isSuccessful) throw ServerError("upload: HTTP ${r.code} ${r.body?.string()?.take(120).orEmpty()}")
                         json.parseToJsonElement(r.body!!.string()).jsonObject["id"]!!.jsonPrimitive.content
                     }
-                if (kind == "lab") {
+                if (kind == "xray") {
+                    val o = slow.newCall(Request.Builder().url(url("images/analyze")).header("Authorization", "Bearer $token")
+                        .post(buildJsonObject { put("document_id", docId); put("lang", lang) }.toString().toRequestBody(jsonType)).build())
+                        .execute().use { r ->
+                            if (r.code == 401) throw Unauthorized()
+                            if (!r.isSuccessful) throw ServerError("image: HTTP ${r.code} ${r.body?.string()?.take(160).orEmpty()}")
+                            json.parseToJsonElement(r.body!!.string()).jsonObject
+                        }
+                    ReadOutcome.Ok(ai.sushrut.data.HealthRecord("xray", "server", image = DocumentParsing.serverImage(o)))
+                } else if (kind == "lab") {
                     val o = slow.newCall(Request.Builder().url(url("reports/parse")).header("Authorization", "Bearer $token")
                         .post(buildJsonObject { put("document_id", docId); put("save", false) }.toString().toRequestBody(jsonType)).build())
                         .execute().use { r ->
