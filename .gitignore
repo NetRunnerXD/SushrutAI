@@ -35,3 +35,9 @@ eval/reports/voice_intent.json
 eval/reports/voice_roundtrip.json
 eval/reports/differential.json
 eval/reports/extract.json
+
+# design-tool and assistant files (kept local, not in the repo)
+.impeccable/
+.claude/
+DESIGN.md
+PRODUCT.md
