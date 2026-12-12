@@ -206,7 +206,7 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
             # anything the catalogue could not link with confidence goes to the person to check
             "confidence": conf, "needs_review": conf < LOW_CONFIDENCE or resolved["match_band"] != "accept"
             or m.get("legibility") in ("partly", "unclear"),
-            "legibility": m.get("legibility"), **resolved,
+            "legibility": m.get("legibility"), "other_readings": m.get("other_readings") or [], **resolved,
         })
 
     await progress("checking")
