@@ -89,6 +89,13 @@ function RxInner() {
     setRx((r: any) => ({ ...r, medications: r.medications.map((m: any, j: number) => (j === i ? { ...m, [k]: v } : m)) }));
   }
 
+  /** The person picked which catalogue medicine a line is (or none of the offered ones). The written name stays. */
+  function pickMatch(i: number, c: any | null) {
+    setRx((r: any) => ({ ...r, medications: r.medications.map((m: any, j: number) => (j !== i ? m
+      : c ? { ...m, product_id: c.id, composition: c.composition, match_band: "picked" }
+        : { ...m, product_id: null, match_band: "declined" })) }));
+  }
+
   const needs = (rx?.medications ?? []).map((m: any, i: number) => (m.needs_review ? i : -1)).filter((i: number) => i >= 0);
   const allTicked = needs.every((i: number) => ticks[i]);
 
@@ -180,7 +187,8 @@ function RxInner() {
                 {rx.medications.map((m: any, i: number) => (
                   <MedicineCard key={i} m={m} n={i + 1} locked={rx.status === "confirmed"}
                     review={m.needs_review && rx.status !== "confirmed"} ticked={!!ticks[i]}
-                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)} />
+                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)}
+                    onPick={(c) => pickMatch(i, c)} />
                 ))}
               </ol>
               <RxNotes rx={rx} />
@@ -273,15 +281,16 @@ function RxSummary({ rx, checked, toCheck }: { rx: any; checked: number; toCheck
 
 /** One medicine as it reads: form, name and strength, how much and when, for how long. Editing is opt-in; one
  *  the reader is unsure of carries a margin rule until the person ticks it against the photo. */
-function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit }: {
+function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: {
   m: any; n: number; review: boolean; ticked: boolean; locked: boolean;
-  onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void;
+  onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void; onPick: (c: any | null) => void;
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const amount = doseAmount(m.raw);
   const form = m.form ? t.rxForm[m.form] ?? m.form : null;
-  const match = m.product_id ? m.candidates?.[0] : null;
+  const match = m.product_id ? (m.candidates?.find((c: any) => c.id === m.product_id) ?? m.candidates?.[0]) : null;
+  const choices: any[] = !locked && !m.product_id && m.match_band === "confirm" ? (m.candidates ?? []) : [];
   const days = m.duration_days ? (m.duration_days === 1 ? t.rxOneDay : fill(t.rxDays, { n: m.duration_days })) : null;
   const pending = review && !ticked;
   return (
@@ -308,6 +317,7 @@ function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit }: {
             <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxMatched} <span className="font-semibold text-text">{match.name}</span>
               {match.is_janaushadhi && <span className="ms-1.5 rounded bg-accent px-1.5 text-[0.8125rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}</p>
           )}
+          {!match && m.match_band === "unknown" && !locked && <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxNotInList}</p>}
         </div>
         {!locked && (
           <button onClick={() => setEditing((e) => !e)} aria-pressed={editing}
@@ -316,6 +326,24 @@ function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit }: {
           </button>
         )}
       </div>
+
+      {choices.length > 0 && (
+        <fieldset className="mt-3 rounded-[12px] border border-warn/40 bg-surface-2 p-3 sm:ms-10">
+          <legend className="px-1 font-semibold">{t.rxWhich}</legend>
+          <p className="text-[0.875rem] text-muted">{t.rxWhichHelp}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {choices.map((c: any) => (
+              <button key={c.id} onClick={() => onPick(c)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-border-input bg-surface px-3.5 text-start font-semibold hover:bg-surface-2">
+                {c.name}
+                {c.is_janaushadhi && <span className="rounded bg-accent px-1.5 text-[0.75rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
+              </button>
+            ))}
+            <button onClick={() => onPick(null)}
+              className="inline-flex min-h-11 items-center rounded-full px-3.5 font-semibold text-muted hover:bg-surface hover:text-text">{t.rxNoneOfThese}</button>
+          </div>
+        </fieldset>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:ps-10">
         <DosePictogram frequency={m.frequency} timing={m.timing} compact />
