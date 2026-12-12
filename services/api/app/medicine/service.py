@@ -8,6 +8,7 @@ from rapidfuzz import fuzz, process
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.medicine import matcher as mm
 from app.medicine.inn import is_nti
 from app.medicine.parse import parse_composition
 from app.models import BannedFdc, Interaction, Price, Product
@@ -34,12 +35,16 @@ class ProductIndex:
         self.names: list[str] = []
         self.ids: list[str] = []
         self.phon: dict[str, list[int]] = {}
+        self.matcher = mm.MedicineIndex()  # three-band matcher for read prescriptions (app/medicine/matcher.py)
         self.loaded = False
 
     async def load(self, db: AsyncSession) -> None:
-        rows = (await db.execute(select(Product.id, Product.name_norm))).all()
+        rows = (await db.execute(select(Product.id, Product.name_norm, Product.name, Product.composition, Product.form,
+                                        Product.composition_key, Product.source))).all()
         self.ids = [r[0] for r in rows]
         self.names = [r[1] for r in rows]
+        self.matcher.build([mm.entry_from_composition(r[0], r[2], r[3] or [], r[4] or "", r[5] or "", r[6] or "")
+                            for r in rows])
         self.phon = {}
         for i, n in enumerate(self.names):
             first = n.split(" ")[0] if n else ""
@@ -65,6 +70,24 @@ class ProductIndex:
 
 
 INDEX = ProductIndex()
+
+
+async def match_written(db: AsyncSession, readings: list[str] | str, strength: str = "", form: str = "") -> dict:
+    """What a prescription says, matched to the catalogue in three bands (accept / confirm / unknown).
+
+    Only an `accept` carries a product to link; `confirm` offers up to three choices for the person to pick;
+    the written name is always kept as written."""
+    if not INDEX.loaded:
+        await INDEX.load(db)
+    res = INDEX.matcher.match(readings, strength, form)
+    out = res.as_dict()
+    for c in out["candidates"]:
+        p = await db.get(Product, c["id"])
+        c["composition"] = p.composition if p else []
+        c["is_janaushadhi"] = bool(p and p.is_janaushadhi)
+    if out["accepted"]:
+        out["accepted"] = out["candidates"][0]
+    return out
 
 
 async def latest_price(db: AsyncSession, product_id: str) -> Price | None:

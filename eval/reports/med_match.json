@@ -1,0 +1,325 @@
+{
+  "summary": {
+    "catalogue_entries": 205,
+    "lines": 1840,
+    "seed": 7,
+    "matcher": "match-1.0",
+    "new_ms_per_line": 3.05,
+    "new": {
+      "wrong_auto_link_pct_all_lines": 0.0,
+      "in_catalogue": {
+        "lines": 1640,
+        "auto_right": 68.3,
+        "auto_wrong": 0.0,
+        "offered": 29.1,
+        "missed": 2.6
+      },
+      "not_in_catalogue": {
+        "lines": 200,
+        "auto_right": 0.0,
+        "auto_wrong": 0.0,
+        "offered": 0.0,
+        "missed": 100.0
+      },
+      "in_catalogue_by_letter_errors": {
+        "0": {
+          "lines": 410,
+          "auto_right": 94.4,
+          "auto_wrong": 0.0,
+          "offered": 5.1,
+          "missed": 0.5
+        },
+        "1": {
+          "lines": 820,
+          "auto_right": 68.0,
+          "auto_wrong": 0.0,
+          "offered": 30.1,
+          "missed": 1.8
+        },
+        "2": {
+          "lines": 410,
+          "auto_right": 42.7,
+          "auto_wrong": 0.0,
+          "offered": 51.2,
+          "missed": 6.1
+        }
+      }
+    },
+    "old": {
+      "wrong_auto_link_pct_all_lines": 20.54,
+      "in_catalogue": {
+        "lines": 1640,
+        "auto_right": 81.9,
+        "auto_wrong": 16.3,
+        "offered": 1.3,
+        "missed": 0.4
+      },
+      "not_in_catalogue": {
+        "lines": 200,
+        "auto_right": 0.0,
+        "auto_wrong": 55.0,
+        "offered": 0.0,
+        "missed": 45.0
+      },
+      "in_catalogue_by_letter_errors": {
+        "0": {
+          "lines": 410,
+          "auto_right": 98.0,
+          "auto_wrong": 2.0,
+          "offered": 0.0,
+          "missed": 0.0
+        },
+        "1": {
+          "lines": 820,
+          "auto_right": 82.8,
+          "auto_wrong": 16.1,
+          "offered": 0.7,
+          "missed": 0.4
+        },
+        "2": {
+          "lines": 410,
+          "auto_right": 63.9,
+          "auto_wrong": 31.2,
+          "offered": 3.9,
+          "missed": 1.0
+        }
+      }
+    },
+    "catalogue": "fixture"
+  },
+  "counts": {
+    "new": {
+      "in_catalogue": {
+        "lines": 1640,
+        "auto_right": 1120,
+        "auto_wrong": 0,
+        "offered": 478,
+        "missed": 42
+      },
+      "not_in_catalogue": {
+        "lines": 200,
+        "auto_right": 0,
+        "auto_wrong": 0,
+        "offered": 0,
+        "missed": 200
+      },
+      "by_errors": {
+        "0": {
+          "lines": 410,
+          "auto_right": 387,
+          "auto_wrong": 0,
+          "offered": 21,
+          "missed": 2
+        },
+        "1": {
+          "lines": 820,
+          "auto_right": 558,
+          "auto_wrong": 0,
+          "offered": 247,
+          "missed": 15
+        },
+        "2": {
+          "lines": 410,
+          "auto_right": 175,
+          "auto_wrong": 0,
+          "offered": 210,
+          "missed": 25
+        }
+      }
+    },
+    "old": {
+      "in_catalogue": {
+        "lines": 1640,
+        "auto_right": 1343,
+        "auto_wrong": 268,
+        "offered": 22,
+        "missed": 7
+      },
+      "not_in_catalogue": {
+        "lines": 200,
+        "auto_right": 0,
+        "auto_wrong": 110,
+        "offered": 0,
+        "missed": 90
+      },
+      "by_errors": {
+        "0": {
+          "lines": 410,
+          "auto_right": 402,
+          "auto_wrong": 8,
+          "offered": 0,
+          "missed": 0
+        },
+        "1": {
+          "lines": 820,
+          "auto_right": 679,
+          "auto_wrong": 132,
+          "offered": 6,
+          "missed": 3
+        },
+        "2": {
+          "lines": 410,
+          "auto_right": 262,
+          "auto_wrong": 128,
+          "offered": 16,
+          "missed": 4
+        }
+      }
+    }
+  },
+  "examples": {
+    "new_wrong": [],
+    "old_wrong": [
+      {
+        "written": "Paracelamol 650 mg",
+        "strength": "",
+        "truth": "Paracetamol Tablets IP 650 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Paracetarnol 650 mg",
+        "strength": "",
+        "truth": "Paracetamol Tablets IP 650 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Cap Paracetao 650 mg",
+        "strength": "",
+        "truth": "Paracetamol Tablets IP 650 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Tab. Paracettamol",
+        "strength": "650 mg",
+        "truth": "Paracetamol Tablets IP 650 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Parcetamool 650 mg",
+        "strength": "",
+        "truth": "Paracetamol Tablets IP 650 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Cap Pantoprazolc Gastro-resistant 40 mg",
+        "strength": "",
+        "truth": "Pantoprazole Gastro-resistant Tablets IP 40 mg",
+        "linked": "Amoxycillin and Potassium Clavulanate Tablets IP 500 mg/125 mg"
+      },
+      {
+        "written": "Panlporazole Gastro-resistant 40 mg",
+        "strength": "",
+        "truth": "Pantoprazole Gastro-resistant Tablets IP 40 mg",
+        "linked": "Amoxycillin and Potassium Clavulanate Tablets IP 500 mg/125 mg"
+      },
+      {
+        "written": "Pantopraole Gastro-resistant",
+        "strength": "40 mg",
+        "truth": "Pantoprazole Gastro-resistant Tablets IP 40 mg",
+        "linked": "Pantoprazole 40 mg and Domperidone 30 mg SR Capsules"
+      },
+      {
+        "written": "Pantoprazoei Gastro-resistant 40 mg",
+        "strength": "",
+        "truth": "Pantoprazole Gastro-resistant Tablets IP 40 mg",
+        "linked": "Amoxycillin and Potassium Clavulanate Tablets IP 500 mg/125 mg"
+      },
+      {
+        "written": "Pahtoprazol  and Domperidone 30 mg SR",
+        "strength": "40 mg",
+        "truth": "Pantoprazole 40 mg and Domperidone 30 mg SR Capsules",
+        "linked": "Amlodipine Tablets IP 5 mg"
+      },
+      {
+        "written": "Pantoprzaol  and Domperidone 30 mg SR",
+        "strength": "40 mg",
+        "truth": "Pantoprazole 40 mg and Domperidone 30 mg SR Capsules",
+        "linked": "Amlodipine Tablets IP 5 mg"
+      },
+      {
+        "written": "Amiodipine 5 mg",
+        "strength": "",
+        "truth": "Amlodipine Tablets IP 5 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Tab. Amiodipine 5 mg",
+        "strength": "",
+        "truth": "Amlodipine Tablets IP 5 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "T. Amlodipie 5 mg",
+        "strength": "",
+        "truth": "Amlodipine Tablets IP 5 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Amlodipih",
+        "strength": "5 mg",
+        "truth": "Amlodipine Tablets IP 5 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Amiodipine 10 mg",
+        "strength": "",
+        "truth": "Amlodipine Tablets IP 10 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Amlodipinne",
+        "strength": "10 mg",
+        "truth": "Amlodipine Tablets IP 10 mg",
+        "linked": "Amlodipine Tablets IP 5 mg"
+      },
+      {
+        "written": "Amlodipie",
+        "strength": "10 mg",
+        "truth": "Amlodipine Tablets IP 10 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "T. Amlodpiine",
+        "strength": "",
+        "truth": "Amlodipine Tablets IP 10 mg",
+        "linked": "Amlodipine Tablets IP 5 mg"
+      },
+      {
+        "written": "Amlodpine",
+        "strength": "10 mg",
+        "truth": "Amlodipine Tablets IP 10 mg",
+        "linked": "Amlodipine Tablets IP 5 mg"
+      },
+      {
+        "written": "Telmisartah",
+        "strength": "20 mg",
+        "truth": "Telmisartan Tablets IP 20 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Tab. Telrnisartan 20 mg",
+        "strength": "",
+        "truth": "Telmisartan Tablets IP 20 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Telmisavtan 20 mg",
+        "strength": "",
+        "truth": "Telmisartan Tablets IP 20 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      },
+      {
+        "written": "Telmisartan",
+        "strength": "",
+        "truth": "Telmisartan Tablets IP 40 mg",
+        "linked": "Telmisartan Tablets IP 20 mg"
+      },
+      {
+        "written": "Telmisartah 40 mg",
+        "strength": "",
+        "truth": "Telmisartan Tablets IP 40 mg",
+        "linked": "Paracetamol Tablets IP 500 mg"
+      }
+    ]
+  }
+}
