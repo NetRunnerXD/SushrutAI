@@ -566,4 +566,8 @@
     <string name="card_prohibited_food">इन चीज़ों से परहेज़ करें</string>
     <string name="settings_transcribe_model">बोली से लिखाई मॉडल</string>
     <string name="card_n_foods">%1$d चीज़ें</string>
+    <string name="scan_matched">मिलान: %1$s</string>
+    <string name="scan_which">यह कौन सी दवा है? अपनी पत्ती पर छपी दवा चुनें।</string>
+    <string name="scan_none_of_these">इनमें से कोई नहीं</string>
+    <string name="scan_not_in_list">यह दवा अभी सूची में नहीं है, इसलिए जैसी लिखी है वैसी रखी है</string>
 </resources>

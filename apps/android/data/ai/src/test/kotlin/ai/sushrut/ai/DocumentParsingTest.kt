@@ -64,6 +64,26 @@ class DocumentParsingTest {
         assertEquals(listOf("Rest", "Review after 5 days"), p.advice)
     }
 
+    @Test fun `read medicines are checked against the catalogue`() {
+        val index = ai.sushrut.clinical.MedicineMatcher.Index(ai.sushrut.clinical.MedicineMatcher.entriesFromTsv(
+            "ja-1\tPan 40\tpantoprazole:40\tTAB\tbrand\n" +
+            "ja-2\tRantac 150\tranitidine:150\tTAB\tbrand\n" +
+            "ja-3\tZifi 200\tcefixime:200\tTAB\tbrand\n"))
+        val read = DocumentParsing.geminiPrescription(DocumentParsing.obj("""{"is_prescription":true,"medicines":[
+              {"as_written":"Tab Pan 40 OD","name":"Pan 40","legibility":"clear"},
+              {"as_written":"Tab Rantac D BD","name":"Rantac D","legibility":"clear"},
+              {"as_written":"Tab Zxlfi 200 BD","name":"Zxlfi 200","legibility":"unclear","other_readings":["Zifi 200"]},
+              {"as_written":"Tab Qwertozol","name":"Qwertozol","legibility":"clear"}]}""")!!)
+        assertEquals(listOf("Zifi 200"), read.medicines[2].otherReadings)
+        val p = DocumentParsing.matchMedicines(read, index)
+        assertEquals(listOf("accept", "confirm", "accept", "unknown"), p.medicines.map { it.matchBand })
+        assertEquals("Pan 40", p.medicines[0].matchedName)
+        assertEquals(listOf("Rantac 150"), p.medicines[1].choices)      // Rantac D is not Rantac 150: asked, not linked
+        assertEquals("Zxlfi 200", p.medicines[2].name)                  // the written name is kept
+        assertEquals(listOf(false, true, true, true), p.medicines.map { it.unsure })
+        assertEquals(read, DocumentParsing.matchMedicines(read, null))  // no catalogue on the phone: unchanged
+    }
+
     @Test fun `not a prescription reads as empty`() {
         val p = DocumentParsing.geminiPrescription(DocumentParsing.obj("""{"is_prescription":false,"medicines":[{"name":"Crocin","legibility":"clear"}]}""")!!)
         assertTrue(p.medicines.isEmpty())
