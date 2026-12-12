@@ -566,4 +566,8 @@
     <string name="card_prohibited_food">যে খাবার এড়িয়ে চলবেন</string>
     <string name="settings_transcribe_model">কথা থেকে লেখার মডেল</string>
     <string name="card_n_foods">%1$dটি জিনিস</string>
+    <string name="scan_matched">মিলেছে: %1$s</string>
+    <string name="scan_which">এটি কোন ওষুধ? আপনার স্ট্রিপে ছাপা ওষুধটি বেছে নিন।</string>
+    <string name="scan_none_of_these">এগুলোর কোনোটিই নয়</string>
+    <string name="scan_not_in_list">ওষুধটি এখনও তালিকায় নেই, তাই যেমন লেখা আছে তেমনই রাখা হয়েছে</string>
 </resources>
