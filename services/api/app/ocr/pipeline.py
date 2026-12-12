@@ -45,6 +45,23 @@ def load_image(data: bytes, mime: str) -> Image.Image:
     return ImageOps.exif_transpose(img).convert("RGB")
 
 
+MAX_PDF_PAGES = 8  # a lab report rarely runs longer; each page is one read by the vision model
+
+
+def load_pages(data: bytes, mime: str, max_pages: int = MAX_PDF_PAGES) -> list[Image.Image]:
+    """Every page of a PDF (up to max_pages) as an image; a photo is one page."""
+    if mime != "application/pdf":
+        return [load_image(data, mime)]
+    import fitz
+
+    out = []
+    with fitz.open(stream=data, filetype="pdf") as doc:
+        for page in list(doc)[:max_pages]:
+            pix = page.get_pixmap(dpi=200)
+            out.append(ImageOps.exif_transpose(Image.open(io.BytesIO(pix.tobytes("png")))).convert("RGB"))
+    return out
+
+
 def preprocess(img: Image.Image, max_side: int = 1280) -> Image.Image:
     """Resize for the VLM context budget and improve contrast. (OpenCV deskew/perspective when installed.)"""
     try:
