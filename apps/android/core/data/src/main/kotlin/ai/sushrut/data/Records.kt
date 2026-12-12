@@ -49,6 +49,7 @@ data class LabValue(
     val refHigh: Double? = null,
     val refText: String = "",
     val flag: String? = null,            // H | L | null (normal or unknown)
+    val check: String = "",              // a reading to look at again: implausible | unit | indices | differential
 )
 
 @Serializable

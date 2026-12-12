@@ -570,4 +570,8 @@
     <string name="scan_which">এটি কোন ওষুধ? আপনার স্ট্রিপে ছাপা ওষুধটি বেছে নিন।</string>
     <string name="scan_none_of_these">এগুলোর কোনোটিই নয়</string>
     <string name="scan_not_in_list">ওষুধটি এখনও তালিকায় নেই, তাই যেমন লেখা আছে তেমনই রাখা হয়েছে</string>
+    <string name="scan_check_implausible">এই সংখ্যাটি এই পরীক্ষার জন্য ঠিক হতে পারে না, হয়তো ভুল পড়া হয়েছে। ছুঁয়ে রিপোর্টের সঙ্গে মিলিয়ে নিন।</string>
+    <string name="scan_check_unit">এই সংখ্যাটি অন্য একটি এককে এই পরীক্ষার সঙ্গে মেলে। ছুঁয়ে সংখ্যা আর একক দেখে নিন।</string>
+    <string name="scan_check_indices">এখানে হিমোগ্লোবিন, PCV আর লোহিত কণিকার মান একে অপরের সঙ্গে মেলে না। দয়া করে দেখে নিন।</string>
+    <string name="scan_check_differential" formatted="false">শ্বেত কণিকার শতাংশগুলো যোগ করলে প্রায় 100% হয় না। দয়া করে প্রতিটি দেখে নিন।</string>
 </resources>

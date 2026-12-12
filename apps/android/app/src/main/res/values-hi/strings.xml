@@ -570,4 +570,8 @@
     <string name="scan_which">यह कौन सी दवा है? अपनी पत्ती पर छपी दवा चुनें।</string>
     <string name="scan_none_of_these">इनमें से कोई नहीं</string>
     <string name="scan_not_in_list">यह दवा अभी सूची में नहीं है, इसलिए जैसी लिखी है वैसी रखी है</string>
+    <string name="scan_check_implausible">यह संख्या इस जाँच के लिए सही नहीं हो सकती, शायद गलत पढ़ी गई है। छूकर रिपोर्ट से मिलाएँ।</string>
+    <string name="scan_check_unit">यह संख्या इस जाँच की किसी दूसरी इकाई में ठीक बैठती है। छूकर संख्या और इकाई जाँचें।</string>
+    <string name="scan_check_indices">यहाँ हीमोग्लोबिन, PCV और लाल कोशिका के मान आपस में मेल नहीं खाते। कृपया जाँचें।</string>
+    <string name="scan_check_differential" formatted="false">श्वेत कोशिकाओं के प्रतिशत जोड़ने पर लगभग 100% नहीं आते। कृपया हर एक जाँचें।</string>
 </resources>

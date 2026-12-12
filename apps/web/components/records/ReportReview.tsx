@@ -8,7 +8,9 @@ import { API, api, authFetch } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
 
 export type Row = { test_name: string; loinc_code?: string | null; value: number | null; value_text?: string | null;
-  unit?: string | null; ref_low?: number | null; ref_high?: number | null; flag?: string | null; ok?: boolean };
+  unit?: string | null; ref_low?: number | null; ref_high?: number | null; flag?: string | null; ok?: boolean;
+  /** Set by the server when the reading cannot be right as read (services/api/app/clinical/lab_checks.py). */
+  check?: "implausible" | "unit" | "indices" | "differential" | null };
 
 const num = (s: string): number | null => { const v = parseFloat(s.replace(",", ".")); return Number.isFinite(v) ? v : null; };
 export const flagOf = (r: Row): string | null =>
@@ -18,6 +20,10 @@ export const flagOf = (r: Row): string | null =>
 /** Why a value deserves a second look: no unit or range on it, or a number far outside its own range. */
 function doubt(r: Row, t: any): string | null {
   if (r.value == null && !r.value_text) return t.reviewNoValue;
+  if (r.check === "implausible") return t.reviewImplausible;
+  if (r.check === "unit") return t.reviewUnitMismatch;
+  if (r.check === "indices") return t.reviewIndices;
+  if (r.check === "differential") return t.reviewDifferential;
   if (!r.unit) return t.reviewNoUnit;
   if (r.ref_low == null && r.ref_high == null) return t.reviewNoRange;
   const hi = r.ref_high ?? r.ref_low ?? 0;
@@ -63,7 +69,7 @@ export function ReportReview({ docId, onDone }: { docId: string; onDone: (result
     try {
       await api(`/reports/${docId}/confirm`, { method: "POST", body: JSON.stringify({
         report_date: date || null, title: title || null,
-        results: rows.filter((r) => r.test_name.trim()).map(({ ok, flag, ...r }) => r) }) });
+        results: rows.filter((r) => r.test_name.trim()).map(({ ok, flag, check, ...r }) => r) }) });
       window.dispatchEvent(new Event("sushrut:data-changed"));
       onDone("saved");
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
@@ -127,7 +133,7 @@ export function ReportReview({ docId, onDone }: { docId: string; onDone: (result
                     {([["value", t.value], ["unit", t.unit], ["ref_low", t.rangeLow], ["ref_high", t.rangeHigh]] as const).map(([k, label]) => (
                       <label key={k} className="text-[0.75rem] font-semibold text-muted">{label}
                         <input className="input mt-0.5 min-h-12 px-2 font-mono text-[1rem]" inputMode={k === "unit" ? "text" : "decimal"}
-                          value={(r as any)[k] ?? ""} onChange={(e) => set(i, { ok: false, [k]: k === "unit" ? e.target.value : num(e.target.value),
+                          value={(r as any)[k] ?? ""} onChange={(e) => set(i, { ok: false, check: null, [k]: k === "unit" ? e.target.value : num(e.target.value),
                             ...(k === "value" ? { value_text: e.target.value } : {}) })} />
                       </label>
                     ))}
