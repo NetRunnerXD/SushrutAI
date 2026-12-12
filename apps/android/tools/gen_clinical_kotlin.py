@@ -266,6 +266,11 @@ def corpus() -> list[dict]:
         ("sugar not controlled, hba1c 10, tingling in feet", "en"), ("The cough has been present for one month", "en"),
         ("I took paracetamol 650, it helped. BP 150/95 checked by machine", "en"), ("temperature 102 F since yesterday morning", "en"),
         ("I don't have chest pain or breathlessness, just a cough", "en"), ("কোনো জ্বর নেই, শুধু কাশি", "bn"),
+        # Follow-up relevance: trouble swallowing must get swallowing questions, not "where in the belly is the pain"
+        ("I have difficulty swallowing food, it doesn't go down to my stomach", "en"),
+        ("food gets stuck in my throat when I eat", "en"), ("खाना निगलने में दिक्कत हो रही है", "hi"),
+        ("খাবার গিলতে কষ্ট হচ্ছে", "bn"), ("vomiting since morning", "en"), ("loose motions since yesterday", "en"),
+        ("I have no appetite and fever", "en"), ("pain in my spine when I bend", "en"),
     ]
     rows += [{"text": t, "lang": l, "src": "extra"} for t, l in extra]
     return rows

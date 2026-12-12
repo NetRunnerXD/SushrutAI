@@ -82,6 +82,9 @@ data class InterviewMemory(
     val profileSex: Boolean = false,
     val profileName: Boolean = false,
     val profileSmoking: Boolean = false,
+    /** The patient's own age and sex from the profile, when known: they shape which questions fit. */
+    val ageYears: Int? = null,
+    val sex: String? = null,
 )
 
 data class InterviewGap(
@@ -134,6 +137,45 @@ object InterviewEngine {
             "আপনার মনে কি আরও কোনো লক্ষণ, ওষুধ বা প্রশ্ন আছে যা আমরা এখনো আলোচনা করিনি?",
             "क्या आपके मन में कोई और लक्षण, दवा या सवाल है जिस पर हमने अभी तक बात नहीं की?"),
     )
+
+    /** How a complaint is named inside a question (en, bn, hi). Hindi names fit "<name> की शिकायत". Same table as Python. */
+    private val COMPLAINT_LABELS = mapOf(
+        "dizziness" to listOf("dizziness", "মাথা ঘোরা", "चक्कर"),
+        "head heaviness" to listOf("head heaviness", "মাথা ভার", "सिर में भारीपन"),
+        "headache" to listOf("headache", "মাথাব্যথা", "सिरदर्द"),
+        "weakness" to listOf("weakness", "দুর্বলতা", "कमज़ोरी"),
+        "fever" to listOf("fever", "জ্বর", "बुखार"),
+        "cough" to listOf("cough", "কাশি", "खांसी"),
+        "chest pain" to listOf("chest pain", "বুকে ব্যথা", "सीने में दर्द"),
+        "shortness of breath" to listOf("shortness of breath", "শ্বাসকষ্ট", "सांस फूलने"),
+        "nausea" to listOf("nausea", "বমি বমি ভাব", "जी मिचलाने"),
+        "vomiting" to listOf("vomiting", "বমি", "उल्टी"),
+        "diarrhea" to listOf("diarrhoea", "পাতলা পায়খানা", "दस्त"),
+        "abdominal pain" to listOf("stomach pain", "পেটে ব্যথা", "पेट दर्द"),
+        "vision darkening" to listOf("vision going dark", "চোখে অন্ধকার দেখা", "आँखों के आगे अंधेरा छाने"),
+        "fainting" to listOf("fainting", "অজ্ঞান হওয়া", "बेहोशी"),
+        "rash" to listOf("rash", "র‍্যাশ বা চুলকানি", "चकत्ते"),
+        "body ache" to listOf("body ache", "গা ব্যথা", "बदन दर्द"),
+        "chills" to listOf("chills", "কাঁপুনি", "कंपकंपी"),
+        "acidity" to listOf("acidity", "অম্বল", "एसिडिटी"),
+        "constipation" to listOf("constipation", "কোষ্ঠকাঠিন্য", "कब्ज़"),
+        "palpitations" to listOf("palpitations", "বুক ধড়ফড়", "तेज़ धड़कन"),
+        "sore throat" to listOf("sore throat", "গলা ব্যথা", "गले में खराश"),
+        "burning urination" to listOf("burning when passing urine", "প্রস্রাবে জ্বালা", "पेशाब में जलन"),
+        "difficulty swallowing" to listOf("trouble swallowing", "গিলতে কষ্ট", "निगलने में दिक्कत"),
+        "loss of appetite" to listOf("loss of appetite", "খিদে না থাকা", "भूख न लगने"),
+        "insomnia" to listOf("trouble sleeping", "ঘুম না হওয়া", "नींद न आने"),
+    )
+
+    /**
+     * The complaint as the patient would say it, for one or two named symptoms; null when there are more, or a
+     * symptom has no plain name (the question then stays general).
+     */
+    fun complaintLabel(pos: List<String>, lang: String): String? {
+        if (pos.size !in 1..2 || pos.any { it !in COMPLAINT_LABELS }) return null
+        val i = when (lang) { "bn" -> 1; "hi" -> 2; else -> 0 }
+        return pos.joinToString(when (lang) { "bn" -> " আর "; "hi" -> " और "; else -> " and " }) { COMPLAINT_LABELS.getValue(it)[i] }
+    }
 
     fun detectPatientControl(text: String): String? {
         val t = text.trim()
@@ -309,19 +351,66 @@ object InterviewEngine {
                     "এটা প্রথম কবে শুরু হয়েছিল, আর কয়েক মিনিটের মধ্যে হঠাৎ শুরু হয়েছিল নাকি দিন বা সপ্তাহ ধরে ধীরে ধীরে?",
                     "यह पहली बार कब शुरू हुआ, और क्या यह कुछ मिनटों में अचानक हुआ या दिनों-हफ़्तों में धीरे-धीरे?")
         }
-        val isGi = listOf("abdominal pain", "nausea", "vomiting", "diarrhea", "acidity", "constipation").any { it in pos } ||
-            anyIn("stomach", "belly", "abdom", "acidity", "heartburn", "bloat", "stool", "pet", "পেট", "অম্বল", "पेट")
+        // Trouble swallowing (dysphagia): its own questions. Words like "stomach" in "the food doesn't reach my
+        // stomach" must not turn it into a stomach-ache interview.
+        val isDysphagia = "difficulty swallowing" in pos
+        if (isDysphagia) {
+            if (!has("weight|blood|worse|ওজন|রক্ত|वज़न|वजन|खून", answered))
+                c += InterviewGap("rf_dysphagia_alarm", "associated", 1, "Trouble swallowing with weight loss, bleeding or steady worsening needs a prompt specialist check",
+                    "Along with the trouble swallowing, have you lost weight without trying, vomited blood, or is it getting steadily worse?",
+                    "গিলতে কষ্টের সাথে কি না চাইতেই ওজন কমে যাচ্ছে, বমির সাথে রক্ত এসেছে, বা দিন দিন বাড়ছে?",
+                    "निगलने में दिक्कत के साथ क्या बिना कोशिश के वज़न घट रहा है, उल्टी में खून आया है, या यह दिन-ब-दिन बढ़ रही है?")
+            if (!has("solid|liquid|both|water|শক্ত|তরল|দুটোই|ठोस|पानी|दोनों", answered))
+                c += InterviewGap("dysphagia_solids_liquids", "character", 2, "Solids-only vs solids-and-liquids, and throat vs chest, separate a narrowing from a muscle or nerve cause",
+                    "Is it harder to swallow solid food, liquids, or both, and do you feel it sticking in your throat or lower down in your chest?",
+                    "শক্ত খাবার, তরল, নাকি দুটোই গিলতে কষ্ট হয়, আর খাবারটা কি গলায় আটকায় নাকি বুকের নিচের দিকে?",
+                    "ठोस खाना, पानी जैसी चीज़ें या दोनों निगलने में दिक्कत होती है, और खाना गले में अटकता है या सीने में नीचे की तरफ़?")
+            if (!has("hurt|pain|cough|chok|ব্যথা|কাশি|বিষম|दर्द|खांसी", answered))
+                c += InterviewGap("dysphagia_pain_choke", "associated", 3, "Pain on swallowing suggests infection or inflammation; coughing or choking while eating suggests food going the wrong way",
+                    "Does it hurt when you swallow, or do you cough or choke while eating or drinking?",
+                    "গেলার সময় কি ব্যথা হয়, বা খাওয়া বা জল খাওয়ার সময় কাশি বা বিষম লাগে?",
+                    "क्या निगलते समय दर्द होता है, या खाते-पीते समय खांसी आती है या गला अटकता है?")
+        }
+        val giSyms = listOf("abdominal pain", "nausea", "vomiting", "diarrhea", "acidity", "constipation").filter { it in pos }.toSet()
+        val giCue = anyIn("stomach", "belly", "abdom", "acidity", "heartburn", "bloat", "stool", "pet", "পেট", "অম্বল", "पेट")
+        val isGi = giSyms.isNotEmpty() || (giCue && !isDysphagia)
+        // Where in the belly only fits pain or discomfort there, not vomiting or loose motions alone
+        val bellyPain = giSyms.any { it == "abdominal pain" || it == "acidity" } || (giSyms.isEmpty() && isGi)
         if (isGi) {
             if (!has("blood|black stool|keep water|unable to drink|রক্ত|কালো পায়খানা|खून", answered))
                 c += InterviewGap("rf_gi_dehydration_bleed", "associated", 1, "Screen for GI bleeding or severe dehydration (unable to keep fluids down)",
                     "Have you seen any blood in vomit or black stools, or are you unable to keep water down?",
                     "বমি বা পায়খানার সাথে কি রক্ত বা কালো পায়খানা হয়েছে, বা জল খেলেও কি উঠে যাচ্ছে?",
                     "क्या उल्टी में खून या काला मल आया है, या पानी पीने पर भी उल्टी हो रही है?")
-            if (!has("upper|lower|right|left|after eat|empty stomach|meal|খাওয়ার পর|খালি পেটে|खाने के", answered))
+            if (bellyPain && !has("upper|lower|right|left|after eat|empty stomach|meal|খাওয়ার পর|খালি পেটে|खाने के", answered))
                 c += InterviewGap("gi_location_meals", "aggravating", 2, "Narrow GI etiology by abdominal location and relationship to meals",
                     "Where exactly is the discomfort (upper or lower belly), and does eating make it better or worse?",
                     "পেটের ঠিক কোন অংশে ব্যথা বা অস্বস্তি হচ্ছে, এবং খাওয়ার পর কি এটি বাড়ে না কমে?",
-                    "पेट के किस हिस्से में दर्द है (ऊपर या नीचे), और खाना खाने से यह बढ़ता है या कम होता है?")
+                    "पेट के किस हिस्से में दर्द या तकलीफ़ है (ऊपर या नीचे), और खाना खाने से यह बढ़ती है या कम होती है?")
+            val vom = "vomiting" in giSyms; val loose = "diarrhea" in giSyms
+            if ((vom || loose) && !has("times|once|twice|\\bbar\\b|বার|बार", answered)) {
+                val t = when {
+                    vom && loose -> listOf(
+                        "How many times have you vomited or had loose motions since this started, and are you passing urine as usual?",
+                        "শুরু হওয়ার পর থেকে কতবার বমি বা পাতলা পায়খানা হয়েছে, আর প্রস্রাব কি স্বাভাবিকভাবে হচ্ছে?",
+                        "शुरू होने के बाद से कितनी बार उल्टी या दस्त हुए हैं, और क्या पेशाब ठीक से हो रहा है?")
+                    vom -> listOf(
+                        "How many times have you vomited since this started, and are you passing urine as usual?",
+                        "শুরু হওয়ার পর থেকে কতবার বমি হয়েছে, আর প্রস্রাব কি স্বাভাবিকভাবে হচ্ছে?",
+                        "शुरू होने के बाद से कितनी बार उल्टी हुई है, और क्या पेशाब ठीक से हो रहा है?")
+                    else -> listOf(
+                        "How many loose motions have there been since this started, and are you passing urine as usual?",
+                        "শুরু হওয়ার পর থেকে কতবার পাতলা পায়খানা হয়েছে, আর প্রস্রাব কি স্বাভাবিকভাবে হচ্ছে?",
+                        "शुरू होने के बाद से कितनी बार दस्त हुए हैं, और क्या पेशाब ठीक से हो रहा है?")
+                }
+                c += InterviewGap("gi_frequency_fluids", "frequency", 2, "How often, and whether urine is passed as usual, shows how much fluid is being lost",
+                    t[0], t[1], t[2])
+            }
+            if (giSyms == setOf("nausea") && !bellyPain && !has("come and go|all the time|after eat|meal|আসে|সবসময়|খাওয়ার পর|हर समय|खाने के", answered))
+                c += InterviewGap("gi_nausea_pattern", "frequency", 2, "Constant vs on-and-off nausea, and its link to meals, narrows the cause",
+                    "Does the nausea come and go or stay all the time, and is it worse after eating?",
+                    "বমি বমি ভাব কি আসে-যায় নাকি সবসময় থাকে, আর খাওয়ার পর কি বাড়ে?",
+                    "जी मिचलाना आता-जाता है या हर समय रहता है, और क्या खाने के बाद बढ़ता है?")
         }
         if ("rash" in pos || anyIn("rash", "itch", "hives", "চুলকানি", "ফুসকুড়ি", "खुजली")) {
             if (!has("new medicine|soap|food|spread|fever|বিস্তার|নতুন ওষুধ|दवा", answered))
@@ -367,18 +456,27 @@ object InterviewEngine {
         }
 
         val hasSignal = pos.isNotEmpty() || memory.hasDiscrepancies || isSymptomTurn
+        // The general questions name the complaint ("When did the trouble swallowing start?") when it is one or two
+        // named symptoms, so they read as a follow-up to what the patient said rather than a form.
+        val lblEn = complaintLabel(pos, "en"); val lblBn = complaintLabel(pos, "bn"); val lblHi = complaintLabel(pos, "hi")
         val hasDur = extraction.symptoms.any { it.duration != null || !it.temporal.isTemporalUncertain } || memory.activeSymptomsHaveDuration
         if (hasSignal && !hasDur)
             c += InterviewGap("onset_duration", "duration", 2, "Onset / duration of current complaint is not yet clear",
-                "Roughly when did this problem first start, and was it sudden or gradual?",
-                "এই সমস্যাটি মোটামুটি কবে থেকে শুরু হয়েছে — হঠাৎ শুরু হয়েছে নাকি ধীরে ধীরে?",
-                "यह समस्या लगभग कब से शुरू हुई, और अचानक हुई या धीरे-धीरे?")
+                if (lblEn != null) "Roughly when did the $lblEn first start, and was it sudden or gradual?"
+                else "Roughly when did this problem first start, and was it sudden or gradual?",
+                if (lblBn != null) "$lblBn মোটামুটি কবে থেকে শুরু হয়েছে — হঠাৎ শুরু হয়েছে নাকি ধীরে ধীরে?"
+                else "এই সমস্যাটি মোটামুটি কবে থেকে শুরু হয়েছে — হঠাৎ শুরু হয়েছে নাকি ধীরে ধীরে?",
+                if (lblHi != null) "$lblHi की शिकायत लगभग कब से है, और यह अचानक शुरू हुई या धीरे-धीरे?"
+                else "यह समस्या लगभग कब से शुरू हुई, और अचानक हुई या धीरे-धीरे?")
         val hasSev = extraction.symptoms.any { it.severity != "unknown" || !it.functionalImpact.isNullOrEmpty() } || memory.activeSymptomsHaveSeverity
         if (hasSignal && !hasSev)
             c += InterviewGap("severity_impact", "severity", 3, "Assess symptom severity & functional impairment",
-                "How much does this bother your normal daily work or walking right now?",
-                "এটি এখন আপনার রোজকার কাজকর্ম বা হাঁটাচলায় কতটা অসুবিধা করছে?",
-                "अभी यह तकलीफ़ आपके रोज़मर्रा के काम या चलने-फिरने में कितनी रुकावट डाल रही है?")
+                if (lblEn != null) "How much ${if (" and " in lblEn) "are" else "is"} the $lblEn getting in the way of daily work, eating or sleep right now?"
+                else "How much does this bother your normal daily work or walking right now?",
+                if (lblBn != null) "$lblBn এখন রোজকার কাজকর্ম, খাওয়া বা ঘুমে কতটা অসুবিধা করছে?"
+                else "এটি এখন আপনার রোজকার কাজকর্ম বা হাঁটাচলায় কতটা অসুবিধা করছে?",
+                if (lblHi != null) "अभी $lblHi की शिकायत से रोज़मर्रा के काम, खाने या नींद में कितनी रुकावट आ रही है?"
+                else "अभी यह तकलीफ़ आपके रोज़मर्रा के काम या चलने-फिरने में कितनी रुकावट डाल रही है?")
         if (memory.hasUnidentifiedMeds || extraction.medications.any { it.unidentified })
             c += InterviewGap("clarify_unidentified_med", "meds", 2, "Patient mentioned an unidentified medicine",
                 "For the tablet whose name wasn't clear, could you upload a photo of the strip or tell me what colour/label is printed on it? Never guess — a pharmacist or health worker can check it too.",
@@ -396,12 +494,18 @@ object InterviewEngine {
                 "क्या आपको पहले से ब्लड प्रेशर, शुगर या थायरॉइड जैसी कोई बीमारी है?")
         if (hasSignal && !has("worked? before|happened before|past episode|আগে কখনো|আগে হয়েছিল", answered))
             c += InterviewGap("previous_episodes", "prev_episodes", 4, "Check whether patient experienced similar episodes previously",
-                "Have you ever had a similar spell like this in the past, or is this the first time?",
-                "আপনার কি আগে কখনো এমন হয়েছে, নাকি এই প্রথমবার হলো?",
-                "क्या आपको पहले भी कभी ऐसी दिक्कत हुई है, या यह पहली बार है?")
+                if (lblEn != null) "Have you had $lblEn like this before, or is this the first time?"
+                else "Have you ever had a similar spell like this in the past, or is this the first time?",
+                if (lblBn != null) "আপনার কি আগে কখনো এমন $lblBn হয়েছে, নাকি এই প্রথমবার হলো?"
+                else "আপনার কি আগে কখনো এমন হয়েছে, নাকি এই প্রথমবার হলো?",
+                if (lblHi != null) "क्या पहले भी कभी $lblHi की ऐसी शिकायत हुई है, या यह पहली बार है?"
+                else "क्या आपको पहले भी कभी ऐसी दिक्कत हुई है, या यह पहली बार है?")
 
         var subj = SubjectContext.detect(userText)
         if (!subj.isThirdParty) subj = SubjectContext.detect(answered)
+        // Who the questions are about: the person they are asking for, or the patient's own profile
+        val whoAge = if (subj.isThirdParty) subj.age else memory.ageYears
+        val whoFemale = if (subj.isThirdParty) subj.gender == "female" else memory.sex?.trim()?.lowercase() in setOf("f", "female", "woman")
         if (subj.isThirdParty) {
             val rel = subj.relation ?: "family member"
             if (subj.age == null && "subject_gap_age" !in alreadyAsked)
@@ -443,11 +547,25 @@ object InterviewEngine {
                     "Are you currently taking any medicines regularly, including BP, sugar, or painkiller tablets?",
                     "আপনি কি এখন নিয়মিত কোনো ওষুধ খান — যেমন প্রেসার, সুগার বা ব্যথার ওষুধ?",
                     "क्या आप अभी नियमित रूप से कोई दवा लेते हैं — जैसे बीपी, शुगर या दर्द की गोली?")
-            if (isResp && !memory.profileSmoking && "profile_gap_smoking" !in alreadyAsked)
+            if (isResp && !memory.profileSmoking && "profile_gap_smoking" !in alreadyAsked && !(whoAge != null && whoAge < 15))
                 c += InterviewGap("profile_gap_smoking", "profile_gap", 3, "Smoking or tobacco history helps evaluate cough and breathing symptoms",
                     "Do you currently smoke or use tobacco, or have you in the past?",
                     "আপনি কি বর্তমানে ধূমপান বা তামাক ব্যবহার করেন, বা আগে করতেন?",
                     "क्या आप अभी धूम्रपान या तंबाकू का सेवन करते हैं, या पहले करते थे?")
+        }
+
+        // A woman of childbearing age with belly pain, vomiting or nausea: pregnancy changes what it could be and
+        // which medicines are safe. Asked only when age and sex are known, never guessed.
+        if (whoFemale && whoAge != null && whoAge in 12..50 && giSyms.any { it == "abdominal pain" || it == "vomiting" || it == "nausea" } &&
+            !has("pregnan|period|গর্ভ|মাসিক|गर्भ|पीरियड|माहवारी", answered)) {
+            val rel = if (subj.isThirdParty) subj.relation.orEmpty() else ""
+            c += InterviewGap("pregnancy_possible", "pmh", 2, "Possible pregnancy changes the likely causes of belly pain or vomiting and which medicines are safe",
+                if (rel.isNotEmpty()) "Is there any chance your $rel could be pregnant, or is their period late?"
+                else "Is there any chance you could be pregnant, or is your period late?",
+                if (rel.isNotEmpty()) "আপনার $rel কি গর্ভবতী হতে পারেন, বা মাসিক কি দেরিতে হয়েছে?"
+                else "আপনি কি গর্ভবতী হতে পারেন, বা মাসিক কি দেরিতে হয়েছে?",
+                if (rel.isNotEmpty()) "क्या आपके $rel के गर्भवती होने की कोई संभावना है, या पीरियड देर से आया है?"
+                else "क्या आपके गर्भवती होने की कोई संभावना है, या पीरियड देर से आया है?")
         }
 
         // A short interview spends its few questions on the complaint itself and its warning signs: background

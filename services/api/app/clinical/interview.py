@@ -66,6 +66,80 @@ def _infer_answer_type(q_text: str, dimension: str) -> str:
     return "free_text"
 
 
+_WORD_CUE_CACHE: dict[str, re.Pattern[str]] = {}
+
+
+def _any_in(text: str, *words: str) -> bool:
+    """Cue-word match. Latin words match at a word start only ("spin" must not match "spine", "pet" not "appetite"
+    or "carpet"); words of 3 letters or fewer must also end there. Other scripts are matched as written."""
+    for w in words:
+        if w.isascii():
+            rx = _WORD_CUE_CACHE.get(w)
+            if rx is None:
+                rx = re.compile(r"(?<![a-z])" + re.escape(w) + (r"(?![a-z])" if len(w) <= 3 else ""))
+                _WORD_CUE_CACHE[w] = rx
+            if rx.search(text):
+                return True
+        elif w in text:
+            return True
+    return False
+
+
+# How a complaint is named inside a question (en, bn, hi). Hindi names fit "<name> की शिकायत".
+_COMPLAINT_LABELS: dict[str, tuple[str, str, str]] = {
+    "dizziness": ("dizziness", "মাথা ঘোরা", "चक्कर"),
+    "head heaviness": ("head heaviness", "মাথা ভার", "सिर में भारीपन"),
+    "headache": ("headache", "মাথাব্যথা", "सिरदर्द"),
+    "weakness": ("weakness", "দুর্বলতা", "कमज़ोरी"),
+    "fever": ("fever", "জ্বর", "बुखार"),
+    "cough": ("cough", "কাশি", "खांसी"),
+    "chest pain": ("chest pain", "বুকে ব্যথা", "सीने में दर्द"),
+    "shortness of breath": ("shortness of breath", "শ্বাসকষ্ট", "सांस फूलने"),
+    "nausea": ("nausea", "বমি বমি ভাব", "जी मिचलाने"),
+    "vomiting": ("vomiting", "বমি", "उल्टी"),
+    "diarrhea": ("diarrhoea", "পাতলা পায়খানা", "दस्त"),
+    "abdominal pain": ("stomach pain", "পেটে ব্যথা", "पेट दर्द"),
+    "vision darkening": ("vision going dark", "চোখে অন্ধকার দেখা", "आँखों के आगे अंधेरा छाने"),
+    "fainting": ("fainting", "অজ্ঞান হওয়া", "बेहोशी"),
+    "rash": ("rash", "র‍্যাশ বা চুলকানি", "चकत्ते"),
+    "body ache": ("body ache", "গা ব্যথা", "बदन दर्द"),
+    "chills": ("chills", "কাঁপুনি", "कंपकंपी"),
+    "acidity": ("acidity", "অম্বল", "एसिडिटी"),
+    "constipation": ("constipation", "কোষ্ঠকাঠিন্য", "कब्ज़"),
+    "palpitations": ("palpitations", "বুক ধড়ফড়", "तेज़ धड़कन"),
+    "sore throat": ("sore throat", "গলা ব্যথা", "गले में खराश"),
+    "burning urination": ("burning when passing urine", "প্রস্রাবে জ্বালা", "पेशाब में जलन"),
+    "difficulty swallowing": ("trouble swallowing", "গিলতে কষ্ট", "निगलने में दिक्कत"),
+    "loss of appetite": ("loss of appetite", "খিদে না থাকা", "भूख न लगने"),
+    "insomnia": ("trouble sleeping", "ঘুম না হওয়া", "नींद न आने"),
+}
+
+
+def _complaint_label(pos_list: list[str], lang: str) -> str | None:
+    """The complaint as the patient would say it, for one or two named symptoms; None when there are more, or a
+    symptom has no plain name (the question then stays general)."""
+    if not 1 <= len(pos_list) <= 2 or any(p not in _COMPLAINT_LABELS for p in pos_list):
+        return None
+    i = {"bn": 1, "hi": 2}.get(lang, 0)
+    names = [_COMPLAINT_LABELS[p][i] for p in pos_list]
+    return {"bn": " আর ", "hi": " और "}.get(lang, " and ").join(names)
+
+
+def _age_years(dob: object) -> int | None:
+    """Whole years from a date of birth (a date or an ISO "YYYY-MM-DD" string)."""
+    from datetime import date
+    try:
+        d = dob if isinstance(dob, date) else date.fromisoformat(str(dob)[:10])
+    except (TypeError, ValueError):
+        return None
+    t = date.today()
+    return t.year - d.year - ((t.month, t.day) < (d.month, d.day))
+
+
+def _is_female(sex: object) -> bool:
+    return str(sex or "").strip().lower() in ("f", "female", "woman")
+
+
 class AdaptiveClinicalInterviewEngine:
     """Selects and formulates dynamically ranked clinical questions with no hard-coded 3-question cap."""
 
@@ -124,6 +198,7 @@ class AdaptiveClinicalInterviewEngine:
         ).lower()
         neg_set = {n.name.lower() for n in extraction.negated_symptoms} | {n.lower() for n in safety.negative_findings}
         pos_set = {s.name.lower() for s in extraction.symptoms} | {n.lower() for n in mem.active_symptom_names}
+        pos_list = list(dict.fromkeys([s.name.lower() for s in extraction.symptoms] + [n.lower() for n in mem.active_symptom_names]))
 
         all_syms = mem.short_term.get("active_symptoms", [])
         triggers_all = {t.lower() for s in extraction.symptoms for t in s.triggers} | {
@@ -133,10 +208,13 @@ class AdaptiveClinicalInterviewEngine:
 
         candidates: list[InterviewGap] = []
 
+        def cue(*words: str) -> bool:
+            return _any_in(full_signal, *words)
+
         # --- Presentation-specific dynamic clinical pathways ---
-        is_dizz = any(w in full_signal for w in ("dizz", "vertigo", "spin", "head heaviness", "weakness", "malaise", "faint", "lightheaded"))
-        is_positional_head = any(w in full_signal for w in ("turn head", "turning my head", "turning head", "rolling over", "pillow", "পাশ ফিরলে", "মাথা ঘোর"))
-        is_orthostatic = any(w in full_signal for w in ("stand up", "standing", "when i stand", "might faint", "feel faint", "দাঁড়ালে", "অজ্ঞান"))
+        is_dizz = cue("dizz", "vertigo", "spin", "head heaviness", "weakness", "malaise", "faint", "lightheaded")
+        is_positional_head = cue("turn head", "turning my head", "turning head", "rolling over", "pillow", "পাশ ফিরলে", "মাথা ঘোর")
+        is_orthostatic = cue("stand up", "standing", "when i stand", "might faint", "feel faint", "দাঁড়ালে", "অজ্ঞান")
 
         if is_dizz:
             # Mandatory safety check if not answered yet
@@ -254,9 +332,7 @@ class AdaptiveClinicalInterviewEngine:
                 ))
 
         # Respiratory / Cough / Shortness of breath
-        is_resp = any(s in pos_set for s in ("cough", "shortness of breath", "sore throat")) or any(
-            w in full_signal for w in ("cough", "phlegm", "wheez", "sputum", "kashi", "khansi", "কাশি", "खांसी")
-        )
+        is_resp = any(s in pos_set for s in ("cough", "shortness of breath", "sore throat")) or cue("cough", "phlegm", "wheez", "sputum", "kashi", "khansi", "কাশি", "खांसी")
         if is_resp:
             if not re.search(r"blood|sputum|phlegm|dry|wet|mucus|কফ|রক্ত|बलगम", answered_text):
                 candidates.append(InterviewGap(
@@ -280,9 +356,7 @@ class AdaptiveClinicalInterviewEngine:
                 ))
 
         # Headache / Migraine
-        is_headache = any(s in pos_set for s in ("headache", "head heaviness")) or any(
-            w in full_signal for w in ("headache", "migraine", "sir dard", "matha betha", "মাথাব্যথা", "সর্দি", "सिरदर्द")
-        )
+        is_headache = any(s in pos_set for s in ("headache", "head heaviness")) or cue("headache", "migraine", "sir dard", "matha betha", "মাথাব্যথা", "সর্দি", "सिरदर्द")
         if is_headache:
             if not re.search(r"stiff neck|fever|blur|double vision|light|vomit|ঘাড়|আলো|চোখ|रोशनी", answered_text):
                 candidates.append(InterviewGap(
@@ -306,10 +380,8 @@ class AdaptiveClinicalInterviewEngine:
                 ))
 
         # Cardiac: chest discomfort / palpitations / breathlessness with swelling
-        is_cardiac = any(s in pos_set for s in ("chest pain", "palpitations", "palpitation")) or any(
-            w in full_signal for w in ("chest discomfort", "chest tightness", "chest pressure", "palpitation", "heart racing",
+        is_cardiac = any(s in pos_set for s in ("chest pain", "palpitations", "palpitation")) or cue("chest discomfort", "chest tightness", "chest pressure", "palpitation", "heart racing",
                                        "swollen ankles", "leg swelling", "বুক ধড়ফড়", "বুকে ব্যথা", "सीने में दर्द", "धड़कन")
-        )
         if is_cardiac:
             if not re.search(r"walk|stairs|exert|exercise|rest|lying|sitting|হাঁট|সিঁড়ি|বিশ্রাম|चलने|सीढ़ी|आराम", answered_text):
                 candidates.append(InterviewGap(
@@ -334,8 +406,8 @@ class AdaptiveClinicalInterviewEngine:
                 ))
 
         # Neurological: numbness / tingling / weakness / tremor / seizure
-        is_neuro = any(w in full_signal for w in ("numb", "tingl", "weakness in", "weak arm", "weak leg", "tremor", "seizure",
-                                                  "fits", "convuls", "ঝিঁঝিঁ", "অবশ", "झुनझुनी", "सुन्न", "दौरा"))
+        is_neuro = cue("numb", "tingl", "weakness in", "weak arm", "weak leg", "tremor", "seizure",
+                                                  "fits", "convuls", "ঝিঁঝিঁ", "অবশ", "झुनझुनी", "सुन्न", "दौरा")
         if is_neuro:
             if not re.search(r"one side|both side|left|right|both hands|both feet|একপাশ|দুই পাশ|বাঁ|ডান|एक तरफ|दोनों", answered_text):
                 candidates.append(InterviewGap(
@@ -358,10 +430,47 @@ class AdaptiveClinicalInterviewEngine:
                     hi="यह पहली बार कब शुरू हुआ, और क्या यह कुछ मिनटों में अचानक हुआ या दिनों-हफ़्तों में धीरे-धीरे?",
                 ))
 
+        # Trouble swallowing (dysphagia): its own questions. Words like "stomach" in "the food doesn't reach my
+        # stomach" must not turn it into a stomach-ache interview.
+        is_dysphagia = "difficulty swallowing" in pos_set
+        if is_dysphagia:
+            if not re.search(r"weight|blood|worse|ওজন|রক্ত|वज़न|वजन|खून", answered_text):
+                candidates.append(InterviewGap(
+                    key="rf_dysphagia_alarm",
+                    dimension="associated",
+                    priority=1,
+                    reason="Trouble swallowing with weight loss, bleeding or steady worsening needs a prompt specialist check",
+                    en="Along with the trouble swallowing, have you lost weight without trying, vomited blood, or is it getting steadily worse?",
+                    bn="গিলতে কষ্টের সাথে কি না চাইতেই ওজন কমে যাচ্ছে, বমির সাথে রক্ত এসেছে, বা দিন দিন বাড়ছে?",
+                    hi="निगलने में दिक्कत के साथ क्या बिना कोशिश के वज़न घट रहा है, उल्टी में खून आया है, या यह दिन-ब-दिन बढ़ रही है?",
+                ))
+            if not re.search(r"solid|liquid|both|water|শক্ত|তরল|দুটোই|ठोस|पानी|दोनों", answered_text):
+                candidates.append(InterviewGap(
+                    key="dysphagia_solids_liquids",
+                    dimension="character",
+                    priority=2,
+                    reason="Solids-only vs solids-and-liquids, and throat vs chest, separate a narrowing from a muscle or nerve cause",
+                    en="Is it harder to swallow solid food, liquids, or both, and do you feel it sticking in your throat or lower down in your chest?",
+                    bn="শক্ত খাবার, তরল, নাকি দুটোই গিলতে কষ্ট হয়, আর খাবারটা কি গলায় আটকায় নাকি বুকের নিচের দিকে?",
+                    hi="ठोस खाना, पानी जैसी चीज़ें या दोनों निगलने में दिक्कत होती है, और खाना गले में अटकता है या सीने में नीचे की तरफ़?",
+                ))
+            if not re.search(r"hurt|pain|cough|chok|ব্যথা|কাশি|বিষম|दर्द|खांसी", answered_text):
+                candidates.append(InterviewGap(
+                    key="dysphagia_pain_choke",
+                    dimension="associated",
+                    priority=3,
+                    reason="Pain on swallowing suggests infection or inflammation; coughing or choking while eating suggests food going the wrong way",
+                    en="Does it hurt when you swallow, or do you cough or choke while eating or drinking?",
+                    bn="গেলার সময় কি ব্যথা হয়, বা খাওয়া বা জল খাওয়ার সময় কাশি বা বিষম লাগে?",
+                    hi="क्या निगलते समय दर्द होता है, या खाते-पीते समय खांसी आती है या गला अटकता है?",
+                ))
+
         # GI / Abdominal pain / Acidity / Diarrhea / Nausea / Vomiting
-        is_gi = any(s in pos_set for s in ("abdominal pain", "nausea", "vomiting", "diarrhea", "acidity", "constipation")) or any(
-            w in full_signal for w in ("stomach", "belly", "abdom", "acidity", "heartburn", "bloat", "stool", "pet", "পেট", "অম্বল", "पेट")
-        )
+        gi_syms = {s for s in ("abdominal pain", "nausea", "vomiting", "diarrhea", "acidity", "constipation") if s in pos_set}
+        gi_cue = cue("stomach", "belly", "abdom", "acidity", "heartburn", "bloat", "stool", "pet", "পেট", "অম্বল", "पेट")
+        is_gi = bool(gi_syms) or (gi_cue and not is_dysphagia)
+        # Where in the belly only fits pain or discomfort there, not vomiting or loose motions alone
+        belly_pain = bool(gi_syms & {"abdominal pain", "acidity"}) or (not gi_syms and is_gi)
         if is_gi:
             if not re.search(r"blood|black stool|keep water|unable to drink|রক্ত|কালো পায়খানা|खून", answered_text):
                 candidates.append(InterviewGap(
@@ -373,7 +482,7 @@ class AdaptiveClinicalInterviewEngine:
                     bn="বমি বা পায়খানার সাথে কি রক্ত বা কালো পায়খানা হয়েছে, বা জল খেলেও কি উঠে যাচ্ছে?",
                     hi="क्या उल्टी में खून या काला मल आया है, या पानी पीने पर भी उल्टी हो रही है?",
                 ))
-            if not re.search(r"upper|lower|right|left|after eat|empty stomach|meal|খাওয়ার পর|খালি পেটে|खाने के", answered_text):
+            if belly_pain and not re.search(r"upper|lower|right|left|after eat|empty stomach|meal|খাওয়ার পর|খালি পেটে|खाने के", answered_text):
                 candidates.append(InterviewGap(
                     key="gi_location_meals",
                     dimension="aggravating",
@@ -381,11 +490,46 @@ class AdaptiveClinicalInterviewEngine:
                     reason="Narrow GI etiology by abdominal location and relationship to meals",
                     en="Where exactly is the discomfort (upper or lower belly), and does eating make it better or worse?",
                     bn="পেটের ঠিক কোন অংশে ব্যথা বা অস্বস্তি হচ্ছে, এবং খাওয়ার পর কি এটি বাড়ে না কমে?",
-                    hi="पेट के किस हिस्से में दर्द है (ऊपर या नीचे), और खाना खाने से यह बढ़ता है या कम होता है?",
+                    hi="पेट के किस हिस्से में दर्द या तकलीफ़ है (ऊपर या नीचे), और खाना खाने से यह बढ़ती है या कम होती है?",
+                ))
+            vom, loose = "vomiting" in gi_syms, "diarrhea" in gi_syms
+            if (vom or loose) and not re.search(r"times|once|twice|\bbar\b|বার|बार", answered_text):
+                if vom and loose:
+                    en, bn, hi = (
+                        "How many times have you vomited or had loose motions since this started, and are you passing urine as usual?",
+                        "শুরু হওয়ার পর থেকে কতবার বমি বা পাতলা পায়খানা হয়েছে, আর প্রস্রাব কি স্বাভাবিকভাবে হচ্ছে?",
+                        "शुरू होने के बाद से कितनी बार उल्टी या दस्त हुए हैं, और क्या पेशाब ठीक से हो रहा है?")
+                elif vom:
+                    en, bn, hi = (
+                        "How many times have you vomited since this started, and are you passing urine as usual?",
+                        "শুরু হওয়ার পর থেকে কতবার বমি হয়েছে, আর প্রস্রাব কি স্বাভাবিকভাবে হচ্ছে?",
+                        "शुरू होने के बाद से कितनी बार उल्टी हुई है, और क्या पेशाब ठीक से हो रहा है?")
+                else:
+                    en, bn, hi = (
+                        "How many loose motions have there been since this started, and are you passing urine as usual?",
+                        "শুরু হওয়ার পর থেকে কতবার পাতলা পায়খানা হয়েছে, আর প্রস্রাব কি স্বাভাবিকভাবে হচ্ছে?",
+                        "शुरू होने के बाद से कितनी बार दस्त हुए हैं, और क्या पेशाब ठीक से हो रहा है?")
+                candidates.append(InterviewGap(
+                    key="gi_frequency_fluids",
+                    dimension="frequency",
+                    priority=2,
+                    reason="How often, and whether urine is passed as usual, shows how much fluid is being lost",
+                    en=en, bn=bn, hi=hi,
+                ))
+            if gi_syms == {"nausea"} and not belly_pain and not re.search(
+                    r"come and go|all the time|after eat|meal|আসে|সবসময়|খাওয়ার পর|हर समय|खाने के", answered_text):
+                candidates.append(InterviewGap(
+                    key="gi_nausea_pattern",
+                    dimension="frequency",
+                    priority=2,
+                    reason="Constant vs on-and-off nausea, and its link to meals, narrows the cause",
+                    en="Does the nausea come and go or stay all the time, and is it worse after eating?",
+                    bn="বমি বমি ভাব কি আসে-যায় নাকি সবসময় থাকে, আর খাওয়ার পর কি বাড়ে?",
+                    hi="जी मिचलाना आता-जाता है या हर समय रहता है, और क्या खाने के बाद बढ़ता है?",
                 ))
 
         # Skin / Rash
-        if "rash" in pos_set or any(w in full_signal for w in ("rash", "itch", "hives", "চুলকানি", "ফুসকুড়ি", "खुजली")):
+        if "rash" in pos_set or cue("rash", "itch", "hives", "চুলকানি", "ফুসকুড়ি", "खुजली"):
             if not re.search(r"new medicine|soap|food|spread|fever|বিস্তার|নতুন ওষুধ|दवा", answered_text):
                 candidates.append(InterviewGap(
                     key="skin_trigger_spread",
@@ -398,7 +542,7 @@ class AdaptiveClinicalInterviewEngine:
                 ))
 
         # Musculoskeletal / Back / Joint pain
-        if "body ache" in pos_set or any(w in full_signal for w in ("back pain", "neck pain", "knee pain", "joint pain", "কোমর", "হাঁটু", "कमर")):
+        if "body ache" in pos_set or cue("back pain", "neck pain", "knee pain", "joint pain", "কোমর", "হাঁটু", "कमर"):
             if not re.search(r"fall|injury|lift|numb|tingl|leg|swell|পড়ে|ঝিঁঝিঁ|ফোলা|सुन्न", answered_text):
                 candidates.append(InterviewGap(
                     key="msk_trauma_radiation",
@@ -412,6 +556,9 @@ class AdaptiveClinicalInterviewEngine:
 
         # Generic clinical completeness dimensions (ONLY when genuinely missing and clinically relevant)
         has_signal = bool(pos_set or mem.discrepancies or is_symptom_turn)
+        # The general questions name the complaint ("When did the trouble swallowing start?") when it is one or two
+        # named symptoms, so they read as a follow-up to what the patient said rather than a form.
+        lbl_en, lbl_bn, lbl_hi = (_complaint_label(pos_list, lg) for lg in ("en", "bn", "hi"))
         has_dur = any(s.duration or (s.temporal and not s.temporal.is_temporal_uncertain) for s in extraction.symptoms) or any(
             s.get("duration") or s.get("onset") for s in all_syms
         )
@@ -421,9 +568,12 @@ class AdaptiveClinicalInterviewEngine:
                 dimension="duration",
                 priority=2,
                 reason="Onset / duration of current complaint is not yet clear",
-                en="Roughly when did this problem first start, and was it sudden or gradual?",
-                bn="এই সমস্যাটি মোটামুটি কবে থেকে শুরু হয়েছে — হঠাৎ শুরু হয়েছে নাকি ধীরে ধীরে?",
-                hi="यह समस्या लगभग कब से शुरू हुई, और अचानक हुई या धीरे-धीरे?",
+                en=f"Roughly when did the {lbl_en} first start, and was it sudden or gradual?" if lbl_en
+                else "Roughly when did this problem first start, and was it sudden or gradual?",
+                bn=f"{lbl_bn} মোটামুটি কবে থেকে শুরু হয়েছে — হঠাৎ শুরু হয়েছে নাকি ধীরে ধীরে?" if lbl_bn
+                else "এই সমস্যাটি মোটামুটি কবে থেকে শুরু হয়েছে — হঠাৎ শুরু হয়েছে নাকি ধীরে ধীরে?",
+                hi=f"{lbl_hi} की शिकायत लगभग कब से है, और यह अचानक शुरू हुई या धीरे-धीरे?" if lbl_hi
+                else "यह समस्या लगभग कब से शुरू हुई, और अचानक हुई या धीरे-धीरे?",
             ))
 
         has_sev = any(s.severity != "unknown" or s.functional_impact for s in extraction.symptoms) or any(
@@ -435,9 +585,12 @@ class AdaptiveClinicalInterviewEngine:
                 dimension="severity",
                 priority=3,
                 reason="Assess symptom severity & functional impairment",
-                en="How much does this bother your normal daily work or walking right now?",
-                bn="এটি এখন আপনার রোজকার কাজকর্ম বা হাঁটাচলায় কতটা অসুবিধা করছে?",
-                hi="अभी यह तकलीफ़ आपके रोज़मर्रा के काम या चलने-फिरने में कितनी रुकावट डाल रही है?",
+                en=f"How much {'are' if ' and ' in lbl_en else 'is'} the {lbl_en} getting in the way of daily work, eating or sleep right now?" if lbl_en
+                else "How much does this bother your normal daily work or walking right now?",
+                bn=f"{lbl_bn} এখন রোজকার কাজকর্ম, খাওয়া বা ঘুমে কতটা অসুবিধা করছে?" if lbl_bn
+                else "এটি এখন আপনার রোজকার কাজকর্ম বা হাঁটাচলায় কতটা অসুবিধা করছে?",
+                hi=f"अभी {lbl_hi} की शिकायत से रोज़मर्रा के काम, खाने या नींद में कितनी रुकावट आ रही है?" if lbl_hi
+                else "अभी यह तकलीफ़ आपके रोज़मर्रा के काम या चलने-फिरने में कितनी रुकावट डाल रही है?",
             ))
 
         if mem.unidentified_meds or any(m.unidentified for m in extraction.medications):
@@ -479,9 +632,12 @@ class AdaptiveClinicalInterviewEngine:
                 dimension="prev_episodes",
                 priority=4,
                 reason="Check whether patient experienced similar episodes previously",
-                en="Have you ever had a similar spell like this in the past, or is this the first time?",
-                bn="আপনার কি আগে কখনো এমন হয়েছে, নাকি এই প্রথমবার হলো?",
-                hi="क्या आपको पहले भी कभी ऐसी दिक्कत हुई है, या यह पहली बार है?",
+                en=f"Have you had {lbl_en} like this before, or is this the first time?" if lbl_en
+                else "Have you ever had a similar spell like this in the past, or is this the first time?",
+                bn=f"আপনার কি আগে কখনো এমন {lbl_bn} হয়েছে, নাকি এই প্রথমবার হলো?" if lbl_bn
+                else "আপনার কি আগে কখনো এমন হয়েছে, নাকি এই প্রথমবার হলো?",
+                hi=f"क्या पहले भी कभी {lbl_hi} की ऐसी शिकायत हुई है, या यह पहली बार है?" if lbl_hi
+                else "क्या आपको पहले भी कभी ऐसी दिक्कत हुई है, या यह पहली बार है?",
             ))
 
         # Profile & Third-Party Subject gap-filling (prioritized early in the consultation)
@@ -490,6 +646,11 @@ class AdaptiveClinicalInterviewEngine:
         if not subj.get("is_third_party"):
             subj = detect_subject_relation(answered_text)
         demo = mem.long_term.get("demographics", {})
+        # Who the questions are about: the person they are asking for, or the patient's own profile
+        if subj.get("is_third_party"):
+            who_age, who_female = subj.get("age"), str(subj.get("gender") or "") == "female"
+        else:
+            who_age, who_female = _age_years(demo.get("dob")), _is_female(demo.get("sex"))
         if subj.get("is_third_party"):
             rel = str(subj.get("relation") or "family member")
             if subj.get("age") is None and "subject_gap_age" not in already_keys:
@@ -568,7 +729,7 @@ class AdaptiveClinicalInterviewEngine:
                     bn="আপনি কি এখন নিয়মিত কোনো ওষুধ খান — যেমন প্রেসার, সুগার বা ব্যথার ওষুধ?",
                     hi="क्या आप अभी नियमित रूप से कोई दवा लेते हैं — जैसे बीपी, शुगर या दर्द की गोली?",
                 ))
-            if is_resp and not demo.get("smoking") and "profile_gap_smoking" not in already_keys:
+            if is_resp and not demo.get("smoking") and "profile_gap_smoking" not in already_keys and not (who_age is not None and who_age < 15):
                 candidates.append(InterviewGap(
                     key="profile_gap_smoking",
                     dimension="profile_gap",
@@ -578,6 +739,24 @@ class AdaptiveClinicalInterviewEngine:
                     bn="আপনি কি বর্তমানে ধূমপান বা তামাক ব্যবহার করেন, বা আগে করতেন?",
                     hi="क्या आप अभी धूम्रपान या तंबाकू का सेवन करते हैं, या पहले करते थे?",
                 ))
+
+        # A woman of childbearing age with belly pain, vomiting or nausea: pregnancy changes what it could be and
+        # which medicines are safe. Asked only when age and sex are known, never guessed.
+        if who_female and who_age is not None and 12 <= who_age <= 50 and gi_syms & {"abdominal pain", "vomiting", "nausea"} \
+                and not re.search(r"pregnan|period|গর্ভ|মাসিক|गर्भ|पीरियड|माहवारी", answered_text):
+            rel = str(subj.get("relation") or "") if subj.get("is_third_party") else ""
+            candidates.append(InterviewGap(
+                key="pregnancy_possible",
+                dimension="pmh",
+                priority=2,
+                reason="Possible pregnancy changes the likely causes of belly pain or vomiting and which medicines are safe",
+                en=f"Is there any chance your {rel} could be pregnant, or is their period late?" if rel
+                else "Is there any chance you could be pregnant, or is your period late?",
+                bn=f"আপনার {rel} কি গর্ভবতী হতে পারেন, বা মাসিক কি দেরিতে হয়েছে?" if rel
+                else "আপনি কি গর্ভবতী হতে পারেন, বা মাসিক কি দেরিতে হয়েছে?",
+                hi=f"क्या आपके {rel} के गर्भवती होने की कोई संभावना है, या पीरियड देर से आया है?" if rel
+                else "क्या आपके गर्भवती होने की कोई संभावना है, या पीरियड देर से आया है?",
+            ))
 
         # Soft cap of 5 questions minimum before confidence-based stopping; hard cap of 15 questions.
         MIN_QUESTIONS_SOFT = 5

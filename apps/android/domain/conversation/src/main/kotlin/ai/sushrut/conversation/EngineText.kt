@@ -30,6 +30,7 @@ internal object EngineText {
         "palpitations" to listOf("palpitations", "বুক ধড়ফড়", "धड़कन तेज़"),
         "sore throat" to listOf("sore throat", "গলা ব্যথা", "गले में खराश"),
         "burning urination" to listOf("burning urination", "প্রস্রাবে জ্বালা", "पेशाब में जलन"),
+        "difficulty swallowing" to listOf("trouble swallowing", "গিলতে কষ্ট", "निगलने में दिक्कत"),
     )
 
     fun symptom(name: String, lang: String): String =

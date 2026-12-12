@@ -563,6 +563,7 @@ object ConsultationEngine {
         activeSymptomsHaveSeverity = all.symptoms.any { it.severity != "unknown" || it.functionalImpact != null },
         knownMedications = p.medications, knownConditions = p.conditions,
         profileAge = p.ageYears != null, profileSex = p.sex != null, profileName = p.name != null, profileSmoking = p.smoking != null,
+        ageYears = p.ageYears, sex = p.sex,
     )
 
     private fun toHistory(turns: List<ChatTurn>) = turns.map { t ->
