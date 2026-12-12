@@ -566,4 +566,12 @@
     <string name="diagnose_medium">মজলীয়া · ১০</string>
     <string name="diagnose_long">দীঘল · ১৫</string>
     <string name="settings_diagnose_note">সিদ্ধান্ত দিয়াৰ আগতে মই কিমান প্ৰশ্ন সুধিম। চুটিটো সোনকালে হয়; দীঘলটোৱে অধিক কাৰণ পৰীক্ষা কৰে। স্পষ্ট ক্ষেত্ৰত অলপ আগতেও শেষ হ\'ব পাৰে।</string>
+    <string name="scan_matched">মিলিল: %1$s</string>
+    <string name="scan_which">এইটো কোনটো ঔষধ? আপোনাৰ পাতত ছপা ঔষধটো বাছক।</string>
+    <string name="scan_none_of_these">এইবোৰৰ এটাও নহয়</string>
+    <string name="scan_not_in_list">এই ঔষধ এতিয়াও তালিকাত নাই, সেয়ে যেনেকৈ লিখা আছে তেনেকৈয়ে ৰখা হৈছে</string>
+    <string name="scan_check_implausible">এই সংখ্যাটো এই পৰীক্ষাৰ বাবে শুদ্ধ হ\'ব নোৱাৰে, হয়তো ভুলকৈ পঢ়া হৈছে। টিপি ৰিপ\'ৰ্টৰ সৈতে মিলাওক।</string>
+    <string name="scan_check_unit">এই সংখ্যাটো এই পৰীক্ষাৰ আন এটা এককত মিলে। টিপি সংখ্যা আৰু একক পৰীক্ষা কৰক।</string>
+    <string name="scan_check_indices">ইয়াত হিম\'গ্লবিন, PCV আৰু ৰঙা কোষৰ মানবোৰ ইটোৱে সিটোৰ সৈতে নিমিলে। অনুগ্ৰহ কৰি পৰীক্ষা কৰক।</string>
+    <string name="scan_check_differential" formatted="false">বগা কোষৰ শতাংশবোৰ যোগ কৰিলে প্ৰায় 100% নহয়। অনুগ্ৰহ কৰি প্ৰতিটো পৰীক্ষা কৰক।</string>
 </resources>

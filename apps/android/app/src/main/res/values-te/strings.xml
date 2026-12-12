@@ -566,4 +566,12 @@
     <string name="diagnose_medium">మధ్యస్థ · 10</string>
     <string name="diagnose_long">పొడవు · 15</string>
     <string name="settings_diagnose_note">ముగింపు చెప్పే ముందు నేను ఎన్ని ప్రశ్నలు అడగాలి. చిన్నది త్వరగా అవుతుంది; పొడవైనది ఎక్కువ కారణాలను పరిశీలిస్తుంది. స్పష్టమైన సందర్భంలో కొంచెం ముందే ముగియవచ్చు.</string>
+    <string name="scan_matched">సరిపోలింది: %1$s</string>
+    <string name="scan_which">ఇది ఏ మందు? మీ స్ట్రిప్‌పై ముద్రించినదాన్ని ఎంచుకోండి.</string>
+    <string name="scan_none_of_these">వీటిలో ఏదీ కాదు</string>
+    <string name="scan_not_in_list">ఈ మందు ఇంకా జాబితాలో లేదు, కాబట్టి రాసినట్టే ఉంచాము</string>
+    <string name="scan_check_implausible">ఈ సంఖ్య ఈ పరీక్షకు సరైనది కాకపోవచ్చు, తప్పుగా చదివి ఉండవచ్చు. నొక్కి నివేదికతో పోల్చండి.</string>
+    <string name="scan_check_unit">ఈ సంఖ్య ఈ పరీక్ష యొక్క వేరే యూనిట్‌లో సరిపోతుంది. నొక్కి సంఖ్య మరియు యూనిట్‌ను తనిఖీ చేయండి.</string>
+    <string name="scan_check_indices">ఇక్కడ హిమోగ్లోబిన్, PCV మరియు ఎర్ర కణాల విలువలు ఒకదానితో ఒకటి సరిపోలడం లేదు. దయచేసి తనిఖీ చేయండి.</string>
+    <string name="scan_check_differential" formatted="false">తెల్ల కణాల శాతాలను కలిపితే దాదాపు 100% రావడం లేదు. దయచేసి ప్రతి ఒక్కటీ తనిఖీ చేయండి.</string>
 </resources>

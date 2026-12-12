@@ -566,4 +566,12 @@
     <string name="diagnose_medium">ਦਰਮਿਆਨਾ · 10</string>
     <string name="diagnose_long">ਲੰਮਾ · 15</string>
     <string name="settings_diagnose_note">ਨਤੀਜਾ ਦੱਸਣ ਤੋਂ ਪਹਿਲਾਂ ਮੈਂ ਕਿੰਨੇ ਸਵਾਲ ਪੁੱਛਾਂ। ਛੋਟਾ ਜਲਦੀ ਹੁੰਦਾ ਹੈ; ਲੰਮਾ ਹੋਰ ਕਾਰਨਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਸਾਫ਼ ਮਾਮਲੇ ਵਿੱਚ ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ ਵੀ ਖ਼ਤਮ ਹੋ ਸਕਦਾ ਹੈ।</string>
+    <string name="scan_matched">ਮੇਲ: %1$s</string>
+    <string name="scan_which">ਇਹ ਕਿਹੜੀ ਦਵਾਈ ਹੈ? ਆਪਣੀ ਪੱਤੀ ਉੱਤੇ ਛਪੀ ਦਵਾਈ ਚੁਣੋ।</string>
+    <string name="scan_none_of_these">ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੋਈ ਨਹੀਂ</string>
+    <string name="scan_not_in_list">ਇਹ ਦਵਾਈ ਅਜੇ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਜਿਵੇਂ ਲਿਖੀ ਹੈ ਉਵੇਂ ਰੱਖੀ ਗਈ ਹੈ</string>
+    <string name="scan_check_implausible">ਇਹ ਗਿਣਤੀ ਇਸ ਜਾਂਚ ਲਈ ਸਹੀ ਨਹੀਂ ਹੋ ਸਕਦੀ, ਸ਼ਾਇਦ ਗਲਤ ਪੜ੍ਹੀ ਗਈ ਹੈ। ਟੈਪ ਕਰਕੇ ਰਿਪੋਰਟ ਨਾਲ ਮਿਲਾਓ।</string>
+    <string name="scan_check_unit">ਇਹ ਗਿਣਤੀ ਇਸ ਜਾਂਚ ਦੀ ਕਿਸੇ ਹੋਰ ਇਕਾਈ ਵਿੱਚ ਠੀਕ ਬੈਠਦੀ ਹੈ। ਟੈਪ ਕਰਕੇ ਗਿਣਤੀ ਅਤੇ ਇਕਾਈ ਜਾਂਚੋ।</string>
+    <string name="scan_check_indices">ਇੱਥੇ ਹੀਮੋਗਲੋਬਿਨ, PCV ਅਤੇ ਲਾਲ ਸੈੱਲਾਂ ਦੇ ਮੁੱਲ ਆਪਸ ਵਿੱਚ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ। ਕਿਰਪਾ ਕਰਕੇ ਜਾਂਚੋ।</string>
+    <string name="scan_check_differential" formatted="false">ਚਿੱਟੇ ਸੈੱਲਾਂ ਦੇ ਪ੍ਰਤੀਸ਼ਤ ਜੋੜਨ ਤੇ ਲਗਭਗ 100% ਨਹੀਂ ਬਣਦੇ। ਕਿਰਪਾ ਕਰਕੇ ਹਰ ਇੱਕ ਜਾਂਚੋ।</string>
 </resources>

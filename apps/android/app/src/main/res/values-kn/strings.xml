@@ -566,4 +566,12 @@
     <string name="diagnose_medium">ಮಧ್ಯಮ · 10</string>
     <string name="diagnose_long">ದೀರ್ಘ · 15</string>
     <string name="settings_diagnose_note">ತೀರ್ಮಾನ ಹೇಳುವ ಮೊದಲು ನಾನು ಎಷ್ಟು ಪ್ರಶ್ನೆ ಕೇಳಬೇಕು. ಚಿಕ್ಕದು ಬೇಗ ಮುಗಿಯುತ್ತದೆ; ದೀರ್ಘವಾದದ್ದು ಹೆಚ್ಚು ಕಾರಣಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಸ್ಪಷ್ಟ ಸಂದರ್ಭದಲ್ಲಿ ಸ್ವಲ್ಪ ಬೇಗ ಮುಗಿಯಬಹುದು.</string>
+    <string name="scan_matched">ಹೊಂದಿಕೆ: %1$s</string>
+    <string name="scan_which">ಇದು ಯಾವ ಔಷಧಿ? ನಿಮ್ಮ ಪಟ್ಟಿಯ ಮೇಲೆ ಮುದ್ರಿತವಾದದ್ದನ್ನು ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="scan_none_of_these">ಇವುಗಳಲ್ಲಿ ಯಾವುದೂ ಅಲ್ಲ</string>
+    <string name="scan_not_in_list">ಈ ಔಷಧಿ ಇನ್ನೂ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಬರೆದಂತೆಯೇ ಉಳಿಸಲಾಗಿದೆ</string>
+    <string name="scan_check_implausible">ಈ ಸಂಖ್ಯೆ ಈ ಪರೀಕ್ಷೆಗೆ ಸರಿಯಾಗಿರಲು ಸಾಧ್ಯವಿಲ್ಲ, ತಪ್ಪಾಗಿ ಓದಿರಬಹುದು. ಟ್ಯಾಪ್ ಮಾಡಿ ವರದಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ.</string>
+    <string name="scan_check_unit">ಈ ಸಂಖ್ಯೆ ಈ ಪರೀಕ್ಷೆಯ ಬೇರೆ ಘಟಕದಲ್ಲಿ ಹೊಂದುತ್ತದೆ. ಟ್ಯಾಪ್ ಮಾಡಿ ಸಂಖ್ಯೆ ಮತ್ತು ಘಟಕವನ್ನು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="scan_check_indices">ಇಲ್ಲಿ ಹಿಮೋಗ್ಲೋಬಿನ್, PCV ಮತ್ತು ಕೆಂಪು ಕಣಗಳ ಮೌಲ್ಯಗಳು ಒಂದಕ್ಕೊಂದು ಹೊಂದುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="scan_check_differential" formatted="false">ಬಿಳಿ ಕಣಗಳ ಶೇಕಡಾವಾರುಗಳನ್ನು ಕೂಡಿಸಿದರೆ ಸುಮಾರು 100% ಆಗುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಪ್ರತಿಯೊಂದನ್ನೂ ಪರಿಶೀಲಿಸಿ.</string>
 </resources>

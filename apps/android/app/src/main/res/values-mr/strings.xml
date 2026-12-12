@@ -566,4 +566,12 @@
     <string name="diagnose_medium">मध्यम · 10</string>
     <string name="diagnose_long">मोठे · 15</string>
     <string name="settings_diagnose_note">निष्कर्ष सांगण्यापूर्वी मी किती प्रश्न विचारावे. लहान लवकर होते; मोठे अधिक कारणे तपासते. स्पष्ट प्रकरणात थोडे आधीही संपू शकते.</string>
+    <string name="scan_matched">जुळले: %1$s</string>
+    <string name="scan_which">हे कोणते औषध आहे? तुमच्या पट्टीवर छापलेले औषध निवडा.</string>
+    <string name="scan_none_of_these">यापैकी कोणतेही नाही</string>
+    <string name="scan_not_in_list">हे औषध अजून यादीत नाही, म्हणून जसे लिहिले आहे तसेच ठेवले आहे</string>
+    <string name="scan_check_implausible">ही संख्या या तपासणीसाठी बरोबर असू शकत नाही, कदाचित चुकीची वाचली गेली. टॅप करून अहवालाशी जुळवा.</string>
+    <string name="scan_check_unit">ही संख्या या तपासणीच्या दुसऱ्या एककात बसते. टॅप करून संख्या आणि एकक तपासा.</string>
+    <string name="scan_check_indices">येथे हिमोग्लोबिन, PCV आणि लाल पेशींची मूल्ये एकमेकांशी जुळत नाहीत. कृपया तपासा.</string>
+    <string name="scan_check_differential" formatted="false">पांढऱ्या पेशींची टक्केवारी बेरीज केल्यावर सुमारे 100% होत नाही. कृपया प्रत्येक तपासा.</string>
 </resources>

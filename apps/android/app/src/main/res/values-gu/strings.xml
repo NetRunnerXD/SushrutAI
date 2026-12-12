@@ -566,4 +566,12 @@
     <string name="diagnose_medium">મધ્યમ · 10</string>
     <string name="diagnose_long">લાંબું · 15</string>
     <string name="settings_diagnose_note">નિષ્કર્ષ આપતા પહેલાં હું કેટલા પ્રશ્નો પૂછું. ટૂંકું ઝડપી છે; લાંબું વધુ કારણો તપાસે છે. સ્પષ્ટ કિસ્સામાં થોડું વહેલું પણ પૂરું થઈ શકે.</string>
+    <string name="scan_matched">મેળ: %1$s</string>
+    <string name="scan_which">આ કઈ દવા છે? તમારી પટ્ટી પર છપાયેલી દવા પસંદ કરો.</string>
+    <string name="scan_none_of_these">આમાંથી કોઈ નહીં</string>
+    <string name="scan_not_in_list">આ દવા હજુ યાદીમાં નથી, તેથી જેમ લખી છે તેમ રાખી છે</string>
+    <string name="scan_check_implausible">આ સંખ્યા આ તપાસ માટે સાચી ન હોઈ શકે, કદાચ ખોટી વંચાઈ છે. ટેપ કરીને રિપોર્ટ સાથે મેળવો.</string>
+    <string name="scan_check_unit">આ સંખ્યા આ તપાસના બીજા એકમમાં બંધબેસે છે. ટેપ કરીને સંખ્યા અને એકમ તપાસો.</string>
+    <string name="scan_check_indices">અહીં હિમોગ્લોબિન, PCV અને લાલ કોષના મૂલ્યો એકબીજા સાથે મેળ ખાતા નથી. કૃપા કરીને તપાસો.</string>
+    <string name="scan_check_differential" formatted="false">શ્વેત કોષોની ટકાવારી ઉમેરતાં લગભગ 100% થતી નથી. કૃપા કરીને દરેક તપાસો.</string>
 </resources>

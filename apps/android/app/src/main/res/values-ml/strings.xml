@@ -566,4 +566,12 @@
     <string name="diagnose_medium">ഇടത്തരം · 10</string>
     <string name="diagnose_long">നീളം · 15</string>
     <string name="settings_diagnose_note">നിഗമനം പറയുന്നതിന് മുമ്പ് ഞാൻ എത്ര ചോദ്യങ്ങൾ ചോദിക്കണം. ചെറുത് വേഗത്തിലാണ്; നീളമുള്ളത് കൂടുതൽ കാരണങ്ങൾ പരിശോധിക്കും. വ്യക്തമായ സാഹചര്യത്തിൽ അൽപ്പം നേരത്തെ തീരാം.</string>
+    <string name="scan_matched">പൊരുത്തം: %1$s</string>
+    <string name="scan_which">ഇത് ഏത് മരുന്നാണ്? നിങ്ങളുടെ സ്ട്രിപ്പിൽ അച്ചടിച്ചത് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="scan_none_of_these">ഇവയിൽ ഒന്നുമല്ല</string>
+    <string name="scan_not_in_list">ഈ മരുന്ന് ഇതുവരെ പട്ടികയിൽ ഇല്ല, അതിനാൽ എഴുതിയതുപോലെ തന്നെ സൂക്ഷിച്ചിരിക്കുന്നു</string>
+    <string name="scan_check_implausible">ഈ സംഖ്യ ഈ പരിശോധനയ്ക്ക് ശരിയാകാൻ സാധ്യതയില്ല, തെറ്റായി വായിച്ചതാകാം. ടാപ്പ് ചെയ്ത് റിപ്പോർട്ടുമായി ഒത്തുനോക്കുക.</string>
+    <string name="scan_check_unit">ഈ സംഖ്യ ഈ പരിശോധനയുടെ മറ്റൊരു യൂണിറ്റിൽ യോജിക്കുന്നു. ടാപ്പ് ചെയ്ത് സംഖ്യയും യൂണിറ്റും പരിശോധിക്കുക.</string>
+    <string name="scan_check_indices">ഇവിടെ ഹീമോഗ്ലോബിൻ, PCV, ചുവന്ന രക്താണു മൂല്യങ്ങൾ പരസ്പരം യോജിക്കുന്നില്ല. ദയവായി പരിശോധിക്കുക.</string>
+    <string name="scan_check_differential" formatted="false">വെളുത്ത രക്താണുക്കളുടെ ശതമാനങ്ങൾ കൂട്ടിയാൽ ഏകദേശം 100% വരുന്നില്ല. ദയവായി ഓരോന്നും പരിശോധിക്കുക.</string>
 </resources>
