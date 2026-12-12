@@ -36,6 +36,8 @@ For each one, copy as written:
 - timing: e.g. "after food", "before breakfast", "at night" ("" if not written)
 - duration: e.g. "5 days", "1 month", "x 10d" ("" if not written)
 - legibility: clear, partly (some letters guessed) or unclear (the name itself is uncertain)
+- other_readings: when legibility is partly or unclear, up to 2 other ways the name could be read, most likely
+  first, spelled as letters you see (do not invent a medicine to fit); [] when the name is clear
 tests: tests or investigations advised. diagnosis: the diagnosis or complaint if written.
 advice: non-medicine instructions. follow_up: when to come back, as written.
 doctor_name, clinic, date: as printed or written ("" if absent).
@@ -47,9 +49,11 @@ RX_SCHEMA = {
         "is_prescription": {"type": "BOOLEAN"},
         "medicines": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "as_written": _STR, "name": _STR, "form": _STR, "strength": _STR, "frequency": _STR, "timing": _STR,
-            "duration": _STR, "legibility": {"type": "STRING", "enum": ["clear", "partly", "unclear"]}},
+            "duration": _STR, "legibility": {"type": "STRING", "enum": ["clear", "partly", "unclear"]},
+            "other_readings": {"type": "ARRAY", "items": _STR}},
             "required": ["as_written", "name", "legibility"],
-            "propertyOrdering": ["as_written", "name", "form", "strength", "frequency", "timing", "duration", "legibility"]}},
+            "propertyOrdering": ["as_written", "name", "form", "strength", "frequency", "timing", "duration", "legibility",
+                                 "other_readings"]}},
         "tests": {"type": "ARRAY", "items": _STR}, "diagnosis": {"type": "ARRAY", "items": _STR},
         "advice": {"type": "ARRAY", "items": _STR}, "follow_up": _STR,
         "doctor_name": _STR, "clinic": _STR, "date": _STR,
@@ -80,7 +84,9 @@ def from_structured(raw: dict) -> dict:
                          and str(m.get(f)).lower() not in line.lower())
         meds.append({"line": f"{line} {extra}".strip() or name, "name": name,
                      "form": str(m.get("form") or ""), "strength": str(m.get("strength") or "").strip(),
-                     "legibility": m.get("legibility") or "clear"})
+                     "legibility": m.get("legibility") or "clear",
+                     "other_readings": [re.sub(r"\s+", " ", str(x)).strip(" .,:;-") for x in (m.get("other_readings") or [])
+                                        if str(x).strip()][:2]})
     clean = lambda xs: [str(x).strip() for x in (xs or []) if str(x).strip() and str(x).strip().lower() not in ("none", "nil", "-")]  # noqa: E731
     return {"medicines": meds[:20], "tests": clean(raw.get("tests"))[:12], "diagnosis": clean(raw.get("diagnosis"))[:6],
             "advice": clean(raw.get("advice"))[:10], "follow_up": str(raw.get("follow_up") or "").strip(),
