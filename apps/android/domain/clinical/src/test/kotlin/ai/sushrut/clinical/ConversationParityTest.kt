@@ -40,9 +40,24 @@ class ConversationParityTest {
                 val wrong = got.mapNotNull { it[1] }.filter { it in setOf("rf_chest_breath", "skin_trigger_spread", "rf_fainting") }
                 return@mapNotNull if (wrong.isEmpty()) null else "[$lang] $text\n   unrelated screen asked: $wrong"
             }
-            if (want == got || text in GoldenParityTest.KNOWN_PY_BUGS) null else "[$lang] $text\n   py=$want\n   kt=$got"
+            if (sameQuestions(want, got) || text in GoldenParityTest.KNOWN_PY_BUGS) null else "[$lang] $text\n   py=$want\n   kt=$got"
         }
         report("interview", bad, rows.size)
+    }
+
+    /**
+     * The same questions, in the same order, with the same wording and answer type. Two things are left out on
+     * purpose: how many candidates remain (the server counts only the questions it would still ask), and the
+     * server's stop. The server stops once no warning-sign or key question is left; the app keeps going until its
+     * own question budget (Diagnose depth) runs out, so after the server's stop the app may still ask background
+     * questions such as the patient's name.
+     */
+    private fun sameQuestions(want: List<List<String?>>, got: List<List<String?>>): Boolean {
+        for ((w, g) in want.zip(got)) {
+            if (w[0] == "SUFFICIENT_INFORMATION" && g[0] == "ADDITIONAL_INFORMATION_REQUIRED") return true
+            if (w.subList(0, 4) != g.subList(0, 4)) return false
+        }
+        return want.size == got.size
     }
 
     /**

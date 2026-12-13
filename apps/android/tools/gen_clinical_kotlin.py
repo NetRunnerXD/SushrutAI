@@ -270,7 +270,7 @@ def corpus() -> list[dict]:
         ("I have difficulty swallowing food, it doesn't go down to my stomach", "en"),
         ("food gets stuck in my throat when I eat", "en"), ("खाना निगलने में दिक्कत हो रही है", "hi"),
         ("খাবার গিলতে কষ্ট হচ্ছে", "bn"), ("vomiting since morning", "en"), ("loose motions since yesterday", "en"),
-        ("I have no appetite and fever", "en"), ("pain in my spine when I bend", "en"),
+        ("fever for 2 days and my appetite is low", "en"), ("pain in my spine when I bend", "en"),
     ]
     rows += [{"text": t, "lang": l, "src": "extra"} for t, l in extra]
     return rows

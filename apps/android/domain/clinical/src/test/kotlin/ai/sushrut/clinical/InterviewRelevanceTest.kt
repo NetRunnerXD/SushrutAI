@@ -76,8 +76,8 @@ class InterviewRelevanceTest {
 
     @Test
     fun `words inside other words do not start a stomach interview`() {
-        assertFalse("rf_gi_dehydration_bleed" in keys("I have no appetite and fever"))
-        assertFalse("gi_location_meals" in keys("I have no appetite and fever"))
+        assertFalse("rf_gi_dehydration_bleed" in keys("fever for 2 days and my appetite is low"))
+        assertFalse("gi_location_meals" in keys("fever for 2 days and my appetite is low"))
     }
 
     @Test

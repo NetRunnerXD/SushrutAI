@@ -362,3 +362,11 @@
 {"text": "temperature 102 F since yesterday morning", "primary": "CLARIFICATION_REQUIRED", "secondary": [], "stage": "GREETING_AND_ONBOARDING", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
 {"text": "I don't have chest pain or breathlessness, just a cough", "primary": "EMERGENCY_ASSESSMENT", "secondary": ["SYMPTOM_REPORTING"], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
 {"text": "কোনো জ্বর নেই, শুধু কাশি", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
+{"text": "I have difficulty swallowing food, it doesn't go down to my stomach", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "food gets stuck in my throat when I eat", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "खाना निगलने में दिक्कत हो रही है", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "খাবার গিলতে কষ্ট হচ্ছে", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "vomiting since morning", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "loose motions since yesterday", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "fever for 2 days and my appetite is low", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "pain in my spine when I bend", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}

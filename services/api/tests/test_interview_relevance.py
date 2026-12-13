@@ -96,10 +96,12 @@ def test_vomiting_or_loose_motions_get_how_often_not_belly_location():
 
 
 def test_words_inside_other_words_do_not_start_a_stomach_interview():
-    k = _keys("I have no appetite and fever")
+    k = _keys("fever for 2 days and my appetite is low")
     assert "rf_gi_dehydration_bleed" not in k and "gi_location_meals" not in k
-    assert not iv._any_in("pain in my spine", "spin")
-    assert iv._any_in("everything is spinning", "spin")
+    assert not iv._any_in("i have no appetite", "pet")
+    assert iv._any_in("pet me dard", "pet")
+    # "spine" is not "spinning": back pain must not start the dizziness heart-and-lung screen
+    assert "rf_chest_breath" not in _keys("pain in my spine when I bend")
 
 
 def _dob(years: int) -> str:

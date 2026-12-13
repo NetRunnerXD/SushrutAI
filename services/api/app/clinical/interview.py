@@ -212,7 +212,7 @@ class AdaptiveClinicalInterviewEngine:
             return _any_in(full_signal, *words)
 
         # --- Presentation-specific dynamic clinical pathways ---
-        is_dizz = cue("dizz", "vertigo", "spin", "head heaviness", "weakness", "malaise", "faint", "lightheaded")
+        is_dizz = cue("dizz", "vertigo", "spinning", "spins", "room spin", "head heaviness", "weakness", "malaise", "faint", "lightheaded")
         is_positional_head = cue("turn head", "turning my head", "turning head", "rolling over", "pillow", "পাশ ফিরলে", "মাথা ঘোর")
         is_orthostatic = cue("stand up", "standing", "when i stand", "might faint", "feel faint", "দাঁড়ালে", "অজ্ঞান")
 
