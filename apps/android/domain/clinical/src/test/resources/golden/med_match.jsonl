@@ -1,0 +1,33 @@
+{"_comment": "Shared golden cases for the medicine matcher. Python (services/api/tests/test_medicine_matcher.py) and Kotlin (domain/clinical MedicineMatcherGoldenTest) must give the same band and candidate ids against med_catalogue.tsv. Regenerate only on purpose, after checking each change by hand."}
+{"written": "Dolo 650", "strength": "", "form": "", "band": "accept", "ids": ["br-001"], "note": "exact brand"}
+{"written": "Doio 65O", "strength": "", "form": "", "band": "accept", "ids": ["br-001"], "note": "handwriting: l read as i, 0 read as O"}
+{"written": "Augmentm 625", "strength": "", "form": "tab", "band": "confirm", "ids": ["br-016", "br-017"], "note": "in read as m; catalogue has only the Duo and 375"}
+{"written": "Pan D", "strength": "", "form": "cap", "band": "accept", "ids": ["br-006"], "note": "single-letter suffix"}
+{"written": "Pan 40", "strength": "", "form": "", "band": "accept", "ids": ["br-005"], "note": "brand with strength"}
+{"written": "Rantac D", "strength": "", "form": "", "band": "confirm", "ids": ["br-015"], "note": "suffix not in catalogue must not link to plain Rantac"}
+{"written": "Ondem MD", "strength": "", "form": "", "band": "confirm", "ids": ["br-069"], "note": "MD suffix not in catalogue"}
+{"written": "Thyronorm 50", "strength": "", "form": "", "band": "accept", "ids": ["br-059"], "note": "mcg brand written without unit"}
+{"written": "Telma H", "strength": "", "form": "", "band": "accept", "ids": ["br-040"], "note": "suffix brand"}
+{"written": "Telma 40", "strength": "", "form": "", "band": "accept", "ids": ["br-038"], "note": ""}
+{"written": "Telmisartah", "strength": "20 mg", "form": "", "band": "accept", "ids": ["ja-008"], "note": "n read as h"}
+{"written": "Amiodipine", "strength": "5 mg", "form": "", "band": "accept", "ids": ["ja-006"], "note": "l read as i"}
+{"written": "Metformin", "strength": "500 mg", "form": "", "band": "accept", "ids": ["ja-035"], "note": "plain must not become SR"}
+{"written": "Metformin SR", "strength": "500 mg", "form": "", "band": "accept", "ids": ["ja-037"], "note": "SR written"}
+{"written": "Glycomet SR 500", "strength": "", "form": "", "band": "accept", "ids": ["br-046"], "note": ""}
+{"written": "Paracetamol", "strength": "650 mg", "form": "", "band": "accept", "ids": ["ja-002"], "note": ""}
+{"written": "Zifi 200", "strength": "", "form": "", "band": "accept", "ids": ["br-024"], "note": ""}
+{"written": "Montair LC", "strength": "", "form": "", "band": "accept", "ids": ["br-035"], "note": ""}
+{"written": "Azithral 500", "strength": "", "form": "", "band": "accept", "ids": ["br-021"], "note": ""}
+{"written": "Xyzzyplex", "strength": "", "form": "", "band": "unknown", "ids": [], "note": "not a medicine"}
+{"written": "Crocin", "strength": "", "form": "", "band": "confirm", "ids": ["br-004", "br-074"], "note": "catalogue only has Crocin Advance"}
+{"written": "Ecosprin 75", "strength": "", "form": "", "band": "accept", "ids": ["br-052"], "note": ""}
+{"written": "Calpol", "strength": "500 mg", "form": "syrup", "band": "confirm", "ids": ["br-002", "br-003"], "note": "form differs"}
+{"written": "Atorva 10", "strength": "", "form": "", "band": "accept", "ids": ["br-054"], "note": ""}
+{"written": "Glycomet GP 1", "strength": "", "form": "", "band": "accept", "ids": ["br-047"], "note": "two-letter suffix plus strength"}
+{"written": "Combiflam", "strength": "", "form": "", "band": "accept", "ids": ["br-076"], "note": ""}
+{"written": "Allegra 120", "strength": "", "form": "", "band": "accept", "ids": ["br-031"], "note": ""}
+{"written": "Volini", "strength": "", "form": "gel", "band": "unknown", "ids": [], "note": "not in catalogue"}
+{"written": "Paracetamol", "strength": "500 mg", "form": "", "band": "accept", "ids": ["ja-001"], "note": "strength must match"}
+{"written": "Paracetamol", "strength": "", "form": "", "band": "confirm", "ids": ["ja-003", "ja-001", "ja-002"], "note": "made in more than one strength, none written"}
+{"written": "Azithral", "strength": "", "form": "", "band": "confirm", "ids": ["br-022", "br-021"], "note": ""}
+{"written": "Shelcal 500", "strength": "", "form": "", "band": "accept", "ids": ["br-061"], "note": ""}

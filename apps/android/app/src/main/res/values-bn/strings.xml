@@ -570,4 +570,8 @@
     <string name="card_n_foods">%1$dটি জিনিস</string>
     <string name="settings_debug_log">ডিবাগ লগ</string>
     <string name="settings_debug_log_body">সমস্যা খুঁজতে প্রতিটি বার্তা ও পরামর্শের অবস্থা ফোনের লগে লেখে। বন্ধ করলে সংরক্ষিত লগ মুছে যায়।</string>
+    <string name="scan_matched">মিলেছে: %1$s</string>
+    <string name="scan_which">এটি কোন ওষুধ? আপনার স্ট্রিপে ছাপা ওষুধটি বেছে নিন।</string>
+    <string name="scan_none_of_these">এগুলোর কোনোটিই নয়</string>
+    <string name="scan_not_in_list">ওষুধটি এখনও তালিকায় নেই, তাই যেমন লেখা আছে তেমনই রাখা হয়েছে</string>
 </resources>

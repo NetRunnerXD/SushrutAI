@@ -296,6 +296,18 @@ class ServerAiProvider(
         }
     }
 
+    /** The catalogue in the matcher's TSV format (GET /medicines/match-index), for [MedicineCatalogue]. */
+    suspend fun medicineIndex(): ServerResult<String> = withContext(Dispatchers.IO) {
+        try {
+            http.newCall(Request.Builder().url(url("medicines/match-index")).get().build()).execute().use { r ->
+                if (!r.isSuccessful) throw ServerError("HTTP ${r.code}")
+                ServerResult.Ok(r.body?.string().orEmpty())
+            }
+        } catch (e: Exception) {
+            ServerResult.Failed(failure(e).detail)
+        }
+    }
+
     suspend fun searchMedicines(q: String) = getJson("medicines/search", mapOf("q" to q), ServerParsing::search)
     suspend fun alternatives(id: String) = getJson("medicines/$id/alternatives", emptyMap(), ServerParsing::alternatives)
 

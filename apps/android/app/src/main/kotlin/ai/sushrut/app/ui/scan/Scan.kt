@@ -318,6 +318,22 @@ private fun PrescriptionReview(record: HealthRecord, p: PrescriptionReading, all
                 return@SushrutCard
             }
             if (d.med.unsure) Text(stringResource(R.string.scan_unsure), style = Sushrut.type.labelLarge, color = c.warn)
+            // the medicine matcher: linked, a few to pick from, or not in the list (the written name is kept as is)
+            if (d.med.matchedName.isNotBlank())
+                Text(stringResource(R.string.scan_matched, d.med.matchedName), style = Sushrut.type.bodyMedium, color = c.textMuted)
+            else if (d.med.matchBand == "unknown")
+                Text(stringResource(R.string.scan_not_in_list), style = Sushrut.type.bodyMedium, color = c.textMuted)
+            if (d.med.matchBand == "confirm" && d.med.choices.isNotEmpty()) {
+                Text(stringResource(R.string.scan_which), style = Sushrut.type.bodyMedium, color = c.text)
+                d.med.choices.forEach { choice ->
+                    TextButton(onClick = { drafts[i] = d.copy(med = d.med.copy(matchedName = choice, matchBand = "picked")) }) {
+                        Text(choice, style = Sushrut.type.labelLarge, color = c.accent)
+                    }
+                }
+                TextButton(onClick = { drafts[i] = d.copy(med = d.med.copy(matchBand = "declined")) }) {
+                    Text(stringResource(R.string.scan_none_of_these), style = Sushrut.type.labelLarge, color = c.textMuted)
+                }
+            }
             Field(d.med.name, { drafts[i] = d.copy(med = d.med.copy(name = it)) }, stringResource(R.string.med_name))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Field(d.med.strength, { drafts[i] = d.copy(med = d.med.copy(strength = it)) }, stringResource(R.string.scan_strength), Modifier.weight(1f))
