@@ -566,4 +566,6 @@
     <string name="diagnose_medium">நடுத்தரம் · 10</string>
     <string name="diagnose_long">விரிவு · 15</string>
     <string name="settings_diagnose_note">முடிவைச் சொல்லும் முன் நான் எத்தனை கேள்விகள் கேட்க வேண்டும். சுருக்கம் விரைவானது; விரிவு அதிக காரணங்களைச் சரிபார்க்கும். தெளிவான நிலையில் சற்று முன்பே முடியலாம்.</string>
+    <string name="settings_debug_log">பிழைதிருத்தப் பதிவு</string>
+    <string name="settings_debug_log_body">சிக்கலைக் கண்டறிய ஒவ்வொரு செய்தியையும் ஆலோசனையின் நிலையையும் தொலைபேசிப் பதிவில் எழுதுகிறது. அணைத்தால் சேமித்த பதிவுகள் நீக்கப்படும்.</string>
 </resources>

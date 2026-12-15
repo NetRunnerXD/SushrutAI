@@ -337,7 +337,7 @@
 {"text": "pet mein gas aur bloating rehti hai, kya karu?", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
 {"text": "I feel anxious and my heart races before exams. Any advice?", "primary": "GENERAL_HEALTH_QUERY", "secondary": [], "stage": "GREETING_AND_ONBOARDING", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
 {"text": "I gained 8 kg this year. How can I lose weight safely?", "primary": "GENERAL_HEALTH_QUERY", "secondary": [], "stage": "GREETING_AND_ONBOARDING", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
-{"text": "I am 8 weeks pregnant and feel nauseous every morning. What can help?", "primary": "PATIENT_HISTORY", "secondary": [], "stage": "MEDICAL_HISTORY_COLLECTION", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
+{"text": "I am 8 weeks pregnant and feel nauseous every morning. What can help?", "primary": "SYMPTOM_REPORTING", "secondary": ["PATIENT_HISTORY"], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
 {"text": "There is dengue in my area and I have fever. What should I watch for?", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
 {"text": "मुझे बार-बार आधे सिर में दर्द होता है, क्या करूँ?", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_QUESTION", "safety": "ROUTINE"}
 {"text": "আমার কয়েকদিন ধরে মাথা ঘুরছে।", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}

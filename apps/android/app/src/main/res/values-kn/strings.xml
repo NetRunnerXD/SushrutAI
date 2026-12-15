@@ -566,4 +566,6 @@
     <string name="diagnose_medium">ಮಧ್ಯಮ · 10</string>
     <string name="diagnose_long">ದೀರ್ಘ · 15</string>
     <string name="settings_diagnose_note">ತೀರ್ಮಾನ ಹೇಳುವ ಮೊದಲು ನಾನು ಎಷ್ಟು ಪ್ರಶ್ನೆ ಕೇಳಬೇಕು. ಚಿಕ್ಕದು ಬೇಗ ಮುಗಿಯುತ್ತದೆ; ದೀರ್ಘವಾದದ್ದು ಹೆಚ್ಚು ಕಾರಣಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಸ್ಪಷ್ಟ ಸಂದರ್ಭದಲ್ಲಿ ಸ್ವಲ್ಪ ಬೇಗ ಮುಗಿಯಬಹುದು.</string>
+    <string name="settings_debug_log">ಡೀಬಗ್ ಲಾಗ್</string>
+    <string name="settings_debug_log_body">ತೊಂದರೆ ಪರಿಶೀಲಿಸಲು ಪ್ರತಿ ಸಂದೇಶ ಮತ್ತು ಸಮಾಲೋಚನೆಯ ಸ್ಥಿತಿಯನ್ನು ಫೋನ್ ಲಾಗ್‌ಗೆ ಬರೆಯುತ್ತದೆ. ಆಫ್ ಮಾಡಿದರೆ ಉಳಿಸಿದ ಲಾಗ್‌ಗಳು ಅಳಿಸಲ್ಪಡುತ್ತವೆ.</string>
 </resources>

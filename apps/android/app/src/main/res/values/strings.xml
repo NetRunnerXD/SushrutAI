@@ -591,4 +591,6 @@
     <string name="diagnose_medium">Medium · 10</string>
     <string name="diagnose_long">Long · 15</string>
     <string name="settings_diagnose_note">How many questions I ask before giving the conclusion. Shorter is quicker; longer rules out more causes. A clear-cut complaint can finish a little early.</string>
+    <string name="settings_debug_log">Debug log</string>
+    <string name="settings_debug_log_body">Writes every message and the consultation state to the phone log for troubleshooting. Turning it off deletes the saved logs.</string>
 </resources>

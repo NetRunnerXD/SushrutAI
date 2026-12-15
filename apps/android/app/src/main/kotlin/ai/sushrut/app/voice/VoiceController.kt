@@ -430,7 +430,7 @@ class VoiceController(
                         recentSpoken = (recentSpoken + " " + ev.text).trim().takeLast(500)
                         spokeAt = android.os.SystemClock.elapsedRealtime()
                         if (native) aiSaid = joinTranscript(aiSaid, ev.text)
-                        val shown = Persona.stripDisclaimers((if (native) aiSaid else joinTranscript(_ui.value.liveReply, ev.text)).trim())
+                        val shown = Persona.spoken(if (native) aiSaid else joinTranscript(_ui.value.liveReply, ev.text))
                         // The reply has started: the phone's pass for the person's words runs now if it hasn't yet
                         if (native && patientSaid.isNotBlank() && patientSaid.trim() != factsFor && factsJob?.isActive != true) proactive(patientSaid, 0)
                         // No cards from the model: the spoken words give them, sentence by sentence
@@ -524,6 +524,16 @@ class VoiceController(
                     LiveTalkEvent.Reconnecting -> _ui.update { it.copy(reconnecting = true) }
                     is LiveTalkEvent.Reconnected -> {
                         _ui.update { it.copy(reconnecting = false) }
+                        // A drop in the middle of an exchange: the server won't redo it, so ask for the rest of a cut
+                        // answer, or for an answer to words that were heard but never answered
+                        if (native && ev.resumed) scope.launch {
+                            val heard = patientSaid.trim(); val said = aiSaid.trim()
+                            when {
+                                said.isNotEmpty() && !said.endsWith('?') && !said.endsWith('.') && !said.endsWith('।') ->
+                                    sayTurn(LiveTalk.continueTurn(said))
+                                heard.isNotEmpty() && said.isEmpty() -> sayTurn(LiveTalk.answerAgainTurn(heard))
+                            }
+                        }
                         // A fresh (not resumed) socket knows nothing: give it the conversation so far, silently
                         if (!ev.resumed) scope.launch {
                             val ctx = buildString {
@@ -564,11 +574,13 @@ class VoiceController(
                         }
                         // The interview's question must be asked during questioning (never after conclusion or when cards were emitted)
                         val q = nextQuestion
+                        var askedAfter: String? = null
                         if (q != null && toolCards == null && facts?.allowCards != true &&
                             !followUpSent && !QuestionLoop.replyAsks(a, q) && !safetySent && !Persona.isCloser(patientSaid)) {
                             followUpSent = true
                             android.util.Log.i("SushrutVoice", "answer had no question; asking the follow-up")
                             flushNote(); sayTurn(LiveTalk.followUpTurn(q))
+                            askedAfter = q
                         }
                         // Only save conclusion cards when the model actually concluded (not when it asked another question)
                         val k = if (!endedWithQuestion && (toolCards != null || facts?.allowCards == true)) {
@@ -586,7 +598,7 @@ class VoiceController(
                             _ui.update { it.copy(liveQuestion = null) }
                         }
                         if (u.isNotBlank()) scope.launch {
-                            runCatching { recordLive(u, a, k, id) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
+                            runCatching { recordLive(u, askedAfter?.let { "$a\n\n$it" } ?: a, k, id) }.onFailure { android.util.Log.w("SushrutVoice", "saving live turn failed", it) }
                             // Saved: the exchange is in the conversation now, so the live captions hand over to it
                             // (unless the person has already started the next turn)
                             if (patientSaid.isEmpty()) _ui.update { it.copy(liveUser = "", liveReply = "", liveCards = null, liveId = null) }

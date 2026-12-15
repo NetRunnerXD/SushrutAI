@@ -42,6 +42,55 @@ _UNIT_MAP: dict[str, str] = {
 _N_PAT = r"(\d{1,3}(?:\.\d)?|" + "|".join(sorted(map(re.escape, _NUM_WORDS), key=len, reverse=True)) + r")"
 _U_PAT = r"(" + "|".join(sorted(map(re.escape, _UNIT_MAP), key=len, reverse=True)) + r")"
 
+_VAGUE_EN = re.compile(r"(?i)(?:(?:for|over|since)\s+)?(?:the\s+)?(?:past\s+|last\s+)?(a\s+few|few|several|some|couple(?:\s+of)?|many)\s+(hours?|days?|weeks?|months?|years?)")
+_VAGUE_AMOUNT = {"a": 3.0, "few": 3.0, "several": 4.0, "some": 3.0, "couple": 2.0, "many": 6.0}
+_CORRECTION = re.compile(r"(?i)\b(?:likely|actually|rather|probably|maybe|i mean|more like|or so|no wait|sorry)\b|আসলে|बल्कि|असल में")
+
+
+def _unit_days(amount: float, unit: str) -> float:
+    return {"hours": amount / 24, "weeks": amount * 7, "months": amount * 30, "years": amount * 365}.get(unit, amount)
+
+
+def _pick_duration(t: str):
+    """Which stated duration counts when a message gives more than one (mirrors Kotlin pickDuration).
+
+    A later one after a correction word replaces the earlier; otherwise the longest exact one wins. Returns None for
+    the single-duration case, a regex match for an exact pick, or (phrase, days) for a vague pick.
+    """
+    exact = []
+    for m in _DURATION_EXACT.finditer(t):
+        raw = (m.group(1) or "").lower()
+        if not raw:
+            continue
+        unit = _UNIT_MAP.get((m.group(2) or "").lower(), "days")
+        amount = float(raw) if re.match(r"^\d+(?:\.\d+)?$", raw) else _NUM_WORDS.get(raw, 0.0)
+        if 0 < amount <= 3650:
+            exact.append((m.start(), m.end(), _unit_days(amount, unit), m))
+    if not exact:
+        return None
+    vague = [(v.start(), v.end(), _unit_days(_VAGUE_AMOUNT[v.group(1).lower().split()[0]], _UNIT_MAP.get(v.group(2).lower(), "days")),
+              v.group(0).strip()) for v in _VAGUE_EN.finditer(t)]
+    cands = sorted(exact + vague, key=lambda c: c[0])
+    if len(cands) < 2:
+        return None
+    fixes = [f for f in _CORRECTION.finditer(t)
+             if any(c[1] <= f.start() for c in cands) and any(c[0] >= f.end() for c in cands)]
+    if fixes:
+        chosen = next(c for c in cands if c[0] >= fixes[-1].end())
+    else:
+        chosen = max(exact, key=lambda c: c[2])
+    return chosen[3] if not isinstance(chosen[3], str) else (chosen[3], chosen[2])
+
+
+def corrected_after(t: str, pos: int) -> bool:
+    """A correction word after `pos` followed by a duration ("…for 3 days. Actually it's been 2 weeks")."""
+    for f in _CORRECTION.finditer(t, pos):
+        rest = t[f.end():]
+        if _DURATION_EXACT.search(rest) or _VAGUE_EN.search(rest):
+            return True
+    return False
+
+
 _DURATION_EXACT = re.compile(
     rf"(?i)(?:for|since|past|last|over|from)?\s*{_N_PAT}\s*{_U_PAT}(?=$|[\s,.!?।;:])"
     rf"(?:\s*(?:ago|back|now|dhore|ধরে|theke|থেকে|se|से|আগে|पहले))?",
@@ -186,7 +235,23 @@ def extract_temporal(text: str, reference_dt: datetime | None = None) -> Tempora
         )
 
     # 2. Explicit numeric/word duration ("for five days", "two days ago", "পাঁচ দিন ধরে")
-    if m := _DURATION_EXACT.search(t):
+    picked = _pick_duration(t)
+    if isinstance(picked, tuple):
+        # A vague span ("the past few weeks") that corrects or outlasts an exact one: an estimate, marked approximate
+        phrase, days = picked
+        return TemporalInfo(
+            reported_onset=phrase,
+            estimated_onset=(ref - timedelta(days=days)).date().isoformat(),
+            exact_observation_time=obs_iso,
+            duration_text=re.sub(r"(?i)^(?:for|since|over)\s+(?:the\s+)?", "", phrase),
+            duration_days=round(days, 2),
+            frequency=frequency,
+            progression=progression,
+            last_occurrence=obs_iso if progression != "resolved" else None,
+            is_approximate=True,
+            is_temporal_uncertain=False,
+        )
+    if m := (picked or _DURATION_EXACT.search(t)):
         raw_num = m.group(1).lower()
         unit_raw = m.group(2).lower()
         unit = _UNIT_MAP.get(unit_raw, "days")

@@ -34,6 +34,8 @@ data class DeviceFacts(
     val nextQuestion: String?,           // the interview's prioritised question (added by the device)
     /** The doctor and tests were already told in an earlier turn and haven't changed: don't say them again. */
     val routingAlreadySaid: Boolean = false,
+    /** A warning sign the person just confirmed, as one plain sentence (English): the reply says it first. */
+    val warning: String? = null,
     val phase: ConsultationPhase = ConsultationPhase.IDLE,
     val questionsAsked: Int = 0,
     val minQuestions: Int = 10,
@@ -103,8 +105,11 @@ object Prompts {
      * as cards built from the structured fields, so repeating them in the reply only made it long. This sits after
      * the system prompt and takes priority over any length rule in it.
      */
-    const val BREVITY = "LENGTH (overrides any earlier length rule): `reply` is ONE short paragraph of 2–3 sentences, at most " +
-        "55 words: a brief acknowledgement, the single most useful takeaway (put the key phrase in **bold**), and one practical next step. " +
+    const val BREVITY = "LENGTH (overrides any earlier length rule): no fillers — never open with 'I'm sorry', 'I understand', " +
+        "'Thank you', 'Okay' or 'That's reassuring', no empty opener such as 'That helps narrow things down', and never repeat back what the person said. While asking follow-up questions, " +
+        "`reply` is at most TWO short sentences: one useful point if there is one, then the question. For a general question, advice " +
+        "or the conclusion, `reply` is ONE paragraph of up to 5 sentences, at most 90 words: the single most useful takeaway " +
+        "(put the key phrase in **bold**) and the practical next steps. " +
         "Do NOT list conditions, tests, self-care steps or warning signs in `reply` — the app shows them as cards from " +
         "`possible_conditions`, `suggested_tests`, `self_care` and `watch_for`, so fill those fields fully instead. " +
         "Put any longer explanation in `more` (optional, at most 90 words, plain sentences). No headings, no bullet lists in `reply`."
@@ -161,6 +166,7 @@ object Prompts {
             appendLine("- DO NOT suggest any doctor, specialist, tests, or possible diseases in `reply` yet — still in diagnostic questioning.")
             appendLine(RELEVANCE_RULE)
         }
+        f.warning?.let { appendLine("- WARNING SIGN just confirmed in the person's answer. Your FIRST sentence must tell them so plainly, in their language: \"$it\" Then continue.") }
         if (f.allowFollowUpQuestion) {
             f.nextQuestion?.let { appendLine("- The app will ask this next, so do NOT end with a different question: \"$it\"") }
         } else {

@@ -566,4 +566,6 @@
     <string name="diagnose_medium">ਦਰਮਿਆਨਾ · 10</string>
     <string name="diagnose_long">ਲੰਮਾ · 15</string>
     <string name="settings_diagnose_note">ਨਤੀਜਾ ਦੱਸਣ ਤੋਂ ਪਹਿਲਾਂ ਮੈਂ ਕਿੰਨੇ ਸਵਾਲ ਪੁੱਛਾਂ। ਛੋਟਾ ਜਲਦੀ ਹੁੰਦਾ ਹੈ; ਲੰਮਾ ਹੋਰ ਕਾਰਨਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਸਾਫ਼ ਮਾਮਲੇ ਵਿੱਚ ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ ਵੀ ਖ਼ਤਮ ਹੋ ਸਕਦਾ ਹੈ।</string>
+    <string name="settings_debug_log">ਡੀਬੱਗ ਲੌਗ</string>
+    <string name="settings_debug_log_body">ਸਮੱਸਿਆ ਜਾਂਚਣ ਲਈ ਹਰ ਸੁਨੇਹਾ ਅਤੇ ਸਲਾਹ ਦੀ ਸਥਿਤੀ ਫ਼ੋਨ ਲੌਗ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ਬੰਦ ਕਰਨ ਤੇ ਸੰਭਾਲੇ ਲੌਗ ਮਿਟ ਜਾਂਦੇ ਹਨ।</string>
 </resources>

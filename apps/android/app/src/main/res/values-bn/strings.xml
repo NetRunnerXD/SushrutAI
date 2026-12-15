@@ -566,4 +566,6 @@
     <string name="card_prohibited_food">যে খাবার এড়িয়ে চলবেন</string>
     <string name="settings_transcribe_model">কথা থেকে লেখার মডেল</string>
     <string name="card_n_foods">%1$dটি জিনিস</string>
+    <string name="settings_debug_log">ডিবাগ লগ</string>
+    <string name="settings_debug_log_body">সমস্যা খুঁজতে প্রতিটি বার্তা ও পরামর্শের অবস্থা ফোনের লগে লেখে। বন্ধ করলে সংরক্ষিত লগ মুছে যায়।</string>
 </resources>

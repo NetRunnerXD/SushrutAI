@@ -147,6 +147,8 @@ def gen_sources() -> None:
         ("CLAUSE_STOP", "Rx", ex._CLAUSE_STOP, False),
         ("NEG_CUE", "Rx", ex._NEG_CUE, False),
         ("POS_VERB", "Rx", ex._POS_VERB, False),
+        ("NEG_EXEMPT", "Rx", ex._NEG_EXEMPT, False),
+        ("NEG_CAUSE", "Rx", ex._NEG_CAUSE, False),
         ("LIST_SEP", "Rx", ex._LIST_SEP, False),
         ("VITAL_UNITS", "Map<String, String>", ex.VITAL_UNITS, False),
     ])

@@ -566,4 +566,6 @@
     <string name="diagnose_medium">મધ્યમ · 10</string>
     <string name="diagnose_long">લાંબું · 15</string>
     <string name="settings_diagnose_note">નિષ્કર્ષ આપતા પહેલાં હું કેટલા પ્રશ્નો પૂછું. ટૂંકું ઝડપી છે; લાંબું વધુ કારણો તપાસે છે. સ્પષ્ટ કિસ્સામાં થોડું વહેલું પણ પૂરું થઈ શકે.</string>
+    <string name="settings_debug_log">ડિબગ લૉગ</string>
+    <string name="settings_debug_log_body">તકલીફ શોધવા દરેક સંદેશ અને પરામર્શની સ્થિતિ ફોન લૉગમાં લખે છે. બંધ કરતાં સાચવેલા લૉગ ભૂંસાઈ જાય છે.</string>
 </resources>

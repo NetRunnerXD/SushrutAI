@@ -566,4 +566,6 @@
     <string name="diagnose_medium">मध्यम · 10</string>
     <string name="diagnose_long">मोठे · 15</string>
     <string name="settings_diagnose_note">निष्कर्ष सांगण्यापूर्वी मी किती प्रश्न विचारावे. लहान लवकर होते; मोठे अधिक कारणे तपासते. स्पष्ट प्रकरणात थोडे आधीही संपू शकते.</string>
+    <string name="settings_debug_log">डीबग लॉग</string>
+    <string name="settings_debug_log_body">अडचण तपासण्यासाठी प्रत्येक संदेश आणि सल्ल्याची स्थिती फोन लॉगमध्ये लिहितो. बंद केल्यावर जतन केलेले लॉग पुसले जातात.</string>
 </resources>

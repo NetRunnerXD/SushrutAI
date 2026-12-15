@@ -35,7 +35,8 @@ class LanguagesTest {
         val p = ConsultationEngine.prepare(TurnInput("I have pain in my knee", "ta", emptyList(), EngineState(), ProfileFacts(), now))
         val tamil = "முழங்கால் வலி பொதுவானது. ஒரு எலும்பியல் நிபுணரை பார்க்கவும். இது விழுந்த பிறகு தொடங்கியதா?"
         val o = ConsultationEngine.compose(p, ModelAnswer(tamil, provider = "firebase"))
-        assertEquals(tamil, o.reply)
+        // A follow-up turn keeps its last two sentences: the point and the question
+        assertEquals("ஒரு எலும்பியல் நிபுணரை பார்க்கவும். இது விழுந்த பிறகு தொடங்கியதா?", o.reply)
         org.junit.Assert.assertNotNull("the question card is still shown", o.cards.question)
         org.junit.Assert.assertTrue(Prompts.language("ta").contains("Tamil"))
     }

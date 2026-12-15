@@ -566,4 +566,6 @@
     <string name="card_prohibited_food">इन चीज़ों से परहेज़ करें</string>
     <string name="settings_transcribe_model">बोली से लिखाई मॉडल</string>
     <string name="card_n_foods">%1$d चीज़ें</string>
+    <string name="settings_debug_log">डीबग लॉग</string>
+    <string name="settings_debug_log_body">समस्या जाँचने के लिए हर संदेश और परामर्श की स्थिति फ़ोन लॉग में लिखता है। बंद करने पर सहेजे गए लॉग मिट जाते हैं।</string>
 </resources>

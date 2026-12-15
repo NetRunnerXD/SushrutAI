@@ -164,8 +164,22 @@ object SpecialistRouter {
             secondary = pattern.secondary.map { it.specialty }
             reasons = listOf("Multi-system pattern: ${pattern.whyFirst}") + reasons.take(2)
         }
-        return SpecialtyClassification(primary, secondary, days, reasons, pattern?.key, signal, top.first, sorted.map { it.second.specialty })
+        // Physical first: sleep trouble or tiredness next to pain, weakness, fever and the like is worked up by a physician
+        // before it is called a mental-health problem; Psychiatry leads only on a core mental-health cue or a safety concern
+        val physicalFirst = primary == "Psychiatry" && safety.severity != "mental_health" && !PSYCH_CORE.containsMatchIn(signal) &&
+            PHYSICAL.containsMatchIn(signal)
+        if (physicalFirst) {
+            primary = "General Medicine"
+            secondary = (listOf("Psychiatry") + secondary).filter { it != "General Medicine" }.distinct().take(3)
+            reasons = listOf("Physical symptoms are checked first; sleep trouble alone doesn't point to a mental-health cause") + reasons.take(2)
+        }
+        // The best-guess step picks the first ranked specialist, so Psychiatry leaves the ranking when physical symptoms lead
+        val ranked = sorted.map { it.second.specialty }.filter { !physicalFirst || it != "Psychiatry" }
+        return SpecialtyClassification(primary, secondary, days, reasons, pattern?.key, signal, top.first, ranked)
     }
+
+    private val PSYCH_CORE = Regex("(?i)(?:depress|anxi|panic|suicid|self.?harm|hallucin|obsess|low mood|hopeless|worthless|voices|উদ্বেগ|বিষণ্ণ|অবসাদ|आत्महत्या|अवसाद|चिंता|घबराहट)")
+    private val PHYSICAL = Regex("(?i)(?:pain|ache|weak|fever|vomit|diarr|breath|cough|bleed|blood|weight loss|swell|numb|walk|dizz|faint|rash|burning|nausea|stool|urine|জ্বর|ব্যথা|দুর্বল|বমি|बुखार|दर्द|कमज़ोर|कमजोर|उल्टी)")
 
     private fun shortQual(q: String?): String =
         (q ?: "").replace(Regex("\\s*\\([^()]*\\)"), "").trim().replace(Regex("\\s{2,}"), " ")

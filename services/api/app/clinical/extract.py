@@ -33,7 +33,7 @@ from app.clinical.schema import (
     TemporalInfo,
     VitalMeasurementExtracted,
 )
-from app.clinical.temporal import extract_frequency, extract_progression, extract_temporal
+from app.clinical.temporal import corrected_after, extract_frequency, extract_progression, extract_temporal
 
 log = logging.getLogger("sushrut.clinical.extract")
 
@@ -70,8 +70,8 @@ _SYMPTOM_LEXICON: tuple[tuple[str, re.Pattern[str], str | None], ...] = (
     ("cough", re.compile(r"(?i)\bcough(?:ing)?\b|khansi|khaansi|কাশি|কাঁশি|kashi|खांसी|खाँसी", re.U), "chest/throat"),
     ("chest pain", re.compile(r"(?i)chest\s+(?:pain|tightness|pressure|heaviness)|pain\s+in\s+(?:my\s+)?chest|বুকে\s*(?:ব্যথা|চাপ)|buke\s*(?:byatha|betha|chap)|सीने\s*में\s*दर्द|seene\s*me\s*dard", re.U), "chest"),
     ("shortness of breath", re.compile(r"(?i)short(?:ness)?\s+of\s+breath|breathless(?:ness)?|(?:difficulty|trouble|hard\s+to)\s+breath|শ্বাসকষ্ট|শ্বাস\s*নিতে\s*কষ্ট|দম\s*বন্ধ|shwash\s*koshto|saans\s*(?:lene|phool)", re.U), "chest"),
-    ("nausea", re.compile(r"(?i)\bnausea\b|feel\s+like\s+vomiting|বমি\s*বমি\s*ভাব|গা\s*গোলানো|bomi\s*bomi|जी\s*मिचलाना", re.U), "stomach"),
-    ("vomiting", re.compile(r"(?i)\bvomit(?:ing)?\b|throwing\s+up|বমি|bomi|ulti|उल्टी", re.U), "stomach"),
+    ("nausea", re.compile(r"(?i)\bnause(?:a|ous|ated)\b|\bqueasy\b|(?:feel(?:s|ing)?|felt)\s+like\s+(?:vomiting|throwing\s+up|puking)|(?:want|urge)\s+to\s+(?:vomit|throw\s+up|puke)|sick\s+to\s+(?:my\s+)?stomach|বমি\s*বমি\s*ভাব|গা\s*গোলানো|bomi\s*bomi|जी\s*मिचलाना", re.U), "stomach"),
+    ("vomiting", re.compile(r"(?i)\bvomit(?:ing|ed|s)?\b|\bpuk(?:e|ed|ing)\b|throwing\s+up|বমি|bomi|ulti|उल्टी", re.U), "stomach"),
     ("diarrhea", re.compile(r"(?i)\b(?:diarrh(?:ea|oea)|loose\s+motions?|watery\s+stool)\b|পাতলা\s*পায়খানা|পেট\s*খারাপ|dast|दस्त", re.U), "abdomen"),
     ("abdominal pain", re.compile(r"(?i)(?:stomach|belly|abdominal)\s+(?:pain|ache|cramps?)|পেটে\s*ব্যথা|পেট\s*ব্যথা|pet\s*betha|pet\s*dard|पेट\s*दर्द", re.U), "abdomen"),
     ("vision darkening", re.compile(r"(?i)(?:vision|eyes?)\s+(?:becomes?|gets?|goes?|turning)\s+(?:dark|black|blurry)|blurred\s+vision|চোখ\s*(?:অন্ধকার|ঝাপসা)|chokh\s*ondhokar|आंखों\s*के\s*सामने\s*अंधेरा", re.U), "eyes"),
@@ -82,18 +82,24 @@ _SYMPTOM_LEXICON: tuple[tuple[str, re.Pattern[str], str | None], ...] = (
     ("acidity", re.compile(r"(?i)\b(?:acidity|acid\s+reflux|heartburn|bloating|indigestion)\b|অম্বল|গ্যাস|বুক\s*জ্বালা", re.U), "stomach"),
     ("constipation", re.compile(r"(?i)\b(?:constipat(?:ed|ion))\b|কোষ্ঠকাঠিন্য|kabz|कब्ज", re.U), "abdomen"),
     ("palpitations", re.compile(r"(?i)\b(?:palpitations?|fast\s+heartbeat|heart\s+racing)\b|বুক\s*ধড়ফড়|ghabrahat|घबराहट", re.U), "chest"),
-    ("sore throat", re.compile(r"(?i)\b(?:sore\s+throat|throat\s+pain)\b|গলা\s*ব্যথা|গলা\s*খুশখুশ|gale\s*me\s*dard", re.U), "throat"),
+    ("sore throat", re.compile(r"(?i)\b(?:sore\s+throat|throat\s+pain|throat\s+(?:hurts|is\s+(?:sore|paining|hurting)))\b|গলা\s*ব্যথা|গলা\s*খুশখুশ|gale\s*me\s*dard", re.U), "throat"),
     ("difficulty swallowing", re.compile(r"(?i)\b(?:difficult(?:y|ly)?|trouble|problems?|pain(?:ful)?|hard)\s+(?:in\s+|with\s+|while\s+|when\s+)?swallow(?:ing)?\b|(?:can'?t|cannot|unable\s+to|not\s+able\s+to)\s+swallow\b(?!ed)|swallowing\s+(?:is\s+)?(?:difficult|hard|painful)|(?:painful|hard|difficult)\s+to\s+swallow\b|hurts?\s+(?:to|when\s+i)\s+swallow\b|food\s+(?:gets?\s+|is\s+getting\s+|getting\s+)?stuck|\bdysphagia\b|निगलने\s*में\s*(?:दिक्कत|तकलीफ़?|परेशानी|दर्द)|निगल\s*नहीं\s*पा|खाना\s*(?:गले\s*में\s*)?अटक|nigalne\s*(?:me|mein)\s*(?:dikkat|takleef|taklif|pareshani|dard)|গিলতে\s*(?:কষ্ট|অসুবিধা|সমস্যা|ব্যথা|পারছি\s*না)|খাবার\s*(?:গলায়\s*)?আটকে|gilte\s*(?:koshto|kosto|osubidha|parchi\s*na)", re.U), "throat"),
     ("burning urination", re.compile(r"(?i)burning\s+(?:while\s+|when\s+)?urinat|painful\s+urination|প্রস্রাবে\s*জ্বালা|peshab\s*me\s*jalan|पेशाब\s*में\s*जलन", re.U), "urinary"),
 )
 
 # Negation window check (explicit negative findings)
+# A negative word before the symptom in the same clause: "no", "not", "never", any n't verb ("didn't", "haven't"), "denies" …
 _NEG_PREFIX = re.compile(
-    r"(?i)\b(?:no|not|never|without|neither|haven'?t\s+had|don'?t\s+have|do\s+not\s+have|denies|denied)\s+$|"
-    r"(?:কোনো|কোনও|নাই|নেই)\s*$|nahi\s*$|नहीं\s*$"
+    r"(?i)\b(?:no|not|never|without|neither|nor|none|denies|denied|(?:do|does|did|have|has|had|is|are|was|were|ca|could|would|wo|should|ai)n'?t)\b|"
+    r"(?:কোনো|কোনও)|\bnahi[n]?\b|नहीं|नही(?!ं)"
 )
-_NEG_SUFFIX = re.compile(r"(?i)^\s*(?:নেই|নাই|হয়নি|হচ্ছে\s+না|nahi\s+hai|नहीं\s+है)")
-
+# A negative after the symptom: "বমি হয়নি", "জ্বর নেই", "ulti nahi hui", "उल्टी नहीं हुई", "vomiting: no", "cough is not there".
+# Not when it says the symptom won't go away ("दर्द नहीं जा रहा", "ব্যথা কমছে না").
+_NEG_SUFFIX = re.compile(
+    r"(?i)^\s*(?:[:\-–]\s*)?(?:no|none|nil|absent|negative)\b|^\s*(?:is\s+not|isn'?t|was\s+not|wasn'?t|not)\s+there\b|"
+    r"^\s*(?:(?!কম|যা|থাম|সার|বাড়)\S+\s+){0,2}(?:নেই|নাই|হয়নি|হয়নি|করিনি|না)(?=\s|$|[,.।?!])|"
+    r"^\s*(?:(?:to|toh?|तो|bhi|भी)\s+)?(?:nahi[n]?\b|नहीं|नही(?!ं))(?!\s*(?:जा|ja|ruk|रुक|kam|कम|घट|ghat|ho\s+raha\s+kam))"
+)
 # Triggers
 _TRIGGER_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)(?:when|while|whenever)\s+(?:i\s+)?stand(?:ing)?\s+up|on\s+standing|উঠে\s+দাঁড়ালে|দাঁড়ালে|darale|uthle|खड़े\s+होने\s+पर"), "standing up"),
@@ -184,26 +190,47 @@ def _sentence_for(text: str, start: int, end: int) -> str:
     return text[lo:hi].strip()[:500]
 
 
-_CLAUSE_STOP = re.compile(r"[.!?।;]|\b(?:but|however|except|though|although|yet|while|whereas|kintu|কিন্তু|lekin|लेकिन)\b", re.I)
-_NEG_CUE = re.compile(
-    r"(?i)\b(?:no|not|never|without|neither|haven'?t\s+had|don'?t\s+have|do\s+not\s+have|denies|denied)\b|"
-    r"(?:কোনো|কোনও|নাই|নেই|nahi|नहीं)"
+_CLAUSE_STOP = re.compile(r"[.!?।;]|\b(?:but|however|except|though|although|yet|while|whereas|kintu|কিন্তু|lekin|लेकिन|par|पर|just|only|instead|rather)\b", re.I)
+_NEG_CUE = _NEG_PREFIX
+# Negative words that do not deny the symptom: "not sure", "can't stop vomiting", "no relief from the headache"
+_NEG_EXEMPT = re.compile(
+    r"(?i)^(?:not\s+(?:sure|only|just|certain|stopp|going\s+away|improv|getting\s+better|reduc|subsid|helping|able|feeling\s+well|well)|"
+    r"no\s+(?:idea|relief|improvement|better|change|use)|"
+    r"(?:do|does|did)n'?t\s+(?:know|stop|go\s+away|improve|help|get\s+better|reduce|subside|feel\s+well)|"
+    r"(?:ca|could)n'?t\s+(?:stop|sleep|eat|bear|tolerate|handle|tell|say)|"
+    r"(?:wo|is|was|are|were)n'?t\s+(?:stop|go|improv|better|reduc|subsid|help))"
 )
-_POS_VERB = re.compile(r"(?i)\b(?:have|has|had|feel|feeling|feels|got|having|experiencing)\b")
+# Words between the negative and the symptom that make the symptom the cause, not the denied thing:
+# "can't sleep because of the headache"
+_NEG_CAUSE = re.compile(r"(?i)\b(?:due\s+to|because|owing\s+to|from|with|so\s+much|too\s+much|after|since)\b")
+# A new subject and verb after the negative: "no, I have a headache", "I didn't sleep and I feel dizzy"
+_POS_VERB = re.compile(
+    r"(?i)\b(?:i|we|he|she|they|it|there)\s+(?:also\s+|still\s+|do\s+|now\s+)?(?:have|has|had|feel|feels|felt|got|get|am|is|was|keep|kept|vomited)\b|\bi'?m\b|\bআমার\b|\bमुझे\b"
+)
 _LIST_SEP = re.compile(r"(?i)(?:\b(?:or|nor|and|বা|ও|या)\b|[,/])")
 
 
 def _is_negated(text: str, start: int, end: int) -> bool:
-    before = text[max(0, start - 55):start]
-    after = text[end:min(len(text), end + 28)]
-    if _NEG_PREFIX.search(before[-35:]) or _NEG_SUFFIX.search(after):
+    """True when this mention of a symptom is denied ("I didn't vomit", "no fever or cough", "জ্বর নেই")."""
+    after = text[end:min(len(text), end + 30)]
+    after = _CLAUSE_STOP.split(after)[0]
+    if _NEG_SUFFIX.search(after):
         return True
+    before = text[max(0, start - 70):start]
     clause = _CLAUSE_STOP.split(before)[-1]
-    neg_matches = list(_NEG_CUE.finditer(clause))
-    if not neg_matches:
+    cues = [m for m in _NEG_CUE.finditer(clause) if not _NEG_EXEMPT.search(clause[m.start():])]
+    if not cues:
         return False
-    tail = clause[neg_matches[-1].end():]
-    return bool(_LIST_SEP.search(tail)) and not _POS_VERB.search(tail)
+    tail = clause[cues[-1].end():]
+    if _POS_VERB.search(tail) or _NEG_CAUSE.search(tail):
+        return False
+    # Close to the negative ("didn't vomit", "don't have any fever"), or further along a list ("no fever, cough or vomiting")
+    return len(tail.split()) <= 6 or bool(_LIST_SEP.search(tail))
+
+
+def _inside_other(name: str, m: re.Match[str], spans: list[tuple[str, int, int]]) -> bool:
+    """True when another symptom's longer match covers this one."""
+    return any(n != name and a <= m.start() and m.end() <= b and (b - a) > (m.end() - m.start()) for n, a, b in spans)
 
 
 def _make_id(prefix: str) -> str:
@@ -235,15 +262,25 @@ def extract_deterministic(
     symptoms: list[SymptomExtracted] = []
     negated: list[SymptomExtracted] = []
     seen_sym: set[str] = set()
+    spans = [(cname, m.start(), m.end()) for cname, pat, _ in _SYMPTOM_LEXICON for m in pat.finditer(norm)]
 
     for cname, pat, loc in _SYMPTOM_LEXICON:
-        m = pat.search(norm)
-        if not m or cname in seen_sym:
+        if cname in seen_sym:
+            continue
+        # A mention inside a longer symptom's words is that symptom ("feel like vomiting" is nausea, not vomiting)
+        mentions = [m for m in pat.finditer(norm) if not _inside_other(cname, m, spans)]
+        if not mentions:
             continue
         seen_sym.add(cname)
+        # Present if any mention is not denied ("no fever yesterday, but fever today")
+        m = next((x for x in mentions if not _is_negated(norm, x.start(), x.end())), None)
+        is_neg = m is None
+        m = m or mentions[0]
         sent = _sentence_for(norm, m.start(), m.end())
-        is_neg = _is_negated(norm, m.start(), m.end())
         sent_temp = extract_temporal(sent, reference_dt=ref)
+        # A later correction of the duration ("…Actually it's been 2 weeks") replaces what this sentence said
+        if global_temp.duration_days is not None and corrected_after(norm, m.end()):
+            sent_temp = global_temp
         # Merge sentence temporal with global duration/onset when sentence lacks it
         temporal = TemporalInfo(
             reported_onset=sent_temp.reported_onset or global_temp.reported_onset,

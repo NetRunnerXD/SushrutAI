@@ -242,6 +242,11 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
         SwitchRow(stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_body), s.notifications) { v ->
             vm.update { it.copy(notifications = v) }
         }
+        if (BuildConfig.DEBUG) {
+            SwitchRow(stringResource(R.string.settings_debug_log), stringResource(R.string.settings_debug_log_body), s.debugLog) { v ->
+                vm.update { it.copy(debugLog = v) }
+            }
+        }
 
         SectionLabel(stringResource(R.string.settings_data))
         SushrutButton(stringResource(if (exported) R.string.settings_exported else R.string.settings_export),

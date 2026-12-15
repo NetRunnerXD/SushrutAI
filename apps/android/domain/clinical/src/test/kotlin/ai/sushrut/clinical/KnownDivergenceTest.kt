@@ -29,6 +29,7 @@ class KnownDivergenceTest {
     fun `hindi number word before hafte is read as a duration`() {
         // Python's \b fails after the vowel sign in "हफ्ते", so it misses "तीन हफ्ते" (3 weeks) and suggests no CBC.
         val got = Investigations.recommendForTurn("तीन हफ्ते से खांसी है, वज़न घट रहा है और शाम को बुखार आता है")
-        assertEquals(listOf("Complete Blood Count (CBC) & Haemoglobin"), got.map { it.name })
+        // The fever tests (dengue, malaria, typhoid) come with it now; the CBC is what the duration adds
+        org.junit.Assert.assertTrue(got.map { it.name }.toString(), "Complete Blood Count (CBC) & Haemoglobin" in got.map { it.name })
     }
 }

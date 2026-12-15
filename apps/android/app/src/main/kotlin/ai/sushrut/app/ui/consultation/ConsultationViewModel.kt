@@ -60,6 +60,8 @@ data class ConsultationUi(
     val turns: List<ChatTurn> = emptyList(),
     val busy: Boolean = false,
     val summary: ConsultationSummary? = null,
+    /** The summary shown under the turn that concluded the consultation (the chat stays open for questions). */
+    val conclusion: ConsultationSummary? = null,
     val language: String = "en",
     /** The AI's reply written so far while it streams (replaced by the checked answer). */
     val draft: String? = null,
@@ -137,6 +139,19 @@ class ConsultationViewModel @Inject constructor(
         },
     )
 
+    init {
+        // Connection drops and recoveries go to the debug log, so a cut answer can be traced to the network
+        viewModelScope.launch {
+            var was = false
+            voice.ui.collect { v ->
+                if (v.reconnecting != was) {
+                    was = v.reconnecting
+                    _ui.value.consultationId?.let { repo.note(it, "network", if (was) "reconnecting" else "reconnected") }
+                }
+            }
+        }
+    }
+
     override fun onCleared() { voice.release() }
 
     private var sendJob: kotlinx.coroutines.Job? = null
@@ -205,7 +220,7 @@ class ConsultationViewModel @Inject constructor(
         val cur = _ui.value
         val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", text, System.currentTimeMillis())
         val replyId = UUID.randomUUID().toString()
-        _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null, draftId = replyId, draftCards = null) }
+        _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null, conclusion = null, draftId = replyId, draftCards = null) }
         run {
             // A consultation row is created with the first message, so History never fills with empty visits
             val id = cur.consultationId ?: repo.start(cur.language, "device").also { nid -> _ui.update { it.copy(consultationId = nid) } }
@@ -269,6 +284,7 @@ class ConsultationViewModel @Inject constructor(
             }
             val u = userTurn.copy(classification = out.patientClassification)
             val a = ChatTurn(replyId, "assistant", out.reply, System.currentTimeMillis(), out.cards, out.assistantClassification)
+            val concluded = concludedNow(engineState, out.state)
             engineState = out.state
             repo.appendTurn(id, u)
             repo.appendTurn(id, a)
@@ -279,7 +295,7 @@ class ConsultationViewModel @Inject constructor(
             repo.updateSummary(id, summary)
             if (prepared.closerTurn) repo.finish(id, summary)
             _ui.update { it.copy(turns = turns, busy = false, draft = null, draftCards = null, draftId = null,
-                summary = if (prepared.closerTurn) summary else it.summary) }
+                summary = if (prepared.closerTurn) summary else it.summary, conclusion = if (concluded) summary else null) }
             return a
         }
     }
@@ -357,7 +373,7 @@ class ConsultationViewModel @Inject constructor(
             } else if (facts.phase == ConsultationPhase.QUESTIONING) {
                 appendLine("NOW: 1) Do NOT call ${LiveTalk.CARDS_TOOL} yet. Do NOT mention possible diseases, doctors, tests, or prohibited foods.")
                 val q = live.question
-                if (q != null) appendLine("2) Acknowledge briefly and end by asking this question aloud, in natural words: \"$q\"")
+                if (q != null) appendLine("2) If their answer showed something specific, say what it means in one short sentence (never a filler like 'that helps' or 'that's important to know'); otherwise just ask. End by asking this question aloud, in natural words: \"$q\"")
                 else appendLine("2) Ask one short clarifying symptom question.")
             } else {
                 appendLine("NOW: Answer the person's question directly in plain words without asking any follow-up questions, and do NOT call ${LiveTalk.CARDS_TOOL}.")
@@ -395,20 +411,29 @@ class ConsultationViewModel @Inject constructor(
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
-        val replyText = out?.reply ?: Persona.stripDisclaimers(spoken)
+        // The words saved are the words the person heard (the captions turn into this text in place): the engine's
+        // re-composed reply could swap the spoken question for another and made the caption change or vanish
+        val replyText = Persona.spoken(spoken).ifBlank { out?.reply ?: spoken }
         val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", replyText, System.currentTimeMillis(),
             out?.cards?.copy(answeredBy = "live"), out?.assistantClassification)
+        val concluded = out != null && concludedNow(engineState, out.state)
         out?.let { engineState = it.state }
         repo.appendTurn(id, u); repo.appendTurn(id, a)
         out?.let { repo.saveState(id, it.state, it.emergency); profiles.offer(it.suggestions, id) }
         val turns = _ui.value.turns + u + a
         val summary = ConsultationEngine.summarize(turns, cur.language)
         repo.updateSummary(id, summary)
-        val isCloser = out?.cards?.question == null && Persona.isCloser(userText) &&
-            out?.patientClassification?.primaryCategory == "CONVERSATION"
+        // "Okay, thank you", "bye": the person is ending it, so the summary shows (whatever the classifier called it)
+        val isCloser = Persona.isCloser(userText) && out?.emergency != true
         if (isCloser) repo.finish(id, summary)
-        _ui.update { it.copy(turns = turns, livePreview = null, summary = if (isCloser) summary else it.summary) }
+        _ui.update { it.copy(turns = turns, livePreview = null, summary = if (isCloser) summary else it.summary,
+            conclusion = if (concluded && !isCloser) summary else null) }
     }
+
+    /** True on the turn the consultation reached its conclusion (the doctor, tests and care were given). */
+    private fun concludedNow(before: EngineState, after: EngineState) =
+        before.phase != ConsultationPhase.CONCLUDED && before.phase != ConsultationPhase.POST_CONCLUSION &&
+            after.phase == ConsultationPhase.CONCLUDED
 
     private fun localized(lang: String) = appContext.createConfigurationContext(Configuration(appContext.resources.configuration)
         .apply { setLocale(Locale.forLanguageTag(lang)) }).resources

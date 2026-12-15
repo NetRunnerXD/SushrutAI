@@ -566,4 +566,6 @@
     <string name="diagnose_medium">ഇടത്തരം · 10</string>
     <string name="diagnose_long">നീളം · 15</string>
     <string name="settings_diagnose_note">നിഗമനം പറയുന്നതിന് മുമ്പ് ഞാൻ എത്ര ചോദ്യങ്ങൾ ചോദിക്കണം. ചെറുത് വേഗത്തിലാണ്; നീളമുള്ളത് കൂടുതൽ കാരണങ്ങൾ പരിശോധിക്കും. വ്യക്തമായ സാഹചര്യത്തിൽ അൽപ്പം നേരത്തെ തീരാം.</string>
+    <string name="settings_debug_log">ഡീബഗ് ലോഗ്</string>
+    <string name="settings_debug_log_body">പ്രശ്നം കണ്ടെത്താൻ ഓരോ സന്ദേശവും കൺസൾട്ടേഷന്റെ നിലയും ഫോൺ ലോഗിൽ എഴുതുന്നു. ഓഫ് ചെയ്താൽ സൂക്ഷിച്ച ലോഗുകൾ മായ്ക്കും.</string>
 </resources>

@@ -70,6 +70,8 @@ object SubjectContext {
 /** What the app remembers about this patient/consultation (the backend's MemoryContext). */
 data class InterviewMemory(
     val answeredTexts: List<String> = emptyList(),
+    /** The follow-up questions already asked, as worded (any language): a question they covered is not asked again. */
+    val askedTexts: List<String> = emptyList(),
     val activeSymptomNames: List<String> = emptyList(),
     val activeSymptomTriggers: List<String> = emptyList(),
     val activeSymptomsHaveDuration: Boolean = false,
@@ -188,6 +190,8 @@ object InterviewEngine {
     fun answerType(q: String, dimension: String): String = when {
         dimension == "duration" && has("(?i)how long|how many days|since when|कब से|कितने दिन|কত দিন", q) -> "duration"
         dimension == "severity" && has("(?i)mild|moderate|severe|how bad|कितना|कैसा|কতটা", q) -> "severity"
+        // "Have you measured it, and what was the reading?" wants the reading, not a yes or no
+        has("(?i)\\b(?:what|which|how\\s+(?:much|many|high|often))\\b|कितना|कितने|कौन|কত|কোন", q) -> "free_text"
         has("(?i)^(?:are|is|do|does|did|have|has|was|were|will|would|could|can|with\\b|when it starts|since |क्या|আপনার কি|এর সাথে কি)", q.trim()) -> "yes_no"
         else -> "free_text"
     }
@@ -260,7 +264,8 @@ object InterviewEngine {
                         "দাঁড়ালে কি চোখের সামনে অন্ধকার হয়ে আসে বা মনে হয় অজ্ঞান হয়ে যাবেন?",
                         "खड़े होने पर क्या आँखों के सामने अंधेरा छा जाता है या बेहोशी जैसा लगता है?",
                         "You mentioned feeling unsteady when standing up — ", "দাঁড়ালে যেহেতু অসুবিধা হচ্ছে — ")
-                if (memory.knownMedications.isEmpty() && extraction.medications.isEmpty() && !has("no medic|কোনো ওষুধ না", answered))
+                // BP and sugar tablets explain dizziness on standing, not tiredness or weakness lying down
+                if ((isOrtho || isDizz) && memory.knownMedications.isEmpty() && extraction.medications.isEmpty() && !has("no medic|কোনো ওষুধ না", answered))
                     c += InterviewGap("ortho_bp_sugar_meds", "meds", 2, "BP or diabetes tablets can trigger postural dizziness; ask gently",
                         "Are you taking any blood pressure, sugar, or other regular medicines right now?",
                         "আপনি কি রক্তচাপ, ডায়াবেটিস বা অন্য কোনো নিয়মিত ওষুধ খাচ্ছেন?",
@@ -278,7 +283,14 @@ object InterviewEngine {
             }
         }
         if ("fever" in pos) {
-            if (!has("stiff neck|rash|bleed|gum|spots|লাল দাগ|ঘাড়", answered))
+            // The headache warning-sign question already covered headache and neck stiffness: ask only the dengue signs
+            if ("rf_headache_neuro" in alreadyAsked) {
+                if (!has("rash|bleed|gum|spots|লাল দাগ|রক্ত", answered))
+                    c += InterviewGap("rf_fever_dengue_signs", "associated", 1, "Check warning signs for severe dengue",
+                        "With the fever, any skin rash, red spots, or bleeding from the gums or nose?",
+                        "জ্বরের সাথে কি শরীরে লাল দাগ, র‍্যাশ, বা মাড়ি বা নাক থেকে রক্ত পড়ছে?",
+                        "बुखार के साथ क्या शरीर पर लाल दाने या धब्बे हैं, या मसूड़ों या नाक से खून आ रहा है?")
+            } else if (!has("stiff neck|rash|bleed|gum|spots|লাল দাগ|ঘাড়", answered))
                 c += InterviewGap("rf_fever_meningitis_dengue", "associated", 1, "Check warning signs for severe dengue or meningitis",
                     "With the fever, do you have any severe headache, stiff neck, skin rash, or bleeding gums?",
                     "জ্বরের সাথে কি খুব মাথাব্যথা, ঘাড় শক্ত লাগা, শরীরে লাল দাগ বা মাড়ি থেকে রক্তপাত হচ্ছে?",
@@ -571,7 +583,10 @@ object InterviewEngine {
         // A short interview spends its few questions on the complaint itself and its warning signs: background
         // questions (priority 4: previous episodes, long-term conditions, name) wait for a longer one.
         val budgeted = if (budget != null && budget <= 5) c.filter { it.priority < 4 } else c
-        val remaining = budgeted.filter { it.key !in alreadyAsked }.sortedBy { it.priority }   // stable, like Python's sort
+        // A question whose every topic an earlier question already asked about ("rash, bleeding" after "rash, bleeding gums,
+        // stiff neck") is not asked again, whatever the symptom
+        val askedTopics = memory.askedTexts.flatMap { QuestionTopics.of(it) }.toSet()
+        val remaining = budgeted.filter { it.key !in alreadyAsked && !QuestionTopics.covered(it.en, askedTopics) }.sortedBy { it.priority }   // stable, like Python's sort
         if (remaining.isEmpty()) {
             val next = CARE_LOOP.firstOrNull { it[0] !in alreadyAsked }
             return InterviewResult("SUFFICIENT_INFORMATION", continuationKey = next?.get(0),

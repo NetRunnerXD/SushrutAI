@@ -566,4 +566,6 @@
     <string name="diagnose_medium">মজলীয়া · ১০</string>
     <string name="diagnose_long">দীঘল · ১৫</string>
     <string name="settings_diagnose_note">সিদ্ধান্ত দিয়াৰ আগতে মই কিমান প্ৰশ্ন সুধিম। চুটিটো সোনকালে হয়; দীঘলটোৱে অধিক কাৰণ পৰীক্ষা কৰে। স্পষ্ট ক্ষেত্ৰত অলপ আগতেও শেষ হ\'ব পাৰে।</string>
+    <string name="settings_debug_log">ডিবাগ লগ</string>
+    <string name="settings_debug_log_body">সমস্যা বিচাৰিবলৈ প্ৰতিটো বাৰ্তা আৰু পৰামৰ্শৰ অৱস্থা ফোনৰ লগত লিখে। বন্ধ কৰিলে সংৰক্ষিত লগ মচি পেলোৱা হয়।</string>
 </resources>

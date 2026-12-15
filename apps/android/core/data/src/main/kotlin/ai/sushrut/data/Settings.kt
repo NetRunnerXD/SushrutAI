@@ -55,6 +55,8 @@ data class AppSettings(
     val diagnoseDepth: String = "medium",
     val palette: PaletteChoice = PaletteChoice.ORIGINAL,
     val orb: OrbChoice = OrbChoice.NEURAL,
+    /** Debug builds: write every chat turn and engine state to logcat and files/debug (see DebugLog). */
+    val debugLog: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -132,6 +134,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val activeMember = stringPreferencesKey("active_member")
         val palette = stringPreferencesKey("palette")
         val orb = stringPreferencesKey("orb_style")
+        val debugLog = booleanPreferencesKey("debug_log")
     }
 
     val settings: Flow<AppSettings> = ctx.store.data.map { p ->
@@ -159,6 +162,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 diagnoseDepth = p[K.diagnoseDepth] ?: "medium",
             palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: d.palette,
             orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: d.orb,
+            debugLog = p[K.debugLog] ?: false,
         )
     }
 
@@ -181,6 +185,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 diagnoseDepth = p[K.diagnoseDepth] ?: "medium",
                 palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: PaletteChoice.ORIGINAL,
                 orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: OrbChoice.NEURAL,
+                debugLog = p[K.debugLog] ?: false,
             )
             val n = f(cur)
             p[K.onboarded] = n.onboarded; p[K.language] = n.language; p[K.theme] = n.theme.name
@@ -199,6 +204,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
             p[K.transcribeModel] = AppSettings.usableTranscribeModel(n.transcribeModel)
             p[K.palette] = n.palette.name; p[K.orb] = n.orb.name
+            p[K.debugLog] = n.debugLog
+            if (cur.debugLog && !n.debugLog) DebugLog.clear(ctx)
         }
     }
 

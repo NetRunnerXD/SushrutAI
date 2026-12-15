@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clinical.persistence import emit_event
+from app.clinical.question_topics import covered as _topics_covered, topics_of as _topics_of
 from app.clinical.schema import ClinicalExtractionPayload
 from app.memory.context import MemoryContext
 from app.models import Encounter, FollowUpQuestion
@@ -61,6 +62,9 @@ def _infer_answer_type(q_text: str, dimension: str) -> str:
         return "duration"
     if dimension == "severity" and re.search(r"(?i)mild|moderate|severe|how bad|कितना|कैसा|কতটা", q_text):
         return "severity"
+    # "Have you measured it, and what was the reading?" wants the reading, not a yes or no
+    if re.search(r"(?i)\b(?:what|which|how\s+(?:much|many|high|often))\b|कितना|कितने|कौन|কত|কোন", q_text):
+        return "free_text"
     if re.search(r"(?i)^(?:are|is|do|does|did|have|has|was|were|will|would|could|can|with\b|when it starts|since |क्या|আপনার কি|এর সাথে কি)", q_text.strip()):
         return "yes_no"
     return "free_text"
@@ -277,7 +281,8 @@ class AdaptiveClinicalInterviewEngine:
                         bn="দাঁড়ালে কি চোখের সামনে অন্ধকার হয়ে আসে বা মনে হয় অজ্ঞান হয়ে যাবেন?",
                         hi="खड़े होने पर क्या आँखों के सामने अंधेरा छा जाता है या बेहोशी जैसा लगता है?",
                     ))
-                if not mem.long_term.get("medications") and not extraction.medications and not re.search(r"no medic|কোনো ওষুধ না", answered_text):
+                # BP and sugar tablets explain dizziness on standing, not tiredness or weakness lying down
+                if is_orthostatic and not mem.long_term.get("medications") and not extraction.medications and not re.search(r"no medic|কোনো ওষুধ না", answered_text):
                     candidates.append(InterviewGap(
                         key="ortho_bp_sugar_meds",
                         dimension="meds",
@@ -310,7 +315,19 @@ class AdaptiveClinicalInterviewEngine:
 
         # Fever / Infection gaps
         if "fever" in pos_set:
-            if not re.search(r"stiff neck|rash|bleed|gum|spots|লাল দাগ|ঘাড়", answered_text):
+            # The headache warning-sign question already covered headache and neck stiffness: ask only the dengue signs
+            if "rf_headache_neuro" in already_keys:
+                if not re.search(r"rash|bleed|gum|spots|লাল দাগ|রক্ত", answered_text):
+                    candidates.append(InterviewGap(
+                        key="rf_fever_dengue_signs",
+                        dimension="associated",
+                        priority=1,
+                        reason="Check warning signs for severe dengue",
+                        en="With the fever, any skin rash, red spots, or bleeding from the gums or nose?",
+                        bn="জ্বরের সাথে কি শরীরে লাল দাগ, র‍্যাশ, বা মাড়ি বা নাক থেকে রক্ত পড়ছে?",
+                        hi="बुखार के साथ क्या शरीर पर लाल दाने या धब्बे हैं, या मसूड़ों या नाक से खून आ रहा है?",
+                    ))
+            elif not re.search(r"stiff neck|rash|bleed|gum|spots|লাল দাগ|ঘাড়", answered_text):
                 candidates.append(InterviewGap(
                     key="rf_fever_meningitis_dengue",
                     dimension="associated",
@@ -761,6 +778,14 @@ class AdaptiveClinicalInterviewEngine:
         # Soft cap of 5 questions minimum before confidence-based stopping; hard cap of 15 questions.
         MIN_QUESTIONS_SOFT = 5
         MAX_QUESTIONS_HARD = 15
+        # A question whose every topic an earlier question already asked about is not asked again, whatever the symptom
+        asked_topics: set[str] = set()
+        for r in asked_rows:
+            try:
+                asked_topics |= _topics_of(cu.cipher.dec(r.question_text_enc) if getattr(r, "question_text_enc", None) else "")
+            except Exception:  # noqa: BLE001 - an unreadable row only loses its topics
+                pass
+        candidates = [g for g in candidates if not _topics_covered(g.en, asked_topics)]
         relevant = [g for g in candidates if g.key not in already_keys and g.priority <= 2]
         remaining = relevant if relevant else [g for g in candidates if g.key not in already_keys and g.priority <= 3 and g.dimension not in ("profile_gap", "meds")]
         confident_stop = len(already_keys) >= MIN_QUESTIONS_SOFT and bool((confidence or {}).get("confident"))
