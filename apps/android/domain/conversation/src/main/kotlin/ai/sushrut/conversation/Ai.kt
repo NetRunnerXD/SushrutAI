@@ -12,6 +12,10 @@ import kotlinx.serialization.Serializable
 interface AiProvider {
     val id: String                      // firebase | server
     fun answer(request: AiRequest): Flow<AiEvent>
+    /** Guided mode: a short JSON reply to [prompt] (see [Understanding]); null when this provider can't. */
+    suspend fun understand(prompt: String): String? = null
+    /** Why the last [understand] call gave nothing, for the debug log. */
+    val lastUnderstandError: String? get() = null
 }
 
 data class AiRequest(

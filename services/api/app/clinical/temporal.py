@@ -42,6 +42,8 @@ _UNIT_MAP: dict[str, str] = {
 _N_PAT = r"(\d{1,3}(?:\.\d)?|" + "|".join(sorted(map(re.escape, _NUM_WORDS), key=len, reverse=True)) + r")"
 _U_PAT = r"(" + "|".join(sorted(map(re.escape, _UNIT_MAP), key=len, reverse=True)) + r")"
 
+# "I am 20 years old" is an age, never how long a symptom has lasted (mirrors Kotlin AGE_SOURCE)
+_AGE_PHRASE = re.compile(r"(?i)\b(?:(?:i\s*am|i'?m|im)\s*\d{1,3}\s*(?:years?|yrs?)(?:\s*old)?|(?:age[ds]?|aged)\s*:?\s*\d{1,3}(?:\s*(?:years?|yrs?))?(?:\s*old)?|\d{1,3}\s*(?:years?|yrs?)[\s-]*old)\b|(?:আমার\s*)?বয়স\s*\d{1,3}(?:\s*বছর)?|उम्र\s*\d{1,3}(?:\s*(?:साल|वर्ष))?|\d{1,3}\s*(?:साल|বছর)\s*(?:का|की|के)")
 _VAGUE_EN = re.compile(r"(?i)(?:(?:for|over|since)\s+)?(?:the\s+)?(?:past\s+|last\s+)?(a\s+few|few|several|some|couple(?:\s+of)?|many)\s+(hours?|days?|weeks?|months?|years?)")
 _VAGUE_AMOUNT = {"a": 3.0, "few": 3.0, "several": 4.0, "some": 3.0, "couple": 2.0, "many": 6.0}
 _CORRECTION = re.compile(r"(?i)\b(?:likely|actually|rather|probably|maybe|i mean|more like|or so|no wait|sorry)\b|আসলে|बल्कि|असल में")
@@ -180,7 +182,7 @@ def extract_temporal(text: str, reference_dt: datetime | None = None) -> Tempora
     never confused with onset).
     """
     ref = reference_dt or local_now().replace(tzinfo=None)
-    t = _norm_digits(text)
+    t = _AGE_PHRASE.sub(" ", _norm_digits(text))
     obs_iso = ref.replace(microsecond=0).isoformat()
 
     progression = extract_progression(t)

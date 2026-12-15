@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">फक्त Live मॉडेल आवाजासाठी चालते (त्याच्या नावामध्ये \"live\" असते), उदा. gemini-3.8-live.</string>
     <string name="voice_live_fallback">लाईव्ह व्हॉईस उपलब्ध नाही (%1$s), त्यामुळे टप्प्याटप्प्याने आवाज वापरला जात आहे: बोला, थांबा, आणि उत्तर वाचून दाखवले जाईल.</string>
     <string name="engine_failed">क्षमस्व, मला तो संदेश समजला नाही. कृपया तो वेगळ्या पद्धतीने पुन्हा सांगा. ही आणीबाणीची वेळ असल्यास, १०८ वर कॉल करा.</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">लाईव्ह व्हॉईस थेट उत्तर देतो</string>
     <string name="settings_live_native_on">Gemini Live तुमच्याशी स्वतः बोलतो. फोन तरीही प्रत्येक वाक्यात धोक्याचे संकेत तपासतो आणि डॉक्टर व टेस्ट दाखवतो.</string>
     <string name="settings_live_native_off">Gemini Live फक्त टेक्स्ट मॉडेलने लिहिलेले, फोनचे तपासलेले उत्तर वाचून दाखवतो.</string>

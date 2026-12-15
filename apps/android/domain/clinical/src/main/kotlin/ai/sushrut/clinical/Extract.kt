@@ -92,7 +92,8 @@ object TemporalExtractor {
         pyRound(maxOf(0.0, ChronoUnit.SECONDS.between(from, to) / 86400.0), 2)
 
     fun extract(text: String, ref: LocalDateTime): Temporal {
-        val t = normDigits(text)
+        // "I am 20 years old" is an age, never how long a symptom has lasted
+        val t = AGE_PHRASE.replace(normDigits(text), " ")
         val prog = progression(t)
         val freq = frequency(t)
         if (T.YESTERDAY_MORNING.containsMatchIn(t)) {
@@ -170,6 +171,10 @@ internal fun correctedAfter(t: String, pos: Int): Boolean = CORRECTION.findAll(t
     f.start() >= pos && t.substring(f.end()).let { rest -> T.DURATION_EXACT.containsMatchIn(rest) || VAGUE_EN.matcher(rest).find() }
 }
 
+private val AGE_PHRASE = Regex(AGE_SOURCE)
+/** Shared with temporal.py: an age statement, removed before durations are read. */
+const val AGE_SOURCE = "(?i)\\b(?:(?:i\\s*am|i'?m|im)\\s*\\d{1,3}\\s*(?:years?|yrs?)(?:\\s*old)?|(?:age[ds]?|aged)\\s*:?\\s*\\d{1,3}(?:\\s*(?:years?|yrs?))?(?:\\s*old)?|\\d{1,3}\\s*(?:years?|yrs?)[\\s-]*old)\\b|(?:আমার\\s*)?বয়স\\s*\\d{1,3}(?:\\s*বছর)?|उम्र\\s*\\d{1,3}(?:\\s*(?:साल|वर्ष))?|\\d{1,3}\\s*(?:साल|বছর)\\s*(?:का|की|के)"
+
 private fun unitDays(amount: Double, unit: String) = when (unit) {
     "hours" -> amount / 24; "weeks" -> amount * 7; "months" -> amount * 30; "years" -> amount * 365; else -> amount
 }
@@ -216,6 +221,8 @@ object Vitals {
 }
 
 object SymptomExtractor {
+    /** Every complaint name the rules can read, for the guided-mode restatement prompt. */
+    fun knownNames(): List<String> = (X.SYMPTOM_LEXICON + Spelling.EXTRA_SYMPTOMS).map { it.name }.distinct()
     private const val BN = "০১২৩৪৫৬৭৮৯"
     private const val HI = "०१२३४৫৬৭৮৯"   // as in extract.py: only Devanagari 0–4 are converted
     private const val ASCII = "0123456789"

@@ -47,6 +47,9 @@ object QuestionTopics {
         return asked.containsAll(t)
     }
 
+    private val SENTENCE = Regex("[.;!?।]+|\\s+(?:but|though|although|however|তবে|কিন্তু|लेकिन|पर)\\s+", RegexOption.IGNORE_CASE)
+    private val LIST = Regex("[,]+|\\s+(?:and|or|আর|বা|और|या)\\s+", RegexOption.IGNORE_CASE)
+    private val AFFIRM = rx("\\b(?:i (?:do |did )?(?:have|get|feel|felt|had|notice)|there is|there was|it does|it did)\\b|আছে|हो रहा|होता")
     private val CLAUSE = Regex("[,.;!?।]+|\\s+(?:but|and|though|although|however|তবে|কিন্তু|আর|लेकिन|पर|और)\\s+", RegexOption.IGNORE_CASE)
     private val NEG = rx("\\b(?:no|not|never|nothing|none|nope|neither|nor|without|dont|didnt|doesnt|havent|hasnt|isnt|wasnt|cant|wont|arent)\\b|n't\\b|নেই|নাই|হয়নি|হয় নি|করিনি|না(?![\\u0980-\\u09FF])|নি(?![\\u0980-\\u09FF])|नहीं|नही|ना(?![\\u0900-\\u097F])|\\bnahi")
     private val YES = rx("^\\s*(?:yes|yeah|yep|yup|i do|i have|it is|it did|it has|true|হ্যাঁ|হাঁ|হুম|হ্যা|हाँ|हां|जी हाँ|हा(?![\\u0900-\\u097F]))")
@@ -59,11 +62,16 @@ object QuestionTopics {
         val asked = of(question)
         if (asked.isEmpty()) return emptySet()
         val out = mutableSetOf<String>()
-        val clauses = answer.split(CLAUSE).map { it.trim() }.filter { it.isNotEmpty() }
-        for (c in clauses) {
-            val named = of(c).filter { it in asked }
-            if (named.isNotEmpty()) { if (!NEG.containsMatchIn(c)) out += named; continue }
-            if (asked.size == 1 && YES.containsMatchIn(c) && !NEG.containsMatchIn(c)) out += asked
+        // A denial covers the rest of its list: "not experiencing chest pain, fast heartbeat, or shortness of breath"
+        for (sentence in answer.split(SENTENCE)) {
+            var denying = false
+            for (c in sentence.split(LIST).map { it.trim() }.filter { it.isNotEmpty() }) {
+                val neg = NEG.containsMatchIn(c)
+                if (neg) denying = true else if (YES.containsMatchIn(c) || AFFIRM.containsMatchIn(c)) denying = false
+                val named = of(c).filter { it in asked }
+                if (named.isNotEmpty()) { if (!neg && !denying) out += named; continue }
+                if (asked.size == 1 && YES.containsMatchIn(c) && !neg) out += asked
+            }
         }
         return out
     }

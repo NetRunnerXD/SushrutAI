@@ -230,7 +230,19 @@ class VoiceController(
     private var liveFallback: Job? = null
 
     /** Runs the checked consultation turn for a Live tool call and hands the reply back to the live voice. */
+    private fun isEcho(heard: String, said: String?): Boolean {
+        if (said.isNullOrBlank()) return false
+        fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}']+")).filter { it.length > 2 }.toSet()
+        val h = words(heard); val q = words(said)
+        return h.size >= 4 && h.count { it in q } >= h.size * 0.85
+    }
+
     private suspend fun liveTurn(session: LiveTalkSession, ev: LiveTalkEvent.ToolCall, key: String, lang: String) {
+        // The microphone picked up the app's own question from the speaker: that is not the person's answer
+        if (isEcho(ev.question, lastReply)) {
+            session.answerTool(ev.id, ev.name, LiveTalk.WAIT_REPLY)
+            return
+        }
         on(VoiceEvent.UtteranceReady)
         on(VoiceEvent.Transcribed(ev.question))
         _ui.update { it.copy(heard = ev.question, noSpeech = false) }

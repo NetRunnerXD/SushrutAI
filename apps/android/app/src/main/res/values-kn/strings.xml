@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">ಧ್ವನಿಗಾಗಿ Live ಮಾದರಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ (ಅದರ ಹೆಸರಿನಲ್ಲಿ \"live\" ಇರುತ್ತದೆ), ಉದಾಹರಣೆಗೆ gemini-3.8-live.</string>
     <string name="voice_live_fallback">ಲೈವ್ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ (%1$s), ಆದ್ದರಿಂದ ಹಂತ-ಹಂತದ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತದೆ: ಮಾತನಾಡಿ, ವಿರಾಮಗೊಳಿಸಿ ಮತ್ತು ಉತ್ತರವನ್ನು ಓದಲಾಗುತ್ತದೆ.</string>
     <string name="engine_failed">ಕ್ಷಮಿಸಿ, ಆ ಸಂದೇಶವನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲು ನನಗೆ ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಅದನ್ನು ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಹೇಳಿ. ಇದು ತುರ್ತು ಆಗಿದ್ದರೆ, 108 ಗೆ ಕರೆ ಮಾಡಿ.</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">ಲೈವ್ ಧ್ವನಿ ನೇರವಾಗಿ ಉತ್ತರಿಸುತ್ತದೆ</string>
     <string name="settings_live_native_on">Gemini Live ನಿಮ್ಮೊಂದಿಗೆ ತಾನೇ ಮಾತನಾಡುತ್ತದೆ. ಫೋನ್ ಇನ್ನೂ ಪ್ರತಿಯೊಂದು ವಾಕ್ಯವನ್ನು ಎಚ್ಚರಿಕೆಯ ಚಿಹ್ನೆಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸುತ್ತದೆ ಮತ್ತು ಡಾಕ್ಟರ್ ಹಾಗೂ ಟೆಸ್ಟ್‌ಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.</string>
     <string name="settings_live_native_off">Gemini Live ಕೇವಲ ಟೆಕ್ಸ್ಟ್ ಮಾದರಿಯು ಬರೆದ, ಫೋನ್ ಪರಿಶೀಲಿಸಿದ ಉತ್ತರವನ್ನು ಓದುತ್ತದೆ.</string>

@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">आवाज़ के लिए केवल Live मॉडल काम करता है (जिसके नाम में \"live\" हो), जैसे gemini-3.8-live।</string>
     <string name="voice_live_fallback">लाइव आवाज़ उपलब्ध नहीं है (%1$s), इसलिए स्टेप-बाय-स्टेप आवाज़ का इस्तेमाल किया जा रहा है: बोलें, रुकें, और जवाब पढ़कर सुनाया जाएगा।</string>
     <string name="engine_failed">माफ़ कीजिए, मैं आपकी बात समझ नहीं पाया। कृपया इसे किसी दूसरे तरीके से बोलें। अगर यह ज़रूरी है, तो 108 पर कॉल करें।</string>
+    <string name="settings_voice_mode">जवाब कैसे बनें</string>
+    <string name="settings_voice_mode_guided">गाइडेड: एआई आपकी बात समझता है, फ़ोन फ़ैसला करता है, और आवाज़ जाँचा हुआ जवाब हूबहू पढ़ती है।</string>
     <string name="settings_live_native">Live आवाज़ सीधे जवाब देती है</string>
     <string name="settings_live_native_on">Gemini Live खुद आपसे बात करता है। फोन फिर भी चेतावनी के लिए हर वाक्य की जांच करता है और डॉक्टर व टेस्ट दिखाता है।</string>
     <string name="settings_live_native_off">Gemini Live केवल टेक्स्ट मॉडल द्वारा लिखे गए और फोन द्वारा जांचे गए जवाब को पढ़कर सुनाता है।</string>

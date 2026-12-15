@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">குரலுக்கு Live model மட்டுமே வேலை செய்யும் (இதன் பெயரில் \"live\" இருக்கும்), உ.ம். gemini-3.8-live.</string>
     <string name="voice_live_fallback">Live voice கிடைக்கவில்லை (%1$s), எனவே படிப்படியான குரல் பயன்படுத்தப்படுகிறது: பேசவும், இடைநிறுத்தவும், பதில் படித்துக் காட்டப்படும்.</string>
     <string name="engine_failed">மன்னிக்கவும், அந்தச் செய்தியைச் செயலாக்க முடியவில்லை. தயவுசெய்து வேறு வழியில் மீண்டும் சொல்லவும். இது அவசரமாக இருந்தால், 108-ஐ அழைக்கவும்.</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">Live voice நேரடியாகப் பதிலளிக்கும்</string>
     <string name="settings_live_native_on">Gemini Live உங்களுடன் நேரடியாகப் பேசும். தொலைபேசி இன்னும் ஒவ்வொரு வாக்கியத்தையும் எச்சரிக்கைக்காகச் சோதித்து, டாக்டரையும் டெஸ்டுகளையும் காட்டும்.</string>
     <string name="settings_live_native_off">Gemini Live text model எழுதிய, phone-ஆல் சரிபார்க்கப்பட்ட பதிலை மட்டுமே படித்துக் காட்டும்.</string>

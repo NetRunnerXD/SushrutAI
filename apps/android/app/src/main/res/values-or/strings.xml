@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">Voice ପାଇଁ କେବଳ ଏକ Live model କାମ କରେ (ଏହାର ନାମରେ \"live\" ଥାଏ), ଯେପରି gemini-3.8-live।</string>
     <string name="voice_live_fallback">ଲାଇଭ୍ ଭଏସ୍ ଉପଲବ୍ଧ ନାହିଁ (%1$s), ତେଣୁ ଧାଡ଼ିକୁ ଧାଡ଼ି ଭଏସ୍ ବ୍ୟବହାର କରାଯାଉଛି: କୁହନ୍ତୁ, ଅଟକନ୍ତୁ, ଏବଂ ଉତ୍ତର ପଢ଼ି ଶୁଣାଯାଏ।</string>
     <string name="engine_failed">କ୍ଷମାକରିବେ, ମୁଁ ସେହି ବାର୍ତ୍ତାଟି ପ୍ରକ୍ରିୟାକରଣ କରିପାରିଲି ନାହିଁ। ଦୟାକରି ଏହାକୁ ଅନ୍ୟ ଏକ ପ୍ରକାରରେ କୁହନ୍ତୁ। ଯଦି ଏହା ଜରୁରୀ ଅଟେ, ତେବେ 108 କଲ୍ କରନ୍ତୁ।</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">Live voice ସିଧାସଳଖ ଉତ୍ତର ଦିଏ</string>
     <string name="settings_live_native_on">Gemini Live ଆପଣଙ୍କ ସହିତ ନିଜେ କଥା ହୁଏ। ଫୋନ୍ ତଥାପି ପ୍ରତିଟି ବାକ୍ୟରେ ଚେତାବନୀ ଚିହ୍ନ ଯାଞ୍ଚ କରେ ଏବଂ ଡାକ୍ତର ଓ ପରୀକ୍ଷା ଦେଖାଏ।</string>
     <string name="settings_live_native_off">Gemini Live କେବଳ text model ଦ୍ୱାରା ଲେଖାଯାଇଥିବା phone ର ଯାଞ୍ଚ ହୋଇଥିବା ଉତ୍ତରକୁ ପଢି ଶୁଣାଏ।</string>

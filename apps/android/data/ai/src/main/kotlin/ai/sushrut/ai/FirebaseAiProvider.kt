@@ -128,6 +128,25 @@ class FirebaseAiProvider(
         emit(if (parsed != null) AiEvent.Answer(parsed) else AiEvent.Failed(AiFailure.BAD_RESPONSE, "Gemini returned no usable answer"))
     }
 
+    @Volatile override var lastUnderstandError: String? = null
+
+    override suspend fun understand(prompt: String): String? {
+        if (!configured) return null
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = modelName,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                temperature = 0f
+            },
+        )
+        return try {
+            model.generateContent(prompt).text.also { lastUnderstandError = if (it.isNullOrBlank()) "empty reply" else null }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            lastUnderstandError = (e.message ?: e.javaClass.simpleName).take(200); null
+        }
+    }
+
     /** Gemini listens to the utterance (audio understanding) and returns the exact words, in the user's language script. */
     val transcriber = object : Transcriber {
         override val name = "gemini"

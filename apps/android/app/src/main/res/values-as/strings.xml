@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">ভইচৰ বাবে কেৱল Live মডেলহে কাম কৰে (ইয়াৰ নামত \"live\" থাকে), যেনে gemini-3.8-live।</string>
     <string name="voice_live_fallback">লাইভ ভইচ উপলব্ধ নহয় (%1$s), সেয়েহে ষ্টেপ-বাই-ষ্টেপ ভইচ ব্যৱহাৰ কৰা হয়: কওক, ৰৈ যাওক, আৰু উত্তৰটো পঢ়ি শুনোৱা হয়।</string>
     <string name="engine_failed">ক্ষমা কৰিব, মই সেই বাৰ্তাটো প্ৰচেছ কৰিব নোৱাৰিলোঁ। দয়া কৰি বেলেগ ধৰণে আকৌ কওক। যদি এইটো জৰুৰী, তেন্তে 108 ত ফোন কৰক।</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">লাইভ ভইচে পোনে পোনে উত্তৰ দিয়ে</string>
     <string name="settings_live_native_on">Gemini Live এ আপোনাৰ সৈতে নিজেই কথা পাতে। ফোনটোৱে এতিয়াও সাৱধানবাণীৰ বাবে প্ৰতিটো বাক্য পৰীক্ষা কৰে আৰু ডাক্তৰ আৰু টেষ্ট দেখুৱায়।</string>
     <string name="settings_live_native_off">Gemini Live এ কেৱল টেকষ্ট মডেলৰ দ্বাৰা লিখা ফোনৰ পৰীক্ষিত উত্তৰটো পঢ়ি শুনায়।</string>

@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">ভয়েসের জন্য কেবল Live মডেল চলে (নামে \"live\" থাকে), যেমন gemini-3.8-live।</string>
     <string name="voice_live_fallback">লাইভ ভয়েস চালু হল না (%1$s), তাই ধাপে ধাপে ভয়েস চলছে: বলুন, থামুন, উত্তর পড়ে শোনানো হবে।</string>
     <string name="engine_failed">দুঃখিত, এই কথাটি বুঝে নিতে পারলাম না। অন্যভাবে আবার বলুন। জরুরি হলে ১০৮-এ ফোন করুন।</string>
+    <string name="settings_voice_mode">উত্তর কীভাবে তৈরি হবে</string>
+    <string name="settings_voice_mode_guided">গাইডেড: এআই আপনার কথা বোঝে, ফোন সিদ্ধান্ত নেয়, আর ভয়েস যাচাই করা উত্তরটি হুবহু পড়ে শোনায়।</string>
     <string name="settings_live_native">লাইভ ভয়েস সরাসরি উত্তর দেবে</string>
     <string name="settings_live_native_on">Gemini Live নিজেই আপনার সঙ্গে কথা বলে। ফোন তবুও প্রতিটি কথায় বিপদের লক্ষণ দেখে এবং ডাক্তার ও পরীক্ষা দেখায়।</string>
     <string name="settings_live_native_off">Gemini Live কেবল টেক্সট মডেলের লেখা, ফোনে যাচাই করা উত্তর পড়ে শোনায়।</string>

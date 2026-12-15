@@ -155,7 +155,8 @@ object Persona {
     /** An opener that only grades the answer ("that helps", "is helpful", "requires careful attention")… */
     private val EMPTY = Regex("(?i)\\b(?:(?:that|this|it|which|knowing that|[a-z]+ (?:weakness|pain|symptoms?|onset|answer|information)) (?:is )?help(?:s|ful)|helps? (?:to )?(?:narrow|focus|clarify|us|me|understand|guide|build)|" +
         "(?:the )?absence of|potential causes|(?:can )?(?:significantly |really )?(?:impact|affect)s? your (?:energy|sleep|daily|quality|life|routine|mood)|" +
-        "(?:thank you|thanks) for (?:sharing|telling|letting)|i understand (?:that|how)|that must be|sorry to hear|narrow(?:s|ing)? (?:things|it|this) down|careful (?:attention|observation|monitoring)|" +
+        "(?:thank you|thanks) for (?:sharing|telling|letting)|(?:important|useful|helpful|valuable) (?:context|information|detail)|hearing that|" +
+        "good that you|glad (?:that )?you|that(?:'s| is) (?:important|significant|notable)|i understand (?:that|how)|that must be|sorry to hear|narrow(?:s|ing)? (?:things|it|this) down|careful (?:attention|observation|monitoring)|" +
         "(?:good|useful|important|helpful) to know|worth noting|noted|reassuring|clearer picture|(?:requires?|needs?) (?:some )?attention|" +
         "rul(?:e|es|ing) (?:that|those|these|it|them)? ?out|ruled out|careful (?:evaluation|assessment|check(?:ing)?)|" +
         "(?:prompt|close|proper|medical|further) (?:attention|evaluation|assessment)|(?:needs?|requires?) (?:to be )?(?:evaluated|assessed|checked))\\b|জানা ভালো|জেনে ভালো|জানা দরকারি|जानना अच्छा|जानकर अच्छा|मदद मिल")
@@ -175,7 +176,7 @@ object Persona {
      * the saved turn, so the words on screen never change once the readout ends. An unfinished last sentence is kept.
      */
     fun spoken(text: String): String {
-        val t = stripDisclaimers(digits(text.trim()))
+        val t = stripDisclaimers(digits(plain(text.trim())))
         val parts = Regex("(?<=[.!।])\\s+").split(t)
         val kept = parts.filterIndexed { i, s ->
             val done = i < parts.lastIndex || s.trimEnd().let { it.endsWith('.') || it.endsWith('!') || it.endsWith('।') }
@@ -183,6 +184,26 @@ object Persona {
         }
         return (if (kept.isEmpty()) parts else kept).joinToString(" ").trim().replaceFirstChar { it.uppercase() }
     }
+
+    /** No markdown: "**chronic kidney disease**" was read out and saved with its asterisks. */
+    fun plain(text: String): String = text
+        .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1").replace(Regex("(?<![\\w*])\\*(\\S(?:.*?\\S)?)\\*(?![\\w*])"), "$1")
+        .replace(Regex("__(.+?)__"), "$1").replace(Regex("`([^`]+)`"), "$1")
+        .replace(Regex("(?m)^\\s*(?:#{1,6}\\s+|[-*•]\\s+|\\d+[.)]\\s+)"), "").replace("*", "")
+
+    /**
+     * Guided mode's reply, the words the voice reads exactly: plain text, no filler or disclaimer, and while questioning
+     * at most one sentence of substance followed by the engine's own question word for word.
+     */
+    fun guided(reply: String, question: String?): String {
+        val clean = spoken(reply)
+        if (question.isNullOrBlank()) return clean
+        val sentences = clean.split(SENTENCES).map { it.trim() }.filter { it.isNotEmpty() && !it.contains('?') && !it.contains('？') }
+        val lead = sentences.lastOrNull()?.takeIf { (SUBSTANCE.containsMatchIn(it) || MEANING.containsMatchIn(it)) && !EMPTY.containsMatchIn(it) }
+        return listOfNotNull(lead, question.trim()).joinToString(" ")
+    }
+
+    private val MEANING = Regex("(?i)\\b(?:can|indicat\\w*|linked|caus\\w*|common(?:ly)?|usually|often|sign)\\b|হতে পারে|হয়|हो सकता|होता")
 
     fun tidy(text: String, questioning: Boolean, doctor: String? = null): String {
         val t = digits(text.trim())
