@@ -114,6 +114,11 @@ object ExtractData {
             location = "throat",
         ),
         LexiconEntry(
+            name = "difficulty swallowing",
+            pattern = Rx("(?i)\\b(?:difficult(?:y|ly)?|trouble|problems?|pain(?:ful)?|hard)\\s+(?:in\\s+|with\\s+|while\\s+|when\\s+)?swallow(?:ing)?\\b|(?:can'?t|cannot|unable\\s+to|not\\s+able\\s+to)\\s+swallow\\b(?!ed)|swallowing\\s+(?:is\\s+)?(?:difficult|hard|painful)|(?:painful|hard|difficult)\\s+to\\s+swallow\\b|hurts?\\s+(?:to|when\\s+i)\\s+swallow\\b|food\\s+(?:gets?\\s+|is\\s+getting\\s+|getting\\s+)?stuck|\\bdysphagia\\b|निगलने\\s*में\\s*(?:दिक्कत|तकलीफ़?|परेशानी|दर्द)|निगल\\s*नहीं\\s*पा|खाना\\s*(?:गले\\s*में\\s*)?अटक|nigalne\\s*(?:me|mein)\\s*(?:dikkat|takleef|taklif|pareshani|dard)|গিলতে\\s*(?:কষ্ট|অসুবিধা|সমস্যা|ব্যথা|পারছি\\s*না)|খাবার\\s*(?:গলায়\\s*)?আটকে|gilte\\s*(?:koshto|kosto|osubidha|parchi\\s*na)", true),
+            location = "throat",
+        ),
+        LexiconEntry(
             name = "burning urination",
             pattern = Rx("(?i)burning\\s+(?:while\\s+|when\\s+)?urinat|painful\\s+urination|প্রস্রাবে\\s*জ্বালা|peshab\\s*me\\s*jalan|पेशाब\\s*में\\s*जलन", true),
             location = "urinary",

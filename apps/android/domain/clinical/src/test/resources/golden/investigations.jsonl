@@ -362,3 +362,11 @@
 {"text": "temperature 102 F since yesterday morning", "items": []}
 {"text": "I don't have chest pain or breathlessness, just a cough", "items": [["12-lead ECG", "Urgent"], ["Cardiac Biomarkers (Troponin)", "Urgent"], ["Pulse Oximetry (SpO2)", "Routine"], ["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["Lipid Profile", "Conditional"]]}
 {"text": "কোনো জ্বর নেই, শুধু কাশি", "items": []}
+{"text": "I have difficulty swallowing food, it doesn't go down to my stomach", "items": []}
+{"text": "food gets stuck in my throat when I eat", "items": []}
+{"text": "खाना निगलने में दिक्कत हो रही है", "items": []}
+{"text": "খাবার গিলতে কষ্ট হচ্ছে", "items": []}
+{"text": "vomiting since morning", "items": [["Kidney Function Tests (Serum Creatinine, eGFR & Blood Urea)", "Routine"], ["Serum Electrolytes (Sodium, Potassium)", "Routine"]]}
+{"text": "loose motions since yesterday", "items": []}
+{"text": "fever for 2 days and my appetite is low", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "pain in my spine when I bend", "items": []}

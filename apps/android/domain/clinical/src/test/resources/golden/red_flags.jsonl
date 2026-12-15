@@ -362,3 +362,11 @@
 {"text": "temperature 102 F since yesterday morning", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
 {"text": "I don't have chest pain or breathlessness, just a cough", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
 {"text": "কোনো জ্বর নেই, শুধু কাশি", "lang": "bn", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "I have difficulty swallowing food, it doesn't go down to my stomach", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "food gets stuck in my throat when I eat", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "खाना निगलने में दिक्कत हो रही है", "lang": "hi", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "খাবার গিলতে কষ্ট হচ্ছে", "lang": "bn", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "vomiting since morning", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "loose motions since yesterday", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "fever for 2 days and my appetite is low", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
+{"text": "pain in my spine when I bend", "lang": "en", "triggered": false, "rules": [], "kind": null, "call_numbers": [], "messages": []}
