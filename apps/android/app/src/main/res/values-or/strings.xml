@@ -570,4 +570,12 @@
     <string name="settings_diagnose_note">ସିଦ୍ଧାନ୍ତ ଦେବା ପୂର୍ବରୁ ମୁଁ କେତେ ପ୍ରଶ୍ନ ପଚାରିବି। ଛୋଟଟି ଶୀଘ୍ର ହୁଏ; ଲମ୍ବାଟି ଅଧିକ କାରଣ ଯାଞ୍ଚ କରେ। ସ୍ପଷ୍ଟ କ୍ଷେତ୍ରରେ ଟିକେ ଆଗରୁ ମଧ୍ୟ ଶେଷ ହୋଇପାରେ।</string>
     <string name="settings_debug_log">ଡିବଗ୍ ଲଗ୍</string>
     <string name="settings_debug_log_body">ସମସ୍ୟା ଯାଞ୍ଚ ପାଇଁ ପ୍ରତ୍ୟେକ ବାର୍ତ୍ତା ଓ ପରାମର୍ଶର ସ୍ଥିତି ଫୋନ୍ ଲଗ୍‌ରେ ଲେଖେ। ବନ୍ଦ କଲେ ସଞ୍ଚିତ ଲଗ୍ ଲିଭିଯାଏ।</string>
+    <string name="scan_matched">ମେଳ: %1$s</string>
+    <string name="scan_which">ଏହା କେଉଁ ଔଷଧ? ଆପଣଙ୍କ ପତ୍ରରେ ଛପା ଔଷଧଟି ବାଛନ୍ତୁ।</string>
+    <string name="scan_none_of_these">ଏଥିରୁ କୌଣସିଟି ନୁହେଁ</string>
+    <string name="scan_not_in_list">ଏହି ଔଷଧ ଏପର୍ଯ୍ୟନ୍ତ ତାଲିକାରେ ନାହିଁ, ତେଣୁ ଯେମିତି ଲେଖା ଅଛି ସେମିତି ରଖାଯାଇଛି</string>
+    <string name="scan_check_implausible">ଏହି ସଂଖ୍ୟା ଏହି ପରୀକ୍ଷା ପାଇଁ ଠିକ୍ ହୋଇପାରିବ ନାହିଁ, ହୁଏତ ଭୁଲ ପଢ଼ାଯାଇଛି। ଟ୍ୟାପ୍ କରି ରିପୋର୍ଟ ସହ ମିଳାନ୍ତୁ।</string>
+    <string name="scan_check_unit">ଏହି ସଂଖ୍ୟା ଏହି ପରୀକ୍ଷାର ଅନ୍ୟ ଏକ ଏକକରେ ମେଳ ଖାଏ। ଟ୍ୟାପ୍ କରି ସଂଖ୍ୟା ଓ ଏକକ ଯାଞ୍ଚ କରନ୍ତୁ।</string>
+    <string name="scan_check_indices">ଏଠାରେ ହିମୋଗ୍ଲୋବିନ, PCV ଓ ଲାଲ କୋଷର ମୂଲ୍ୟ ପରସ୍ପର ସହ ମେଳ ଖାଉନାହିଁ। ଦୟାକରି ଯାଞ୍ଚ କରନ୍ତୁ।</string>
+    <string name="scan_check_differential" formatted="false">ଧଳା କୋଷର ଶତକଡ଼ା ମିଶାଇଲେ ପ୍ରାୟ 100% ହେଉନାହିଁ। ଦୟାକରି ପ୍ରତ୍ୟେକଟି ଯାଞ୍ଚ କରନ୍ତୁ।</string>
 </resources>

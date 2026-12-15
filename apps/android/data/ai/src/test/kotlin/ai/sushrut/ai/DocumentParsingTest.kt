@@ -31,6 +31,17 @@ class DocumentParsingTest {
         assertEquals(12.0, r.results[0].refLow!!, 0.0)
     }
 
+    @Test fun `misread lab values are marked for a second look`() {
+        val o = DocumentParsing.obj("""{"tests":[
+            {"name":"Sodium","result":"14","unit":"mmol/L","reference_range":"135-145"},
+            {"name":"Serum Creatinine","result":"88","unit":"mg/dL","reference_range":"0.7-1.3"},
+            {"name":"Potassium","result":"4.1","unit":"mmol/L","reference_range":"3.5-5.1"}]}""")!!
+        assertEquals(listOf("implausible", "unit", ""), DocumentParsing.geminiLab(o).results.map { it.check })
+        val server = DocumentParsing.serverLab(DocumentParsing.obj("""{"results":[
+            {"test_name":"Sodium","value_text":"14","unit":"mmol/L","check":"implausible"}]}""")!!)
+        assertEquals("implausible", server.results[0].check)
+    }
+
     @Test fun `server shapes`() {
         val rx = DocumentParsing.serverPrescription(DocumentParsing.obj("""{"id":"x","status":"parsed","doctor":{"name":"Dr B"},
             "medications":[{"raw":"Dolo 650 1-1-1 x3d","name":"Dolo 650","strength":"650 mg","frequency_raw":"1-1-1","frequency":{"per_day":3},

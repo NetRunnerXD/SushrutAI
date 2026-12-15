@@ -599,4 +599,8 @@
     <string name="scan_which">Which medicine is this? Pick the one printed on your strip.</string>
     <string name="scan_none_of_these">None of these</string>
     <string name="scan_not_in_list">Not in the medicine list yet, so it stays as written</string>
+    <string name="scan_check_implausible">This number can\'t be right for this test, so it may have been misread. Tap to check it against the report.</string>
+    <string name="scan_check_unit">This number fits this test in a different unit from the one shown. Tap to check the number and unit.</string>
+    <string name="scan_check_indices">Haemoglobin, PCV and the red cell values here don\'t agree with each other. Please check them.</string>
+    <string name="scan_check_differential" formatted="false">The white cell percentages don\'t add up to about 100%. Please check each one.</string>
 </resources>

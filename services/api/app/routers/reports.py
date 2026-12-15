@@ -22,7 +22,7 @@ from app.llm.providers import ProviderUnavailable, ollama
 from app.models import Document, LabResult, Prescription
 from app.models import _now
 from app.ocr.images import MODALITY_PROMPT, doc_image_b64 as _doc_image_b64
-from app.ocr.pipeline import load_image
+from app.ocr.pipeline import load_image, load_pages
 from app.routers.documents import read_document
 from app.vision.screen import for_person, prompt_block, screen
 from app.safety.disclaimer import disclaimer
@@ -114,28 +114,57 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
     }
 
 
+def merge_lab_pages(raws: list[dict]) -> dict:
+    """One answer from the per-page reads of a multi-page report: tests in page order, a test printed twice
+    (a repeated summary table, a header carried over) kept once, the patient's age and sex from the first page
+    that shows them, and a lab report if any page is one."""
+    tests, seen = [], set()
+    out: dict = {"is_lab_report": False, "patient_age_years": None, "patient_sex": None}
+    for page, raw in enumerate(raws, 1):
+        raw = raw if isinstance(raw, dict) else {}
+        out["is_lab_report"] = out["is_lab_report"] or bool(raw.get("is_lab_report", True))
+        for k in ("patient_age_years", "patient_sex"):
+            out[k] = out[k] or raw.get(k) or None
+        for r in raw.get("tests") or []:
+            if not isinstance(r, dict):
+                continue
+            key = tuple(" ".join(str(r.get(f) or "").lower().split()) for f in ("name", "result", "unit"))
+            if not key[0] or key in seen:
+                continue
+            seen.add(key)
+            tests.append({**r, "page": page})
+    out["tests"] = tests
+    return out
+
+
 async def gemini_lab_read(cu: CurrentUser, doc: Document) -> tuple[list, str, str, bool] | None:
-    """(results, model, transcript, is_lab_report) from one structured read of the original page by the Gemini
-    vision model, or None when it is unavailable."""
+    """(results, model, transcript, is_lab_report) from structured reads of every page of the original (up to
+    MAX_PDF_PAGES) by the Gemini vision model, or None when it is unavailable."""
     from app.clinical.labs import LAB_PROMPT_STRUCTURED, LAB_SCHEMA, LAB_SYSTEM, parse_lab_rows
     from app.llm import gemini_vision as gv
 
     if not gv.available():
         return None
     try:
-        original = await asyncio.to_thread(load_image, read_document(cu, doc), doc.mime)
-        raw, model, _ms = await gv.read_json(LAB_PROMPT_STRUCTURED, gv.image_b64(original, max_side=2400), LAB_SCHEMA,
-                                            system=LAB_SYSTEM, max_tokens=8192)
+        pages = await asyncio.to_thread(load_pages, read_document(cu, doc), doc.mime)
+        gate = asyncio.Semaphore(3)  # a few pages at a time keeps a long report inside the per-minute limit
+
+        async def read_page(p):
+            async with gate:
+                return await gv.read_json(LAB_PROMPT_STRUCTURED, gv.image_b64(p, max_side=2400), LAB_SCHEMA,
+                                          system=LAB_SYSTEM, max_tokens=8192)
+        reads = await asyncio.gather(*(read_page(p) for p in pages))
     except ProviderUnavailable as e:
         log.warning("Gemini lab read failed (%s); using the local reader", e)
         return None
-    raw = raw if isinstance(raw, dict) else {}
-    rows = raw.get("tests") or []
+    model = reads[0][1]
+    raw = merge_lab_pages([r[0] for r in reads])
+    rows = raw["tests"]
     age = raw.get("patient_age_years") or None
     results = parse_lab_rows(rows, sex=raw.get("patient_sex") or None, age_years=float(age) if age else None)
     transcript = "\n".join(f"TEST: {r.get('name', '')} {r.get('result', '')} {r.get('unit', '')} {r.get('reference_range', '')}".rstrip()
                            for r in rows)
-    return results, model, transcript, bool(raw.get("is_lab_report", True))
+    return results, model, transcript, raw["is_lab_report"]
 
 
 @router.get("/reports/labs")

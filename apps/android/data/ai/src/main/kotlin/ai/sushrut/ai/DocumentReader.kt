@@ -1,5 +1,6 @@
 package ai.sushrut.ai
 
+import ai.sushrut.clinical.LabChecks
 import ai.sushrut.clinical.MedicineMatcher
 import ai.sushrut.conversation.AiFailure
 import ai.sushrut.data.HealthRecord
@@ -106,12 +107,18 @@ object DocumentParsing {
         })
     }
 
+    /** Marks readings that cannot be right as read (ai.sushrut.clinical.LabChecks, the same checks as the server). */
+    fun checkLab(r: LabReading): LabReading {
+        val codes = LabChecks.checkRows(r.results.map { LabChecks.Row(LabChecks.loincFor(it.test), Readings.number(it.value), it.unit) })
+        return r.copy(results = r.results.mapIndexed { i, v -> v.copy(check = codes[i] ?: v.check) })
+    }
+
     /** Gemini's lab JSON (LAB_SCHEMA). The high/low flag comes from the printed range; the report's own H/L mark is
      *  used only for a row with no printed range, so a flag is never taken on the model's word alone. */
     fun geminiLab(o: JsonObject): LabReading {
         if (o.bool("is_lab_report") == false) return LabReading()
         val rows = o.objects("tests").ifEmpty { o.objects("results") }
-        return Readings.normalise(LabReading(
+        return checkLab(Readings.normalise(LabReading(
             lab = o.s("lab"), date = o.s("report_date").ifBlank { o.s("date") },
             results = rows.mapNotNull { r ->
                 val name = r.s("name").ifBlank { r.s("test") }.replace(Regex("""\s+"""), " ").trim(' ', ':', '-', '|')
@@ -122,7 +129,7 @@ object DocumentParsing {
                 LabValue(name, value, r.s("unit"), refText = range,
                     flag = r.s("flag").uppercase().takeIf { range.isBlank() && (it == "H" || it == "L") })
             },
-        ))
+        )))
     }
 
     // services/api/app/vision/gemini_xray.py: calibrated on labelled films. Without the server's chest screening
@@ -173,7 +180,8 @@ object DocumentParsing {
     /** The server's `POST /reports/parse`. */
     fun serverLab(o: JsonObject) = Readings.normalise(LabReading(results = o.objects("results").map { r ->
         LabValue(r.s("display").ifBlank { r.s("test_name") }, r.s("value_text").ifBlank { r.s("value") }, r.s("unit"),
-            r["ref_low"].num(), r["ref_high"].num(), flag = r.s("flag").uppercase().takeIf { it == "H" || it == "L" })
+            r["ref_low"].num(), r["ref_high"].num(), flag = r.s("flag").uppercase().takeIf { it == "H" || it == "L" },
+            check = r.s("check"))
     }))
 
     /** The server's `POST /images/analyze` (its findings are already filtered, with the chest screening model's say). */
