@@ -1,5 +1,6 @@
 package ai.sushrut.ai
 
+import ai.sushrut.clinical.NearbyHelp
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,19 +28,20 @@ data class MedicineAlternatives(
     val narrowTherapeutic: List<String>,
 )
 
-/** A hospital or clinic near the person (OpenStreetMap, via the server). */
-data class Place(
-    val name: String,
-    val kind: String,
-    val phone: String?,
-    val lat: Double,
-    val lon: Double,
-    val distanceKm: Double?,
-    val emergencyDept: Boolean,
-    val address: String?,
-)
+/** A hospital, clinic or ambulance station near the person (OpenStreetMap; numbers checked as in NearbyHelp). */
+typealias Place = ai.sushrut.clinical.NearbyHelp.Place
 
-data class Nearby(val places: List<Place>, val unavailable: Boolean, val note: String)
+/**
+ * Places near the person, nearest help first. [best] is the place for the big "call nearest" button, or null when
+ * nothing dialable is close (then 108 goes first). [savedAt] is set when this is the list kept from an earlier lookup.
+ */
+data class Nearby(
+    val places: List<Place>,
+    val unavailable: Boolean,
+    val note: String,
+    val best: Place? = null,
+    val savedAt: Long? = null,
+)
 
 sealed interface ServerResult<out T> {
     data class Ok<T>(val value: T) : ServerResult<T>
@@ -91,12 +93,19 @@ object ServerParsing {
         narrowTherapeutic = (o["nti"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
     )
 
-    fun nearby(o: JsonObject) = Nearby(
-        places = o.objs("places").map { p ->
-            Place(p.s("name"), p.s("kind"), p.s("phone").ifBlank { null }, p.d("lat") ?: 0.0, p.d("lon") ?: 0.0, p.d("distance_km"),
-                p.b("emergency_dept"), p.s("address").ifBlank { null })
-        }.filter { it.name.isNotBlank() },
-        unavailable = o.b("unavailable"),
-        note = o.s("note"),
-    )
+    fun place(p: JsonObject): Place {
+        val phone = p.s("phone").ifBlank { null }
+        // an older server sends no "dial": check the number here the same way
+        val dial = p.s("dial").ifBlank { null } ?: NearbyHelp.firstDialable(phone)
+        return Place(p.s("name"), p.s("kind").ifBlank { "hospital" }, phone, dial, p.d("lat") ?: 0.0, p.d("lon") ?: 0.0,
+            p.d("distance_km") ?: 0.0, p.b("emergency_dept"), p.s("address").ifBlank { null }, p.s("source").ifBlank { "openstreetmap" },
+            checked = p.b("checked"), checkedOn = p.s("checked_on").ifBlank { null }, reportedDead = p.b("reported_dead"))
+    }
+
+    fun nearby(o: JsonObject): Nearby {
+        val places = o.objs("places").map(::place).filter { it.name.isNotBlank() }
+        val best = (o["best"] as? JsonObject)?.let(::place)?.takeIf { it.name.isNotBlank() && it.dial != null }
+            ?: if ("best" in o) null else NearbyHelp.pickBest(places)  // an older server has no "best": pick it here
+        return Nearby(places, o.b("unavailable"), o.s("note"), best)
+    }
 }

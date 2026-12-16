@@ -56,6 +56,7 @@ fun EmergencyScreen(onBack: () -> Unit, vm: EmergencyViewModel = hiltViewModel()
         SushrutCard(tint = Sushrut.colors.dangerSoft) {
             Text(stringResource(R.string.emergency_body), style = Sushrut.type.bodyLarge, color = Sushrut.colors.text)
         }
+        ai.sushrut.app.ui.nearby.NearestCall()
         SushrutButton(stringResource(R.string.call_ambulance), { dial("108") }, Modifier.fillMaxWidth(), Icons.Filled.Call, ButtonTone.DANGER)
         SushrutButton(stringResource(R.string.call_emergency), { dial("112") }, Modifier.fillMaxWidth(), Icons.Filled.Call, ButtonTone.DANGER)
         SushrutButton(stringResource(R.string.call_mental_health), { dial("14416") }, Modifier.fillMaxWidth(), Icons.Filled.Call, ButtonTone.SECONDARY)

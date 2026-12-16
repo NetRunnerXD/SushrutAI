@@ -9,6 +9,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "আমার জরুরি কার্ড", bloodGroup: "রক্তের গ্রুপ", allergiesLabel: "অ্যালার্জি",
     howFeeling: "আজ আপনি কেমন বোধ করছেন?", tapToSpeak: "চাপুন এবং যেকোনো ভাষায় বলুন", todayMeds: "আজকের ওষুধ",
     taken: "নিয়েছি", skip: "বাদ দিন", chooseLanguage: "আপনার ভাষা বেছে নিন", start: "শুরু করুন",
+    callNearest: "{name}-এ ফোন করুন", findNearestToCall: "ফোন করার জন্য সবচেয়ে কাছের হাসপাতাল খুঁজুন", kindHospital: "হাসপাতাল", kindClinic: "ক্লিনিক", kindAmbulance: "অ্যাম্বুলেন্স স্টেশন", numberChecked: "নম্বর Google Maps-এ যাচাই করা", numberUnchecked: "নম্বর ম্যাপ থেকে, পুরনো হতে পারে", savedList: "সংরক্ষিত তালিকা, {ago}", noNearestNumber: "কাছাকাছি কোনো হাসপাতালের নম্বর নেই। ১০৮-এ ফোন করুন।", callConnected: "{name}-এ ফোন কি লেগেছে?", connectedYes: "হ্যাঁ", connectedNo: "না, ১০৮-এ ফোন করুন", numberDead: "এই নম্বরে ফোন লাগেনি", needsAreaCode: "ম্যাপে নম্বর: {phone} (এরিয়া কোড লাগতে পারে)", nearestFinding: "ফোন করার জন্য সবচেয়ে কাছের হাসপাতাল খোঁজা হচ্ছে…",
   },
   ta: {
     navHome: "முகப்பு", navMe: "நான்", sosOpen: "அவசர உதவி", sosTitle: "இப்போதே உதவி பெறுங்கள்",
@@ -17,6 +18,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "என் அவசர அட்டை", bloodGroup: "இரத்த வகை", allergiesLabel: "ஒவ்வாமை",
     howFeeling: "இன்று நீங்கள் எப்படி உணர்கிறீர்கள்?", tapToSpeak: "அழுத்தி எந்த மொழியிலும் பேசுங்கள்", todayMeds: "இன்றைய மருந்துகள்",
     taken: "எடுத்தேன்", skip: "தவிர்", chooseLanguage: "உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்", start: "தொடங்கு",
+    callNearest: "{name}-ஐ அழைக்கவும்", findNearestToCall: "அழைக்க அருகிலுள்ள மருத்துவமனையைத் தேடுங்கள்", kindHospital: "மருத்துவமனை", kindClinic: "கிளினிக்", kindAmbulance: "ஆம்புலன்ஸ் நிலையம்", numberChecked: "எண் Google Maps-இல் சரிபார்க்கப்பட்டது", numberUnchecked: "எண் வரைபடத்திலிருந்து, பழையதாக இருக்கலாம்", savedList: "சேமித்த பட்டியல், {ago}", noNearestNumber: "அருகில் மருத்துவமனை எண் இல்லை. 108-ஐ அழைக்கவும்.", callConnected: "{name}-க்கான அழைப்பு இணைந்ததா?", connectedYes: "ஆம்", connectedNo: "இல்லை, 108-ஐ அழை", numberDead: "இந்த எண் இணையவில்லை", needsAreaCode: "வரைபடத்தில் உள்ள எண்: {phone} (பகுதிக் குறியீடு தேவைப்படலாம்)", nearestFinding: "அழைக்க அருகிலுள்ள மருத்துவமனையைத் தேடுகிறது…",
   },
   te: {
     navHome: "హోమ్", navMe: "నేను", sosOpen: "అత్యవసర సహాయం", sosTitle: "ఇప్పుడే సహాయం పొందండి",
@@ -25,6 +27,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "నా అత్యవసర కార్డు", bloodGroup: "రక్త గ్రూపు", allergiesLabel: "అలర్జీలు",
     howFeeling: "ఈ రోజు మీకు ఎలా ఉంది?", tapToSpeak: "నొక్కి ఏ భాషలోనైనా మాట్లాడండి", todayMeds: "ఈ రోజు మందులు",
     taken: "తీసుకున్నాను", skip: "వదిలేయండి", chooseLanguage: "మీ భాషను ఎంచుకోండి", start: "ప్రారంభించండి",
+    callNearest: "{name} కి కాల్ చేయండి", findNearestToCall: "కాల్ కోసం దగ్గరి ఆసుపత్రిని వెతకండి", kindHospital: "ఆసుపత్రి", kindClinic: "క్లినిక్", kindAmbulance: "అంబులెన్స్ స్టేషన్", numberChecked: "నంబర్ Google Maps లో తనిఖీ చేయబడింది", numberUnchecked: "నంబర్ మ్యాప్ నుండి, పాతది కావచ్చు", savedList: "సేవ్ చేసిన జాబితా, {ago}", noNearestNumber: "దగ్గరలో ఆసుపత్రి నంబర్ లేదు. 108 కి కాల్ చేయండి.", callConnected: "{name} కి కాల్ కలిసిందా?", connectedYes: "అవును", connectedNo: "లేదు, 108 కి కాల్ చేయండి", numberDead: "ఈ నంబర్ కలవలేదు", needsAreaCode: "మ్యాప్‌లో నంబర్: {phone} (ఏరియా కోడ్ అవసరం కావచ్చు)", nearestFinding: "కాల్ కోసం దగ్గరి ఆసుపత్రిని వెతుకుతోంది…",
   },
   mr: {
     navHome: "होम", navMe: "मी", sosOpen: "आपत्कालीन मदत", sosTitle: "आत्ताच मदत घ्या",
@@ -33,6 +36,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "माझे आपत्कालीन कार्ड", bloodGroup: "रक्तगट", allergiesLabel: "ॲलर्जी",
     howFeeling: "आज तुम्हाला कसे वाटत आहे?", tapToSpeak: "दाबा आणि कोणत्याही भाषेत बोला", todayMeds: "आजची औषधे",
     taken: "घेतले", skip: "वगळा", chooseLanguage: "तुमची भाषा निवडा", start: "सुरू करा",
+    callNearest: "{name} ला कॉल करा", findNearestToCall: "कॉलसाठी सर्वात जवळचे रुग्णालय शोधा", kindHospital: "रुग्णालय", kindClinic: "क्लिनिक", kindAmbulance: "रुग्णवाहिका स्टेशन", numberChecked: "नंबर Google Maps वर तपासला", numberUnchecked: "नंबर नकाशावरून, जुना असू शकतो", savedList: "जतन केलेली यादी, {ago}", noNearestNumber: "जवळ कोणत्याही रुग्णालयाचा नंबर नाही. 108 वर कॉल करा.", callConnected: "{name} ला कॉल लागला का?", connectedYes: "हो", connectedNo: "नाही, 108 वर कॉल करा", numberDead: "हा नंबर लागला नाही", needsAreaCode: "नकाशावरील नंबर: {phone} (एरिया कोड लागू शकतो)", nearestFinding: "कॉलसाठी सर्वात जवळचे रुग्णालय शोधत आहे…",
   },
   gu: {
     navHome: "હોમ", navMe: "હું", sosOpen: "કટોકટી મદદ", sosTitle: "હમણાં જ મદદ મેળવો",
@@ -41,6 +45,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "મારું કટોકટી કાર્ડ", bloodGroup: "બ્લડ ગ્રુપ", allergiesLabel: "એલર્જી",
     howFeeling: "આજે તમને કેવું લાગે છે?", tapToSpeak: "દબાવો અને કોઈપણ ભાષામાં બોલો", todayMeds: "આજની દવાઓ",
     taken: "લીધી", skip: "છોડો", chooseLanguage: "તમારી ભાષા પસંદ કરો", start: "શરૂ કરો",
+    callNearest: "{name} ને કૉલ કરો", findNearestToCall: "કૉલ માટે સૌથી નજીકની હૉસ્પિટલ શોધો", kindHospital: "હૉસ્પિટલ", kindClinic: "ક્લિનિક", kindAmbulance: "એમ્બ્યુલન્સ સ્ટેશન", numberChecked: "નંબર Google Maps પર ચકાસાયો", numberUnchecked: "નંબર નકશામાંથી, જૂનો હોઈ શકે", savedList: "સાચવેલી યાદી, {ago}", noNearestNumber: "નજીકમાં કોઈ હૉસ્પિટલનો નંબર નથી. 108 પર કૉલ કરો.", callConnected: "શું {name} ને કૉલ લાગ્યો?", connectedYes: "હા", connectedNo: "ના, 108 પર કૉલ કરો", numberDead: "આ નંબર લાગ્યો નહીં", needsAreaCode: "નકશા પરનો નંબર: {phone} (એરિયા કોડની જરૂર પડી શકે)", nearestFinding: "કૉલ માટે સૌથી નજીકની હૉસ્પિટલ શોધી રહ્યા છીએ…",
   },
   kn: {
     navHome: "ಮುಖಪುಟ", navMe: "ನಾನು", sosOpen: "ತುರ್ತು ಸಹಾಯ", sosTitle: "ಈಗಲೇ ಸಹಾಯ ಪಡೆಯಿರಿ",
@@ -49,6 +54,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "ನನ್ನ ತುರ್ತು ಕಾರ್ಡ್", bloodGroup: "ರಕ್ತದ ಗುಂಪು", allergiesLabel: "ಅಲರ್ಜಿಗಳು",
     howFeeling: "ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಅನಿಸುತ್ತಿದೆ?", tapToSpeak: "ಒತ್ತಿ ಮತ್ತು ಯಾವುದೇ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಿ", todayMeds: "ಇಂದಿನ ಔಷಧಗಳು",
     taken: "ತೆಗೆದುಕೊಂಡೆ", skip: "ಬಿಡಿ", chooseLanguage: "ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆರಿಸಿ", start: "ಪ್ರಾರಂಭಿಸಿ",
+    callNearest: "{name} ಗೆ ಕರೆ ಮಾಡಿ", findNearestToCall: "ಕರೆ ಮಾಡಲು ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ ಹುಡುಕಿ", kindHospital: "ಆಸ್ಪತ್ರೆ", kindClinic: "ಕ್ಲಿನಿಕ್", kindAmbulance: "ಆಂಬ್ಯುಲೆನ್ಸ್ ನಿಲ್ದಾಣ", numberChecked: "ಸಂಖ್ಯೆಯನ್ನು Google Maps ನಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ", numberUnchecked: "ಸಂಖ್ಯೆ ನಕ್ಷೆಯಿಂದ, ಹಳೆಯದಾಗಿರಬಹುದು", savedList: "ಉಳಿಸಿದ ಪಟ್ಟಿ, {ago}", noNearestNumber: "ಹತ್ತಿರದಲ್ಲಿ ಆಸ್ಪತ್ರೆಯ ಸಂಖ್ಯೆ ಇಲ್ಲ. 108 ಗೆ ಕರೆ ಮಾಡಿ.", callConnected: "{name} ಗೆ ಕರೆ ಸಂಪರ್ಕವಾಯಿತೇ?", connectedYes: "ಹೌದು", connectedNo: "ಇಲ್ಲ, 108 ಗೆ ಕರೆ ಮಾಡಿ", numberDead: "ಈ ಸಂಖ್ಯೆ ಸಂಪರ್ಕವಾಗಲಿಲ್ಲ", needsAreaCode: "ನಕ್ಷೆಯಲ್ಲಿನ ಸಂಖ್ಯೆ: {phone} (ಪ್ರದೇಶ ಕೋಡ್ ಬೇಕಾಗಬಹುದು)", nearestFinding: "ಕರೆ ಮಾಡಲು ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
   },
   ml: {
     navHome: "ഹോം", navMe: "ഞാൻ", sosOpen: "അടിയന്തര സഹായം", sosTitle: "ഇപ്പോൾ തന്നെ സഹായം നേടുക",
@@ -57,6 +63,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "എന്റെ അടിയന്തര കാർഡ്", bloodGroup: "രക്തഗ്രൂപ്പ്", allergiesLabel: "അലർജികൾ",
     howFeeling: "ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?", tapToSpeak: "അമർത്തി ഏത് ഭാഷയിലും സംസാരിക്കൂ", todayMeds: "ഇന്നത്തെ മരുന്നുകൾ",
     taken: "കഴിച്ചു", skip: "ഒഴിവാക്കുക", chooseLanguage: "നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക", start: "തുടങ്ങുക",
+    callNearest: "{name}-നെ വിളിക്കുക", findNearestToCall: "വിളിക്കാൻ ഏറ്റവും അടുത്ത ആശുപത്രി കണ്ടെത്തുക", kindHospital: "ആശുപത്രി", kindClinic: "ക്ലിനിക്", kindAmbulance: "ആംബുലൻസ് സ്റ്റേഷൻ", numberChecked: "നമ്പർ Google Maps-ൽ പരിശോധിച്ചു", numberUnchecked: "നമ്പർ മാപ്പിൽ നിന്ന്, പഴയതാകാം", savedList: "സേവ് ചെയ്ത ലിസ്റ്റ്, {ago}", noNearestNumber: "അടുത്ത് ആശുപത്രി നമ്പർ ഇല്ല. 108-ൽ വിളിക്കുക.", callConnected: "{name}-ലേക്കുള്ള കോൾ കണക്റ്റ് ആയോ?", connectedYes: "അതെ", connectedNo: "ഇല്ല, 108-ൽ വിളിക്കുക", numberDead: "ഈ നമ്പർ കണക്റ്റ് ആയില്ല", needsAreaCode: "മാപ്പിലെ നമ്പർ: {phone} (ഏരിയ കോഡ് വേണ്ടിവന്നേക്കാം)", nearestFinding: "വിളിക്കാൻ ഏറ്റവും അടുത്ത ആശുപത്രി തിരയുന്നു…",
   },
   or: {
     navHome: "ହୋମ", navMe: "ମୁଁ", sosOpen: "ଜରୁରୀ ସାହାଯ୍ୟ", sosTitle: "ଏବେ ସାହାଯ୍ୟ ନିଅନ୍ତୁ",
@@ -65,6 +72,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "ମୋ ଜରୁରୀ କାର୍ଡ", bloodGroup: "ରକ୍ତ ଗ୍ରୁପ", allergiesLabel: "ଆଲର୍ଜି",
     howFeeling: "ଆଜି ଆପଣ କେମିତି ଅନୁଭବ କରୁଛନ୍ତି?", tapToSpeak: "ଦବାନ୍ତୁ ଏବଂ ଯେକୌଣସି ଭାଷାରେ କୁହନ୍ତୁ", todayMeds: "ଆଜିର ଔଷଧ",
     taken: "ନେଲି", skip: "ଛାଡନ୍ତୁ", chooseLanguage: "ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ", start: "ଆରମ୍ଭ କରନ୍ତୁ",
+    callNearest: "{name} କୁ କଲ୍ କରନ୍ତୁ", findNearestToCall: "କଲ୍ ପାଇଁ ନିକଟତମ ଡାକ୍ତରଖାନା ଖୋଜନ୍ତୁ", kindHospital: "ଡାକ୍ତରଖାନା", kindClinic: "କ୍ଲିନିକ୍", kindAmbulance: "ଆମ୍ବୁଲାନ୍ସ ଷ୍ଟେସନ୍", numberChecked: "ନମ୍ବର Google Maps ରେ ଯାଞ୍ଚ ହୋଇଛି", numberUnchecked: "ନମ୍ବର ମାନଚିତ୍ରରୁ, ପୁରୁଣା ହୋଇପାରେ", savedList: "ସେଭ୍ ହୋଇଥିବା ତାଲିକା, {ago}", noNearestNumber: "ପାଖରେ କୌଣସି ଡାକ୍ତରଖାନା ନମ୍ବର ନାହିଁ। 108 କୁ କଲ୍ କରନ୍ତୁ।", callConnected: "{name} କୁ କଲ୍ ଲାଗିଲା କି?", connectedYes: "ହଁ", connectedNo: "ନା, 108 କୁ କଲ୍ କରନ୍ତୁ", numberDead: "ଏହି ନମ୍ବର ଲାଗିଲା ନାହିଁ", needsAreaCode: "ମାନଚିତ୍ରରେ ନମ୍ବର: {phone} (ଏରିଆ କୋଡ୍ ଦରକାର ହୋଇପାରେ)", nearestFinding: "କଲ୍ ପାଇଁ ନିକଟତମ ଡାକ୍ତରଖାନା ଖୋଜୁଛି…",
   },
   pa: {
     navHome: "ਹੋਮ", navMe: "ਮੈਂ", navAsk: "ਪੁੱਛੋ", navMedicines: "ਦਵਾਈਆਂ", navRecords: "ਰਿਪੋਰਟਾਂ",
@@ -74,6 +82,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "ਮੇਰਾ ਐਮਰਜੈਂਸੀ ਕਾਰਡ", bloodGroup: "ਖ਼ੂਨ ਦਾ ਗਰੁੱਪ", allergiesLabel: "ਐਲਰਜੀ",
     howFeeling: "ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਮਹਿਸੂਸ ਕਰ ਰਹੇ ਹੋ?", tapToSpeak: "ਦਬਾਓ ਅਤੇ ਕਿਸੇ ਵੀ ਭਾਸ਼ਾ ਵਿੱਚ ਬੋਲੋ", todayMeds: "ਅੱਜ ਦੀਆਂ ਦਵਾਈਆਂ",
     taken: "ਲੈ ਲਈ", skip: "ਛੱਡੋ", chooseLanguage: "ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ", start: "ਸ਼ੁਰੂ ਕਰੋ",
+    callNearest: "{name} ਨੂੰ ਕਾਲ ਕਰੋ", findNearestToCall: "ਕਾਲ ਲਈ ਸਭ ਤੋਂ ਨੇੜੇ ਦਾ ਹਸਪਤਾਲ ਲੱਭੋ", kindHospital: "ਹਸਪਤਾਲ", kindClinic: "ਕਲੀਨਿਕ", kindAmbulance: "ਐਂਬੂਲੈਂਸ ਸਟੇਸ਼ਨ", numberChecked: "ਨੰਬਰ Google Maps 'ਤੇ ਜਾਂਚਿਆ ਗਿਆ", numberUnchecked: "ਨੰਬਰ ਨਕਸ਼ੇ ਤੋਂ, ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ", savedList: "ਸੰਭਾਲੀ ਸੂਚੀ, {ago}", noNearestNumber: "ਨੇੜੇ ਕਿਸੇ ਹਸਪਤਾਲ ਦਾ ਨੰਬਰ ਨਹੀਂ। 108 'ਤੇ ਕਾਲ ਕਰੋ।", callConnected: "ਕੀ {name} ਨੂੰ ਕਾਲ ਲੱਗੀ?", connectedYes: "ਹਾਂ", connectedNo: "ਨਹੀਂ, 108 'ਤੇ ਕਾਲ ਕਰੋ", numberDead: "ਇਹ ਨੰਬਰ ਨਹੀਂ ਲੱਗਿਆ", needsAreaCode: "ਨਕਸ਼ੇ 'ਤੇ ਨੰਬਰ: {phone} (ਏਰੀਆ ਕੋਡ ਲੱਗ ਸਕਦਾ ਹੈ)", nearestFinding: "ਕਾਲ ਲਈ ਸਭ ਤੋਂ ਨੇੜੇ ਦਾ ਹਸਪਤਾਲ ਲੱਭ ਰਹੇ ਹਾਂ…",
   },
   as: {
     navHome: "হোম", navMe: "মই", navAsk: "সোধক", navMedicines: "ঔষধ", navRecords: "ৰিপ'ৰ্ট",
@@ -83,6 +92,7 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "মোৰ জৰুৰীকালীন কাৰ্ড", bloodGroup: "তেজৰ গোট", allergiesLabel: "এলাৰ্জি",
     howFeeling: "আজি আপুনি কেনে অনুভৱ কৰিছে?", tapToSpeak: "টিপক আৰু যিকোনো ভাষাত কওক", todayMeds: "আজিৰ ঔষধ",
     taken: "খালোঁ", skip: "এৰি দিয়ক", chooseLanguage: "আপোনাৰ ভাষা বাছক", start: "আৰম্ভ কৰক",
+    callNearest: "{name} লৈ ফোন কৰক", findNearestToCall: "ফোন কৰিবলৈ আটাইতকৈ ওচৰৰ চিকিৎসালয় বিচাৰক", kindHospital: "চিকিৎসালয়", kindClinic: "ক্লিনিক", kindAmbulance: "এম্বুলেন্স ষ্টেচন", numberChecked: "নম্বৰটো Google Maps ত পৰীক্ষা কৰা", numberUnchecked: "নম্বৰটো মেপৰ পৰা, পুৰণি হ'ব পাৰে", savedList: "সংৰক্ষিত তালিকা, {ago}", noNearestNumber: "ওচৰত কোনো চিকিৎসালয়ৰ নম্বৰ নাই। 108 ত ফোন কৰক।", callConnected: "{name} লৈ ফোন লাগিলনে?", connectedYes: "হয়", connectedNo: "নাই, 108 ত ফোন কৰক", numberDead: "এই নম্বৰত ফোন নালাগিল", needsAreaCode: "মেপত থকা নম্বৰ: {phone} (এৰিয়া ক'ড লাগিব পাৰে)", nearestFinding: "ফোন কৰিবলৈ আটাইতকৈ ওচৰৰ চিকিৎসালয় বিচৰা হৈছে…",
   },
   ur: {
     navHome: "ہوم", navMe: "میں", navAsk: "پوچھیں", navMedicines: "دوائیں", navRecords: "رپورٹیں",
@@ -92,5 +102,6 @@ export const CORE: Record<string, Record<string, string>> = {
     emergencyCard: "میرا ایمرجنسی کارڈ", bloodGroup: "خون کا گروپ", allergiesLabel: "الرجی",
     howFeeling: "آج آپ کیسا محسوس کر رہے ہیں؟", tapToSpeak: "دبائیں اور کسی بھی زبان میں بولیں", todayMeds: "آج کی دوائیں",
     taken: "لے لی", skip: "چھوڑ دیں", chooseLanguage: "اپنی زبان منتخب کریں", start: "شروع کریں",
+    callNearest: "{name} کو کال کریں", nearestFinding: "کال کے لیے سب سے قریبی ہسپتال تلاش ہو رہا ہے…", findNearestToCall: "کال کے لیے سب سے قریبی ہسپتال تلاش کریں", kindHospital: "ہسپتال", kindClinic: "کلینک", kindAmbulance: "ایمبولینس اسٹیشن", numberChecked: "نمبر Google Maps پر جانچا گیا", numberUnchecked: "نمبر نقشے سے ہے، پرانا ہو سکتا ہے", savedList: "محفوظ فہرست، {ago}", noNearestNumber: "قریب کسی ہسپتال کا نمبر نہیں ملا۔ 108 پر کال کریں۔", callConnected: "کیا {name} کو کال لگی؟", connectedYes: "ہاں", connectedNo: "نہیں، 108 پر کال کریں", numberDead: "یہ نمبر نہیں لگا", needsAreaCode: "نقشے پر نمبر: {phone} (ایریا کوڈ لگ سکتا ہے)",
   },
 };

@@ -95,6 +95,20 @@ class LoginThrottle(Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime)
 
 
+class EmergencyNumberReport(Base):
+    """Whether a hospital or ambulance number from the map connected when someone called it from SOS. One row per
+    number per person (reporter_hash is a keyed hash of the account, so rows can't be traced back to anyone).
+    Holds public facility numbers only: no health data, not row-scoped."""
+
+    __tablename__ = "emergency_number_reports"
+    __table_args__ = (UniqueConstraint("dial", "reporter_hash", name="uq_emergency_report_once"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    dial: Mapped[str] = mapped_column(String(20), index=True)
+    reporter_hash: Mapped[str] = mapped_column(String(64))
+    connected: Mapped[bool] = mapped_column(Boolean)
+    reported_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
 class HouseholdMember(Base):
     """A family member whose health the account holder manages. The member is a separate User (own DEK,
     own rows, never logs in); user_id is the account holder (guardian)."""
