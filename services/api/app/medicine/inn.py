@@ -3,6 +3,9 @@
 Indian labels follow INN / Indian Pharmacopoeia naming; openFDA uses USAN. Only well-established
 synonyms are listed (WHO INN vs USAN). Spelling variants common on Indian strips are folded in.
 """
+
+import re
+
 INN_TO_USAN = {
     "paracetamol": "acetaminophen",
     "salbutamol": "albuterol",
@@ -90,6 +93,54 @@ NTI = {
 def canonical_generic(name: str) -> str:
     n = name.strip().lower()
     return VARIANTS.get(n, n)
+
+
+USAN_TO_INN = {v: k for k, v in INN_TO_USAN.items() if " and " not in v}
+# Salt and hydrate words that don't change which drug it is (DDInter names the base drug).
+_SALT_WORDS = {
+    "hydrochloride", "hcl", "dihydrochloride", "hydrobromide", "sodium", "potassium", "calcium", "magnesium",
+    "maleate", "mesylate", "mesilate", "besylate", "besilate", "tartrate", "bitartrate", "succinate", "sulphate",
+    "sulfate", "phosphate", "citrate", "fumarate", "acetate", "propionate", "dipropionate", "valerate", "furoate",
+    "monohydrate", "dihydrate", "trihydrate", "anhydrous", "bromide", "chloride", "nitrate", "lactate", "gluconate",
+    "trometamol", "tromethamine", "embonate", "pamoate", "xinafoate", "disodium", "dipotassium", "hyclate",
+    "estolate", "stearate", "palmitate", "decanoate", "enanthate", "ip", "bp", "usp", "axetil", "proxetil",
+    "medoxomil", "propanediol", "micronized", "micronised", "acetonide", "diethylammonium", "diethylamine",
+    "carbonate", "butyrate", "bisulphate", "bisulfate", "bisulfite", "hemihydrate", "hyclate",
+}
+
+
+# where the "salt" word is the medicine itself (calcium carbonate is not calcium chloride)
+_MINERALS = {"zinc", "magnesium", "calcium", "sodium", "potassium", "ferrous", "ferric", "iron", "silver", "lithium",
+             "aluminium", "aluminum", "edetate", "estrone", "bismuth", "strontium"}
+_SAME_DRUG = {
+    "sodium valproate": "valproic acid", "valproate": "valproic acid", "divalproex": "valproic acid",
+    "valproate sodium": "valproic acid", "potassium clavulanate": "clavulanic acid", "clavulanate": "clavulanic acid",
+    "acetylsalicylic acid": "aspirin", "glyceryl trinitrate": "nitroglycerin", "chlortalidone": "chlorthalidone",
+}
+
+
+_SITE = {"topical": "topical", "topiclal": "topical", "ophthalmic": "eye", "eye": "eye", "nasal": "nose",
+         "nose": "nose", "otic": "ear", "ear": "ear"}
+_SITE_RE = re.compile(r"^(.*?)\s*(?:\(([^()]*)\)|@(\w+))\s*$")
+
+
+def interaction_key(name: str) -> str:
+    """One spelling per drug for matching interaction pairs: Indian, INN and US names and salt forms all meet
+    here ("Amlodipine Besilate" and "amlodipine besylate" -> "amlodipine", "acetaminophen" -> "paracetamol").
+    A key, not a display name. A medicine used on the skin, eye, nose or ear gets its own key ("aciclovir@topical"),
+    as DDInter lists those uses apart from the same drug taken by mouth."""
+    n = " ".join(name.lower().replace(",", " ").split())
+    site = ""
+    if (m := _SITE_RE.match(n)) and _SITE.get((m.group(2) or m.group(3) or "").strip()):
+        n, site = m.group(1), "@" + _SITE[(m.group(2) or m.group(3)).strip()]
+    words = n.split()
+    while len(words) > 1 and words[-1] in _SALT_WORDS and words[0] not in _MINERALS:
+        words.pop()
+    while len(words) > 1 and words[0] in _SALT_WORDS - {"sodium", "potassium", "calcium", "magnesium"}:
+        words.pop(0)
+    n = canonical_generic(" ".join(words))
+    n = _SAME_DRUG.get(n, n)
+    return USAN_TO_INN.get(n, n) + site
 
 
 def to_usan(inn: str) -> str:

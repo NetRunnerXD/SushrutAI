@@ -12,7 +12,7 @@ function Finding({ f }: { f: any }) {
   const avoid = f.severity === "avoid";
   const head = f.kind === "same_salt" ? fill(t.medsSameSaltText, { a: f.a, b: f.b, salt: cap(f.salt_a) })
     : f.kind === "same_kind" ? fill(t.medsSameKindText, { a: f.a, b: f.b, sa: f.salt_a, sb: f.salt_b, kind: f.kind_name })
-    : f.kind === "listed_interaction" ? fill(t.medsListedInteraction, { a: cap(f.a), b: cap(f.b), level: f.level })
+    : f.kind === "listed_interaction" ? fill(t.medsListedInteraction, { a: f.a, b: f.b, sa: f.salt_a, sb: f.salt_b, level: String(f.level).toLowerCase() })
     : `${f.a} + ${f.b}`;
   return (
     <li className={`rounded-[14px] border-[1.5px] p-3 ${avoid ? "border-danger/60 bg-danger-soft" : "border-warn/50 bg-warn-soft"}`}>
@@ -28,7 +28,28 @@ function Finding({ f }: { f: any }) {
             {t.medsReadLabel}<ExternalLink aria-hidden className="h-3.5 w-3.5" /></a>}
         </p>
       )}
+      {f.kind === "listed_interaction" && f.licence && (
+        <p className="mt-1 text-[0.875rem] text-muted">
+          {fill(t.medsInteractionFrom, { source: f.source, licence: f.licence })}
+          {f.url && <a href={f.url} target="_blank" rel="noreferrer" className="ms-1 inline-flex items-center gap-0.5 font-semibold text-info underline">
+            DDInter<ExternalLink aria-hidden className="h-3.5 w-3.5" /></a>}
+        </p>
+      )}
     </li>
+  );
+}
+
+/** The credit and licence for interaction pairs, shown whenever they were checked (DDInter: CC BY-NC-SA 4.0). */
+function InteractionCredit({ src }: { src: any }) {
+  const { t } = useI18n();
+  if (!src) return null;
+  return (
+    <p className="text-[0.8125rem] text-muted">
+      {fill(t.medsInteractionCredit, { credit: src.credit, licence: src.licence })}{" "}
+      <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-info underline">ddinter.scbdd.com</a>
+      {" · "}
+      <a href={src.licence_url} target="_blank" rel="noreferrer" className="font-semibold text-info underline">CC BY-NC-SA 4.0</a>
+    </p>
   );
 }
 
@@ -63,6 +84,7 @@ export function Together({ r, title, sub }: { r: any; title?: string; sub?: stri
       {r.no_label_for?.length > 0 && <p className="text-[0.9375rem] text-muted">{fill(t.medsNoLabel, { salts: r.no_label_for.map(cap).join(", ") })}</p>}
       {r.service_unavailable && <Banner tone="warning">{t.medsLabelBusy}</Banner>}
       {r.note && <p className="text-[0.875rem] text-muted">{r.note}</p>}
+      <InteractionCredit src={r.interaction_source} />
     </Card>
   );
 }

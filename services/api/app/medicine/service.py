@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import jellyfish
 from rapidfuzz import fuzz, process
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.medicine import matcher as mm
@@ -345,14 +345,28 @@ async def banned_check(db: AsyncSession, generics: list[str]) -> list[dict]:
              "status_note": b.status_note, "source_url": b.source_url} for b in rows]
 
 
+async def has_interactions(db: AsyncSession, source: str) -> bool:
+    """Whether any interaction pairs from this source are loaded (case-insensitive source name)."""
+    return (await db.scalar(select(Interaction.id).where(func.lower(Interaction.source) == source.lower()).limit(1))
+            ) is not None
+
+
 async def interactions(db: AsyncSession, generics: list[str]) -> list[dict]:
-    gs = sorted({g.lower() for g in generics})
+    """Known interaction pairs among these generics. Names are matched by interaction_key (INN, US and salt-form
+    spellings meet), and each pair comes back in the caller's own spelling."""
+    from app.medicine.inn import interaction_key
+
+    back: dict[str, str] = {}
+    for g in generics:
+        if g:
+            back.setdefault(interaction_key(g), g.lower())
+    gs = sorted(back)
     if len(gs) < 2:
         return []
     rows = await db.scalars(select(Interaction).where(
         or_(Interaction.generic_a.in_(gs), Interaction.generic_b.in_(gs))))
     order = {"Major": 0, "Moderate": 1, "Minor": 2, "Unknown": 3}
-    out = [{"a": r.generic_a, "b": r.generic_b, "severity": r.severity, "source": r.source}
-           for r in rows if r.generic_a in gs and r.generic_b in gs]
+    out = [{"a": back[r.generic_a], "b": back[r.generic_b], "severity": r.severity, "source": r.source}
+           for r in rows if r.generic_a in back and r.generic_b in back and r.generic_a != r.generic_b]
     uniq = {tuple(sorted((o["a"], o["b"]))): o for o in out}
     return sorted(uniq.values(), key=lambda o: order.get(o["severity"], 9))

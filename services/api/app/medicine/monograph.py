@@ -434,6 +434,16 @@ def _severity(section: str, sentence: str) -> str:
     return "caution"
 
 
+_LOCAL = {"TOPICAL": "topical", "OPHTHALMIC": "eye", "NASAL": "nose", "AURICULAR (OTIC)": "ear"}
+
+
+def _site(routes: list[str]) -> str:
+    """'topical', 'eye', 'nose' or 'ear' when a medicine is only used there; '' when it reaches the whole body
+    (by mouth, injection, patch, inhaler…) or the route is not known."""
+    sites = {_LOCAL.get(r) for r in routes}
+    return sites.pop() if len(sites) == 1 and None not in sites else ""
+
+
 async def check_together(db: AsyncSession, meds: list[dict]) -> dict:
     """meds: [{"name": shown name, "generics": [...], "routes": [...]}] → findings across them, each with the label
     sentence it rests on. Within one medicine its own salts are not compared (they were combined on purpose)."""
@@ -488,10 +498,29 @@ async def check_together(db: AsyncSession, meds: list[dict]) -> dict:
                             break
 
     every = [g for rows in per_med for g, _ in rows]
-    for d in await service.interactions(db, every):
-        add({"kind": "listed_interaction", "severity": "avoid" if d["severity"] == "Major" else "caution",
-             "a": d["a"], "b": d["b"], "salt_a": d["a"], "salt_b": d["b"], "level": d["severity"],
-             "source": d["source"]})
+    # DDInter pairs: only between two different medicines, only Major or Moderate, credited with its licence.
+    from app.medicine import ddinter
+    from app.medicine.inn import interaction_key
+
+    where: dict[str, list[tuple[int, str]]] = {}
+    for i, rows in enumerate(per_med):
+        site = _site(meds[i].get("routes") or [])
+        for g, _ in rows:
+            where.setdefault(interaction_key(f"{g}@{site}" if site else g), []).append((i, g))
+    for d in await service.interactions(db, list(where)):
+        if d["severity"] not in ddinter.SHOWN:
+            continue
+        from_ddinter = ddinter.is_ddinter(d["source"])
+        for i, ga in where.get(d["a"], []):
+            for j, gb in where.get(d["b"], []):
+                if i == j:
+                    continue  # salts combined in one medicine on purpose
+                add({"kind": "listed_interaction", "severity": "avoid" if d["severity"] == "Major" else "caution",
+                     "a": meds[i]["name"], "b": meds[j]["name"], "salt_a": ga, "salt_b": gb, "level": d["severity"],
+                     "source": ddinter.CREDIT if from_ddinter else d["source"],
+                     "licence": ddinter.LICENCE if from_ddinter else None,
+                     "url": ddinter.URL if from_ddinter else None})
+    has_ddinter = await service.has_interactions(db, "ddinter")
     banned = await service.banned_check(db, every)
 
     avoid = []
@@ -506,7 +535,10 @@ async def check_together(db: AsyncSession, meds: list[dict]) -> dict:
     unavailable = any(lab is None for rows in per_med for _, lab in rows)
     return {"findings": findings, "avoid": _uniq_dicts(avoid, 12), "banned_fdc": banned, "no_label_for": no_label,
             "service_unavailable": unavailable, "source": SOURCE, "licence": LICENCE,
-            "note": ("Only what the labels say is shown. No warning here does not mean the medicines are safe together: "
+            "interaction_source": ddinter.credit() if has_ddinter else None,
+            "note": (("Only what the labels and DDInter's major and moderate pairs say is shown. " if has_ddinter
+                      else "Only what the labels say is shown. ")
+                     + "No warning here does not mean the medicines are safe together: "
                      "ask your doctor or pharmacist before taking them together."),
             "disclaimer": DISCLAIMER}
 

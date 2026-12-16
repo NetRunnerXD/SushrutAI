@@ -23,7 +23,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, func, insert, select, update
 
 from app.db import SessionLocal, init_db
 from app.medicine.parse import _STRENGTH as _STRENGTH_RE
@@ -211,26 +211,39 @@ async def ingest_cdci(path: Path) -> None:
 
 
 async def ingest_ddinter(path: Path) -> None:
-    """DDInter 2.0 downloads (ddinter.scbdd.com/download/): CSVs with Drug_A, Drug_B, Level columns."""
-    files = sorted(path.glob("*.csv")) if path.is_dir() else [path]
-    n = 0
+    """DDInter downloads (ddinter.scbdd.com/download/): the eight ddinter_downloads_code_*.csv files, plain or
+    gzipped, with Drug_A, Drug_B and Level columns. CC BY-NC-SA 4.0: non-commercial use only, with credit
+    (see catalogue/ddinter/SOURCE.md). Replaces earlier DDInter rows."""
+    import gzip
+    import io
+
+    from app.medicine.inn import interaction_key
+
+    files = sorted([*path.glob("*.csv"), *path.glob("*.csv.gz")]) if path.is_dir() else [path]
+    rank = {"Major": 0, "Moderate": 1, "Minor": 2, "Unknown": 3}
+    pairs: dict[tuple[str, str], str] = {}
+    for fp in files:
+        raw = gzip.open(fp, "rb") if fp.suffix == ".gz" else fp.open("rb")
+        with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                a, b = (r.get("Drug_A") or "").strip(), (r.get("Drug_B") or "").strip()
+                if not a or not b:
+                    continue
+                a, b = sorted((interaction_key(a)[:120], interaction_key(b)[:120]))
+                if a == b:
+                    continue
+                level = (r.get("Level") or "Unknown").strip().capitalize()
+                level = level if level in rank else "Unknown"
+                if rank[level] < rank[pairs.get((a, b), "Unknown")] or (a, b) not in pairs:
+                    pairs[(a, b)] = level  # the same pair in two files: keep the more serious level
+    n = len(pairs)
     async with SessionLocal() as db:
-        await db.execute(delete(Interaction).where(Interaction.source == "ddinter"))
-        seen = set()
-        for fp in files:
-            with fp.open(encoding="utf-8-sig", newline="") as f:
-                for r in csv.DictReader(f):
-                    a, b = (r.get("Drug_A") or "").strip().lower(), (r.get("Drug_B") or "").strip().lower()
-                    if not a or not b:
-                        continue
-                    from app.medicine.inn import canonical_generic
-                    a, b = sorted((canonical_generic(a), canonical_generic(b)))
-                    if (a, b) in seen:
-                        continue
-                    seen.add((a, b))
-                    db.add(Interaction(generic_a=a, generic_b=b, severity=(r.get("Level") or "Unknown").strip(),
-                                       source="ddinter"))
-                    n += 1
+        await db.execute(delete(Interaction).where(func.lower(Interaction.source) == "ddinter"))
+        items = list(pairs.items())
+        for k in range(0, n, 5000):
+            db.add_all([Interaction(generic_a=a, generic_b=b, severity=lv, source="ddinter")
+                        for (a, b), lv in items[k:k + 5000]])
+            await db.flush()
         await db.commit()
     print(f"DDInter: {n} interaction pairs loaded from {len(files)} file(s)")
 

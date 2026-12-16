@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.llm.orchestrator import LANG_NAMES
 from app.llm.providers import ProviderUnavailable, clinical_chat
-from app.medicine import monograph, openfda, service
+from app.medicine import ddinter, monograph, openfda, service
 from app.medicine.inn import is_nti
 from app.medicine.parse import parse_composition
 from app.models import Allergy, Medication, PatientProfile, Product
@@ -212,9 +212,14 @@ async def guidance(generic: str, lang: str = "en", explain: bool = False,
         current += [i.generic for i in comp.ingredients]
     ddi = await service.interactions(db, [generic, *current])
     for d in ddi:
+        if d["severity"] not in ddinter.SHOWN:
+            continue  # Minor / Unknown pairs would worry people without a clear reason to act
+        dd = ddinter.is_ddinter(d["source"])
         alerts.append({"level": "high" if d["severity"] == "Major" else "moderate", "type": "interaction",
                        "text": f"Interaction between {d['a']} and {d['b']} ({d['severity']}). Ask your doctor or "
-                               f"pharmacist.", "source": d["source"]})
+                               f"pharmacist." + (f" Source: {ddinter.NAME}, {ddinter.LICENCE}." if dd else ""),
+                       "source": ddinter.CREDIT if dd else d["source"], "licence": ddinter.LICENCE if dd else None,
+                       "url": ddinter.URL if dd else None})
 
     label_error = (label or {}).get("_error") if isinstance(label, dict) else None
     if label_error:
@@ -262,6 +267,7 @@ async def interactions(body: InteractionQuery, db: AsyncSession = Depends(get_db
         generics += [i.generic for i in comp.ingredients] or [m.lower()]
     return {"generics": sorted(set(generics)), "interactions": await service.interactions(db, generics),
             "banned_fdc": await service.banned_check(db, generics),
+            "interaction_source": ddinter.credit() if await service.has_interactions(db, "ddinter") else None,
             "note": "Absence of a listed interaction does not guarantee safety — confirm with a pharmacist."}
 
 
