@@ -121,7 +121,7 @@ _ANYTHING_ELSE = ("anything_else", "Is there anything else about your health you
 
 
 def ends_with_question(text: str) -> bool:
-    return (text or "").rstrip().rstrip("\"'”)").endswith(("?", "？"))
+    return (text or "").rstrip().rstrip("\"'”)*_]").endswith(("?", "？"))
 
 
 def drop_trailing_questions(reply: str) -> str:

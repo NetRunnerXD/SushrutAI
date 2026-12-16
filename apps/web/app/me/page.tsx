@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import SettingsPanel from "./settings/page";
+import { AccountCard } from "@/components/Account";
 import { FamilyTiers, useActiveProfile } from "@/components/Family";
 import { LayoutToggle } from "@/components/desktop/LayoutToggle";
 import { Button } from "@/components/ui/Button";
@@ -106,12 +107,13 @@ function MeProfile() {
     <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1200px]">
       <FamilyTiers />
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <PageTitle sub={p.is_guest && !who ? t.guestNote : undefined}>{who ? who.name : t.profileTitle}</PageTitle>
+        <PageTitle>{who ? who.name : t.profileTitle}</PageTitle>
         <div className="flex flex-wrap gap-2">
           <LayoutToggle />
           <Link href="/me/settings" className="btn btn-outline" aria-label={(t as any).settingsGear || t.settingsTitle}><Settings aria-hidden className="h-5 w-5" />{t.settingsTitle}</Link>
         </div>
       </div>
+      {!who && <AccountCard />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4">
         {[{ href: "/me/visit", icon: FileText, title: t.visitTitle, sub: t.visitHelp },
           { href: "/me/family", icon: Users, title: t.family, sub: t.familyHelp },

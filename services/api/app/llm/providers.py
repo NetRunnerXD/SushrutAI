@@ -481,7 +481,7 @@ class Gemini:
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b}"}} for b in images]
         s = get_settings()
         candidates = list(dict.fromkeys([
-            model, s.gemini_model, "gemini-3.5-flash", s.gemini_fast_model, "gemini-3.5-flash-lite",
+            model, s.gemini_model, s.gemini_fast_model, "gemini-3.5-flash-lite",
         ]))
         now = time.monotonic()
         # Free-tier models are often "experiencing high demand": skip one that just failed, keep at least the last

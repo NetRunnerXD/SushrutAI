@@ -20,11 +20,14 @@ from app.security.crypto import Cipher
 _bearer = HTTPBearer(auto_error=False)
 
 
-def issue_tokens(user_id: str) -> dict:
+def issue_tokens(user_id: str, sid: str | None = None, jti: str | None = None) -> dict:
+    """Access + refresh JWTs. `sid` names the device's login session (app.security.sessions) and `jti` is the
+    session's current refresh id; tokens made without them are the older, session-less kind."""
     s = get_settings()
     now = datetime.now(timezone.utc)
+    extra = {"sid": sid} if sid else {}
     access = jwt.encode(
-        {"sub": user_id, "typ": "access", "iat": now, "exp": now + timedelta(minutes=s.jwt_access_minutes)},
+        {"sub": user_id, "typ": "access", "iat": now, "exp": now + timedelta(minutes=s.jwt_access_minutes), **extra},
         s.jwt_secret,
         algorithm="HS256",
     )
@@ -32,9 +35,10 @@ def issue_tokens(user_id: str) -> dict:
         {
             "sub": user_id,
             "typ": "refresh",
-            "jti": secrets.token_hex(8),
+            "jti": jti or secrets.token_hex(8),
             "iat": now,
             "exp": now + timedelta(days=s.jwt_refresh_days),
+            **extra,
         },
         s.jwt_secret,
         algorithm="HS256",
@@ -43,14 +47,18 @@ def issue_tokens(user_id: str) -> dict:
             "expires_in": s.jwt_access_minutes * 60}
 
 
-def decode_token(token: str, typ: str) -> str:
+def decode_claims(token: str, typ: str) -> dict:
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError as e:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token") from e
     if payload.get("typ") != typ:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong token type")
-    return payload["sub"]
+    return payload
+
+
+def decode_token(token: str, typ: str) -> str:
+    return decode_claims(token, typ)["sub"]
 
 
 @dataclass
