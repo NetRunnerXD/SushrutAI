@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BadgeIndianRupee, ChevronRight, FlaskConical, Info, MapPin, Search, ShieldAlert } from "lucide-react";
+import { AlertTriangle, BadgeIndianRupee, ChevronRight, FlaskConical, MapPin, Search, ShieldAlert } from "lucide-react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +11,8 @@ import { api } from "@/lib/api";
 import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
 import { AskAbout } from "@/components/AskAbout";
+import { LabelPart } from "@/components/medicine/Label";
+import { Together } from "@/components/medicine/Together";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
 const SHOW_FIRST = 30;   // a common salt can have hundreds of brands; the rest are one tap away
@@ -21,7 +23,7 @@ const saltForm = (c: any) => {
   const label = String(c.label || "").toLowerCase(), g = String(c.generic || "").toLowerCase();
   return label && label !== g && label.startsWith(g) ? label.slice(g.length).trim() : "";
 };
-type Tab = "overview" | "how" | "effects" | "cheaper" | "warnings";
+type Tab = "overview" | "how" | "effects" | "warnings" | "together" | "cheaper";
 
 export default function MedicineDetail() {
   const { t, lang } = useI18n();
@@ -29,6 +31,8 @@ export default function MedicineDetail() {
   const [p, setP] = useState<any>(null);
   const [alt, setAlt] = useState<any>(null);
   const [g, setG] = useState<any>(null);
+  const [d, setD] = useState<any>(null);        // the FDA label details for every salt
+  const [mine, setMine] = useState<any>(null);  // this medicine checked with the ones the person takes
   const [tab, setTab] = useState<Tab>("overview");
   const [showAll, setShowAll] = useState(false);
   const [filter, setFilter] = useState("");
@@ -39,19 +43,23 @@ export default function MedicineDetail() {
   }, [alt, filter]);
 
   useEffect(() => {
-    setAlt(null); setFilter(""); setShowAll(false);     // opening another medicine from the same-salt list
+    setAlt(null); setFilter(""); setShowAll(false); setD(null); setMine(null);  // opening another medicine from the list
     api<any>(`/medicines/${id}`).then((prod) => {
       setP(prod);
       const generic = prod.composition?.[0]?.generic;
       if (generic) api(`/medicines/guidance/${encodeURIComponent(generic)}?lang=${lang}&explain=true`).then(setG).catch(() => setG({}));
     });
     api(`/medicines/${id}/alternatives`).then(setAlt).catch(() => {});
+    api(`/medicines/${id}/details`).then(setD).catch(() => setD({ labels: [], no_label_for: [], service_unavailable: true }));
+    api(`/medicines/mine/check?with_product=${encodeURIComponent(id)}`).then(setMine).catch(() => setMine(false));
   }, [id, lang]);
 
   if (!p) return <div className="space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-40" /></div>;
   const ex = g?.explanation;
   const tabs: [Tab, string][] = [["overview", t.overview], ["how", t.guidance], ["effects", t.sideEffects],
-    ["cheaper", alt?.total ? `${t.medsSameSaltTab} · ${alt.total}` : t.cheaperOptions], ["warnings", t.warnings]];
+    ["warnings", t.warnings], ["together", t.medsTogetherTab],
+    ["cheaper", alt?.total ? `${t.medsSameSaltTab} · ${alt.total}` : t.cheaperOptions]];
+  const labelsLoading = d === null ? <Skeleton className="h-24" /> : null;
   const personal = g?.alerts ?? [];
   const say = (txt: string) => speak(txt, lang, bcp47(lang));
 
@@ -107,32 +115,46 @@ export default function MedicineDetail() {
 
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
         {tab === "overview" && (
-          <Card>
-            {g === null ? <Skeleton className="h-20" /> : ex ? (
-              <>
+          <>
+            {ex?.what_it_is_for && (
+              <Card>
+                <h2 className="mb-1 text-[1rem] font-bold">{t.medsPlainWords}</h2>
                 <p className="text-[1.0625rem]">{ex.what_it_is_for}</p>
                 <div className="mt-3"><ListenButton label={t.readAloud} onClick={() => say(ex.what_it_is_for)} /></div>
-              </>
-            ) : <p className="text-muted">{g?.note ?? "—"}</p>}
-          </Card>
+              </Card>
+            )}
+            {labelsLoading ?? <LabelPart d={d} part="overview" />}
+          </>
         )}
 
         {tab === "how" && (
-          <Card className="space-y-3">
-            {ex?.how_to_take?.length ? <ul className="list-disc space-y-1 ps-5">{ex.how_to_take.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul> : <p className="text-muted">—</p>}
-            {ex?.with_food && <p className="rounded-[12px] bg-surface-2 p-3"><b>{t.medsFood}</b> {ex.with_food}</p>}
-            <Banner tone="info" icon={Info}>{t.medsAlwaysTakeItExactly}</Banner>
-            {ex && <ListenButton label={t.readAloud} onClick={() => say([...(ex.how_to_take ?? []), ex.with_food ?? ""].join(". "))} />}
-          </Card>
+          <>
+            {labelsLoading ?? <LabelPart d={d} part="how" />}
+            {ex?.how_to_take?.length > 0 && (
+              <Card className="space-y-3">
+                <h2 className="text-[1rem] font-bold">{t.medsPlainWords}</h2>
+                <ul className="list-disc space-y-1 ps-5">{ex.how_to_take.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
+                {ex.with_food && <p className="rounded-[12px] bg-surface-2 p-3"><b>{t.medsFood}</b> {ex.with_food}</p>}
+                <ListenButton label={t.readAloud} onClick={() => say([...(ex.how_to_take ?? []), ex.with_food ?? ""].join(". "))} />
+              </Card>
+            )}
+          </>
         )}
 
         {tab === "effects" && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Card><h2 className="mb-2 text-[1.0625rem]">{t.commonEffects}</h2>
-              <ul className="list-disc space-y-1 ps-5">{(ex?.common_side_effects ?? []).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></Card>
-            <Card className="border-danger"><h2 className="mb-2 flex items-center gap-2 text-[1.0625rem] text-danger"><ShieldAlert aria-hidden className="h-5 w-5" />{t.seeDoctorIf}</h2>
-              <ul className="list-disc space-y-1 ps-5">{(ex?.serious_side_effects_see_doctor ?? []).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></Card>
-          </div>
+          <>
+            {labelsLoading ?? <LabelPart d={d} part="effects" />}
+            {(ex?.common_side_effects?.length > 0 || ex?.serious_side_effects_see_doctor?.length > 0) && (
+              <Card className="space-y-2">
+                <h2 className="text-[1rem] font-bold">{t.medsPlainWords}</h2>
+                <ul className="list-disc space-y-1 ps-5">{(ex.common_side_effects ?? []).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
+                {ex.serious_side_effects_see_doctor?.length > 0 && (
+                  <><h3 className="flex items-center gap-2 font-semibold text-danger"><ShieldAlert aria-hidden className="h-5 w-5" />{t.seeDoctorIf}</h3>
+                  <ul className="list-disc space-y-1 ps-5">{ex.serious_side_effects_see_doctor.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></>
+                )}
+              </Card>
+            )}
+          </>
         )}
 
         {tab === "cheaper" && (
@@ -192,17 +214,22 @@ export default function MedicineDetail() {
 
         {tab === "warnings" && (
           <div className="space-y-3">
-            {personal.length === 0 && !ex?.do_not_take_if?.length ? <p className="text-muted">—</p> : null}
             {personal.map((a: any, i: number) => <Banner key={i} tone={a.level === "high" ? "danger" : "warning"}>{a.text}</Banner>)}
-            {ex?.do_not_take_if?.length > 0 && (
-              <Card><h2 className="mb-2 text-[1.0625rem]">{t.doNotTakeIf}</h2>
-                <ul className="list-disc space-y-1 ps-5">{ex.do_not_take_if.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></Card>
-            )}
+            {labelsLoading ?? <LabelPart d={d} part="warnings" />}
+          </div>
+        )}
+
+        {tab === "together" && (
+          <div className="space-y-3">
+            {labelsLoading ?? <LabelPart d={d} part="interactions" />}
+            {mine === null ? <Skeleton className="h-24" /> : mine && mine.medicines?.length > 1 ? (
+              <Together r={mine} title={t.medsWithMine} />
+            ) : mine ? <p className="rounded-[12px] bg-surface-2 p-3 text-muted">{t.medsWithMineEmpty}</p> : null}
           </div>
         )}
       </section>
 
-      {g?.label?._meta && <SourceList sources={[{ n: 1, title: g.label._meta.source, url: g.label._meta.url }]} />}
+      {d?.labels?.length > 0 && <SourceList sources={d.labels.map((l: any, i: number) => ({ n: i + 1, title: `${l.us_name} · ${d.source}`, url: l.url }))} />}
       {(p.credit || alt?.credit) && <p className="text-[0.8125rem] text-muted">{fill(t.medsDataCredit, { credit: p.credit || alt.credit })}</p>}
       <DisclaimerChip />
     </div>

@@ -12,6 +12,7 @@ import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { API, api, authFetch } from "@/lib/api";
 import { tx, useI18n } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
+import { Together } from "@/components/medicine/Together";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
 
 const STAGE: Record<string, string> = { queued: "…", loading: "Opening photo…", ocr: "Reading text…", reading: "Reading medicines…",
@@ -32,6 +33,18 @@ function RxInner() {
   const [showImg, setShowImg] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [together, setTogether] = useState<any>(null);  // each line's salts, and what the labels say about them together
+  const lines = (rx?.medications ?? []).slice(0, 12).map((m: any) => ({
+    name: [m.name, m.strength].filter(Boolean).join(" "), product_id: m.product_id || null, printed: printedSalt(m) }));
+  const linesKey = JSON.stringify(lines);
+  useEffect(() => {
+    if (!lines.length) { setTogether(null); return; }
+    const timer = setTimeout(() => {   // waits for a name being typed in
+      api<any>("/medicines/check-together", { method: "POST", body: JSON.stringify({ medicines: lines }) })
+        .then(setTogether).catch(() => setTogether(null));
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [linesKey]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   async function open(r: any) {
     setRx(r);
@@ -185,13 +198,14 @@ function RxInner() {
               <RxSummary rx={rx} checked={needs.filter((i: number) => ticks[i]).length} toCheck={rx.status === "confirmed" ? 0 : needs.length} />
               <ol className="space-y-2.5">
                 {rx.medications.map((m: any, i: number) => (
-                  <MedicineCard key={i} m={m} n={i + 1} locked={rx.status === "confirmed"}
+                  <MedicineCard key={i} m={m} n={i + 1} locked={rx.status === "confirmed"} salt={together?.medicines?.[i]}
                     review={m.needs_review && rx.status !== "confirmed"} ticked={!!ticks[i]}
                     onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)}
                     onPick={(c) => pickMatch(i, c)} />
                 ))}
               </ol>
               <RxNotes rx={rx} />
+              {together && together.medicines?.some((x: any) => x.composition?.length) && <Together r={together} />}
             </div>
           </div>
           {rx.status === "confirmed" && <RxStories names={rx.medications.map((m: any) => [m.name, m.strength].filter(Boolean).join(" "))}
@@ -281,8 +295,8 @@ function RxSummary({ rx, checked, toCheck }: { rx: any; checked: number; toCheck
 
 /** One medicine as it reads: form, name and strength, how much and when, for how long. Editing is opt-in; one
  *  the reader is unsure of carries a margin rule until the person ticks it against the photo. */
-function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: {
-  m: any; n: number; review: boolean; ticked: boolean; locked: boolean;
+function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick, salt }: {
+  m: any; n: number; review: boolean; ticked: boolean; locked: boolean; salt?: any;
   onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void; onPick: (c: any | null) => void;
 }) {
   const { t } = useI18n();
@@ -318,7 +332,15 @@ function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: 
               {match.is_janaushadhi && <span className="ms-1.5 rounded bg-accent px-1.5 text-[0.8125rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
               {match.salts && <span className="block text-text">{match.salts}</span>}</p>
           )}
-          {!match && m.match_band === "unknown" && !locked && <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxNotInList}</p>}
+          {!match && salt?.salts && (
+            <p className="mt-0.5 text-[0.875rem] text-muted">{t.medsContains} <span className="font-semibold text-text">{salt.salts}</span>
+              {!salt.verified && <span className="ms-1.5 rounded bg-warn-soft px-1.5 text-[0.8125rem] font-semibold text-warn">{t.medsUnverified}</span>}</p>
+          )}
+          {!match && !salt?.salts && m.match_band === "unknown" && !locked && <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxNotInList}</p>}
+          {(m.product_id || salt?.product_id) && (
+            <Link href={`/medicines/${m.product_id || salt.product_id}`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold text-info underline">
+              {t.medsDetails}</Link>
+          )}
         </div>
         {!locked && (
           <button onClick={() => setEditing((e) => !e)} aria-pressed={editing}

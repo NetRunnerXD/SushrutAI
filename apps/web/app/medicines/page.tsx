@@ -12,6 +12,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
 import { AddMedicine } from "@/components/AddMedicine";
 import { Refills } from "@/components/Refills";
+import { Together } from "@/components/medicine/Together";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
 
@@ -25,7 +26,11 @@ function MedicinesInner() {
   const [mine, setMine] = useState<any[] | null>(null);
   const [rx, setRx] = useState<any[]>([]);
 
-  const loadMine = () => api<any[]>("/me/medications").then(setMine).catch(() => setMine([]));
+  const [together, setTogether] = useState<any>(null);   // the medicines the person takes, checked together
+  const loadMine = () => {
+    api<any[]>("/me/medications").then(setMine).catch(() => setMine([]));
+    api<any>("/medicines/mine/check").then(setTogether).catch(() => setTogether(null));
+  };
   useEffect(() => {
     loadMine();
     api<any[]>("/prescriptions").then(setRx).catch(() => {});
@@ -115,6 +120,15 @@ function MedicinesInner() {
                   <li key={m.id} className="py-3 first:pt-0 last:pb-0">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{m.name}</p>
                       <AskAbout compact refId={`med:${m.id}`} label={m.name} /></div>
+                    {(() => {
+                      const x = together?.medicines?.find((y: any) => y.name === m.name);
+                      if (!x?.salts) return null;
+                      const pid = m.product_id || x.product_id;
+                      return (
+                        <p className="mb-2 text-[0.9375rem] text-muted">{t.medsContains} <span className="font-semibold text-text">{x.salts}</span>
+                          {pid && <Link href={`/medicines/${pid}`} className="ms-2 font-semibold text-info underline">{t.medsDetails}</Link>}</p>
+                      );
+                    })()}
                     <DosePictogram frequency={m.frequency} timing={m.timing} />
                     {m.end_date && <p className="mt-1.5 text-[0.875rem] text-muted">{t.medsUntil} {new Date(m.end_date).toLocaleDateString()}</p>}
                   </li>
@@ -124,6 +138,7 @@ function MedicinesInner() {
           </Card>
         </div>
         <div className="space-y-5">
+          {together?.medicines?.length > 1 && <Together r={together} title={t.medsWithMine} />}
           <DoseTimeline />
           {rx.length > 0 && (
             <Card>
