@@ -92,7 +92,8 @@ object TemporalExtractor {
         pyRound(maxOf(0.0, ChronoUnit.SECONDS.between(from, to) / 86400.0), 2)
 
     fun extract(text: String, ref: LocalDateTime): Temporal {
-        val t = normDigits(text)
+        // "I am 20 years old" is an age, never how long a symptom has lasted
+        val t = AGE_PHRASE.replace(normDigits(text), " ")
         val prog = progression(t)
         val freq = frequency(t)
         if (T.YESTERDAY_MORNING.containsMatchIn(t)) {
@@ -108,7 +109,16 @@ object TemporalExtractor {
             val onset = ref.withHour(8).withMinute(0).withSecond(0).withNano(0)
             return Temporal("this morning", "since this morning", daysBetween(onset, ref), freq, prog, true, false)
         }
-        T.DURATION_EXACT.find(t)?.let { m ->
+        val picked = pickDuration(t)
+        if (picked is java.util.regex.MatchResult && picked.group(1) == null) {
+            // A vague span ("the past few weeks") that corrects or outlasts an exact one: an estimate, marked approximate
+            val vm = VAGUE_EN.matcher(picked.group()).also { it.find() }
+            val unit = T.UNIT_MAP[vm.group(2).lowercase()] ?: "days"
+            val days = pyRound(toDays(VAGUE_AMOUNT.getValue(vm.group(1).lowercase().split(Regex("\\s+"))[0]), unit), 2)
+            return Temporal(picked.group().trim(), picked.group().trim().replace(Regex("(?i)^(?:for|since|over)\\s+(?:the\\s+)?"), ""),
+                days, freq, prog, isApproximate = true, isTemporalUncertain = false)
+        }
+        (picked ?: T.DURATION_EXACT.find(t))?.let { m ->
             val rawNum = m.group(1).lowercase()
             val unit = T.UNIT_MAP[m.group(2).lowercase()] ?: "days"
             val amount = rawNum.asNumberOrNull() ?: T.NUM_WORDS[rawNum] ?: 0.0
@@ -129,6 +139,60 @@ object TemporalExtractor {
         return Temporal(null, null, null, freq, prog, isApproximate = false, isTemporalUncertain = true)
     }
 }
+
+/**
+ * Which stated duration counts when a message gives more than one. A later one after a correction word ("for two days,
+ * likely the past few weeks", "actually two weeks") replaces the earlier; otherwise the longest wins, because people
+ * name the latest flare first and the whole span after ("two days, but it's been on and off for a month").
+ * Returns null when there is at most one exact duration and no vague one to weigh (the single-duration path as before).
+ * A returned match with no group 1 is a vague span.
+ */
+internal fun pickDuration(t: String): java.util.regex.MatchResult? {
+    data class C(val m: java.util.regex.MatchResult, val days: Double)
+    val exact = T.DURATION_EXACT.findAll(t).mapNotNull { m ->
+        val raw = m.group(1)?.lowercase() ?: return@mapNotNull null
+        val unit = T.UNIT_MAP[m.group(2)?.lowercase() ?: ""] ?: "days"
+        val amount = raw.toDoubleOrNull() ?: T.NUM_WORDS[raw] ?: 0.0
+        if (amount > 0 && amount <= 3650) C(m, unitDays(amount, unit)) else null
+    }
+    if (exact.isEmpty()) return null
+    val vague = VAGUE_EN.matcher(t).let { vm -> generateSequence { if (vm.find()) vm.toMatchResult() else null }.toList() }
+        .map { vm -> C(PlainMatch(vm.start(), vm.end(), vm.group()), unitDays(VAGUE_AMOUNT.getValue(vm.group(1).lowercase().split(Regex("\\s+"))[0]),
+            T.UNIT_MAP[vm.group(2).lowercase()] ?: "days")) }
+    val all = (exact + vague).sortedBy { it.m.start() }
+    if (all.size < 2) return null
+    val lastFix = CORRECTION.findAll(t).lastOrNull { f -> all.any { it.m.end() <= f.start() } && all.any { it.m.start() >= f.end() } }
+    val chosen = if (lastFix != null) all.first { it.m.start() >= lastFix.end() } else exact.maxBy { it.days }
+    return chosen.m
+}
+
+/** A correction word after [pos] followed by a duration ("…for 3 days. Actually it's been 2 weeks"). */
+internal fun correctedAfter(t: String, pos: Int): Boolean = CORRECTION.findAll(t).any { f ->
+    f.start() >= pos && t.substring(f.end()).let { rest -> T.DURATION_EXACT.containsMatchIn(rest) || VAGUE_EN.matcher(rest).find() }
+}
+
+private val AGE_PHRASE = Regex(AGE_SOURCE)
+/** Shared with temporal.py: an age statement, removed before durations are read. */
+const val AGE_SOURCE = "(?i)\\b(?:(?:i\\s*am|i'?m|im)\\s*\\d{1,3}\\s*(?:years?|yrs?)(?:\\s*old)?|(?:age[ds]?|aged)\\s*:?\\s*\\d{1,3}(?:\\s*(?:years?|yrs?))?(?:\\s*old)?|\\d{1,3}\\s*(?:years?|yrs?)[\\s-]*old)\\b|(?:আমার\\s*)?বয়স\\s*\\d{1,3}(?:\\s*বছর)?|उम्र\\s*\\d{1,3}(?:\\s*(?:साल|वर्ष))?|\\d{1,3}\\s*(?:साल|বছর)\\s*(?:का|की|के)"
+
+private fun unitDays(amount: Double, unit: String) = when (unit) {
+    "hours" -> amount / 24; "weeks" -> amount * 7; "months" -> amount * 30; "years" -> amount * 365; else -> amount
+}
+
+/** A match over a vague span: group() is its text and group(1) is null. */
+private class PlainMatch(private val s: Int, private val e: Int, private val text: String) : java.util.regex.MatchResult {
+    override fun start() = s
+    override fun start(group: Int) = if (group == 0) s else -1
+    override fun end() = e
+    override fun end(group: Int) = if (group == 0) e else -1
+    override fun group() = text
+    override fun group(group: Int): String? = if (group == 0) text else null
+    override fun groupCount() = 0
+}
+
+private val VAGUE_EN = Regex("(?i)(?:(?:for|over|since)\\s+)?(?:the\\s+)?(?:past\\s+|last\\s+)?(a\\s+few|few|several|some|couple(?:\\s+of)?|many)\\s+(hours?|days?|weeks?|months?|years?)").toPattern()
+private val VAGUE_AMOUNT = mapOf("a" to 3.0, "few" to 3.0, "several" to 4.0, "some" to 3.0, "couple" to 2.0, "many" to 6.0)
+private val CORRECTION = ai.sushrut.clinical.data.Rx("(?i)\\b(?:likely|actually|rather|probably|maybe|i mean|more like|or so|no wait|sorry)\\b|আসলে|बल्कि|असल में", true)
 
 object Vitals {
     fun parse(text: String): List<Pair<String, Double>> {
@@ -157,6 +221,8 @@ object Vitals {
 }
 
 object SymptomExtractor {
+    /** Every complaint name the rules can read, for the guided-mode restatement prompt. */
+    fun knownNames(): List<String> = (X.SYMPTOM_LEXICON + Spelling.EXTRA_SYMPTOMS).map { it.name }.distinct()
     private const val BN = "০১২৩৪৫৬৭৮৯"
     private const val HI = "०१२३४৫৬৭৮৯"   // as in extract.py: only Devanagari 0–4 are converted
     private const val ASCII = "0123456789"
@@ -172,15 +238,16 @@ object SymptomExtractor {
         return text.substring(maxOf(0, start - 80), minOf(text.length, end + 80)).trim().take(500)
     }
 
+    /** True when this mention of a symptom is denied ("I didn't vomit", "no fever or cough", "জ্বর নেই"). As in extract.py. */
     private fun isNegated(text: String, start: Int, end: Int): Boolean {
-        val before = text.substring(maxOf(0, start - 55), start)
-        val after = text.substring(end, minOf(text.length, end + 28))
-        if (X.NEG_PREFIX.containsMatchIn(before.takeLast(35)) || X.NEG_SUFFIX.containsMatchIn(after)) return true
-        val clause = X.CLAUSE_STOP.split(before).last()
-        val negs = X.NEG_CUE.findAll(clause)
-        if (negs.isEmpty()) return false
-        val tail = clause.substring(negs.last().end())
-        return X.LIST_SEP.containsMatchIn(tail) && !X.POS_VERB.containsMatchIn(tail)
+        val after = X.CLAUSE_STOP.split(text.substring(end, minOf(text.length, end + 30)))[0]
+        if (X.NEG_SUFFIX.containsMatchIn(after)) return true
+        val clause = X.CLAUSE_STOP.split(text.substring(maxOf(0, start - 70), start)).last()
+        val cue = X.NEG_CUE.findAll(clause).lastOrNull { !X.NEG_EXEMPT.containsMatchIn(clause.substring(it.start())) }
+            ?: return false
+        val tail = clause.substring(cue.end())
+        if (X.POS_VERB.containsMatchIn(tail) || X.NEG_CAUSE.containsMatchIn(tail)) return false
+        return tail.trim().split(Regex("\\s+")).count { it.isNotEmpty() } <= 6 || X.LIST_SEP.containsMatchIn(tail)
     }
 
     fun extract(text: String?, ref: LocalDateTime = LocalDateTime.now()): Extraction {
@@ -193,12 +260,23 @@ object SymptomExtractor {
         val symptoms = mutableListOf<Symptom>()
         val negated = mutableListOf<Symptom>()
         val seen = mutableSetOf<String>()
-        for (entry in X.SYMPTOM_LEXICON + Spelling.EXTRA_SYMPTOMS) {
-            val m = entry.pattern.find(norm) ?: continue
-            if (!seen.add(entry.name)) continue
+        val lexicon = X.SYMPTOM_LEXICON + Spelling.EXTRA_SYMPTOMS
+        val spans = lexicon.flatMap { e -> e.pattern.findAll(norm).map { Triple(e.name, it.start(), it.end()) }.toList() }
+        for (entry in lexicon) {
+            if (entry.name in seen) continue
+            // A mention inside a longer symptom's words is that symptom ("feel like vomiting" is nausea, not vomiting)
+            val mentions = entry.pattern.findAll(norm).filter { m ->
+                spans.none { (n, a, b) -> n != entry.name && a <= m.start() && m.end() <= b && (b - a) > (m.end() - m.start()) }
+            }.toList()
+            if (mentions.isEmpty()) continue
+            seen += entry.name
+            // Present if any mention is not denied ("no fever yesterday, but fever today")
+            val kept = mentions.firstOrNull { !isNegated(norm, it.start(), it.end()) }
+            val neg = kept == null
+            val m = kept ?: mentions.first()
             val sent = sentenceFor(norm, m.start(), m.end())
-            val neg = isNegated(norm, m.start(), m.end())
-            val st = TemporalExtractor.extract(sent, ref)
+            // A later correction of the duration ("…Actually it's been 2 weeks") replaces what this sentence said
+            val st = if (global.durationDays != null && correctedAfter(norm, m.end())) global else TemporalExtractor.extract(sent, ref)
             val temporal = Temporal(
                 reportedOnset = st.reportedOnset ?: global.reportedOnset,
                 durationText = st.durationText ?: global.durationText,

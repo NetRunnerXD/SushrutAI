@@ -101,6 +101,7 @@ object LiveTriage {
             appendLine("DIAGNOSTIC QUESTIONING PHASE (question ${f.questionsAsked + 1} of at most ${f.maxQuestions - 1}): Do NOT mention possible diseases, doctors, tests, or prohibited foods yet.")
             appendLine(Prompts.RELEVANCE_RULE.removePrefix("- "))
         }
+        f.warning?.let { appendLine("WARNING SIGN just confirmed: start by telling the person plainly, in one sentence: \"$it\"") }
         when {
             f.phase == ConsultationPhase.CONCLUDED || f.phase == ConsultationPhase.POST_CONCLUSION ->
                 appendLine("Diagnostic conclusion already reached: answer directly and ask NO questions.")

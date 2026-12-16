@@ -50,12 +50,12 @@ object ExtractData {
         ),
         LexiconEntry(
             name = "nausea",
-            pattern = Rx("(?i)\\bnausea\\b|feel\\s+like\\s+vomiting|বমি\\s*বমি\\s*ভাব|গা\\s*গোলানো|bomi\\s*bomi|जी\\s*मिचलाना", true),
+            pattern = Rx("(?i)\\bnause(?:a|ous|ated)\\b|\\bqueasy\\b|(?:feel(?:s|ing)?|felt)\\s+like\\s+(?:vomiting|throwing\\s+up|puking)|(?:want|urge)\\s+to\\s+(?:vomit|throw\\s+up|puke)|sick\\s+to\\s+(?:my\\s+)?stomach|বমি\\s*বমি\\s*ভাব|গা\\s*গোলানো|bomi\\s*bomi|जी\\s*मिचलाना", true),
             location = "stomach",
         ),
         LexiconEntry(
             name = "vomiting",
-            pattern = Rx("(?i)\\bvomit(?:ing)?\\b|throwing\\s+up|বমি|bomi|ulti|उल्टी", true),
+            pattern = Rx("(?i)\\bvomit(?:ing|ed|s)?\\b|\\bpuk(?:e|ed|ing)\\b|throwing\\s+up|বমি|bomi|ulti|उल्टी", true),
             location = "stomach",
         ),
         LexiconEntry(
@@ -110,7 +110,12 @@ object ExtractData {
         ),
         LexiconEntry(
             name = "sore throat",
-            pattern = Rx("(?i)\\b(?:sore\\s+throat|throat\\s+pain)\\b|গলা\\s*ব্যথা|গলা\\s*খুশখুশ|gale\\s*me\\s*dard", true),
+            pattern = Rx("(?i)\\b(?:sore\\s+throat|throat\\s+pain|throat\\s+(?:hurts|is\\s+(?:sore|paining|hurting)))\\b|গলা\\s*ব্যথা|গলা\\s*খুশখুশ|gale\\s*me\\s*dard", true),
+            location = "throat",
+        ),
+        LexiconEntry(
+            name = "difficulty swallowing",
+            pattern = Rx("(?i)\\b(?:difficult(?:y|ly)?|trouble|problems?|pain(?:ful)?|hard)\\s+(?:in\\s+|with\\s+|while\\s+|when\\s+)?swallow(?:ing)?\\b|(?:can'?t|cannot|unable\\s+to|not\\s+able\\s+to)\\s+swallow\\b(?!ed)|swallowing\\s+(?:is\\s+)?(?:difficult|hard|painful)|(?:painful|hard|difficult)\\s+to\\s+swallow\\b|hurts?\\s+(?:to|when\\s+i)\\s+swallow\\b|food\\s+(?:gets?\\s+|is\\s+getting\\s+|getting\\s+)?stuck|\\bdysphagia\\b|निगलने\\s*में\\s*(?:दिक्कत|तकलीफ़?|परेशानी|दर्द)|निगल\\s*नहीं\\s*पा|खाना\\s*(?:गले\\s*में\\s*)?अटक|nigalne\\s*(?:me|mein)\\s*(?:dikkat|takleef|taklif|pareshani|dard)|গিলতে\\s*(?:কষ্ট|অসুবিধা|সমস্যা|ব্যথা|পারছি\\s*না)|খাবার\\s*(?:গলায়\\s*)?আটকে|gilte\\s*(?:koshto|kosto|osubidha|parchi\\s*na)", true),
             location = "throat",
         ),
         LexiconEntry(
@@ -120,9 +125,9 @@ object ExtractData {
         ),
     )
 
-    val NEG_PREFIX: Rx = Rx("(?i)\\b(?:no|not|never|without|neither|haven'?t\\s+had|don'?t\\s+have|do\\s+not\\s+have|denies|denied)\\s+\$|(?:কোনো|কোনও|নাই|নেই)\\s*\$|nahi\\s*\$|नहीं\\s*\$", true)
+    val NEG_PREFIX: Rx = Rx("(?i)\\b(?:no|not|never|without|neither|nor|none|denies|denied|(?:do|does|did|have|has|had|is|are|was|were|ca|could|would|wo|should|ai)n'?t)\\b|(?:কোনো|কোনও)|\\bnahi[n]?\\b|नहीं|नही(?!ं)", true)
 
-    val NEG_SUFFIX: Rx = Rx("(?i)^\\s*(?:নেই|নাই|হয়নি|হচ্ছে\\s+না|nahi\\s+hai|नहीं\\s+है)", true)
+    val NEG_SUFFIX: Rx = Rx("(?i)^\\s*(?:[:\\-–]\\s*)?(?:no|none|nil|absent|negative)\\b|^\\s*(?:is\\s+not|isn'?t|was\\s+not|wasn'?t|not)\\s+there\\b|^\\s*(?:(?!কম|যা|থাম|সার|বাড়)\\S+\\s+){0,2}(?:নেই|নাই|হয়নি|হয়নি|করিনি|না)(?=\\s|\$|[,.।?!])|^\\s*(?:(?:to|toh?|तो|bhi|भी)\\s+)?(?:nahi[n]?\\b|नहीं|नही(?!ं))(?!\\s*(?:जा|ja|ruk|रुक|kam|कम|घट|ghat|ho\\s+raha\\s+kam))", true)
 
     val TRIGGERS: List<LabeledRx> = listOf(
         LabeledRx(
@@ -229,11 +234,15 @@ object ExtractData {
 
     val SENT_SPLIT: Rx = Rx("(?<=[.!?।])\\s+", false)
 
-    val CLAUSE_STOP: Rx = Rx("[.!?।;]|\\b(?:but|however|except|though|although|yet|while|whereas|kintu|কিন্তু|lekin|लेकिन)\\b", true)
+    val CLAUSE_STOP: Rx = Rx("[.!?।;]|\\b(?:but|however|except|though|although|yet|while|whereas|kintu|কিন্তু|lekin|लेकिन|par|पर|just|only|instead|rather)\\b", true)
 
-    val NEG_CUE: Rx = Rx("(?i)\\b(?:no|not|never|without|neither|haven'?t\\s+had|don'?t\\s+have|do\\s+not\\s+have|denies|denied)\\b|(?:কোনো|কোনও|নাই|নেই|nahi|नहीं)", true)
+    val NEG_CUE: Rx = Rx("(?i)\\b(?:no|not|never|without|neither|nor|none|denies|denied|(?:do|does|did|have|has|had|is|are|was|were|ca|could|would|wo|should|ai)n'?t)\\b|(?:কোনো|কোনও)|\\bnahi[n]?\\b|नहीं|नही(?!ं)", true)
 
-    val POS_VERB: Rx = Rx("(?i)\\b(?:have|has|had|feel|feeling|feels|got|having|experiencing)\\b", true)
+    val POS_VERB: Rx = Rx("(?i)\\b(?:i|we|he|she|they|it|there)\\s+(?:also\\s+|still\\s+|do\\s+|now\\s+)?(?:have|has|had|feel|feels|felt|got|get|am|is|was|keep|kept|vomited)\\b|\\bi'?m\\b|\\bআমার\\b|\\bमुझे\\b", true)
+
+    val NEG_EXEMPT: Rx = Rx("(?i)^(?:not\\s+(?:sure|only|just|certain|stopp|going\\s+away|improv|getting\\s+better|reduc|subsid|helping|able|feeling\\s+well|well)|no\\s+(?:idea|relief|improvement|better|change|use)|(?:do|does|did)n'?t\\s+(?:know|stop|go\\s+away|improve|help|get\\s+better|reduce|subside|feel\\s+well)|(?:ca|could)n'?t\\s+(?:stop|sleep|eat|bear|tolerate|handle|tell|say)|(?:wo|is|was|are|were)n'?t\\s+(?:stop|go|improv|better|reduc|subsid|help))", true)
+
+    val NEG_CAUSE: Rx = Rx("(?i)\\b(?:due\\s+to|because|owing\\s+to|from|with|so\\s+much|too\\s+much|after|since)\\b", true)
 
     val LIST_SEP: Rx = Rx("(?i)(?:\\b(?:or|nor|and|বা|ও|या)\\b|[,/])", true)
 

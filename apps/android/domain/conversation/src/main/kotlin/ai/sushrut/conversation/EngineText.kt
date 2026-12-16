@@ -10,6 +10,11 @@ internal object EngineText {
         "headache" to listOf("headache", "মাথাব্যথা", "सिरदर्द"),
         "loss of appetite" to listOf("loss of appetite", "খিদে না থাকা", "भूख न लगना"),
         "insomnia" to listOf("trouble sleeping", "ঘুম না হওয়া", "नींद न आना"),
+        "difficulty urinating" to listOf("difficulty urinating", "প্রস্রাবে কষ্ট", "पेशाब में दिक्कत"),
+        "foamy urine" to listOf("foamy urine", "প্রস্রাবে ফেনা", "पेशाब में झाग"),
+        "frequent urination" to listOf("frequent urination", "বারবার প্রস্রাব", "बार-बार पेशाब"),
+        "blood in urine" to listOf("blood in urine", "প্রস্রাবে রক্ত", "पेशाब में खून"),
+        "swelling" to listOf("swelling", "ফোলা", "सूजन"),
         "weakness" to listOf("weakness", "দুর্বলতা", "कमज़ोरी"),
         "malaise" to listOf("feeling unwell", "অস্বস্তি", "बेचैनी"),
         "fever" to listOf("fever", "জ্বর", "बुखार"),
@@ -30,6 +35,7 @@ internal object EngineText {
         "palpitations" to listOf("palpitations", "বুক ধড়ফড়", "धड़कन तेज़"),
         "sore throat" to listOf("sore throat", "গলা ব্যথা", "गले में खराश"),
         "burning urination" to listOf("burning urination", "প্রস্রাবে জ্বালা", "पेशाब में जलन"),
+        "difficulty swallowing" to listOf("trouble swallowing", "গিলতে কষ্ট", "निगलने में दिक्कत"),
     )
 
     fun symptom(name: String, lang: String): String =

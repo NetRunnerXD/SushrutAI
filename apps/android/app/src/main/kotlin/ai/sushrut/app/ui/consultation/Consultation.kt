@@ -179,6 +179,10 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
     val meter = vm.voice.meter
     var input by rememberSaveable { mutableStateOf("") }
     var confirmEnd by remember { mutableStateOf(false) }
+    // Leaving an open consultation ends it and shows its summary first; back again (or Done) then leaves
+    val endable = ui.turns.isNotEmpty() && ui.summary == null && !ui.loading
+    androidx.activity.compose.BackHandler(enabled = endable) { vm.end() }
+    val leave = { if (endable) vm.end() else onBack() }
     var board by rememberSaveable { mutableStateOf(false) }
     var tune by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
@@ -247,7 +251,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         // One orb carries the shared element at a time: the big empty-state orb while it is on screen, else the header's
         // (both at once, under the same key, made the orb glitch as the live talk opened)
         val emptyShown = ui.turns.isEmpty() && !ui.loading && !ui.busy && !(voice.live && (voice.liveUser.isNotBlank() || voice.liveReply.isNotBlank()))
-        ChatHeader(status, headOrb, { meter.level }, showOrb = !emptyShown && (ui.turns.isNotEmpty() || ui.busy || voiceOn), onBack = onBack,
+        ChatHeader(status, headOrb, { meter.level }, showOrb = !emptyShown && (ui.turns.isNotEmpty() || ui.busy || voiceOn), onBack = leave,
             onEmergency = onEmergency, onHistory = onHistory, onNewChat = onNewChat.takeIf { ui.turns.isNotEmpty() },
             onEnd = { confirmEnd = true }.takeIf { ui.turns.isNotEmpty() && ui.summary == null })
         StageLine(boardCards, ui.language)
@@ -263,7 +267,7 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
             ?.let { LiveRow(it, voice.liveUser, voice.liveReply.ifBlank { null }, liveCards) }
         // Anything new at the bottom (a sent message, the pending answer, live captions, the final turn, the summary):
         // asked for before the next measure, so the new item lands in view in the same frame
-        val head = listOfNotNull(ui.summary?.let { "summary" }, liveRow?.id,
+        val head = listOfNotNull(ui.summary?.let { "summary" }, ui.conclusion?.let { "conclusion" }, liveRow?.id,
             ui.draftId.takeIf { ui.busy }, ui.turns.lastOrNull()?.id, "empty".takeIf { emptyShown }).joinToString()
         remember(head) { follow.onNewest(); head }
         // Opening a chat: straight to the latest, no animation
@@ -276,6 +280,8 @@ fun ConsultationScreen(onBack: () -> Unit, onEmergency: () -> Unit, onNewChat: (
         ) {
             // reverse layout: the newest item first, so the stream stays pinned to the bottom while it grows
             ui.summary?.let { s -> item("summary", CT_OTHER) { SummaryCardView(s, onDone = onBack) } }
+            // The conclusion's summary, under the turn that gave it; "Done" ends the consultation
+            if (ui.summary == null) ui.conclusion?.let { s -> item("conclusion", CT_OTHER) { SummaryCardView(s, onDone = { confirmEnd = true }) } }
             if (ui.busy) {
                 val id = ui.draftId ?: "pending"
                 item(id, CT_ANSWER) {

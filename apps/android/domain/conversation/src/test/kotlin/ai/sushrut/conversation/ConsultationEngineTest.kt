@@ -64,7 +64,8 @@ class ConsultationEngineTest {
     @Test
     fun `bengali consultation replies in bengali`() {
         val o = play("bn", "আমার কয়েকদিন ধরে মাথা ঘুরছে।").last()
-        assertTrue(o.reply, o.reply.contains("ধন্যবাদ"))
+        // Bengali words, and no "thank you" filler
+        assertTrue(o.reply, Regex("[\\u0980-\\u09FF]").containsMatchIn(o.reply) && !o.reply.contains("ধন্যবাদ"))
         assertNotNull(o.cards.question)
     }
 

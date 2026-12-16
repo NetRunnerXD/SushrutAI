@@ -115,6 +115,9 @@ object Persona {
         Regex("(?i)\\b(?:this|that|it)\\s+(?:information|info|guidance)\\s+is\\s+not\\s+medical\\s+advice\\s+or\\s+(?:a\\s+)?diagnosis\\b"),
         Regex("(?i)\\bnot\\s+medical\\s+advice\\s+or\\s+(?:a\\s+)?diagnosis\\b"),
         Regex("(?i)\\b(?:this|is|'s)?\\s*not\\s+medical\\s+advice\\b"),
+        Regex("(?i)\\bonly\\s+a\\s+(?:doctor|physician|specialist)\\s+can\\s+(?:diagnose|confirm|tell)\\b[^.?!]*"),
+        Regex("(?i)\\bi(?:'m|\\s+am)\\s+not\\s+a\\s+(?:real\\s+)?doctor\\b"),
+        Regex("(?i)\\b(?:for|to\\s+get)\\s+(?:a\\s+)?(?:proper|confirmed|accurate|definitive|exact|correct)\\s+diagnosis\\b"),
         Regex("(?:নিশ্চিত\\s*)?রোগ\\s*-?\\s*নির্ণ(?:\\u09DF|\\u09AF\\u09BC)\\s*(?:ন(?:\\u09DF|\\u09AF\\u09BC)|না)"),
         Regex("(?:पक्का\\s*)?निदान\\s*(?:नहीं|नही)"),
     )
@@ -141,6 +144,117 @@ object Persona {
             }.joinToString(" ")
         }.replace(Regex("\n{3,}"), "\n\n").trim()
     }
+
+    private val SENTENCES = Regex("(?<=[.!?।？])\\s+")
+    /** Sentences that only fill: sympathy, thanks, "I understand …", "that's reassuring" (English, Bengali, Hindi). */
+    private val FILLER = Regex("(?i)^(?:i(?:'m| am) (?:so |really |very )?sorry|i understand|i hear you|i see\\b|thank(?:s|\\s+you)|" +
+        "that(?:'s| is) (?:good|reassuring|helpful|great|understandable|important)|it(?:'s| is) (?:good|reassuring|understandable|helpful)|" +
+        "good to (?:know|hear)|okay\\b|ok\\b|alright\\b|got it|noted\\b|ধন্যবাদ|বুঝতে পারছি|দুঃখিত|শুনে খারাপ|धन्यवाद|समझ सकत|माफ़|अच्छा है)")
+    /** A filler word at the start of a sentence that carries something else: "Okay, how long …". */
+    private val LEAD = Regex("(?i)^(?:okay|ok|alright|so|well|got it|i see|thanks|thank you)\\s*[,.!—–-]\\s*")
+    /** An opener that only grades the answer ("that helps", "is helpful", "requires careful attention")… */
+    private val EMPTY = Regex("(?i)\\b(?:(?:that|this|it|which|knowing that|[a-z]+ (?:weakness|pain|symptoms?|onset|answer|information)) (?:is )?help(?:s|ful)|helps? (?:to )?(?:narrow|focus|clarify|us|me|understand|guide|build)|" +
+        "(?:the )?absence of|potential causes|(?:can )?(?:significantly |really )?(?:impact|affect)s? your (?:energy|sleep|daily|quality|life|routine|mood)|" +
+        "(?:thank you|thanks) for (?:sharing|telling|letting)|(?:important|useful|helpful|valuable) (?:context|information|detail)|hearing that|" +
+        "good that you|glad (?:that )?you|that(?:'s| is) (?:important|significant|notable)|i understand (?:that|how)|that must be|sorry to hear|narrow(?:s|ing)? (?:things|it|this) down|careful (?:attention|observation|monitoring)|" +
+        "(?:good|useful|important|helpful) to know|worth noting|noted|reassuring|clearer picture|(?:requires?|needs?) (?:some )?attention|" +
+        "rul(?:e|es|ing) (?:that|those|these|it|them)? ?out|ruled out|careful (?:evaluation|assessment|check(?:ing)?)|" +
+        "(?:prompt|close|proper|medical|further) (?:attention|evaluation|assessment)|(?:needs?|requires?) (?:to be )?(?:evaluated|assessed|checked))\\b|জানা ভালো|জেনে ভালো|জানা দরকারি|जानना अच्छा|जानकर अच्छा|मदद मिल")
+    /** …unless it also says something: a doctor, a timing, a cause or a number. */
+    private val SUBSTANCE = Regex("(?i)\\b(?:doctor|today|hospital|emergency|sign of|could|may|might|because|likely|suggests?|means?|point(?:s)? to|test|infection|dengue|malaria|typhoid)\\b|\\d|ডাক্তার|আজই|डॉक्टर|आज ही")
+    /** "Please see a healthcare professional …": a generic closing when the reply has already named the doctor. */
+    private val GENERIC_CLOSE = Regex("(?i)^(?:please )?(?:see|consult|visit|seek care from|contact) (?:a|your) (?:healthcare (?:professional|provider)|doctor|medical professional)")
+
+    /**
+     * The written reply, tidied: no filler sentences, a follow-up question turn kept to the question and at most one
+     * sentence before it, numbers read out by the voice written as digits, and no generic "see a healthcare
+     * professional" line once [doctor] is named. Advice and conclusions keep their length.
+     */
+    /**
+     * What the voice said, as shown and saved: digits, no disclaimers, and no sentence that only comments on the answer
+     * ("That helps narrow things down", "It is reassuring that…"). The same function runs on the live captions and on
+     * the saved turn, so the words on screen never change once the readout ends. An unfinished last sentence is kept.
+     */
+    fun spoken(text: String): String {
+        val t = stripDisclaimers(digits(plain(text.trim())))
+        val parts = Regex("(?<=[.!।])\\s+").split(t)
+        val kept = parts.filterIndexed { i, s ->
+            val done = i < parts.lastIndex || s.trimEnd().let { it.endsWith('.') || it.endsWith('!') || it.endsWith('।') }
+            !done || s.contains('?') || s.contains('？') || !(FILLER.containsMatchIn(s) || EMPTY.containsMatchIn(s) && !SUBSTANCE.containsMatchIn(s))
+        }
+        return (if (kept.isEmpty()) parts else kept).joinToString(" ").trim().replaceFirstChar { it.uppercase() }
+    }
+
+    /** No markdown: "**chronic kidney disease**" was read out and saved with its asterisks. */
+    fun plain(text: String): String = text
+        .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1").replace(Regex("(?<![\\w*])\\*(\\S(?:.*?\\S)?)\\*(?![\\w*])"), "$1")
+        .replace(Regex("__(.+?)__"), "$1").replace(Regex("`([^`]+)`"), "$1")
+        .replace(Regex("(?m)^\\s*(?:#{1,6}\\s+|[-*•]\\s+|\\d+[.)]\\s+)"), "").replace("*", "")
+
+    /**
+     * Guided mode's reply, the words the voice reads exactly: plain text, no filler or disclaimer, and while questioning
+     * at most one sentence of substance followed by the engine's own question word for word.
+     */
+    fun guided(reply: String, question: String?): String {
+        val clean = spoken(reply)
+        if (question.isNullOrBlank()) return clean
+        val sentences = clean.split(SENTENCES).map { it.trim() }.filter { it.isNotEmpty() && !it.contains('?') && !it.contains('？') }
+        val lead = sentences.lastOrNull()?.takeIf { (SUBSTANCE.containsMatchIn(it) || MEANING.containsMatchIn(it)) && !EMPTY.containsMatchIn(it) }
+        return listOfNotNull(lead, question.trim()).joinToString(" ")
+    }
+
+    private val MEANING = Regex("(?i)\\b(?:can|indicat\\w*|linked|caus\\w*|common(?:ly)?|usually|often|sign)\\b|হতে পারে|হয়|हो सकता|होता")
+
+    fun tidy(text: String, questioning: Boolean, doctor: String? = null): String {
+        val t = digits(text.trim())
+        var kept = t.split(SENTENCES).map { it.trim() }.filter { it.isNotEmpty() }
+            .filter { it.endsWith("?") || it.endsWith("？") || !FILLER.containsMatchIn(it) }
+            .filter { doctor.isNullOrBlank() || !GENERIC_CLOSE.containsMatchIn(it) || !t.contains(doctor, ignoreCase = true) }
+        if (kept.isEmpty()) return t
+        kept = kept.mapIndexed { i, s -> if (i == 0) LEAD.replace(s, "").replaceFirstChar { it.uppercase() } else s }
+        if (questioning) {
+            // "That helps narrow things down", "Those symptoms require careful attention": an opener that says nothing
+            kept = kept.filter { it.endsWith("?") || it.endsWith("？") || !EMPTY.containsMatchIn(it) || SUBSTANCE.containsMatchIn(it) }
+            val qi = kept.indexOfLast { it.endsWith("?") || it.endsWith("？") }
+            kept = if (qi >= 0) kept.subList(maxOf(0, qi - 1), qi + 1) else kept.takeLast(2)
+        }
+        return kept.joinToString(" ")
+    }
+
+    private val ONES = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+        "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+    private val TENS = listOf("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+    private val NUM_WORD = "(?:${(ONES + TENS.drop(2)).joinToString("|")})"
+    private val SPOKEN_NUMBER = Regex("(?i)\\b((?:one hundred(?:\\s+and)?(?:\\s+$NUM_WORD(?:[\\s-]$NUM_WORD)?)?|$NUM_WORD(?:[\\s-]$NUM_WORD)?)(?:\\s+point\\s+$NUM_WORD)?)\\s+degrees?(?:\\s+(fahrenheit|celsius))?")
+
+    private fun words(n: String): Int? {
+        var total = 0
+        for (w in n.lowercase().split(Regex("[\\s-]+")).filter { it.isNotEmpty() && it != "and" }) {
+            total += when (w) {
+                "hundred" -> { total = maxOf(total, 1) * 100; 0 }
+                in ONES -> ONES.indexOf(w)
+                in TENS -> TENS.indexOf(w) * 10
+                else -> return null
+            }
+        }
+        return total
+    }
+
+    /** "one hundred two degrees Fahrenheit" (the voice's words) → "102 °F". */
+    fun digits(text: String): String = SPOKEN_NUMBER.replace(text) { m ->
+        val parts = m.groupValues[1].split(Regex("(?i)\\s+point\\s+"))
+        val whole = words(parts[0]) ?: return@replace m.value
+        val frac = parts.getOrNull(1)?.let { words(it) ?: return@replace m.value }
+        val unit = when (m.groupValues[2].lowercase()) { "fahrenheit" -> " °F"; "celsius" -> " °C"; else -> "°" }
+        "$whole${frac?.let { ".$it" } ?: ""}$unit"
+    }.let { t ->
+        // "102 degrees", "102°": a body temperature, so its unit is plain from the number
+        DIGIT_DEGREES.replace(t) { m ->
+            val v = m.groupValues[1].toDoubleOrNull() ?: return@replace m.value
+            when { v in 93.0..110.0 -> "${m.groupValues[1]} °F"; v in 34.0..43.0 -> "${m.groupValues[1]} °C"; else -> m.value }
+        }
+    }
+    private val DIGIT_DEGREES = Regex("(?i)\\b(\\d{2,3}(?:\\.\\d)?)\\s*(?:°|degrees?)(?!\\s*[FC]\\b)(?:\\s+(?:fahrenheit|celsius))?")
 
     // ---- what Sushrut AI says ---------------------------------------------------------------------------------
 

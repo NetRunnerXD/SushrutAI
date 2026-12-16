@@ -33,5 +33,21 @@ object Spelling {
             "(?i)\\b(?:insomnia|(?:can'?t|cannot|unable\\s+to)\\s+sleep|not\\s+(?:able\\s+to\\s+)?sleep(?:ing)?\\s+(?:well|at\\s+night)|trouble\\s+sleeping|no\\s+sleep)\\b|" +
                 "ঘুম\\s*(?:আসছে|হচ্ছে|আসে|হয়)\\s*না|ঘুমাতে\\s*পারছি\\s*না|ঘুমোতে\\s*পারছি\\s*না|অনিদ্রা|" +
                 "नींद\\s*(?:नहीं|कम)|सो\\s*नहीं\\s*पा|neend\\s+nahi", true), "generalized"),
+        // Urinary and swelling complaints: kidney and bladder problems were read as nothing at all
+        LexiconEntry("difficulty urinating", Rx(
+            "(?i)\\b(?:difficult(?:y)?\\s+(?:while\\s+|in\\s+|with\\s+)?(?:urinating|passing\\s+urine|peeing|doing\\s+urine)|trouble\\s+(?:urinating|peeing|passing\\s+urine)|" +
+                "(?:weak|slow|poor)\\s+(?:urine\\s+)?stream|straining\\s+to\\s+(?:urinate|pee)|can'?t\\s+(?:urinate|pee)\\s+properly)\\b|" +
+                "প্রস্রাব\\s*(?:করতে\\s*)?(?:কষ্ট|অসুবিধা)|পেচ্ছাপ\\s*(?:করতে\\s*)?(?:কষ্ট|অসুবিধা)|पेशाब\\s*(?:करने\\s*में\\s*)?(?:दिक्कत|तकलीफ|परेशानी)", true), "generalized"),
+        LexiconEntry("foamy urine", Rx(
+            "(?i)\\b(?:foam(?:y|ing)?|froth(?:y)?|bubbl(?:y|es))\\b[^.?!]{0,25}\\b(?:urine|pee)\\b|\\b(?:urine|pee)\\b[^.?!]{0,25}\\b(?:foam(?:y|ing)?|froth(?:y)?|bubbl(?:y|es))\\b|" +
+                "প্রস্রাবে\\s*ফেনা|ফেনা\\s*(?:যুক্ত\\s*)?প্রস্রাব|पेशाब\\s*में\\s*झाग|झागदार\\s*पेशाब", true), "generalized"),
+        LexiconEntry("frequent urination", Rx(
+            "(?i)\\b(?:frequent(?:ly)?\\s+(?:urination|urinating|peeing)|(?:urinat(?:e|ing)|pee(?:ing)?)\\s+(?:very\\s+)?(?:often|frequently|a\\s+lot)|passing\\s+urine\\s+(?:often|frequently))\\b|" +
+                "বারবার\\s*প্রস্রাব|ঘন\\s*ঘন\\s*প্রস্রাব|बार\\s*बार\\s*पेशाब", true), "generalized"),
+        LexiconEntry("blood in urine", Rx(
+            "(?i)\\b(?:blood\\s+in\\s+(?:my\\s+|the\\s+)?(?:urine|pee)|(?:red|bloody|pink)\\s+urine|hematuria|haematuria)\\b|প্রস্রাবে\\s*রক্ত|पेशाब\\s*में\\s*खून", true), "generalized"),
+        LexiconEntry("swelling", Rx(
+            "(?i)\\b(?:swelling|swollen|puffy|puffiness|oedema|edema)\\b[^.?!]{0,30}\\b(?:feet|foot|ankles?|legs?|face|eyes?|hands?)\\b|" +
+                "\\b(?:feet|foot|ankles?|legs?|face|eyes?|hands?)\\b[^.?!]{0,20}\\b(?:swelling|swollen|puffy)\\b|(?:পা|মুখ|গোড়ালি)\\s*(?:ফুলে|ফোলা)|(?:पैर|पैरों|चेहरे?)\\s*(?:में\\s*)?सूजन", true), "generalized"),
     )
 }

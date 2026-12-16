@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">અવાજ માટે ફક્ત Live મોડેલ કામ કરે છે (જેના નામમાં \"live\" હોય), દા.ત. gemini-3.8-live.</string>
     <string name="voice_live_fallback">લાઇવ વોઇસ ઉપલબ્ધ નથી (%1$s), તેથી સ્ટેપ-બાય-સ્ટેપ વોઇસ વપરાય છે: બોલો, અટકો અને જવાબ વાંચી સંભળાવાશે.</string>
     <string name="engine_failed">માફ કરજો, હું આ મેસેજ સમજી શક્યો નથી. કૃપા કરીને બીજી રીતે ફરીથી બોલો. જો આ કટોકટી હોય, તો 108 પર ફોન કરો.</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">લાઇવ વોઇસ સીધા જવાબ આપે છે</string>
     <string name="settings_live_native_on">Gemini Live તમારી સાથે જાતે જ વાત કરે છે. ફોન હજુ પણ ચેતવણી માટે દરેક વાક્ય તપાસે છે અને ડોક્ટર તથા ટેસ્ટ બતાવે છે.</string>
     <string name="settings_live_native_off">Gemini Live ફક્ત ટેક્સ્ટ મોડેલ દ્વારા લખાયેલો ફોનનો ચકાસેલો જવાબ વાંચી સંભળાવે છે.</string>
@@ -566,4 +568,6 @@
     <string name="diagnose_medium">મધ્યમ · 10</string>
     <string name="diagnose_long">લાંબું · 15</string>
     <string name="settings_diagnose_note">નિષ્કર્ષ આપતા પહેલાં હું કેટલા પ્રશ્નો પૂછું. ટૂંકું ઝડપી છે; લાંબું વધુ કારણો તપાસે છે. સ્પષ્ટ કિસ્સામાં થોડું વહેલું પણ પૂરું થઈ શકે.</string>
+    <string name="settings_debug_log">ડિબગ લૉગ</string>
+    <string name="settings_debug_log_body">તકલીફ શોધવા દરેક સંદેશ અને પરામર્શની સ્થિતિ ફોન લૉગમાં લખે છે. બંધ કરતાં સાચવેલા લૉગ ભૂંસાઈ જાય છે.</string>
 </resources>

@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -127,16 +128,53 @@ internal class FirebaseLiveSession(
                 try {
                     for (frame in mic) {
                         if (closed) break
+                        // While the network is down the person's words wait here (up to ~12 s) and are sent once a new
+                        // socket is up, instead of being thrown away: speech said during a drop still gets an answer
+                        held.addLast(frame); heldBytes += frame.size
+                        while (heldBytes > MAX_HELD_BYTES) heldBytes -= held.removeFirst().size
                         val s = socket ?: continue
-                        // A frame lost while the socket is being replaced is dropped, not fatal: the receiver reconnects
-                        try { s.sendAudioRealtime(InlineData(frame, "audio/pcm;rate=16000")) }
-                        catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
+                        while (held.isNotEmpty()) {
+                            val f = held.first()
+                            try { s.sendAudioRealtime(InlineData(f, "audio/pcm;rate=16000")) }
+                            catch (e: Exception) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                // A send that fails means the socket is dead even if the receiver hasn't noticed yet
+                                scope.launch { reconnect("sending audio failed") }
+                                break
+                            }
+                            held.removeFirst(); heldBytes -= f.size
+                        }
                     }
                 } catch (_: ClosedSendChannelException) {
                 }
             },
         )
         receiver = receive(session)
+        watchNetwork()
+    }
+
+    private val held = ArrayDeque<ByteArray>()
+    private var heldBytes = 0
+    private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
+    /** The network coming back (Wi-Fi to mobile, out of a dead zone) reconnects at once instead of after a timeout. */
+    private fun watchNetwork() {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) { if (!closed && socket == null) scope.launch { reconnect("the network is back") } }
+            override fun onLost(network: android.net.Network) {
+                if (closed) return
+                // Another network may still be up (mobile data under Wi-Fi): only a phone with none is offline
+                if (cm.activeNetwork == null) scope.launch { reconnect("the network was lost") }
+            }
+        }
+        runCatching { cm.registerDefaultNetworkCallback(cb); netCallback = cb }
+    }
+
+    private fun online(): Boolean {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun receive(session: com.google.firebase.ai.type.LiveSession): Job = scope.launch(Dispatchers.IO) {
@@ -170,15 +208,19 @@ internal class FirebaseLiveSession(
         if (closed) return
         val old = socket
         reconnecting.withLock {
-            if (closed || socket !== old) return       // already replaced by another caller
+            if (closed || (socket !== old && socket != null)) return       // already replaced by another caller
             val m = model ?: return
             android.util.Log.w("SushrutLive", "reconnecting: $why")
             emit(LiveTalkEvent.Reconnecting)
             receiver?.takeIf { it != kotlin.coroutines.coroutineContext[Job] }?.cancel()
             withContext(NonCancellable) { runCatching { old?.close() } }
-            for ((i, wait) in listOf(0L, 600L, 1_500L).withIndex()) {
+            socket = null
+            // A weak or dropped connection gets about 45 seconds of tries; while the phone has no network at all it
+            // waits for one rather than spending the tries
+            for ((i, wait) in listOf(0L, 600L, 1_500L, 3_000L, 5_000L, 8_000L, 12_000L, 15_000L).withIndex()) {
                 if (closed) return
                 if (wait > 0) delay(wait)
+                if (!online()) { withTimeoutOrNull(wait.coerceAtLeast(2_000L)) { while (!online() && !closed) delay(300) }; if (!online()) continue }
                 val fresh = runCatching { m.connect(handle?.let { SessionResumptionConfig(it) } ?: SessionResumptionConfig()) }
                     .recoverCatching { if (i == 0 && handle != null) m.connect(SessionResumptionConfig()) else throw it }
                     .getOrNull()
@@ -234,6 +276,7 @@ internal class FirebaseLiveSession(
         mic.close()
         jobs.forEach { it.cancel() }
         receiver?.cancel()
+        netCallback?.let { cb -> runCatching { context.getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
         // Always closes the socket, even when the screen that ran the talk is already being torn down
         withContext(NonCancellable + Dispatchers.IO) { runCatching { socket?.close() } }
         socket = null
@@ -241,4 +284,9 @@ internal class FirebaseLiveSession(
     }
 
     private fun emit(event: LiveTalkEvent) { _events.trySend(event) }
+
+    private companion object {
+        /** About 12 seconds of 16 kHz, 16-bit mono speech. */
+        const val MAX_HELD_BYTES = 16_000 * 2 * 12
+    }
 }

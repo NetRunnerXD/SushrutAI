@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">వాయిస్ కోసం లైవ్ మోడల్ మాత్రమే పనిచేస్తుంది (దీని పేరులో \"live\" ఉంటుంది), ఉదా. gemini-3.8-live.</string>
     <string name="voice_live_fallback">లైవ్ వాయిస్ అందుబాటులో లేదు (%1$s), కాబట్టి స్టెప్-బై-స్టెప్ వాయిస్ ఉపయోగించబడుతోంది: మాట్లాడండి, ఆపండి, మరియు సమాధానం చదివి వినిపించబడుతుంది.</string>
     <string name="engine_failed">క్షమించండి, నేను ఆ సందేశాన్ని ప్రాసెస్ చేయలేకపోయాను. దయచేసి వేరే విధంగా మళ్లీ చెప్పండి. ఇది అత్యవసరమైతే, 108 కి కాల్ చేయండి.</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">లైవ్ వాయిస్ నేరుగా సమాధానం ఇస్తుంది</string>
     <string name="settings_live_native_on">Gemini Live మీతో నేరుగా మాట్లాడుతుంది. ఫోన్ ఇప్పటికీ ప్రతి వాక్యాన్ని హెచ్చరికల కోసం తనిఖీ చేసి డాక్టర్ మరియు పరీక్షలను చూపుతుంది.</string>
     <string name="settings_live_native_off">Gemini Live టెక్స్ట్ మోడల్ రాసిన ఫోన్ తనిఖీ చేసిన సమాధానాన్ని మాత్రమే చదువుతుంది.</string>
@@ -566,4 +568,6 @@
     <string name="diagnose_medium">మధ్యస్థ · 10</string>
     <string name="diagnose_long">పొడవు · 15</string>
     <string name="settings_diagnose_note">ముగింపు చెప్పే ముందు నేను ఎన్ని ప్రశ్నలు అడగాలి. చిన్నది త్వరగా అవుతుంది; పొడవైనది ఎక్కువ కారణాలను పరిశీలిస్తుంది. స్పష్టమైన సందర్భంలో కొంచెం ముందే ముగియవచ్చు.</string>
+    <string name="settings_debug_log">డీబగ్ లాగ్</string>
+    <string name="settings_debug_log_body">సమస్యను పరిశీలించడానికి ప్రతి సందేశం మరియు సంప్రదింపు స్థితిని ఫోన్ లాగ్‌లో రాస్తుంది. ఆపివేస్తే సేవ్ చేసిన లాగ్‌లు తొలగిపోతాయి.</string>
 </resources>

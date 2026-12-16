@@ -315,6 +315,10 @@ _URGENCY_API = {"emergency": "emergency", "priority": "see_doctor_24h", "routine
 _URGENCY_LEVEL = {"emergency": 1, "priority": 2, "routine": 3}
 
 
+_PSYCH_CORE = re.compile(r"(?i)(?:depress|anxi|panic|suicid|self.?harm|hallucin|obsess|low mood|hopeless|worthless|voices|উদ্বেগ|বিষণ্ণ|অবসাদ|आत्महत्या|अवसाद|चिंता|घबराहट)")
+_PHYSICAL = re.compile(r"(?i)(?:pain|ache|weak|fever|vomit|diarr|breath|cough|bleed|blood|weight loss|swell|numb|walk|dizz|faint|rash|burning|nausea|stool|urine|জ্বর|ব্যথা|দুর্বল|বমি|बुखार|दर्द|कमज़ोर|कमजोर|उल्टी)")
+
+
 def classify_and_route(
     text: str,
     *,
@@ -476,6 +480,15 @@ class MedicalCategoryClassifier:
             secondary = [r.specialty for r in pattern.secondary]
             reasons = [f"Multi-system pattern: {pattern.why_first}"] + reasons[:2]
 
+        # Physical first: sleep trouble or tiredness next to pain, weakness, fever and the like is worked up by a physician
+        # before it is called a mental-health problem; Psychiatry leads only on a core mental-health cue or a safety concern
+        physical_first = (primary_name == "Psychiatry" and safety.severity != "mental_health"
+                          and not _PSYCH_CORE.search(signal) and bool(_PHYSICAL.search(signal)))
+        if physical_first:
+            primary_name = "General Medicine"
+            secondary = [s for s in dict.fromkeys(["Psychiatry"] + secondary) if s != "General Medicine"][:3]
+            reasons = ["Physical symptoms are checked first; sleep trouble alone doesn't point to a mental-health cause"] + reasons[:2]
+
         return {
             "primary_specialty": primary_name,
             "secondary_specialties": secondary,
@@ -485,7 +498,7 @@ class MedicalCategoryClassifier:
             "multi_system_pattern": pattern.key if pattern else None,
             "_signal": signal,
             "_top_score": primary[0],
-            "_ranked": [p.specialty for _, p, _ in scores],
+            "_ranked": [p.specialty for _, p, _ in scores if not (physical_first and p.specialty == "Psychiatry")],
         }
 
 

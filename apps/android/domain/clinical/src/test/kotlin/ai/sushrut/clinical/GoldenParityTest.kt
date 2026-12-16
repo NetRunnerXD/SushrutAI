@@ -51,6 +51,9 @@ class GoldenParityTest {
             "I can't sleep at night and feel tired",
             "I can't sleep at night and wake up tired. What should I do?",
             "मुझे बार-बार आधे सिर में दर्द होता है, क्या करूँ?",
+            // The app also reads swelling and urinary complaints (Spelling.kt); Python does not
+            "A snake bit my brother in the field, his leg is swelling",
+            "breathlessness and leg swelling with tiredness for 3 weeks",
         )
 
         fun report(name: String, mismatches: List<String>, total: Int) {

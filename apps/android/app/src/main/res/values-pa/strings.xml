@@ -439,6 +439,8 @@
     <string name="settings_live_not_live">ਆਵਾਜ਼ ਲਈ ਸਿਰਫ਼ Live ਮਾਡਲ ਕੰਮ ਕਰਦਾ ਹੈ (ਜਿਸਦੇ ਨਾਮ ਵਿੱਚ \"live\" ਹੋਵੇ), ਜਿਵੇਂ gemini-3.8-live।</string>
     <string name="voice_live_fallback">ਲਾਈਵ ਵੌਇਸ ਉਪਲਬਧ ਨਹੀਂ ਹੈ (%1$s), ਇਸ ਲਈ ਕਦਮ-ਦਰ-ਕਦਮ ਵੌਇਸ ਵਰਤੀ ਜਾਂਦੀ ਹੈ: ਬੋلو, ਰੁਕੋ, ਅਤੇ ਜਵਾਬ ਪੜ੍ਹ ਕੇ ਸੁਣਾਇਆ ਜਾਂਦਾ ਹੈ।</string>
     <string name="engine_failed">ਮੁਆਫ਼ ਕਰਨਾ, ਮੈਂ ਉਸ ਸੁਨੇਹੇ ਨੂੰ ਨਹੀਂ ਸਮਝ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਇਸਨੂੰ ਵੱਖਰੇ ਤਰੀਕੇ ਨਾਲ ਦੁובਾਰਾ ਕਹੋ। ਜੇ ਇਹ ਜ਼ਰੂਰੀ ਹੈ, ਤਾਂ 108 \'ਤੇ ਕਾਲ ਕਰੋ।</string>
+    <string name="settings_voice_mode">How answers are made</string>
+    <string name="settings_voice_mode_guided">Guided: the AI understands your words, the phone decides, and the voice reads the checked answer exactly.</string>
     <string name="settings_live_native">ਲਾਈਵ ਆਵਾਜ਼ ਸਿੱਧਾ ਜਵਾਬ ਦਿੰਦੀ ਹੈ</string>
     <string name="settings_live_native_on">Gemini Live ਤੁਹਾਡੇ ਨਾਲ ਖੁਦ ਗੱਲ ਕਰਦਾ ਹੈ। ਫ਼ੋਨ ਫਿਰ ਵੀ ਚੇਤਾਵਨੀ ਦੇ ਚਿੰਨ੍ਹਾਂ ਲਈ ਹਰੇਕ ਵਾਕ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ ਅਤੇ ਡਾਕਟਰ ਅਤੇ ਟੈਸਟ ਦਿਖਾਉਂਦਾ ਹੈ।</string>
     <string name="settings_live_native_off">Gemini Live ਸਿਰਫ਼ ਟੈਕਸਟ ਮਾਡਲ ਦੁਆਰਾ ਲਿਖੇ ਗਏ ਫ਼ੋਨ ਦੇ ਜਾਂਚ ਕੀਤੇ ਜਵਾਬ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ।</string>
@@ -566,4 +568,6 @@
     <string name="diagnose_medium">ਦਰਮਿਆਨਾ · 10</string>
     <string name="diagnose_long">ਲੰਮਾ · 15</string>
     <string name="settings_diagnose_note">ਨਤੀਜਾ ਦੱਸਣ ਤੋਂ ਪਹਿਲਾਂ ਮੈਂ ਕਿੰਨੇ ਸਵਾਲ ਪੁੱਛਾਂ। ਛੋਟਾ ਜਲਦੀ ਹੁੰਦਾ ਹੈ; ਲੰਮਾ ਹੋਰ ਕਾਰਨਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਸਾਫ਼ ਮਾਮਲੇ ਵਿੱਚ ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ ਵੀ ਖ਼ਤਮ ਹੋ ਸਕਦਾ ਹੈ।</string>
+    <string name="settings_debug_log">ਡੀਬੱਗ ਲੌਗ</string>
+    <string name="settings_debug_log_body">ਸਮੱਸਿਆ ਜਾਂਚਣ ਲਈ ਹਰ ਸੁਨੇਹਾ ਅਤੇ ਸਲਾਹ ਦੀ ਸਥਿਤੀ ਫ਼ੋਨ ਲੌਗ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ਬੰਦ ਕਰਨ ਤੇ ਸੰਭਾਲੇ ਲੌਗ ਮਿਟ ਜਾਂਦੇ ਹਨ।</string>
 </resources>

@@ -147,6 +147,8 @@ def gen_sources() -> None:
         ("CLAUSE_STOP", "Rx", ex._CLAUSE_STOP, False),
         ("NEG_CUE", "Rx", ex._NEG_CUE, False),
         ("POS_VERB", "Rx", ex._POS_VERB, False),
+        ("NEG_EXEMPT", "Rx", ex._NEG_EXEMPT, False),
+        ("NEG_CAUSE", "Rx", ex._NEG_CAUSE, False),
         ("LIST_SEP", "Rx", ex._LIST_SEP, False),
         ("VITAL_UNITS", "Map<String, String>", ex.VITAL_UNITS, False),
     ])
@@ -266,6 +268,11 @@ def corpus() -> list[dict]:
         ("sugar not controlled, hba1c 10, tingling in feet", "en"), ("The cough has been present for one month", "en"),
         ("I took paracetamol 650, it helped. BP 150/95 checked by machine", "en"), ("temperature 102 F since yesterday morning", "en"),
         ("I don't have chest pain or breathlessness, just a cough", "en"), ("কোনো জ্বর নেই, শুধু কাশি", "bn"),
+        # Follow-up relevance: trouble swallowing must get swallowing questions, not "where in the belly is the pain"
+        ("I have difficulty swallowing food, it doesn't go down to my stomach", "en"),
+        ("food gets stuck in my throat when I eat", "en"), ("खाना निगलने में दिक्कत हो रही है", "hi"),
+        ("খাবার গিলতে কষ্ট হচ্ছে", "bn"), ("vomiting since morning", "en"), ("loose motions since yesterday", "en"),
+        ("fever for 2 days and my appetite is low", "en"), ("pain in my spine when I bend", "en"),
     ]
     rows += [{"text": t, "lang": l, "src": "extra"} for t, l in extra]
     return rows

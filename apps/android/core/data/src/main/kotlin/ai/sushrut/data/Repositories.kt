@@ -46,8 +46,16 @@ class ConsultationRepository @Inject constructor(
     private val db: SushrutDatabase,
     private val cipher: TextCipher,
     private val settings: SettingsRepository,
+    @ApplicationContext private val ctx: Context,
 ) {
     private val dao get() = db.consultations()
+
+    private suspend fun debug(id: String, kind: String, body: () -> String) {
+        if (settings.settings.first().debugLog) DebugLog.write(ctx, id, kind, body())
+    }
+
+    /** A line in the debug log only (connection drops and the like); nothing is saved to the consultation. */
+    suspend fun note(id: String, kind: String, text: String) = debug(id, kind) { text }
 
     val all: Flow<List<ConsultationListItem>> = settings.activeMember.flatMapLatest { m -> dao.observeAll(m) }.map { rows -> rows.map(::toItem) }
 
@@ -70,12 +78,18 @@ class ConsultationRepository @Inject constructor(
 
     suspend fun forMember(member: String): List<ConsultationRecord> = dao.forMember(member).mapNotNull { load(it.id) }
 
-    suspend fun appendTurn(consultationId: String, turn: ChatTurn) =
+    suspend fun appendTurn(consultationId: String, turn: ChatTurn) {
         dao.insertTurn(TurnEntity(turn.id, consultationId, turn.at, turn.role, cipher.enc(json.encodeToString(turn))))
+        debug(consultationId, turn.role.uppercase()) { turn.text }
+        if (turn.cards != null || turn.classification != null) debug(consultationId, "${turn.role}-meta") {
+            json.encodeToString(turn.copy(text = ""))
+        }
+    }
 
     suspend fun saveState(consultationId: String, state: EngineState, emergency: Boolean) {
         val e = dao.get(consultationId) ?: return
         dao.upsert(e.copy(stateEnc = cipher.enc(json.encodeToString(state)), emergency = e.emergency || emergency))
+        debug(consultationId, if (emergency) "state (EMERGENCY)" else "state") { json.encodeToString(state) }
     }
 
     /** Running summary while the consultation is open (endedAt stays null). */
@@ -87,6 +101,7 @@ class ConsultationRepository @Inject constructor(
     suspend fun finish(consultationId: String, summary: ConsultationSummary) {
         val e = dao.get(consultationId) ?: return
         dao.upsert(e.copy(endedAt = System.currentTimeMillis(), summaryEnc = cipher.enc(json.encodeToString(summary))))
+        debug(consultationId, "summary") { json.encodeToString(summary) }
     }
 
     suspend fun delete(id: String) = dao.delete(id)

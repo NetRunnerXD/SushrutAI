@@ -243,12 +243,35 @@ _NEG_PRE = re.compile(
 _NEG_POST = re.compile(r"^(?:\s+at\s+all)?\s*(?:নাই|নেই|হয়\s*নি|হয়নি|नहीं(?:\s+है)?)(?=$|[\s,.;।!?])")
 
 
+# A denial earlier in the same clause covers a whole list: "No, I am not experiencing chest pain, fast heartbeat, or
+# shortness of breath." (mirrors Kotlin RedFlags.deniedInClause)
+_CLAUSE_END = re.compile(r"[.!?;।]|\bbut\b|\bhowever\b", re.I)
+_DENY_CUE = re.compile(r"(?i)(?:\b(?:no|not|never|without|neither|nor|denies|denied|(?:do|does|did|have|has|had|am|is|are|was|were)n'?t|do\s+not|did\s+not|have\s+not)\b|নেই|নাই|नहीं)")
+_DENY_BLOCK = re.compile(r"(?i)\b(?:i|i'?m|me|my|but|yes|though|however|except|although|still|now|sure|only|just|stop|stopping|relief|better|worse|anymore|until|because|so)\b")
+
+
+_NOT_DENIAL_AFTER = re.compile(r"(?i)^[^.!?;]{0,25}\b(?:like\s+this|this\s+bad|so\s+bad|before|until)\b")
+
+
+def _denied_in_clause(text: str, start: int, end: int | None = None) -> bool:
+    if end is not None and _NOT_DENIAL_AFTER.search(text[end:]):
+        return False
+    before = text[:start]
+    ends = list(_CLAUSE_END.finditer(before))
+    clause = before[ends[-1].end():] if ends else before
+    cues = list(_DENY_CUE.finditer(clause))
+    if not cues:
+        return False
+    between = clause[cues[-1].end():]
+    return len(between) <= 80 and not _DENY_BLOCK.search(between)
+
+
 def _has_positive_match(text: str, pats: list[re.Pattern[str]]) -> bool:
     for p in pats:
         for m in p.finditer(text):
             pre = text[max(0, m.start() - 32):m.start()]
             post = text[m.end():min(len(text), m.end() + 20)]
-            if _NEG_PRE.search(pre) or _NEG_POST.search(post):
+            if _NEG_PRE.search(pre) or _NEG_POST.search(post) or _denied_in_clause(text, m.start(), m.end()):
                 continue
             return True
     return False

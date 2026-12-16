@@ -362,3 +362,11 @@
 {"text": "temperature 102 F since yesterday morning", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
 {"text": "I don't have chest pain or breathlessness, just a cough", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
 {"text": "কোনো জ্বর নেই, শুধু কাশি", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "I have difficulty swallowing food, it doesn't go down to my stomach", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "food gets stuck in my throat when I eat", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "खाना निगलने में दिक्कत हो रही है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "খাবার গিলতে কষ্ট হচ্ছে", "lang": "bn", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "vomiting since morning", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "loose motions since yesterday", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "fever for 2 days and my appetite is low", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "pain in my spine when I bend", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}

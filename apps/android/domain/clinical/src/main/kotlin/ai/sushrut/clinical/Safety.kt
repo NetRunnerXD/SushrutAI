@@ -23,11 +23,28 @@ object RedFlags {
             while (m.find()) {
                 val pre = text.substring(maxOf(0, m.start() - 32), m.start())
                 val post = text.substring(m.end(), minOf(text.length, m.end() + 20))
-                if (SafetyData.NEG_PRE.containsMatchIn(pre) || SafetyData.NEG_POST.find(post)?.start() == 0) continue
+                if (SafetyData.NEG_PRE.containsMatchIn(pre) || SafetyData.NEG_POST.find(post)?.start() == 0 || deniedInClause(text, m.start(), m.end())) continue
                 return true
             }
         }
         return false
+    }
+
+    // A denial earlier in the same clause covers a whole list: "No, I am not experiencing chest pain, fast heartbeat,
+    // or shortness of breath." (mirrors red_flags.py _denied_in_clause)
+    private val CLAUSE_END = Regex("(?i)[.!?;।]|\\bbut\\b|\\bhowever\\b")
+    private val DENY_CUE = Regex("(?i)(?:\\b(?:no|not|never|without|neither|nor|denies|denied|(?:do|does|did|have|has|had|am|is|are|was|were)n'?t|do\\s+not|did\\s+not|have\\s+not)\\b|নেই|নাই|नहीं)")
+    private val DENY_BLOCK = Regex("(?i)\\b(?:i|i'?m|me|my|but|yes|though|however|except|although|still|now|sure|only|just|stop|stopping|relief|better|worse|anymore|until|because|so)\\b")
+
+    private val NOT_DENIAL_AFTER = Regex("(?i)^[^.!?;]{0,25}\\b(?:like\\s+this|this\\s+bad|so\\s+bad|before|until)\\b")
+
+    internal fun deniedInClause(text: String, start: Int, end: Int = start): Boolean {
+        if (NOT_DENIAL_AFTER.containsMatchIn(text.substring(end))) return false
+        val before = text.substring(0, start)
+        val clause = CLAUSE_END.findAll(before).lastOrNull()?.let { before.substring(it.range.last + 1) } ?: before
+        val cue = DENY_CUE.findAll(clause).lastOrNull() ?: return false
+        val between = clause.substring(cue.range.last + 1)
+        return between.length <= 80 && !DENY_BLOCK.containsMatchIn(between)
     }
 
     fun check(text: String?, lang: String = "en", ageYears: Double? = null): RedFlagResult {

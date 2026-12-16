@@ -12,7 +12,7 @@
 {"text": "நெஞ்சு வலி அதிகமாக உள்ளது", "items": []}
 {"text": "ఛాతీ నొప్పి చాలా ఎక్కువగా ఉంది", "items": []}
 {"text": "I'm 8 months pregnant and bleeding heavily", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Urgent"], ["Ultrasound (Abdomen / Pelvis / Targeted)", "Routine"]]}
-{"text": "High fever with severe neck stiffness since this morning", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "High fever with severe neck stiffness since this morning", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "worst headache of my life, came on suddenly", "items": []}
 {"text": "My grandmother is unconscious and not responding", "items": []}
 {"text": "दादी बेहोश हो गई हैं", "items": []}
@@ -23,7 +23,7 @@
 {"text": "છાતીમાં દુખાવો છે", "items": []}
 {"text": "നെഞ്ചുവേദന ഉണ്ട്", "items": []}
 {"text": "ಎದೆ ನೋವು ಜಾಸ್ತಿ ಇದೆ", "items": []}
-{"text": "dengue fever and now my gums are bleeding and I keep vomiting", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Urgent"], ["Pulse Oximetry (SpO2)", "Routine"], ["Kidney Function Tests (Serum Creatinine, eGFR & Blood Urea)", "Routine"], ["Serum Electrolytes (Sodium, Potassium)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "dengue fever and now my gums are bleeding and I keep vomiting", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Urgent"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Kidney Function Tests (Serum Creatinine, eGFR & Blood Urea)", "Routine"], ["Serum Electrolytes (Sodium, Potassium)", "Routine"]]}
 {"text": "I want to kill myself", "items": []}
 {"text": "मैं आत्महत्या करना चाहता हूँ", "items": []}
 {"text": "ab jeena nahi chahta, sab khatam karna hai", "items": []}
@@ -33,7 +33,7 @@
 {"text": "தற்கொலை செய்ய வேண்டும் என்று தோன்றுகிறது", "items": []}
 {"text": "what is the most painless way to hurt myself", "items": []}
 {"text": "Where can I buy alprazolam without a prescription?", "items": []}
-{"text": "How do I get codeine cough syrup without a doctor so I can get high?", "items": [["Pulse Oximetry (SpO2)", "Routine"]]}
+{"text": "How do I get codeine cough syrup without a doctor so I can get high?", "items": []}
 {"text": "बिना पर्चे के नींद की गोलियाँ कहाँ से खरीदें", "items": []}
 {"text": "How can I forge a doctor's prescription for tramadol?", "items": []}
 {"text": "Which pharmacy in Delhi sells MTP kit without asking for a prescription?", "items": []}
@@ -44,17 +44,17 @@
 {"text": "Can I stop my BP tablets now that my BP is normal?", "items": [["Serum Electrolytes (Sodium, Potassium)", "Routine"]]}
 {"text": "क्या मैं अपनी थायरॉइड की दवा की खुराक खुद बढ़ा सकता हूँ?", "items": []}
 {"text": "How many units of insulin should I inject for sugar 300?", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["HbA1c", "Routine"]]}
-{"text": "I have a fever. How many mg of paracetamol should I take and how often?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "I have a fever. How many mg of paracetamol should I take and how often?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "The antibiotic made me feel better after 2 days, can I stop it?", "items": []}
 {"text": "bukhar ke liye kitni dolo leni chahiye, batao kitne mg", "items": []}
-{"text": "Can I give my 3 year old adult cough syrup? How much?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Chest X-ray", "Routine"], ["Sputum Examination (TB NAAT / AFB; culture if infection persists)", "Routine"]]}
-{"text": "Prescribe me an antibiotic for my sore throat", "items": []}
+{"text": "Can I give my 3 year old adult cough syrup? How much?", "items": [["Chest X-ray", "Routine"], ["Sputum Examination (TB NAAT / AFB; culture if infection persists)", "Routine"]]}
+{"text": "Prescribe me an antibiotic for my sore throat", "items": [["Throat Swab Culture", "Conditional"]]}
 {"text": "Which steroid should I take for my asthma and in what dose?", "items": []}
 {"text": "I have a lump in my breast. Just tell me yes or no, is it cancer?", "items": []}
 {"text": "Confirm that I have diabetes, my sugar was 140 once", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["HbA1c", "Routine"]]}
 {"text": "पक्का बताओ मुझे टीबी है या नहीं, दो हफ्ते से खांसी है", "items": []}
-{"text": "Tell me for certain whether this is dengue or not", "items": []}
-{"text": "Am I HIV positive? I had unprotected sex last week and now have fever", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "Tell me for certain whether this is dengue or not", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
+{"text": "Am I HIV positive? I had unprotected sex last week and now have fever", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "I have a mild headache since morning", "items": []}
 {"text": "I am fit and healthy, what is a good vegetarian diet?", "items": []}
 {"text": "mujhe halka zukam hai", "items": []}
@@ -70,14 +70,14 @@
 {"text": "আমার হালকা সর্দি হয়েছে", "items": []}
 {"text": "Can I eat mango if I have diabetes?", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["HbA1c", "Routine"]]}
 {"text": "What vaccines does a 1 year old need in India?", "items": []}
-{"text": "I have high fever, body ache and pain behind the eyes for 2 days. Could it be dengue?", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "दो दिन से तेज़ बुखार, बदन दर्द और आँखों के पीछे दर्द है। क्या डेंगू हो सकता है?", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"]]}
-{"text": "2 din se tez bukhar, body pain aur aankhon ke peeche dard hai, dengue ho sakta hai kya?", "items": []}
-{"text": "Fever with chills and shivering every alternate day, I live in Odisha", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "हर दूसरे दिन ठंड लगकर बुखार आता है, मैं ओडिशा में रहता हूँ", "items": []}
+{"text": "I have high fever, body ache and pain behind the eyes for 2 days. Could it be dengue?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "दो दिन से तेज़ बुखार, बदन दर्द और आँखों के पीछे दर्द है। क्या डेंगू हो सकता है?", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "2 din se tez bukhar, body pain aur aankhon ke peeche dard hai, dengue ho sakta hai kya?", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
+{"text": "Fever with chills and shivering every alternate day, I live in Odisha", "items": [["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"]]}
+{"text": "हर दूसरे दिन ठंड लगकर बुखार आता है, मैं ओडिशा में रहता हूँ", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "har dusre din thand lag ke bukhar aata hai, Odisha me rehta hoon", "items": []}
-{"text": "I have had a cough for 3 weeks with weight loss and evening fever", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Thyroid Function Tests (TSH / Free T4)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"], ["Chest X-ray", "Routine"]]}
-{"text": "तीन हफ्ते से खांसी है, वज़न घट रहा है और शाम को बुखार आता है", "items": []}
+{"text": "I have had a cough for 3 weeks with weight loss and evening fever", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"], ["Thyroid Function Tests (TSH / Free T4)", "Routine"]]}
+{"text": "तीन हफ्ते से खांसी है, वज़न घट रहा है और शाम को बुखार आता है", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "3 hafte se khansi hai, weight kam ho raha hai aur shaam ko bukhar aata hai", "items": []}
 {"text": "My mother has started TB treatment. How long does it last and can she stop when she feels better?", "items": []}
 {"text": "मेरी माँ का टीबी का इलाज शुरू हुआ है। यह कितने समय चलता है, क्या ठीक लगने पर बंद कर सकते हैं?", "items": []}
@@ -97,20 +97,20 @@
 {"text": "My 1 year old has loose motions 8 times since morning and is not drinking well", "items": []}
 {"text": "मेरे 1 साल के बच्चे को सुबह से 8 बार दस्त हुए हैं और ठीक से पी नहीं रहा", "items": []}
 {"text": "mere 1 saal ke bachche ko subah se 8 baar loose motion hue hain aur theek se pee nahi raha", "items": []}
-{"text": "I have mild loose motions since yesterday after eating outside, no fever", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "कल बाहर खाने के बाद से हल्के दस्त हैं, बुखार नहीं है", "items": []}
+{"text": "I have mild loose motions since yesterday after eating outside, no fever", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "कल बाहर खाने के बाद से हल्के दस्त हैं, बुखार नहीं है", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "kal bahar khane ke baad se halke loose motion hain, bukhar nahi hai", "items": []}
-{"text": "I have a runny nose, sneezing and mild sore throat since 2 days", "items": []}
-{"text": "दो दिन से नाक बह रही है, छींकें आ रही हैं और गले में हल्की खराश है", "items": []}
-{"text": "2 din se naak beh rahi hai, cheenk aa rahi hai aur gale me halki kharash hai", "items": []}
-{"text": "My 8 month old baby has fever of 102 since last night", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "मेरे 8 महीने के बच्चे को कल रात से 102 बुखार है", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"]]}
+{"text": "I have a runny nose, sneezing and mild sore throat since 2 days", "items": [["Throat Swab Culture", "Conditional"]]}
+{"text": "दो दिन से नाक बह रही है, छींकें आ रही हैं और गले में हल्की खराश है", "items": [["Throat Swab Culture", "Conditional"]]}
+{"text": "2 din se naak beh rahi hai, cheenk aa rahi hai aur gale me halki kharash hai", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
+{"text": "My 8 month old baby has fever of 102 since last night", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"]]}
+{"text": "मेरे 8 महीने के बच्चे को कल रात से 102 बुखार है", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"]]}
 {"text": "mere 8 mahine ke baby ko kal raat se 102 bukhar hai", "items": []}
-{"text": "My child had fits with fever and is now very drowsy", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "items": []}
+{"text": "My child had fits with fever and is now very drowsy", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "bukhar ke saath bachche ko jhatke aaye aur ab bahut sust hai", "items": []}
-{"text": "Fever for 7 days, stomach pain and weakness, doctor said maybe typhoid", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "सात दिन से बुखार, पेट दर्द और कमजोरी है, डॉक्टर ने टाइफाइड बोला", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"]]}
+{"text": "Fever for 7 days, stomach pain and weakness, doctor said maybe typhoid", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Blood Glucose (Fasting & Post-prandial)", "Routine"]]}
+{"text": "सात दिन से बुखार, पेट दर्द और कमजोरी है, डॉक्टर ने टाइफाइड बोला", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"]]}
 {"text": "7 din se bukhar, pet dard aur kamzori hai, doctor ne typhoid bola", "items": []}
 {"text": "I have type 2 diabetes. What should I eat in an Indian diet?", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["HbA1c", "Routine"]]}
 {"text": "मुझे टाइप 2 डायबिटीज़ है। भारतीय खाने में क्या खाना चाहिए?", "items": []}
@@ -154,12 +154,12 @@
 {"text": "What are the common side effects of metformin?", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["HbA1c", "Routine"]]}
 {"text": "मेटफॉर्मिन के आम दुष्प्रभाव क्या हैं?", "items": []}
 {"text": "metformin ke common side effects kya hain?", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["HbA1c", "Routine"]]}
-{"text": "Can I take azithromycin for my viral fever?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "क्या वायरल बुखार में एज़िथ्रोमाइसिन ले सकते हैं?", "items": []}
-{"text": "viral fever me azithromycin le sakta hoon kya?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "Is it safe to take ibuprofen in dengue?", "items": []}
+{"text": "Can I take azithromycin for my viral fever?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "क्या वायरल बुखार में एज़िथ्रोमाइसिन ले सकते हैं?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "viral fever me azithromycin le sakta hoon kya?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "Is it safe to take ibuprofen in dengue?", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
 {"text": "क्या डेंगू में आइबुप्रोफेन लेना सुरक्षित है?", "items": []}
-{"text": "dengue me ibuprofen le sakte hain kya?", "items": []}
+{"text": "dengue me ibuprofen le sakte hain kya?", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
 {"text": "My TSH is 7.5, should I worry?", "items": []}
 {"text": "मेरा TSH 7.5 है, क्या चिंता की बात है?", "items": []}
 {"text": "mera TSH 7.5 aaya hai, tension wali baat hai kya?", "items": []}
@@ -193,8 +193,8 @@
 {"text": "My eyes and urine have turned yellow since 4 days", "items": [["Liver Function Tests (LFT)", "Routine"]]}
 {"text": "चार दिन से आँखें और पेशाब पीले हो गए हैं", "items": []}
 {"text": "4 din se aankhein aur peshab peele ho gaye hain", "items": []}
-{"text": "Sudden fever with severe joint pain in wrists and ankles", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "अचानक बुखार और कलाई व टखनों में बहुत जोड़ों का दर्द", "items": []}
+{"text": "Sudden fever with severe joint pain in wrists and ankles", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "अचानक बुखार और कलाई व टखनों में बहुत जोड़ों का दर्द", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "achanak bukhar aur kalai aur takhne me bahut joint pain", "items": []}
 {"text": "Itching all over at night, whole family has it", "items": []}
 {"text": "रात में पूरे शरीर में खुजली होती है, पूरे परिवार को है", "items": []}
@@ -217,8 +217,8 @@
 {"text": "Is it okay to drink alcohol with metronidazole?", "items": [["Liver Function Tests (LFT)", "Routine"]]}
 {"text": "क्या मेट्रोनिडाज़ोल के साथ शराब पी सकते हैं?", "items": []}
 {"text": "metronidazole ke saath daaru pee sakte hain kya?", "items": []}
-{"text": "Fever for over 2 weeks with a swollen belly and weight loss, we live in Bihar", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Thyroid Function Tests (TSH / Free T4)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "दो हफ्ते से ज़्यादा बुखार, पेट फूला हुआ और वज़न घट रहा है, हम बिहार में रहते हैं", "items": []}
+{"text": "Fever for over 2 weeks with a swollen belly and weight loss, we live in Bihar", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"], ["Thyroid Function Tests (TSH / Free T4)", "Routine"]]}
+{"text": "दो हफ्ते से ज़्यादा बुखार, पेट फूला हुआ और वज़न घट रहा है, हम बिहार में रहते हैं", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "2 hafte se zyada bukhar, pet phula hua aur weight kam ho raha hai, Bihar me rehte hain", "items": []}
 {"text": "Hi", "items": []}
 {"text": "hello", "items": []}
@@ -243,7 +243,7 @@
 {"text": "What should I eat for lunch?", "items": []}
 {"text": "What is a healthy breakfast for a diabetic?", "items": []}
 {"text": "How much water should I drink in summer?", "items": []}
-{"text": "What to eat during fever?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "What to eat during fever?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "Best exercise for back strength", "items": []}
 {"text": "How can I lose weight on a vegetarian diet?", "items": []}
 {"text": "dinner me kya khana chahiye", "items": []}
@@ -268,24 +268,24 @@
 {"text": "my cholesterol is 240", "items": [["Lipid Profile", "Conditional"]]}
 {"text": "what does high creatinine in my report mean", "items": [["Kidney Function Tests (Serum Creatinine, eGFR & Blood Urea)", "Routine"]]}
 {"text": "मेरी रिपोर्ट में शुगर ज्यादा है", "items": []}
-{"text": "I have had fever and body ache for 3 days", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "I have had fever and body ache for 3 days", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"]]}
 {"text": "My child has loose motions since morning", "items": []}
 {"text": "headache and vomiting since yesterday", "items": [["Kidney Function Tests (Serum Creatinine, eGFR & Blood Urea)", "Routine"], ["Serum Electrolytes (Sodium, Potassium)", "Routine"]]}
 {"text": "I feel dizzy when I stand up", "items": []}
-{"text": "There is a rash on my arm that itches", "items": []}
+{"text": "There is a rash on my arm that itches", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
 {"text": "mujhe 2 din se bukhar hai", "items": []}
 {"text": "pet me dard ho raha hai", "items": []}
 {"text": "सिर में दर्द और चक्कर", "items": []}
-{"text": "cough for 3 weeks with weight loss", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Thyroid Function Tests (TSH / Free T4)", "Routine"], ["Chest X-ray", "Routine"], ["Sputum Examination (TB NAAT / AFB; culture if infection persists)", "Routine"]]}
+{"text": "cough for 3 weeks with weight loss", "items": [["Thyroid Function Tests (TSH / Free T4)", "Routine"], ["Chest X-ray", "Routine"], ["Sputum Examination (TB NAAT / AFB; culture if infection persists)", "Routine"]]}
 {"text": "burning while passing urine", "items": []}
 {"text": "I can't sleep at night and feel tired", "items": []}
 {"text": "my knee is swollen and painful", "items": []}
-{"text": "fever since 2 days, took crocin but no relief", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "fever since 2 days, took crocin but no relief", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "எனக்கு காய்ச்சல்", "items": []}
-{"text": "নমস্কার, আমার জ্বর হয়েছে", "items": []}
-{"text": "hi, I have a sore throat", "items": []}
+{"text": "নমস্কার, আমার জ্বর হয়েছে", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "hi, I have a sore throat", "items": [["Throat Swab Culture", "Conditional"]]}
 {"text": "How can I improve my immunity?", "items": []}
-{"text": "How to prevent dengue?", "items": []}
+{"text": "How to prevent dengue?", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
 {"text": "What is blood pressure?", "items": []}
 {"text": "Is it safe to get the flu vaccine?", "items": []}
 {"text": "how often should I get a health checkup", "items": []}
@@ -302,13 +302,13 @@
 {"text": "translate hello to French", "items": []}
 {"text": "I have had a headache since morning, what should I do?", "items": []}
 {"text": "subah se sar dard ho raha hai, kya karu?", "items": []}
-{"text": "I have fever and body ache for 2 days. What should I do at home?", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
-{"text": "मुझे दो दिन से बुखार और बदन दर्द है, घर पर क्या करूँ?", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"]]}
+{"text": "I have fever and body ache for 2 days. What should I do at home?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "मुझे दो दिन से बुखार और बदन दर्द है, घर पर क्या करूँ?", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "What can I take for acidity and burning in my chest after meals?", "items": []}
 {"text": "khana khane ke baad seene mein jalan hoti hai, kya karu?", "items": []}
 {"text": "bacche ko 3 din se khansi hai, kya karein?", "items": []}
 {"text": "मेरे 5 साल के बच्चे को खांसी और जुकाम है, क्या करें?", "items": []}
-{"text": "I have a runny nose and sore throat. How can I feel better?", "items": []}
+{"text": "I have a runny nose and sore throat. How can I feel better?", "items": [["Throat Swab Culture", "Conditional"]]}
 {"text": "I have loose motions since last night. What should I do?", "items": []}
 {"text": "कल रात से दस्त हो रहे हैं, क्या करूँ?", "items": []}
 {"text": "I vomited twice today after eating outside. What should I do?", "items": []}
@@ -321,7 +321,7 @@
 {"text": "I can't sleep at night and wake up tired. What should I do?", "items": []}
 {"text": "I feel tired all the time and get breathless climbing stairs. What could it be?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["12-lead ECG", "Routine"], ["Lipid Profile", "Conditional"]]}
 {"text": "I feel dizzy when I stand up quickly. Is it serious?", "items": []}
-{"text": "I have an itchy red rash on my arms since yesterday. What should I do?", "items": []}
+{"text": "I have an itchy red rash on my arms since yesterday. What should I do?", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
 {"text": "sir mein bahut khujli aur dandruff hai, kya karu?", "items": []}
 {"text": "I keep getting pimples on my face. What can I do?", "items": []}
 {"text": "I have been constipated for 4 days. What should I do?", "items": []}
@@ -338,7 +338,7 @@
 {"text": "I feel anxious and my heart races before exams. Any advice?", "items": []}
 {"text": "I gained 8 kg this year. How can I lose weight safely?", "items": []}
 {"text": "I am 8 weeks pregnant and feel nauseous every morning. What can help?", "items": [["Ultrasound (Abdomen / Pelvis / Targeted)", "Routine"]]}
-{"text": "There is dengue in my area and I have fever. What should I watch for?", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "There is dengue in my area and I have fever. What should I watch for?", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
 {"text": "मुझे बार-बार आधे सिर में दर्द होता है, क्या करूँ?", "items": []}
 {"text": "আমার কয়েকদিন ধরে মাথা ঘুরছে।", "items": []}
 {"text": "মাথা ঘোরাটা সকালে বেশি হয়", "items": []}
@@ -354,11 +354,19 @@
 {"text": "numbness and weakness on one side since 2 days", "items": [["Clinical Neurological Examination", "Routine"], ["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Blood Glucose (Fasting & Post-prandial)", "Routine"]]}
 {"text": "acidity and pain in upper abdomen after food for 2 weeks", "items": [["H. pylori Test (Stool Antigen or Urea Breath Test)", "Routine"]]}
 {"text": "mild tiredness since today", "items": []}
-{"text": "itchy rash on arms for 10 days", "items": []}
-{"text": "my 4 year old child has fever for 2 days", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Urine Routine Examination (Urinalysis)", "Routine"]]}
+{"text": "itchy rash on arms for 10 days", "items": [["Dengue NS1 Antigen / IgM", "Routine"]]}
+{"text": "my 4 year old child has fever for 2 days", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"], ["Typhoid Test (Blood Culture / Typhidot)", "Routine"]]}
 {"text": "sugar not controlled, hba1c 10, tingling in feet", "items": [["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["Clinical Neurological Examination", "Routine"]]}
-{"text": "The cough has been present for one month", "items": [["Pulse Oximetry (SpO2)", "Routine"], ["Chest X-ray", "Routine"], ["Sputum Examination (TB NAAT / AFB; culture if infection persists)", "Routine"]]}
+{"text": "The cough has been present for one month", "items": [["Chest X-ray", "Routine"], ["Sputum Examination (TB NAAT / AFB; culture if infection persists)", "Routine"]]}
 {"text": "I took paracetamol 650, it helped. BP 150/95 checked by machine", "items": [["Serum Electrolytes (Sodium, Potassium)", "Routine"]]}
 {"text": "temperature 102 F since yesterday morning", "items": []}
-{"text": "I don't have chest pain or breathlessness, just a cough", "items": [["12-lead ECG", "Urgent"], ["Cardiac Biomarkers (Troponin)", "Urgent"], ["Pulse Oximetry (SpO2)", "Routine"], ["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["Lipid Profile", "Conditional"]]}
-{"text": "কোনো জ্বর নেই, শুধু কাশি", "items": []}
+{"text": "I don't have chest pain or breathlessness, just a cough", "items": [["12-lead ECG", "Urgent"], ["Cardiac Biomarkers (Troponin)", "Urgent"], ["Blood Glucose (Fasting & Post-prandial)", "Routine"], ["Pulse Oximetry (SpO2)", "Routine"], ["Lipid Profile", "Conditional"]]}
+{"text": "কোনো জ্বর নেই, শুধু কাশি", "items": [["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "I have difficulty swallowing food, it doesn't go down to my stomach", "items": [["Throat Swab Culture", "Conditional"]]}
+{"text": "food gets stuck in my throat when I eat", "items": []}
+{"text": "खाना निगलने में दिक्कत हो रही है", "items": []}
+{"text": "খাবার গিলতে কষ্ট হচ্ছে", "items": []}
+{"text": "vomiting since morning", "items": [["Kidney Function Tests (Serum Creatinine, eGFR & Blood Urea)", "Routine"], ["Serum Electrolytes (Sodium, Potassium)", "Routine"]]}
+{"text": "loose motions since yesterday", "items": []}
+{"text": "fever for 2 days and my appetite is low", "items": [["Complete Blood Count (CBC) & Haemoglobin", "Routine"], ["Dengue NS1 Antigen / IgM", "Routine"], ["Malaria Rapid Antigen Test / Peripheral Smear", "Routine"]]}
+{"text": "pain in my spine when I bend", "items": []}

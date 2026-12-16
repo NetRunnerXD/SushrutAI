@@ -45,6 +45,12 @@ data class AppSettings(
     val liveModel: String = DEFAULT_LIVE_MODEL,
     /** Gemini Live answers by voice itself (true), or only reads the phone's checked text-model answer (false). */
     val liveNative: Boolean = true,
+    /**
+     * How answers are made. guided: the text model first restates what the person said in plain clinical words, the
+     * phone's engine decides, and the voice reads the checked reply word for word. checked: the voice reads the text
+     * model's checked answer. native: Gemini Live answers by voice itself.
+     */
+    val voiceMode: String = "native",
     /** The language the consultation is held in (en | bn | hi); "" = the app's language. */
     val speechLanguage: String = "",
     /** Keep every reply, spoken or written, in [speechLanguage] even when other languages are heard. */
@@ -55,6 +61,8 @@ data class AppSettings(
     val diagnoseDepth: String = "medium",
     val palette: PaletteChoice = PaletteChoice.ORIGINAL,
     val orb: OrbChoice = OrbChoice.NEURAL,
+    /** Debug builds: write every chat turn and engine state to logcat and files/debug (see DebugLog). */
+    val debugLog: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -124,6 +132,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val transcribeModel = stringPreferencesKey("transcribe_model")
         val liveModel = stringPreferencesKey("live_model")
         val liveNative = booleanPreferencesKey("live_native")
+        val voiceMode = stringPreferencesKey("voice_mode")
         val speechLanguage = stringPreferencesKey("speech_language")
         val languageLock = booleanPreferencesKey("language_lock")
         val responseStyle = stringPreferencesKey("response_style")
@@ -132,6 +141,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val activeMember = stringPreferencesKey("active_member")
         val palette = stringPreferencesKey("palette")
         val orb = stringPreferencesKey("orb_style")
+        val debugLog = booleanPreferencesKey("debug_log")
     }
 
     val settings: Flow<AppSettings> = ctx.store.data.map { p ->
@@ -153,12 +163,13 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             geminiModel = AppSettings.usableModel(p[K.geminiModel]),
             transcribeModel = AppSettings.usableTranscribeModel(p[K.transcribeModel]),
             liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
-            liveNative = p[K.liveNative] ?: true,
+            liveNative = p[K.liveNative] ?: true, voiceMode = p[K.voiceMode]?.takeIf { it in VOICE_MODES } ?: if (p[K.liveNative] == false) "checked" else "native",
             speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
             responseStyle = p[K.responseStyle] ?: "direct",
                 diagnoseDepth = p[K.diagnoseDepth] ?: "medium",
             palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: d.palette,
             orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: d.orb,
+            debugLog = p[K.debugLog] ?: false,
         )
     }
 
@@ -175,12 +186,13 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
                 serverCertPin = p[K.certPin] ?: "", geminiModel = AppSettings.usableModel(p[K.geminiModel]),
                 transcribeModel = AppSettings.usableTranscribeModel(p[K.transcribeModel]),
                 liveModel = AppSettings.usableLiveModel(p[K.liveModel], p[K.geminiModel]),
-                liveNative = p[K.liveNative] ?: true,
+                liveNative = p[K.liveNative] ?: true, voiceMode = p[K.voiceMode]?.takeIf { it in VOICE_MODES } ?: if (p[K.liveNative] == false) "checked" else "native",
                 speechLanguage = p[K.speechLanguage] ?: "", languageLock = p[K.languageLock] ?: true,
                 responseStyle = p[K.responseStyle] ?: "direct",
                 diagnoseDepth = p[K.diagnoseDepth] ?: "medium",
                 palette = p[K.palette]?.let { runCatching { PaletteChoice.valueOf(it) }.getOrNull() } ?: PaletteChoice.ORIGINAL,
                 orb = p[K.orb]?.let { runCatching { OrbChoice.valueOf(it) }.getOrNull() } ?: OrbChoice.NEURAL,
+                debugLog = p[K.debugLog] ?: false,
             )
             val n = f(cur)
             p[K.onboarded] = n.onboarded; p[K.language] = n.language; p[K.theme] = n.theme.name
@@ -192,6 +204,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             if (n.serverUrl.trim() != cur.serverUrl) { p.remove(K.certPin); p.remove(K.tokens) } else p[K.certPin] = n.serverCertPin
             p[K.liveModel] = AppSettings.usableLiveModel(n.liveModel, n.geminiModel)
             p[K.liveNative] = n.liveNative
+            p[K.voiceMode] = n.voiceMode.takeIf { it in VOICE_MODES } ?: "native"
             p[K.speechLanguage] = n.speechLanguage.takeIf { it in setOf("en", "bn", "hi") }.orEmpty()
             p[K.languageLock] = n.languageLock
             p[K.responseStyle] = if (n.responseStyle == "detailed") "detailed" else "direct"
@@ -199,6 +212,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             p[K.geminiModel] = AppSettings.usableModel(n.geminiModel)
             p[K.transcribeModel] = AppSettings.usableTranscribeModel(n.transcribeModel)
             p[K.palette] = n.palette.name; p[K.orb] = n.orb.name
+            p[K.debugLog] = n.debugLog
+            if (cur.debugLog && !n.debugLog) DebugLog.clear(ctx)
         }
     }
 
@@ -212,3 +227,6 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
 
     suspend fun clear() { ctx.store.edit { it.clear() } }
 }
+
+/** guided (understand, decide, read out), checked (read the text model's answer), native (Gemini Live answers itself). */
+val VOICE_MODES = listOf("guided", "checked", "native")

@@ -3,6 +3,8 @@ package ai.sushrut.app.ui.consultation
 import ai.sushrut.clinical.DiagnoseDepth
 import ai.sushrut.ai.LiveTalk
 import ai.sushrut.conversation.Persona
+import ai.sushrut.conversation.Understanding
+import ai.sushrut.clinical.SymptomExtractor
 import ai.sushrut.conversation.ConditionDto
 import ai.sushrut.app.voice.LiveCards
 import ai.sushrut.app.voice.LiveFacts
@@ -60,6 +62,8 @@ data class ConsultationUi(
     val turns: List<ChatTurn> = emptyList(),
     val busy: Boolean = false,
     val summary: ConsultationSummary? = null,
+    /** The summary shown under the turn that concluded the consultation (the chat stays open for questions). */
+    val conclusion: ConsultationSummary? = null,
     val language: String = "en",
     /** The AI's reply written so far while it streams (replaced by the checked answer). */
     val draft: String? = null,
@@ -122,7 +126,7 @@ class ConsultationViewModel @Inject constructor(
         settings = { settingsRepo.settings.first().let { s -> Triple(_ui.value.language, s.speechRate, _ui.value.elderly) } },
         liveModel = { settingsRepo.settings.first().liveModel },
         liveFallbackNote = { why -> localized(_ui.value.language).getString(R.string.voice_live_fallback, why) },
-        liveNative = { settingsRepo.settings.first().let { s -> LiveOptions(s.liveNative, _ui.value.voiceName, _ui.value.locked, _ui.value.style) } },
+        liveNative = { settingsRepo.settings.first().let { s -> LiveOptions(s.voiceMode == "native", _ui.value.voiceName, _ui.value.locked, _ui.value.style) } },
         recordLive = { user, spoken, cards, id -> recordLiveTurn(user, spoken, cards, id) },
         liveFacts = { said -> liveFacts(said) },
         emergencyFor = { text, lang ->
@@ -136,6 +140,19 @@ class ConsultationViewModel @Inject constructor(
             }
         },
     )
+
+    init {
+        // Connection drops and recoveries go to the debug log, so a cut answer can be traced to the network
+        viewModelScope.launch {
+            var was = false
+            voice.ui.collect { v ->
+                if (v.reconnecting != was) {
+                    was = v.reconnecting
+                    _ui.value.consultationId?.let { repo.note(it, "network", if (was) "reconnecting" else "reconnected") }
+                }
+            }
+        }
+    }
 
     override fun onCleared() { voice.release() }
 
@@ -205,14 +222,20 @@ class ConsultationViewModel @Inject constructor(
         val cur = _ui.value
         val userTurn = ChatTurn(UUID.randomUUID().toString(), "user", text, System.currentTimeMillis())
         val replyId = UUID.randomUUID().toString()
-        _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null, draftId = replyId, draftCards = null) }
+        _ui.update { it.copy(turns = it.turns + userTurn, busy = true, summary = null, conclusion = null, draftId = replyId, draftCards = null) }
         run {
             // A consultation row is created with the first message, so History never fills with empty visits
             val id = cur.consultationId ?: repo.start(cur.language, "device").also { nid -> _ui.update { it.copy(consultationId = nid) } }
             val profile = profiles.current()
+            // Guided: the text model restates the words in plain clinical English first; the engine reads that, while
+            // the chat keeps showing what the person actually said
+            val guided = settings.value.voiceMode == "guided"
+            val engineText = if (guided) understand(id, text, cur.turns) else text
+            engineTexts[userTurn.id] = engineText
+            val engineTurns = engineView(cur.turns)
             val prepared = try {
                 withContext(Dispatchers.Default) {
-                    ConsultationEngine.prepare(TurnInput(text, cur.language, cur.turns, engineState, profile.facts(), depth = depth()))
+                    ConsultationEngine.prepare(TurnInput(engineText, cur.language, engineTurns, engineState, profile.facts(), depth = depth()))
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -268,18 +291,21 @@ class ConsultationViewModel @Inject constructor(
                 return engineFailed(id, userTurn, text, cur.language, profile.ageYears, e)
             }
             val u = userTurn.copy(classification = out.patientClassification)
-            val a = ChatTurn(replyId, "assistant", out.reply, System.currentTimeMillis(), out.cards, out.assistantClassification)
+            // Guided: the voice reads this exactly, so it is plain, filler-free and ends with the engine's own question
+            val replyText = if (guided) Persona.guided(out.reply, out.cards.question?.text).ifBlank { out.reply } else Persona.plain(out.reply)
+            val a = ChatTurn(replyId, "assistant", replyText, System.currentTimeMillis(), out.cards, out.assistantClassification)
+            val concluded = concludedNow(engineState, out.state)
             engineState = out.state
             repo.appendTurn(id, u)
             repo.appendTurn(id, a)
             repo.saveState(id, out.state, out.emergency)
             profiles.offer(out.suggestions, id)
             val turns = _ui.value.turns.dropLast(1) + u + a
-            val summary = ConsultationEngine.summarize(turns, cur.language)
+            val summary = ConsultationEngine.summarize(engineView(turns), cur.language)
             repo.updateSummary(id, summary)
             if (prepared.closerTurn) repo.finish(id, summary)
             _ui.update { it.copy(turns = turns, busy = false, draft = null, draftCards = null, draftId = null,
-                summary = if (prepared.closerTurn) summary else it.summary) }
+                summary = if (prepared.closerTurn) summary else it.summary, conclusion = if (concluded) summary else null) }
             return a
         }
     }
@@ -357,7 +383,7 @@ class ConsultationViewModel @Inject constructor(
             } else if (facts.phase == ConsultationPhase.QUESTIONING) {
                 appendLine("NOW: 1) Do NOT call ${LiveTalk.CARDS_TOOL} yet. Do NOT mention possible diseases, doctors, tests, or prohibited foods.")
                 val q = live.question
-                if (q != null) appendLine("2) Acknowledge briefly and end by asking this question aloud, in natural words: \"$q\"")
+                if (q != null) appendLine("2) If their answer showed something specific, say what it means in one short sentence (never a filler like 'that helps' or 'that's important to know'); otherwise just ask. End by asking this question aloud, in natural words: \"$q\"")
                 else appendLine("2) Ask one short clarifying symptom question.")
             } else {
                 appendLine("NOW: Answer the person's question directly in plain words without asking any follow-up questions, and do NOT call ${LiveTalk.CARDS_TOOL}.")
@@ -395,20 +421,57 @@ class ConsultationViewModel @Inject constructor(
             }
         }.getOrNull()
         val u = userTurn.copy(classification = out?.patientClassification)
-        val replyText = out?.reply ?: Persona.stripDisclaimers(spoken)
+        // The words saved are the words the person heard (the captions turn into this text in place): the engine's
+        // re-composed reply could swap the spoken question for another and made the caption change or vanish
+        val replyText = Persona.spoken(spoken).ifBlank { out?.reply ?: spoken }
         val a = ChatTurn(exchangeId?.let { liveReplyId(it) } ?: UUID.randomUUID().toString(), "assistant", replyText, System.currentTimeMillis(),
             out?.cards?.copy(answeredBy = "live"), out?.assistantClassification)
+        val concluded = out != null && concludedNow(engineState, out.state)
         out?.let { engineState = it.state }
         repo.appendTurn(id, u); repo.appendTurn(id, a)
         out?.let { repo.saveState(id, it.state, it.emergency); profiles.offer(it.suggestions, id) }
         val turns = _ui.value.turns + u + a
         val summary = ConsultationEngine.summarize(turns, cur.language)
         repo.updateSummary(id, summary)
-        val isCloser = out?.cards?.question == null && Persona.isCloser(userText) &&
-            out?.patientClassification?.primaryCategory == "CONVERSATION"
+        // "Okay, thank you", "bye": the person is ending it, so the summary shows (whatever the classifier called it)
+        val isCloser = Persona.isCloser(userText) && out?.emergency != true
         if (isCloser) repo.finish(id, summary)
-        _ui.update { it.copy(turns = turns, livePreview = null, summary = if (isCloser) summary else it.summary) }
+        _ui.update { it.copy(turns = turns, livePreview = null, summary = if (isCloser) summary else it.summary,
+            conclusion = if (concluded && !isCloser) summary else null) }
     }
+
+    /** Guided mode: what the engine read for each of the person's turns (the restatement), by turn id. */
+    private val engineTexts = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** The turns as the engine sees them: the person's turns replaced by their restatement where there is one. */
+    private fun engineView(turns: List<ChatTurn>) = turns.map { t -> engineTexts[t.id]?.let { t.copy(text = it) } ?: t }
+
+    /**
+     * Guided step 1: the text model restates the person's words (see [Understanding]). Anything slow, failed or
+     * suspicious falls back to the words as said, so a turn never waits more than a few seconds or breaks on it.
+     */
+    private suspend fun understand(consultationId: String, text: String, history: List<ChatTurn>): String {
+        val route = ai.route() as? AiRouter.Route.Use ?: return text
+        val lastQ = history.lastOrNull { it.role == "assistant" }?.cards?.question?.text
+        val raw = withTimeoutOrNull(UNDERSTAND_WAIT_MS) {
+            runCatching { route.provider.understand(Understanding.prompt(text, lastQ)) }.getOrNull()
+        }
+        val r = withContext(Dispatchers.Default) { Understanding.parse(raw, text, lastQ,
+            reported = engineView(history).filter { it.role == "user" }.flatMap { t -> SymptomExtractor.extract(t.text, java.time.LocalDateTime.now()).symptoms.map { it.name } }.toSet()) }
+        val why = when {
+            r != null -> null
+            raw != null -> "failed the check: ${raw.take(160)}"
+            route.provider.lastUnderstandError != null -> "error: ${route.provider.lastUnderstandError}"
+            else -> "no answer in ${UNDERSTAND_WAIT_MS / 1000} s"
+        }
+        repo.note(consultationId, "understood", r?.restated ?: "(kept as said, $why)")
+        return r?.let { res -> res.age?.takeIf { !Regex("(?i)\\bage\\b").containsMatchIn(res.restated) }?.let { "${res.restated} Age $it years old." } ?: res.restated } ?: text
+    }
+
+    /** True on the turn the consultation reached its conclusion (the doctor, tests and care were given). */
+    private fun concludedNow(before: EngineState, after: EngineState) =
+        before.phase != ConsultationPhase.CONCLUDED && before.phase != ConsultationPhase.POST_CONCLUSION &&
+            after.phase == ConsultationPhase.CONCLUDED
 
     private fun localized(lang: String) = appContext.createConfigurationContext(Configuration(appContext.resources.configuration)
         .apply { setLocale(Locale.forLanguageTag(lang)) }).resources
@@ -440,3 +503,6 @@ class ConsultationViewModel @Inject constructor(
 /** The saved turns of a live exchange reuse its caption ids, so the stream keeps the same items. */
 internal fun liveUserId(exchange: String) = "$exchange:u"
 internal fun liveReplyId(exchange: String) = "$exchange:a"
+
+/** How long guided mode waits for the restatement before using the person's own words. */
+private const val UNDERSTAND_WAIT_MS = 6_000L

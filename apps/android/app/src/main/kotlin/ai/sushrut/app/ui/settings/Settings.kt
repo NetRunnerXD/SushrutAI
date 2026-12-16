@@ -197,8 +197,11 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
             // connection. The two lists never mix: a Live id cannot write an answer.
             ModelMenu(stringResource(R.string.settings_gemini_model), s.geminiModel,
                 AppSettings.TEXT_MODELS.map { it to textModelLabel(it) }) { id -> vm.update { it.copy(geminiModel = id) } }
-            SwitchRow(stringResource(R.string.settings_live_native), stringResource(if (s.liveNative) R.string.settings_live_native_on else R.string.settings_live_native_off),
-                s.liveNative) { v -> vm.update { it.copy(liveNative = v) } }
+            ModelMenu(stringResource(R.string.settings_voice_mode), s.voiceMode, listOf(
+                "guided" to stringResource(R.string.settings_voice_mode_guided),
+                "checked" to stringResource(R.string.settings_live_native_off),
+                "native" to stringResource(R.string.settings_live_native_on),
+            )) { m -> vm.update { it.copy(voiceMode = m, liveNative = m == "native") } }
             ModelMenu(stringResource(R.string.settings_live_model), s.liveModel,
                 AppSettings.LIVE_MODELS.map { it to liveModelLabel(it) }) { id -> vm.update { it.copy(liveModel = id) } }
             ModelMenu(stringResource(R.string.settings_transcribe_model), s.transcribeModel,
@@ -241,6 +244,11 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
         }
         SwitchRow(stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_body), s.notifications) { v ->
             vm.update { it.copy(notifications = v) }
+        }
+        if (BuildConfig.DEBUG) {
+            SwitchRow(stringResource(R.string.settings_debug_log), stringResource(R.string.settings_debug_log_body), s.debugLog) { v ->
+                vm.update { it.copy(debugLog = v) }
+            }
         }
 
         SectionLabel(stringResource(R.string.settings_data))

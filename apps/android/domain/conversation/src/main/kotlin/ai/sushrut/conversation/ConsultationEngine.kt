@@ -1,6 +1,7 @@
 package ai.sushrut.conversation
 
 import ai.sushrut.clinical.ClinicalSafety
+import ai.sushrut.clinical.QuestionTopics
 import ai.sushrut.clinical.Classification
 import ai.sushrut.clinical.ConversationClassifier
 import ai.sushrut.clinical.DiagnosticClassification
@@ -81,6 +82,10 @@ object ConsultationEngine {
         internal val openingAskedNext: Int = 0,
         internal val openingTopicNext: String? = null,
         internal val thirdParty: Boolean = false,
+        /** Warning signs the person confirmed in answers to warning-sign questions, this consultation (topics). */
+        val warnings: List<String> = emptyList(),
+        /** The ones confirmed in this very turn: the reply says so first. */
+        val newWarnings: List<String> = emptyList(),
     ) {
         /** The opening step's acknowledgement and question, in the conversation's language. */
         internal val openingWords: Pair<String, String?>? get() = opening?.let { Opening.reply(it, input.lang, thirdParty) }
@@ -122,6 +127,7 @@ object ConsultationEngine {
                     nextQuestion = if (opening != null) openingWords?.second
                         else if (phaseForTurn == ConsultationPhase.QUESTIONING && !willHitMax) interview?.question?.question else null,
                     routingAlreadySaid = routingAlreadySaid,
+                    warning = newWarnings.takeIf { it.isNotEmpty() && !safety.escalateNow }?.let { QuestionTopics.warningLine(it, "en") },
                     phase = phaseForTurn,
                     questionsAsked = questionsAskedBefore,
                     minQuestions = window.minQuestions,
@@ -162,8 +168,17 @@ object ConsultationEngine {
             medications = input.profile.medications + all.medications.mapNotNull { it.normalizedName },
             activeSymptomNames = symptomNames,
         )
-        val routing = if (hasComplaint || saf.escalateNow) SpecialistRouter.route(routingSignal, all, saf, pctx) else null
-        val tests = if (routing != null) Investigations.recommendForTurn(routingSignal, emergency = saf.escalateNow, maxItems = 5) else emptyList()
+        val routed = if (hasComplaint || saf.escalateNow) SpecialistRouter.route(routingSignal, all, saf, pctx) else null
+        val routedTests = if (routed != null) Investigations.recommendForTurn(routingSignal, emergency = saf.escalateNow, maxItems = 5) else emptyList()
+        val fever = feverCare(routed, routedTests, all, saf)
+        val (answered, answeredNow) = confirmedWarnings(input.history, text)
+        // A temperature of 102 °F (38.9 °C) or more, reported now, is a warning sign too, whatever was asked
+        val hot = ext.vitals.firstOrNull { it.type == "temp" }?.value?.let { it >= 38.9 } == true
+        val wasHot = priorPatient.any { t -> SymptomExtractor.extract(t, input.now).vitals.any { it.type == "temp" && it.value >= 38.9 } }
+        val warnings = answered + listOfNotNull("high fever".takeIf { hot || wasHot && "high fever" !in answered })
+        val newWarnings = answeredNow + listOfNotNull("high fever".takeIf { hot && !wasHot })
+        val routing = warnCare(fever?.first ?: routed, warnings, saf)
+        val tests = fever?.second ?: routedTests
 
         val history = toHistory(input.history)
         val patient = ConversationClassifier.classifyPatientUtterance(
@@ -245,7 +260,9 @@ object ConsultationEngine {
         // A new complaint ("now my knee hurts" after a stomach ache) gets the next questions; the earlier ones stay in
         // the record, routing and summary, but asking about the belly again would ignore what the person just said.
         val newComplaint = earlier.isNotEmpty() && ext.symptoms.any { it.name !in earlier }
-        val interviewMemory = if (newComplaint) memory(ext, emptyList(), input.profile) else memory(all, priorPatient, input.profile)
+        val askedTexts = input.history.filter { it.role == "assistant" }.mapNotNull { it.cards?.question?.text }
+        val interviewMemory = (if (newComplaint) memory(ext, emptyList(), input.profile) else memory(all, priorPatient, input.profile))
+            .copy(askedTexts = askedTexts)
         val shouldAskInterview = phaseForTurn == ConsultationPhase.QUESTIONING && !closing && !greetingTurn
         val excludedInterviewKeys = setOf("clarify_unidentified_med", "profile_gap_name")
         val rawInterview = if (shouldAskInterview) InterviewEngine.nextQuestion(
@@ -288,6 +305,7 @@ object ConsultationEngine {
             questionsAskedBefore = questionsAskedBefore, memoryForConvergence = interviewMemory,
             opening = openingStep, openingAskedNext = openingAskedNext, openingTopicNext = openingTopicNext,
             thirdParty = SubjectContext.detect(signal).isThirdParty,
+            warnings = warnings, newWarnings = newWarnings,
         )
     }
 
@@ -313,7 +331,7 @@ object ConsultationEngine {
         // A general health question (nutrition, exercise …) with no complaint is answered as asked; never hijack QUESTIONING.
         val generalQuestion = !isQuestioning && !p.hasComplaint && !saf.escalateNow &&
             patient.primaryCategory in setOf("GENERAL_HEALTH_QUERY", "PATIENT_EDUCATION", "TREATMENT_MEDICATION")
-        val reply: String
+        val composed: String
         var question: QuestionCard? = null
         var conditions: List<ConditionDto> = emptyList()
         var routingSaid = input.state.routingSaidDoctor?.let { RoutingSaid(it, input.state.routingSaidTests, input.state.routingSaidUrgency) }
@@ -380,14 +398,14 @@ object ConsultationEngine {
             val (ack, q) = openingWords
             if (modelReply != null && !Languages.hasEngineText(lang)) {
                 // Tamil, Telugu …: the AI asked in that language; no English card under it
-                reply = modelReply
+                composed = modelReply
             } else {
-                reply = listOfNotNull(ack, q).joinToString(" ")
+                composed = listOfNotNull(ack, q).joinToString(" ")
                 question = q?.let { QuestionCard("opening_" + p.opening!!.name.lowercase(), it, "topic", null, Opening.chips(p.opening, lang)) }
             }
         } else if (small) {
             // A greeting gets who Sushrut AI is; a "thank you" gets a sign-off. Live's own spoken words are kept.
-            reply = modelReply?.takeIf { model?.provider == "live" }
+            composed = modelReply?.takeIf { model?.provider == "live" }
                 ?: if (p.closerTurn) Persona.closingReply(lang) else Persona.greetingReply(lang)
         } else {
             val parts = mutableListOf<String>()
@@ -419,7 +437,7 @@ object ConsultationEngine {
             }
             if (p.closing) {
                 if (modelReply == null) parts += EngineText.closing(lang)
-                reply = parts.joinToString(" ")
+                composed = parts.joinToString(" ")
             } else if (isConcludingTurn || isPostConclusion || generalQuestion) {
                 // Conclusion and post-conclusion turns: deliver answer without asking follow-up questions
                 var body = if (isConcludingTurn && guarded != null) guarded else parts.joinToString(" ").trim()
@@ -432,6 +450,9 @@ object ConsultationEngine {
                     val refined = refineRoutingForConclusion(routing, tests, conditions, named ?: model?.specialist, p.all, saf, input.profile)
                     routing = refined.first
                     tests = refined.second
+                    // Unless the voice already named a specialist: the card must match what the person heard
+                    if (named == null) feverCare(routing, tests, p.all, saf)?.let { (r, t) -> routing = r; tests = t }
+                    routing = warnCare(routing, p.warnings, saf)
                 }
                 if (isConcludingTurn && (!concise || modelReply == null ||
                         (routing != null && !routing.doctorTitle.equals("General Physician", true) &&
@@ -440,10 +461,13 @@ object ConsultationEngine {
                     routingSaid = said ?: routingSaid
                     body = Differential.weaveIntoReply(body, line).trim()
                 }
-                reply = if (isConcludingTurn || isPostConclusion) QuestionLoop.dropTrailingQuestions(body) else body
+                // The conclusion told the doctor and tests (in the reply or its cards): later turns must not repeat them
+                if (isConcludingTurn && routing != null && routingSaid?.doctor != routing.doctorTitle)
+                    routingSaid = RoutingSaid(routing.doctorTitle, tests.map { it.name }, routing.urgency)
+                composed = if (isConcludingTurn || isPostConclusion) QuestionLoop.dropTrailingQuestions(body) else body
             } else if (modelReply != null && !Languages.hasEngineText(lang)) {
                 // Tamil, Telugu …: the AI wrote the question in that language; adding English would mix languages.
-                reply = parts.joinToString(" ").trim()
+                composed = parts.joinToString(" ").trim()
                 interview?.question?.let { q ->
                     question = QuestionCard(q.key, q.question, q.answerType, q.reason, EngineText.quickReplies(q.answerType, lang))
                 }
@@ -452,7 +476,7 @@ object ConsultationEngine {
                 val priority = interview?.question?.question
                 val (final, asked) = QuestionLoop.ensureQuestionTurn(body, lang, patient.consultationStage, priority,
                     askedTexts = input.history.filter { it.role == "assistant" }.map { it.text })
-                reply = final
+                composed = final
                 val q = interview?.question
                 // The question shown in the card: the interview's, the stage question added, or the model's own closing one
                 val qText = asked ?: q?.question
@@ -465,6 +489,18 @@ object ConsultationEngine {
             }
         }
 
+        // Shown words: no fillers, a follow-up turn kept to two sentences; advice and conclusions keep their length
+        val tidied = if (small || p.openingWords != null) composed
+            else Persona.tidy(composed, questioning = question != null && !isConcludingTurn && !isPostConclusion, doctor = routing?.doctorTitle)
+        // A warning sign confirmed in this answer is said first, plainly, unless the reply already says to go today
+        val reply = if (p.newWarnings.isNotEmpty() && !saf.escalateNow && !small && Languages.hasEngineText(lang) &&
+                !TODAY.containsMatchIn(tidied)) {
+            val line = QuestionTopics.warningLine(p.newWarnings, lang)
+            // While questioning the warning replaces the opener: the turn stays two sentences, ending in the question
+            if (question != null && !isConcludingTurn) "$line ${tidied.split(Regex("(?<=[.!?।])\\s+")).last()}"
+            else "$line $tidied".trim()
+        } else tidied
+
         val facts = ReplyFacts(
             kind = when {
                 saf.escalateNow -> "emergency"
@@ -475,7 +511,8 @@ object ConsultationEngine {
             },
             conditionNames = conditions.filter { it.status == "active" }.map { it.nameEn },
             redFlag = saf.escalateNow,
-            followupDimension = interview?.question?.dimension,
+            // The conclusion asks nothing: it is not labelled as a clarifying question
+            followupDimension = interview?.question?.dimension?.takeIf { question != null && !isConcludingTurn },
             routingTier = routing?.qualificationTier, routingUrgency = routing?.urgency,
             routingHasTitle = routing != null, hasInvestigations = tests.isNotEmpty(),
         )
@@ -511,7 +548,8 @@ object ConsultationEngine {
             reply = reply, cards = cards,
             patientClassification = patient.toDto(lang), assistantClassification = assistant.toDto(lang),
             state = input.state.copy(
-                askedKeys = p.askedKeys,
+                // A question chosen but not shown (the conclusion came instead) stays unasked
+                askedKeys = if (question == null) p.askedKeys - setOfNotNull(interview?.question?.key) else p.askedKeys,
                 routingSaidDoctor = routingSaid?.doctor,
                 routingSaidTests = routingSaid?.tests ?: emptyList(),
                 routingSaidUrgency = routingSaid?.urgency,
@@ -563,6 +601,7 @@ object ConsultationEngine {
         activeSymptomsHaveSeverity = all.symptoms.any { it.severity != "unknown" || it.functionalImpact != null },
         knownMedications = p.medications, knownConditions = p.conditions,
         profileAge = p.ageYears != null, profileSex = p.sex != null, profileName = p.name != null, profileSmoking = p.smoking != null,
+        ageYears = p.ageYears, sex = p.sex,
     )
 
     private fun toHistory(turns: List<ChatTurn>) = turns.map { t ->
@@ -688,6 +727,72 @@ object ConsultationEngine {
         val testSignal = "$condCorpus $cueForRouter"
         val newTests = Investigations.recommendForTurn(testSignal, emergency = safety.escalateNow, maxItems = 5)
         return finalRouting to newTests.ifEmpty { currentTests }
+    }
+
+    /**
+     * Fever at the conclusion: in India the common causes (viral fever, dengue, malaria, typhoid, a throat infection)
+     * are seen by a General Physician, or an ENT specialist for a throat infection alone, and tested for early. A
+     * high fever, or fever with vomiting or a bad headache, is seen today. A specialist the symptoms point to
+     * (breathing, urine, belly …) is kept, and so is an emergency.
+     */
+    private val TODAY = Regex("(?i)\\btoday\\b|within 24 hours|আজই|आज ही")
+
+    /**
+     * Warning signs confirmed in answers to warning-sign questions ("rf_…", for every symptom): all of them so far,
+     * and the ones in [text], the answer to the last question.
+     */
+    private fun confirmedWarnings(history: List<ChatTurn>, text: String): Pair<List<String>, List<String>> {
+        val all = linkedSetOf<String>()
+        var pending: QuestionCard? = null
+        for (t in history) {
+            if (t.role == "assistant") pending = t.cards?.question
+            else if (t.role == "user") {
+                pending?.takeIf { it.key?.startsWith("rf_") == true }?.let { all += QuestionTopics.confirmed(it.text, t.text) }
+                pending = null
+            }
+        }
+        val now = pending?.takeIf { it.key?.startsWith("rf_") == true }?.let { QuestionTopics.confirmed(it.text, text) }.orEmpty()
+        val fresh = now.filter { it !in all }
+        return (all + now).toList() to fresh
+    }
+
+    /** A confirmed warning sign makes the visit urgent: see a doctor today, whatever the symptom. */
+    private fun warnCare(r: Routing?, warnings: List<String>, saf: ai.sushrut.clinical.SafetyAssessment): Routing? {
+        if (r == null || warnings.isEmpty() || saf.escalateNow || r.urgency == "emergency") return r
+        return r.copy(urgency = "priority", consultTiming = "See a doctor today (within 24 hours)")
+    }
+
+    private fun feverCare(r: Routing?, tests: List<Investigation>, all: Extraction,
+                          saf: ai.sushrut.clinical.SafetyAssessment): Pair<Routing, List<Investigation>>? {
+        val names = all.symptoms.map { it.name }.toSet()
+        val fever = all.symptoms.firstOrNull { it.name == "fever" } ?: return null
+        if (saf.escalateNow) return null
+        if (r != null && r.primarySpecialty !in setOf("General Medicine", "Infectious Disease", "Neurology", "Internal Medicine", "ENT")) return null
+        val throat = names.any { it in setOf("sore throat", "difficulty swallowing") }
+        val systemic = names.any { it in setOf("vomiting", "headache", "body ache", "weakness", "diarrhea", "chills") }
+        val specialty = if (throat && !systemic) "ENT" else "General Medicine"
+        val temp = all.vitals.firstOrNull { it.type == "temp" }?.value
+        val days = fever.temporal.durationDays ?: 0.0
+        val severeHeadache = all.symptoms.any { it.name == "headache" && (it.severity == "severe" ||
+            Regex("(?i)sudden|worst|severe|terrible|unbearable").containsMatchIn(it.originalStatement)) }
+        val soon = (temp != null && temp >= 38.9) || fever.severity == "severe" || "vomiting" in names || severeHeadache || days >= 3
+        val kb = ai.sushrut.clinical.SpecialistKb.specialistFor(specialty)
+        val qual = if (specialty == "General Medicine") "MBBS / MD General Medicine"
+            else kb.specialistQualification.replace(Regex("\\s*\\([^()]*\\)"), "").trim()
+        val timing = if (soon) "See a doctor today (within 24 hours)" else "See a doctor within 1–2 days"
+        val base = r ?: return null
+        val routed = base.copy(
+            primarySpecialty = specialty, doctorTitle = if (specialty == "General Medicine") "General Physician" else kb.doctorTitle,
+            recommendedTitle = "${if (specialty == "General Medicine") "General Physician" else kb.doctorTitle} — $qual",
+            department = kb.department, recommendedQualification = qual, qualificationPathway = kb.pathway,
+            urgency = if (soon) "priority" else base.urgency.takeIf { it != "routine" } ?: "routine",
+            consultTiming = timing,
+            superSpecialistNeeded = false, superSpecialistNote = "",
+        )
+        val signal = (listOf("fever") + names + (if ("chills" in names) listOf("chills") else emptyList())).joinToString(" ")
+        val picked = Investigations.recommendForTurn(signal, durationDays = maxOf(days, 2.0), maxItems = 5)
+            .filter { it.domain != "imaging" && "Neuro" !in it.group }
+        return routed to picked.ifEmpty { tests }
     }
 
     private fun conditionSpecialtyFallback(condCorpus: String): String? = when {

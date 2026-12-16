@@ -23,7 +23,9 @@ class AiComposeTest {
     @Test fun `model reply is used, but the interview question replaces the model's own question`() {
         val p = prep("I have been feeling dizzy for 3 days, mostly when I stand up")
         val o = ConsultationEngine.compose(p, answer)
-        assertTrue(o.reply, o.reply.startsWith("I'm sorry you've been feeling dizzy."))
+        // No filler opener, and a follow-up turn is at most two sentences ending in the interview's question
+        assertFalse(o.reply, o.reply.startsWith("I'm sorry"))
+        assertTrue(o.reply, o.reply.split(Regex("(?<=[.!?])\\s+")).size <= 2)
         assertFalse("model's trailing question dropped", o.reply.contains("Does it happen every time you stand?"))
         assertEquals(p.aiRequest().facts.nextQuestion, o.cards.question!!.text)
         assertTrue(o.reply.trimEnd().endsWith(o.cards.question!!.text))
@@ -68,7 +70,7 @@ class AiComposeTest {
         val o = ConsultationEngine.compose(p, answer)
         assertTrue(o.emergency)
         assertNotNull(o.cards.emergency)
-        assertTrue(o.reply.startsWith("I'm sorry you've been feeling dizzy."))
+        assertTrue(o.reply, o.reply.isNotBlank() && !o.reply.startsWith("I'm sorry"))
         assertTrue(o.cards.selfCare.isEmpty())
     }
 
