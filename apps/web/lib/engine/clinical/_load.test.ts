@@ -1,0 +1,13 @@
+import * as a from './data/classificationData.ts';
+import * as b from './data/conversationData.ts';
+import * as c from './data/extractData.ts';
+import * as d from './data/investigationData.ts';
+import * as e from './data/promptData.ts';
+import * as f from './data/routingData.ts';
+import * as g from './data/safetyData.ts';
+import * as h from './data/specialistData.ts';
+import * as i from './data/temporalData.ts';
+import * as j from './data/vitalsData.ts';
+import { rx } from './rx.ts';
+console.log('loaded', [a,b,c,d,e,f,g,h,i,j].map(m=>Object.keys(m).length).join(','));
+console.log(rx('\\bfever\\b', true).containsMatchIn('high Fever!'), rx('\\bজ্বর\\b').containsMatchIn('আমার জ্বর হয়েছে'), rx('(?i)a\\ couple').containsMatchIn('A couple'));

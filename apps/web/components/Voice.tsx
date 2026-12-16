@@ -479,7 +479,7 @@ export function FloatingMic({ inline = false }: { inline?: boolean }) {
     try { sessionStorage.setItem("sushrut.pendingAsk", text); } catch { /* ignore */ }
     router.push("/ask");
   });
-  const hidden = (!inline && (path.startsWith("/ask") || path.startsWith("/welcome"))) || prefs.simple;
+  const hidden = (!inline && (path.startsWith("/ask") || path.startsWith("/consult") || path.startsWith("/welcome"))) || prefs.simple;
   // Alt+M anywhere: start / stop speaking to the assistant (voice-first: no need to find the button)
   const toggleRef = useRef(v.toggle);
   toggleRef.current = v.toggle;
