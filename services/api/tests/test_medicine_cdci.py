@@ -64,15 +64,25 @@ def small_cdci(tmpdir_path) -> Path:
     return out
 
 
-async def _load(small_cdci):
+@pytest.fixture
+async def loaded(client, small_cdci):
+    """The slice in the database; taken out again afterwards, because other tests expect a catalogue without it."""
+    from sqlalchemy import delete
+    from app.db import SessionLocal
     from app.medicine.service import INDEX
+    from app.models import Product
     from app.pipelines.drugs import ingest_cdci
     await ingest_cdci(small_cdci)
     INDEX.loaded = False
+    yield client
+    async with SessionLocal() as db:
+        await db.execute(delete(Product).where(Product.source == "cdci"))
+        await db.commit()
+    INDEX.loaded = False
 
 
-async def test_a_brand_name_finds_its_exact_salts(client, small_cdci):
-    await _load(small_cdci)
+async def test_a_brand_name_finds_its_exact_salts(loaded):
+    client = loaded
     res = (await client.get("/medicines/search", params={"q": "dolo 650"})).json()["results"]
     top = res[0]
     assert top["name"].lower().startswith("dolo") and top["salts"] == "Paracetamol 650 mg"
@@ -82,15 +92,15 @@ async def test_a_brand_name_finds_its_exact_salts(client, small_cdci):
     assert any(r["name"].lower().startswith("crocin") for r in res)
 
 
-async def test_a_salt_name_lists_medicines_that_contain_it(client, small_cdci):
-    await _load(small_cdci)
+async def test_a_salt_name_lists_medicines_that_contain_it(loaded):
+    client = loaded
     res = (await client.get("/medicines/search", params={"q": "paracetmol"})).json()["results"]
     assert res and all("paracetamol" in [c["generic"] for c in r["composition"]] for r in res)
     assert any(r["matched_on"] == "salt" for r in res)
 
 
-async def test_same_salt_list_matches_every_salt_strength_and_form(client, small_cdci):
-    await _load(small_cdci)
+async def test_same_salt_list_matches_every_salt_strength_and_form(loaded):
+    client = loaded
     res = (await client.get("/medicines/search", params={"q": "dolo 650"})).json()["results"]
     alt = (await client.get(f"/medicines/{res[0]['id']}/alternatives")).json()
     assert alt["total"] == len(alt["alternatives"]) >= 1
