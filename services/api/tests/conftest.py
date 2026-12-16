@@ -40,6 +40,21 @@ JA_ROWS = [
 ]
 
 
+OUTBOX: dict[str, str] = {}  # email -> the last code the server emailed (tests read it here, as a person reads mail)
+LINKS: dict[str, str | None] = {}  # email -> the button link in that email
+
+
+@pytest.fixture(autouse=True)
+def _capture_code_emails(monkeypatch):
+    from app.routers import auth
+
+    async def deliver(email: str, code: str, lang: str, link: str | None = None) -> None:
+        OUTBOX[email] = code
+        LINKS[email] = link
+
+    monkeypatch.setattr(auth, "deliver_code", deliver)
+
+
 @pytest.fixture(scope="session")
 def tmpdir_path() -> Path:
     return _tmp

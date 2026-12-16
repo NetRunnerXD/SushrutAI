@@ -158,6 +158,7 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
     }
 
     ScreenScaffold(stringResource(R.string.nav_settings), onBack, heroKey = "hero-settings") {
+        AccountSection()
         AppearanceSection(s) { f -> vm.update(f) }
 
         SectionLabel(stringResource(R.string.settings_engine))

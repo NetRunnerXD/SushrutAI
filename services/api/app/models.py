@@ -60,6 +60,39 @@ class User(Base):
     dek_wrapped: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime)  # when the email's code was last confirmed
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime)  # sign-in or token renewal; idle-guest clean-up
+    password_hash: Mapped[str | None] = mapped_column(String(200))  # scrypt, see security/passwords.py
+    password_set_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class LoginSession(Base):
+    """One signed-in device. Its refresh token's id (jti) rotates on every renewal; a token whose id is neither the
+    current nor (briefly) the previous one has been copied, and the whole session is then cancelled. Holds no health
+    data, so it is not row-scoped (like `users`): renewal runs before any user scope exists."""
+
+    __tablename__ = "login_sessions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    refresh_jti: Mapped[str] = mapped_column(String(32))
+    prev_jti: Mapped[str | None] = mapped_column(String(32))
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    device: Mapped[str | None] = mapped_column(String(80))  # short label from the User-Agent ("Android app", "Chrome")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class LoginThrottle(Base):
+    """Wrong-password count per email (hashed), whether or not the email has an account, so a lock-out never shows
+    which emails are registered. No health data, not row-scoped."""
+
+    __tablename__ = "login_throttle"
+    identifier_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    failures: Mapped[int] = mapped_column(Integer, default=0)
+    first_failure_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class HouseholdMember(Base):
@@ -335,7 +368,7 @@ class Medication(Base):
     route: Mapped[str | None] = mapped_column(String(24))
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
-    prescription_item_id: Mapped[str | None] = mapped_column(String(36))
+    prescription_item_id: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(12), default="active")
     reason_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     reported_effectiveness: Mapped[str | None] = mapped_column(String(24))
@@ -576,7 +609,7 @@ class Encounter(Base):
     chief_complaint_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     summary_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     urgency: Mapped[str | None] = mapped_column(String(24))
-    specialist: Mapped[str | None] = mapped_column(String(64))
+    specialist: Mapped[str | None] = mapped_column(String(160))
     conversation_state: Mapped[str] = mapped_column(String(32), default="IDLE")
     active_generation_id: Mapped[str | None] = mapped_column(String(64))
     open_fragment_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
@@ -766,7 +799,7 @@ class ClinicalRecommendation(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     encounter_id: Mapped[str] = mapped_column(ForeignKey("encounters.id", ondelete="CASCADE"), index=True)
     urgency: Mapped[str] = mapped_column(String(24))
-    specialist: Mapped[str | None] = mapped_column(String(64))
+    specialist: Mapped[str | None] = mapped_column(String(160))
     summary_enc: Mapped[bytes] = mapped_column(LargeBinary)
     self_care_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     watch_for_enc: Mapped[bytes | None] = mapped_column(LargeBinary)

@@ -134,3 +134,11 @@ async def init_db() -> None:
                 who = ("user_id IN (current_setting('app.user_id', true), current_setting('app.account_id', true))"
                        if t in ACCOUNT_TABLES else "user_id = current_setting('app.user_id', true)")
                 await conn.execute(text(f"CREATE POLICY user_isolation ON {t} USING ({who}) WITH CHECK ({who})"))
+            # Widen columns that were created too short on existing databases
+            for t, c, n in (("medications", "prescription_item_id", 64), ("encounters", "specialist", 160),
+                            ("clinical_recommendations", "specialist", 160)):
+                cur = (await conn.execute(text(
+                    "SELECT character_maximum_length FROM information_schema.columns "
+                    "WHERE table_name = :t AND column_name = :c"), {"t": t, "c": c})).scalar()
+                if cur is not None and cur < n:
+                    await conn.execute(text(f"ALTER TABLE {t} ALTER COLUMN {c} TYPE VARCHAR({n})"))

@@ -248,3 +248,77 @@ export async function postSSE(path: string, body: unknown, onEvent: (event: stri
     }
   }
 }
+
+// ---- optional email account (docs/ACCOUNTS.md). Signing in keeps a guest's records; it is never required.
+export type Account = { user_id: string; is_guest: boolean; email: string | null; email_verified_at: string | null;
+  has_password: boolean; phone_linked: boolean; created_at: string | null; last_login_at: string | null };
+export type LoginResult =
+  | { ok: true; account: "created" | "claimed" | "signed_in" | "merged"; records_moved: number; password_changed: boolean }
+  | { ok: false; status: number; code?: string; records?: number; message: string };
+export type GuestRecords = "merge" | "leave";
+
+export function getAccount(): Promise<Account> {
+  return api<Account>("/auth/account", {}, true, true);
+}
+
+/** Email a 6-digit code (for creating an account or resetting a password). The code only ever arrives by email. */
+export async function requestCode(email: string, lang: string, purpose: "signup" | "reset" = "signup"): Promise<void> {
+  const r = await fetch(`${API}/auth/otp/request`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, lang, purpose }),
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new ApiError(r.status, typeof j.detail === "string" ? j.detail : r.statusText);
+  }
+}
+
+// Both calls go with this device's guest session, so the server can keep or move its records. A 409 with code
+// "guest_records" means the email already has an account and this device has records: call again with
+// guestRecords "merge" or "leave".
+async function finishLogin(r: Response): Promise<LoginResult> {
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = j.detail;
+    if (d && typeof d === "object" && !Array.isArray(d)) return { ok: false, status: r.status, code: d.code, records: d.records, message: d.message ?? "" };
+    return { ok: false, status: r.status, message: typeof d === "string" ? d : r.statusText };
+  }
+  setTokens({ access_token: j.access_token, refresh_token: j.refresh_token, user_id: j.user_id, is_guest: false });
+  try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem("sushrut.emergencyCard"); } catch { /* ignore */ }
+  return { ok: true, account: j.account, records_moved: j.records_moved ?? 0, password_changed: !!j.password_changed };
+}
+
+/** Sign in with email and password. */
+export async function passwordLogin(email: string, password: string, guestRecords?: GuestRecords): Promise<LoginResult> {
+  return finishLogin(await authFetch(`${API}/auth/login`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, ...(guestRecords ? { guest_records: guestRecords } : {}) }),
+  }));
+}
+
+/** Create an account, or reset a forgotten password: the emailed code proves the email, then the password is set.
+ *  A reset signs out every other device. */
+export async function verifyCode(email: string, code: string, newPassword: string, guestRecords?: GuestRecords): Promise<LoginResult> {
+  return finishLogin(await authFetch(`${API}/auth/otp/verify`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, code, new_password: newPassword, ...(guestRecords ? { guest_records: guestRecords } : {}) }),
+  }));
+}
+
+/** Sign this device out. The next page load starts a fresh guest session. */
+export async function signOut(): Promise<void> {
+  await api("/auth/logout", { method: "POST" }, true, true).catch(() => {});
+  setTokens(null);
+  try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem("sushrut.emergencyCard"); } catch { /* ignore */ }
+}
+
+/** Sign out every other device; this one stays signed in. Returns how many were signed out. */
+export async function signOutOthers(): Promise<number> {
+  const r = await api<{ ended: number }>("/auth/logout-all?keep_this_device=true", { method: "POST" }, true, true);
+  return r.ended;
+}
+
+export const OPEN_ACCOUNT_EVENT = "sushrut:open-account";
+/** Open the sign-in window from anywhere (the top bar, the Me page, the welcome screen). */
+export function openAccount() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(OPEN_ACCOUNT_EVENT));
+}

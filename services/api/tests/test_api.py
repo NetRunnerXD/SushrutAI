@@ -45,13 +45,20 @@ async def test_phi_is_encrypted_at_rest(client, guest, tmpdir_path):
     assert b"Sunita" not in raw and b"9876543210" not in raw
 
 
-async def test_email_otp_flow_dev_mode(client):
-    r = (await client.post("/auth/otp/request", json={"email": "test@example.org"})).json()
-    code = r["dev_code"]
-    bad = await client.post("/auth/otp/verify", json={"email": "test@example.org", "code": "000000" if code != "000000" else "111111"})
+async def test_email_sign_up_then_password_sign_in(client):
+    from tests.conftest import OUTBOX
+
+    r = await client.post("/auth/otp/request", json={"email": "test@example.org"})
+    assert r.status_code == 200 and "dev_code" not in r.json()
+    code = OUTBOX["test@example.org"]
+    bad = await client.post("/auth/otp/verify", json={"email": "test@example.org", "new_password": "a long password",
+                                                      "code": "000000" if code != "000000" else "111111"})
     assert bad.status_code == 400
-    ok = await client.post("/auth/otp/verify", json={"email": "test@example.org", "code": code})
+    ok = await client.post("/auth/otp/verify", json={"email": "test@example.org", "code": code,
+                                                     "new_password": "a long password"})
     assert ok.status_code == 200 and ok.json()["is_guest"] is False
+    login = await client.post("/auth/login", json={"email": "test@example.org", "password": "a long password"})
+    assert login.status_code == 200 and login.json()["user_id"] == ok.json()["user_id"]
 
 
 async def test_chat_emergency_short_circuits_without_model(client, guest):

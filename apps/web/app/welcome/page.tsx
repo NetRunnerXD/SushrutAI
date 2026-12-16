@@ -7,7 +7,7 @@ import { LanguageGrid } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Chip, Steps } from "@/components/ui/Medical";
 import { OrbSlot } from "@/components/orb/OrbStage";
-import { api, ensureSession } from "@/lib/api";
+import { api, ensureSession, openAccount } from "@/lib/api";
 import { bcp47, useI18n } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 import { speak } from "@/lib/voice";
@@ -96,6 +96,7 @@ export default function Welcome() {
           {/* Start confirms the language on screen: English is preselected, so people often press Start without
               tapping it, and an unconfirmed language made the app send them back to the start after step 3. */}
           <Button size="lg" className="w-full" onClick={() => { setLang(lang); setStep(1); }}>{t.start}</Button>
+          <Button variant="secondary" className="w-full" onClick={() => { setLang(lang); openAccount(); }}>{t.acctHaveAccount}</Button>
           <ul className="space-y-1.5 text-[0.9375rem] text-muted">
             {!cloudAi && <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustLocal}</li>}
             <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustSources}</li>

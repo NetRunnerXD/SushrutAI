@@ -114,9 +114,17 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    web_url: str = ""  # the website, for the button in the sign-in email (falls back to the first CORS origin)
     firebase_project_id: str = ""
     otp_ttl_s: int = 300
     otp_max_attempts: int = 5
+    otp_per_hour: int = 5  # codes one email address can be sent in an hour (on top of the 30-second gap)
+    login_max_failures: int = 5  # wrong passwords for one email before it is locked for login_lock_s
+    login_lock_s: int = 900
+    session_grace_s: int = 30  # a just-replaced refresh token still works this long (two tabs renewing at once)
+    # Guest accounts idle this many days are erased with their records (0 = never). Email accounts are never
+    # removed this way. See docs/ACCOUNTS.md before turning it on.
+    guest_retention_days: int = 0
 
     @property
     def data_dir(self) -> Path:

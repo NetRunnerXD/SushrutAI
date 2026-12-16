@@ -83,6 +83,14 @@ _COLUMN_MIGRATIONS: list[tuple[str, str, dict[str, str]]] = [
     ("2026_11_v10_message_classification", "messages", {
         "classification": "JSON",
     }),
+    ("2026_12_v1_account_login", "users", {
+        "email_verified_at": "TIMESTAMP",
+        "last_seen_at": "TIMESTAMP",
+    }),
+    ("2026_12_v2_passwords", "users", {
+        "password_hash": "VARCHAR(200)",
+        "password_set_at": "TIMESTAMP",
+    }),
 ]
 
 _INDEX_MIGRATIONS: list[tuple[str, str, str]] = [

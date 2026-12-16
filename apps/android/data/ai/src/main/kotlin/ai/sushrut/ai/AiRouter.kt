@@ -90,6 +90,18 @@ class AiRouter @Inject constructor(
         }
     }
 
+    /** Email sign-in on the SushrutAI server at the address in Settings; null (with why) when there is none. */
+    suspend fun account(): Pair<ServerAccount?, String?> {
+        val s = settings.settings.first()
+        return when (val c = ServerConnection.parse(s.serverUrl)) {
+            is ServerConnection.Check.Invalid -> null to (if (s.serverUrl.isBlank()) "no server address in Settings" else c.why)
+            is ServerConnection.Check.Ok -> ServerAccount(c.url, ServerConnection.client(s.serverCertPin, 30, c.url.host), tokenStore) to null
+        }
+    }
+
+    /** After signing in or out: the next request opens a new chat session under the new login. */
+    fun forgetSession() { cached = null }
+
     /** Reading prescription / lab-report photos with the engine chosen in Settings. */
     suspend fun reader(): Pair<DocumentReader?, ReadOutcome.Failed?> = when (val r = route()) {
         is Route.None -> null to ReadOutcome.Failed(r.reason, r.detail)
