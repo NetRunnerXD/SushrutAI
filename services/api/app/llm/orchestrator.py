@@ -718,7 +718,8 @@ def tidy_reply(text: str, max_sentences: int = REPLY_MAX_SENTENCES) -> tuple[str
     out = "\n\n".join(paras_out).strip()
     if not out:  # everything was a list label: keep the original rather than show nothing
         return text, False
-    if out[-1] not in ".!?।…":
+    # Look past closing bold/italics, quotes and brackets: "**…vision?**" already ends a sentence
+    if out.rstrip("*_\"'”’)]")[-1:] not in tuple(".!?।…"):
         out += "।" if re.search(r"[ऀ-ॿ]", out[-12:]) else "."
     return out, changed
 

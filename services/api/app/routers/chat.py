@@ -804,7 +804,9 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
             # Keep the question-answer loop going: the assistant never ends a turn on a statement and never closes
             # the consultation itself (only the patient does). The interview's prioritised question is shown in its
             # own box, so a stage question is added to the reply only when none is pending.
-            if not (isinstance(payload.get("clinical"), dict) and payload["clinical"].get("followup_question")):
+            # A client that runs the interview itself (the phone, the web consultation) picks its own question.
+            if not body.client_interview and not (
+                    isinstance(payload.get("clinical"), dict) and payload["clinical"].get("followup_question")):
                 from app.conversation.question_loop import ensure_question_turn
 
                 pc = (cls or {}).get("patient") or {}
