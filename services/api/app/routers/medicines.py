@@ -154,7 +154,9 @@ async def alternatives_by_composition(body: CompositionQuery, db: AsyncSession =
         raise HTTPException(422, "Please include each medicine's strength, e.g. 'Paracetamol 650 mg tablet'")
     rows = [p for p in await db.scalars(select(Product).where(Product.composition_key == comp.key))
             if not comp.form or p.form == comp.form]
-    items = [await service.product_out(db, p) for p in rows if p.release_type == comp.release]
+    rows = [p for p in rows if p.release_type == comp.release]
+    prices = await service.latest_prices(db, [p.id for p in rows])
+    items = [await service.product_out(db, p, prices.get(p.id)) for p in rows]
     items.sort(key=lambda it: ((it["price"] or {}).get("per_unit_inr") is None,
                                (it["price"] or {}).get("per_unit_inr") or 0))
     return {"composition": comp.as_list(), "form": comp.form, "release_type": comp.release, "alternatives": items,

@@ -60,7 +60,7 @@ NOISE = {"ip", "bp", "usp", "and", "with", "of", "for", "oral", "film", "coated"
          "delayed", "enteric", "orally", "disintegrating", "mouth", "dissolving", "dry", "new", "sugar", "free"}
 # brand suffixes: a different suffix is a different product
 # (any single letter after the name is a suffix too: Pan D, Telma H, Vitamin E)
-SUFFIXES = {"dsr", "ls", "mr", "sr", "dr", "ec", "odt", "xl", "xr", "cr", "er", "cv", "forte", "plus", "ds", "od", "lc", "mf", "am",
+SUFFIXES = {"dsr", "ls", "mr", "sr", "pr", "dr", "ec", "odt", "xl", "xr", "cr", "er", "cv", "forte", "plus", "ds", "od", "lc", "mf", "am",
             "gp", "sp", "kid", "kids", "junior", "jr", "duo", "trio", "max", "xt", "nt", "fx", "ez", "ct", "dt", "md",
             "hs", "pg", "gm"}
 # handwriting confusions, applied to both sides before comparing (multi-letter first)

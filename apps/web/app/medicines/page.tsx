@@ -73,9 +73,11 @@ function MedicinesInner() {
                     <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full well text-text"><Pill className="h-5 w-5" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{p.name}</span>
+                      {p.salts && <span className="block text-[0.875rem]">{p.salts}</span>}
                       <span className="flex flex-wrap gap-1.5 text-[0.8125rem]">
                         {p.is_janaushadhi && <span className="rounded bg-accent px-1.5 font-semibold text-accent-ink">{t.janAushadhi}</span>}
-                        <span className="text-muted">{p.form} {p.release_type !== "IR" ? `· ${p.release_type}` : ""}</span>
+                        {p.matched_on === "salt" && <span className="rounded bg-surface-2 px-1.5">{t.medsMatchedBySalt}</span>}
+                        <span className="text-muted">{p.dose_form || `${p.form ?? ""} ${p.release_type !== "IR" ? `· ${p.release_type}` : ""}`}{p.manufacturer ? ` · ${p.manufacturer}` : ""}</span>
                       </span>
                     </span>
                     <span className="text-end"><span className="block font-mono font-semibold">{rs(p.price?.per_unit_inr)}</span>

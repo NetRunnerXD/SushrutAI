@@ -2,6 +2,7 @@
 
 import { AlertTriangle, BadgeIndianRupee, Check, Info, MapPin, ShieldAlert } from "lucide-react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ListenButton } from "@/components/Voice";
 import { Card, PageTitle, Skeleton } from "@/components/ui/Card";
@@ -12,6 +13,9 @@ import { speak } from "@/lib/voice";
 import { AskAbout } from "@/components/AskAbout";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
+const SHOW_FIRST = 30;   // a common salt can have hundreds of brands; the rest are one tap away
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const strength = (c: any) => c.strength == null ? "" : `${c.strength} ${c.unit ?? ""}`.trim() + (c.per ? ` / ${c.per}` : "");
 type Tab = "overview" | "how" | "effects" | "cheaper" | "warnings";
 
 export default function MedicineDetail() {
@@ -21,6 +25,7 @@ export default function MedicineDetail() {
   const [alt, setAlt] = useState<any>(null);
   const [g, setG] = useState<any>(null);
   const [tab, setTab] = useState<Tab>("overview");
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     api<any>(`/medicines/${id}`).then((prod) => {
@@ -34,7 +39,7 @@ export default function MedicineDetail() {
   if (!p) return <div className="space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-40" /></div>;
   const ex = g?.explanation;
   const tabs: [Tab, string][] = [["overview", t.overview], ["how", t.guidance], ["effects", t.sideEffects],
-    ["cheaper", t.cheaperOptions], ["warnings", t.warnings]];
+    ["cheaper", alt?.total ? `${t.medsSameSaltTitle} (${alt.total})` : t.cheaperOptions], ["warnings", t.warnings]];
   const personal = g?.alerts ?? [];
   const say = (txt: string) => speak(txt, lang, bcp47(lang));
 
@@ -44,15 +49,25 @@ export default function MedicineDetail() {
         <PageTitle>{p.name}</PageTitle>
         <AskAbout refId={`product:${p.id}`} label={p.name} />
       </div>
-      <div className="-mt-2 flex flex-wrap gap-1.5">
-        {p.composition?.map((c: any) => (
-          <span key={c.generic} className="rounded-full bg-text px-3 py-1 text-[0.9375rem] font-semibold text-bg">
-            {c.generic} {c.strength ?? ""}{c.unit ?? ""}</span>
-        ))}
-        {p.form && <span className="rounded-full bg-surface-2 px-3 py-1 text-[0.9375rem]">{p.form}</span>}
-        {p.release_type !== "IR" && <span className="rounded-full bg-surface-2 px-3 py-1 text-[0.9375rem]">{p.release_type}</span>}
-        {p.is_janaushadhi && <span className="rounded-full bg-accent px-3 py-1 text-[0.9375rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
-      </div>
+      <Card className="space-y-2">
+        <h2 className="text-[1.0625rem]">{t.medsSaltComposition}</h2>
+        <ul className="space-y-1">
+          {p.composition?.map((c: any, i: number) => (
+            <li key={`${c.generic}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-semibold">{cap(c.label || c.generic)}</span>
+              <span className="font-mono">{strength(c)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {(p.dose_form || p.form) && <span className="rounded-full bg-surface-2 px-3 py-1 text-[0.9375rem]">{p.dose_form || p.form}</span>}
+          {!p.dose_form && p.release_type !== "IR" && <span className="rounded-full bg-surface-2 px-3 py-1 text-[0.9375rem]">{p.release_type}</span>}
+          {p.is_janaushadhi && <span className="rounded-full bg-accent px-3 py-1 text-[0.9375rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
+        </div>
+        {p.manufacturer && <p className="text-[0.9375rem] text-muted">{fill(t.medsMadeBy, { name: p.manufacturer })}</p>}
+        {alt && <button type="button" onClick={() => setTab("cheaper")} className="text-start text-[0.9375rem] font-semibold underline">
+          {alt.total ? fill(t.medsSameSaltCount, { n: alt.total }) : t.medsNoOtherProductWith}</button>}
+      </Card>
       {p.price && (
         <p className="text-[0.9375rem]"><span className="font-mono text-[1.25rem] font-semibold">{rs(p.price.per_unit_inr)}</span> {t.perUnit} ·
           MRP {rs(p.price.mrp_inr)}<br /><span className="text-muted">{fill(t.priceSource, { source: p.price.source, date: p.price.observed_on })}</span></p>
@@ -108,13 +123,15 @@ export default function MedicineDetail() {
             {!alt ? <Skeleton className="h-24" /> : alt.alternatives.length === 0 ? (
               <p className="rounded-[12px] bg-surface-2 p-3 text-muted">{t.medsNoOtherProductWith}</p>
             ) : (
+              <>
+              <p className="text-[0.9375rem]">{fill(t.medsSameSaltCount, { n: alt.total ?? alt.alternatives.length })}</p>
               <ol className="space-y-2">
-                {alt.alternatives.map((a: any) => (
+                {(showAll ? alt.alternatives : alt.alternatives.slice(0, SHOW_FIRST)).map((a: any) => (
                   <li key={a.id} className="rounded-[16px] border border-border bg-surface p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-semibold">{a.name}</p>
-                        <p className="text-[0.875rem] text-muted">{a.manufacturer}</p>
+                        <Link href={`/medicines/${a.id}`} className="font-semibold underline-offset-2 hover:underline">{a.name}</Link>
+                        <p className="text-[0.875rem] text-muted">{[a.manufacturer, a.dose_form].filter(Boolean).join(" · ")}</p>
                         <p className="mt-1 flex flex-wrap gap-x-3 text-[0.8125rem] text-ok">
                           {[t.sameComposition, t.sameForm, t.sameRelease].map((x) => <span key={x} className="inline-flex items-center gap-0.5"><Check aria-hidden className="h-3.5 w-3.5" />{x}</span>)}
                         </p>
@@ -130,6 +147,10 @@ export default function MedicineDetail() {
                   </li>
                 ))}
               </ol>
+              {!showAll && alt.alternatives.length > SHOW_FIRST && (
+                <button type="button" className="btn btn-outline" onClick={() => setShowAll(true)}>{fill(t.medsShowAll, { n: alt.alternatives.length })}</button>
+              )}
+              </>
             )}
             <a href="https://www.google.com/maps/search/Jan+Aushadhi+Kendra+near+me" target="_blank" rel="noreferrer" className="btn btn-outline">
               <MapPin aria-hidden className="h-5 w-5" />{t.findKendra}</a>
@@ -149,6 +170,7 @@ export default function MedicineDetail() {
       </section>
 
       {g?.label?._meta && <SourceList sources={[{ n: 1, title: g.label._meta.source, url: g.label._meta.url }]} />}
+      {(p.credit || alt?.credit) && <p className="text-[0.8125rem] text-muted">{fill(t.medsDataCredit, { credit: p.credit || alt.credit })}</p>}
       <DisclaimerChip />
     </div>
   );
