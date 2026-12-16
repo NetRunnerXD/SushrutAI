@@ -2087,6 +2087,8 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
 html[data-kb] .hm-dock { padding-bottom: 0.75rem; }
 html[data-kb] .hm { --hm-dock-h: calc(0.6rem + 3.05rem + 3.5rem + 0.75rem); }
 .hm-chips { margin-bottom: 0.55rem; }
+/* Phones: the orb and the composer are enough; the symptom chips crowded the dock */
+@media (max-width: 639px) { .hm-chips { display: none; } }
 .hm-composer {
   display: flex; align-items: center; gap: 0.15rem; height: 3.5rem;
   padding: 0.3rem; border-radius: 999px; border: 1.5px solid transparent;

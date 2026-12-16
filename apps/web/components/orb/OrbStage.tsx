@@ -133,7 +133,10 @@ export function OrbLayer() {
     return () => mo.disconnect();
   }, []);
 
+  // Onboarding shows the orb as a picture only: no live talk before the person has agreed to the notice.
+  const inert = !!path?.startsWith("/welcome");
   const onActivate = () => {
+    if (inert) return;
     const ev = new CustomEvent("sushrut:orb-tap");
     window.dispatchEvent(ev);
   };
@@ -141,8 +144,9 @@ export function OrbLayer() {
   const node = (
     <div className="orb-layer" aria-hidden={hidden}>
       <div ref={hostRef} className="orb-host" style={{ opacity: 0 }}>
-        <button type="button" onClick={onActivate} className="h-full w-full rounded-full focus:outline-none"
-          aria-label={t.orbTalkToSushrutai}>
+        <button type="button" onClick={onActivate} disabled={inert} tabIndex={inert ? -1 : undefined}
+          className={`h-full w-full rounded-full focus:outline-none ${inert ? "pointer-events-none" : ""}`}
+          aria-label={t.orbTalkToSushrutai} aria-hidden={inert || undefined}>
           <canvas ref={canvasRef} width={560} height={560} />
         </button>
       </div>

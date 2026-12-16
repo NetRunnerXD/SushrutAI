@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { LanguageButton } from "@/components/LanguagePicker";
 import { AnswerCard, plainText, RedFlagBanner, summaryOf } from "@/components/AnswerCard";
 import { ChatHistory } from "@/components/ChatHistory";
-import { ClassificationChips, ConsultationProgress, type TurnClassification } from "@/components/answer/Classification";
+import { ClassificationChips, type TurnClassification } from "@/components/answer/Classification";
 import { ModelSwitch, useChatModel } from "@/components/ModelSwitch";
 import { ProfileStrip } from "@/components/ProfileStrip";
 import { Inspector } from "@/components/desktop/Inspector";
@@ -717,15 +717,6 @@ function AskInner() {
               <button type="button" onClick={() => setShowAll(true)} className="mt-1.5 min-h-10 text-[0.875rem] font-semibold text-info underline">
                 {fill(t.showEarlier, { n: foldAt })}</button>
             </div>
-          )}
-          {turns.some((x) => turnClassification(x)) && (
-            <ConsultationProgress
-              items={turns.map(turnClassification)}
-              pending={(() => {
-                const last = turns[turns.length - 1];
-                return !busy && last?.role === "assistant" ? last.answer?.clinical?.followup_question?.question ?? null : null;
-              })()}
-            />
           )}
           {(voice.interim || voice.heard) && (voice.state === "listening" || voice.state === "transcribing" || voice.state === "confirm") && (
             <div className="ask-you is-interim"><div className="ask-bubble">{voice.interim || voice.heard}</div></div>

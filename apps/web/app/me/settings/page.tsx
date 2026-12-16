@@ -212,7 +212,7 @@ function SettingsInner() {
       {open === "look" && <LookSection />}
       {open === "reminders" && <RemindersSection c={ctx} />}
       {open === "privacy" && <PrivacySection c={ctx} />}
-      {open === "account" && <AccountCard />}
+      {open === "account" && <AccountCard bare />}
       {open === "help" && <HelpSection />}
       {open === "advanced" && <AdvancedSection c={ctx} />}
     </>

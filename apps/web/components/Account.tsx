@@ -319,28 +319,30 @@ export function AccountButton() {
 }
 
 /** Me page card: invite guests to sign in; show the email and sign-out to signed-in users. */
-export function AccountCard() {
+export function AccountCard({ bare = false }: { bare?: boolean } = {}) {
   const { t } = useI18n();
   const acct = useAccount();
   const [busy, setBusy] = useState<"out" | "others" | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Inside a panel that is already a card (Settings), drop the second frame.
+  const Box = bare ? "div" : Card;
 
   if (!acct) {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex min-w-0 flex-1 items-center gap-3"><CircleUserRound aria-hidden className="h-8 w-8 shrink-0 text-brand" />{t.acctGuestCard}</p>
-        <Button icon={Mail} onClick={openAccount}>{t.acctTitle}</Button>
-      </Card>
+      <Box className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex min-w-0 flex-1 items-start gap-3"><CircleUserRound aria-hidden className="h-8 w-8 shrink-0 text-brand" />{t.acctGuestCard}</p>
+        <Button icon={Mail} onClick={openAccount} className="w-full shrink-0 sm:w-auto">{t.acctTitle}</Button>
+      </Box>
     );
   }
   return (
-    <Card className="space-y-3">
+    <Box className="space-y-3">
       <p className="flex min-w-0 items-center gap-3 font-semibold">
         <CircleUserRound aria-hidden className="h-8 w-8 shrink-0 text-brand" />
         <span className="truncate">{fill(t.acctSignedInAs, { email: acct.email ?? "" })}</span>
       </p>
       {note && <Banner tone="success">{note}</Banner>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button variant="secondary" icon={MonitorSmartphone} loading={busy === "others"} onClick={async () => {
           setBusy("others");
           try { setNote(fill(t.acctOthersDone, { n: await signOutOthers() })); } catch { setNote(t.acctFailed); } finally { setBusy(null); }
@@ -352,6 +354,6 @@ export function AccountCard() {
           location.href = "/";
         }}>{t.acctSignOut}</Button>
       </div>
-    </Card>
+    </Box>
   );
 }
