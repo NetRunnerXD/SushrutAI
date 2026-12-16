@@ -8,7 +8,7 @@ import { DoseTimeline } from "@/components/Doses";
 import { Card, CardHeader, EmptyState, PageTitle, Skeleton } from "@/components/ui/Card";
 import { DosePictogram } from "@/components/ui/Medical";
 import { api } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { fill, useI18n } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
 import { AddMedicine } from "@/components/AddMedicine";
 import { Refills } from "@/components/Refills";
@@ -66,6 +66,8 @@ function MedicinesInner() {
       {results && (
         <section aria-live="polite" aria-label={t.medsSearchResults}>
           {results.length === 0 ? <p className="rounded-[12px] bg-surface-2 p-3 text-muted">{t.medsNoMatchTryThe}</p> : (
+            <>
+            <p className="mb-2 text-[0.875rem] text-muted">{fill(t.medsResultsCount, { n: results.length })}</p>
             <ul className="space-y-2">
               {results.map((p) => (
                 <li key={p.id}>
@@ -73,20 +75,23 @@ function MedicinesInner() {
                     <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full well text-text"><Pill className="h-5 w-5" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{p.name}</span>
-                      {p.salts && <span className="block text-[0.875rem]">{p.salts}</span>}
+                      {p.salts && <span className="block text-[0.9375rem] font-medium text-text">{p.salts}</span>}
                       <span className="flex flex-wrap gap-1.5 text-[0.8125rem]">
                         {p.is_janaushadhi && <span className="rounded bg-accent px-1.5 font-semibold text-accent-ink">{t.janAushadhi}</span>}
                         {p.matched_on === "salt" && <span className="rounded bg-surface-2 px-1.5">{t.medsMatchedBySalt}</span>}
                         <span className="text-muted">{p.dose_form || `${p.form ?? ""} ${p.release_type !== "IR" ? `· ${p.release_type}` : ""}`}{p.manufacturer ? ` · ${p.manufacturer}` : ""}</span>
                       </span>
                     </span>
-                    <span className="text-end"><span className="block font-mono font-semibold">{rs(p.price?.per_unit_inr)}</span>
-                      <span className="text-[0.75rem] text-muted">{t.perUnit}</span></span>
-                    <ChevronRight aria-hidden className="h-5 w-5 text-muted" />
+                    {p.price?.per_unit_inr != null && (
+                      <span className="shrink-0 text-end"><span className="block font-mono font-semibold">{rs(p.price.per_unit_inr)}</span>
+                        <span className="text-[0.75rem] text-muted">{t.perUnit}</span></span>
+                    )}
+                    <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted" />
                   </Link>
                 </li>
               ))}
             </ul>
+            </>
           )}
         </section>
       )}
