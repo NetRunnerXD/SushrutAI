@@ -95,7 +95,9 @@ class AiRouter @Inject constructor(
         is Route.None -> null to ReadOutcome.Failed(r.reason, r.detail)
         is Route.Use -> when (val p = r.provider) {
             is ServerAiProvider -> p to null
-            is FirebaseAiProvider -> FirebaseDocumentReader(ctx, settings.settings.first().geminiModel) to null
+            is FirebaseAiProvider -> FirebaseDocumentReader(ctx, settings.settings.first().geminiModel) {
+                MedicineCatalogue.index(ctx) { server().first?.medicineIndex() }
+            } to null
             else -> null to ReadOutcome.Failed(AiFailure.NOT_CONFIGURED, "this engine can't read photos")
         }
     }

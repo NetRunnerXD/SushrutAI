@@ -11,7 +11,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.clinical.lab_checks import apply_checks
+
 # (regex for the test name as printed on Indian reports, LOINC code, canonical display)
+
 LOINC: list[tuple[str, str, str]] = [
     (r"h(a)?emoglobin|\bhb\b|\bhgb\b", "718-7", "Hemoglobin"),
     (r"total (wbc|leu[ck]ocyte)|\btlc\b|\bwbc\b|white blood cell", "6690-2", "Leukocytes"),
@@ -95,6 +98,7 @@ class LabLine:
     ref_high: float | None
     flag: str | None
     range_source: str | None = None  # "report" (printed on it) | "default" (REFERENCE_RANGES) | None
+    check: str | None = None  # a reading to look at again (app/clinical/lab_checks.py), never a health finding
 
     def as_dict(self) -> dict:
         return self.__dict__.copy()
@@ -255,7 +259,7 @@ def parse_lab_report(text: str, *, sex: str | None = None, age_years: float | No
         if r and (r.loinc_code or r.ref_low is not None or r.ref_high is not None) and r.test_name.lower() not in seen:
             seen.add(r.test_name.lower())
             out.append(r)
-    return out
+    return apply_checks(out)
 
 
 # ---------------------------------------------------------------- Gemini: one structured read (app/llm/gemini_vision.py)
@@ -348,7 +352,7 @@ def parse_lab_rows(rows: list[dict], *, sex: str | None = None, age_years: float
             continue
         seen.add(name.lower())
         out.append(r)
-    return out
+    return apply_checks(out)
 
 
 LAB_EDUCATION: dict[str, dict[str, str]] = {

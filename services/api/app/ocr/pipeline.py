@@ -45,6 +45,23 @@ def load_image(data: bytes, mime: str) -> Image.Image:
     return ImageOps.exif_transpose(img).convert("RGB")
 
 
+MAX_PDF_PAGES = 8  # a lab report rarely runs longer; each page is one read by the vision model
+
+
+def load_pages(data: bytes, mime: str, max_pages: int = MAX_PDF_PAGES) -> list[Image.Image]:
+    """Every page of a PDF (up to max_pages) as an image; a photo is one page."""
+    if mime != "application/pdf":
+        return [load_image(data, mime)]
+    import fitz
+
+    out = []
+    with fitz.open(stream=data, filetype="pdf") as doc:
+        for page in list(doc)[:max_pages]:
+            pix = page.get_pixmap(dpi=200)
+            out.append(ImageOps.exif_transpose(Image.open(io.BytesIO(pix.tobytes("png")))).convert("RGB"))
+    return out
+
+
 def preprocess(img: Image.Image, max_side: int = 1280) -> Image.Image:
     """Resize for the VLM context budget and improve contrast. (OpenCV deskew/perspective when installed.)"""
     try:
@@ -143,17 +160,24 @@ async def vlm_read(img: Image.Image, ocr: str | None, model_pref: str = "balance
     return parsed, model
 
 
-async def resolve_medicine(db: AsyncSession, name: str, strength: str, form: str) -> dict:
+async def resolve_medicine(db: AsyncSession, name: str, strength: str, form: str,
+                           other_readings: list[str] | None = None) -> dict:
+    """Match one written medicine to the catalogue in three bands (app/medicine/matcher.py).
+
+    accept: linked to the catalogue product. confirm: 2-3 choices for the person, nothing linked. unknown: kept as
+    written. The written name is never replaced."""
     query = f"{name} {strength}".strip()
     comp = parse_composition(f"{form} {query}")
-    candidates = await med.search(db, query, limit=3)
-    best = candidates[0] if candidates and candidates[0]["match_score"] >= 80 else None
+    m = await med.match_written(db, [name, *(other_readings or [])], strength, form)
+    best = m["accepted"]
     return {
-        "candidates": [{"id": c["id"], "name": c["name"], "composition": c["composition"],
-                        "score": c["match_score"], "is_janaushadhi": c["is_janaushadhi"]} for c in candidates],
+        "candidates": [{"id": c["id"], "name": c["name"], "composition": c["composition"], "score": c["score"],
+                        "is_janaushadhi": c["is_janaushadhi"], "strengths": c["strengths"], "form": c["form"]}
+                       for c in m["candidates"]],
         "product_id": best["id"] if best else None,
         "composition": best["composition"] if best else comp.as_list(),
-        "match_score": best["match_score"] if best else None,
+        "match_score": min(100.0, best["score"]) if best else None,
+        "match_band": m["band"], "match_reason": m["reason"], "matcher": m["matcher"],
     }
 
 
@@ -187,7 +211,7 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
             next((x.group(0) for x in _STRENGTH.finditer(line)), "") or (m.get("strength") or "")
         form = detect_form(text)
         resolved = await resolve_medicine(db, re.sub(re.escape(strength), "", name).strip() if strength else name,
-                                          strength, form or "")
+                                          strength, form or "", m.get("other_readings") or [])
         # Model self-confidence is unreliable; a strong match to a known product is the only evidence we trust.
         conf = round(resolved["match_score"] / 100, 2) if resolved["match_score"] else 0.5
         if m.get("legibility") == "unclear":  # the reader itself could not make out the name: never pre-trust it
@@ -196,8 +220,10 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
             "raw": line or name, "name": name, "strength": strength, "form": form,
             "frequency_raw": line, "frequency": parse_frequency(line),
             "timing": parse_timing(line), "duration_days": parse_duration_days(line), "instructions": "",
-            "confidence": conf, "needs_review": conf < LOW_CONFIDENCE or m.get("legibility") in ("partly", "unclear"),
-            "legibility": m.get("legibility"), **resolved,
+            # anything the catalogue could not link with confidence goes to the person to check
+            "confidence": conf, "needs_review": conf < LOW_CONFIDENCE or resolved["match_band"] != "accept"
+            or m.get("legibility") in ("partly", "unclear"),
+            "legibility": m.get("legibility"), "other_readings": m.get("other_readings") or [], **resolved,
         })
 
     await progress("checking")

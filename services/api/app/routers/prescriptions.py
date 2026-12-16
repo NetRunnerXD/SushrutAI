@@ -13,7 +13,7 @@ from app.clock import local_today
 from app.db import SessionLocal, get_db
 from app.llm.providers import ProviderUnavailable
 from app.medicine.parse import parse_composition
-from app.models import Allergy, Document, Job, Medication, Prescription
+from app.models import Allergy, Document, Job, Medication, Prescription, Product
 from app.models import _now as utcnow
 from app.ocr.pipeline import PIPELINE_VERSION, parse_prescription
 from app.routers.documents import read_document
@@ -138,6 +138,14 @@ async def patch_rx(rx_id: str, body: RxPatch, cu: CurrentUser = Depends(current_
             for item in v:
                 item["user_corrected"] = True
                 item["needs_review"] = False
+                # a medicine the person picked from the offered choices: link only to a real catalogue product,
+                # and take its composition from the catalogue, never from the client
+                pid = item.get("product_id")
+                prod = await db.get(Product, pid) if isinstance(pid, str) and pid else None
+                if prod is None:
+                    item["product_id"] = None
+                else:
+                    item["composition"] = prod.composition
         parsed[k] = v
     rx.parsed_enc = cu.cipher.enc(json.dumps(parsed, ensure_ascii=False, default=str))
     await db.commit()

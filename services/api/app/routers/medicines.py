@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,6 +54,40 @@ ALLERGY_GROUPS = {
 @router.get("/search")
 async def search(q: str = Query(min_length=2, max_length=120), db: AsyncSession = Depends(get_db)):
     return {"query": q, "results": await service.search(db, q)}
+
+
+class MatchQuery(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    strength: str = Field(default="", max_length=40)
+    form: str = Field(default="", max_length=40)
+    other_readings: list[str] = Field(default_factory=list, max_length=2)
+
+
+@router.post("/match")
+async def match(body: MatchQuery, db: AsyncSession = Depends(get_db)):
+    """A medicine as written on a prescription, matched in three bands: accept (linked), confirm (2-3 choices for
+    the person) or unknown (kept as written)."""
+    return await service.match_written(db, [body.name, *body.other_readings], body.strength, body.form)
+
+
+@router.get("/match-index", response_class=PlainTextResponse)
+async def match_index(db: AsyncSession = Depends(get_db)):
+    """The catalogue in the matcher's shared TSV format (id, name, generic:mg|..., form, source), for the phone's
+    own matcher (domain/clinical MedicineMatcher.kt). Same format as golden/med_catalogue.tsv."""
+    from app.medicine.matcher import _to_mg
+    rows = (await db.execute(select(Product.id, Product.name, Product.composition, Product.form, Product.source))).all()
+    lines = [f"# sushrut medicine match index, {len(rows)} entries"]
+    for pid, name, comp, form, src in rows:
+        parts = []
+        for c in comp or []:
+            g = str(c.get("generic") or "").strip().lower().replace("\t", " ").replace("|", " ").replace(":", " ")
+            v = c.get("strength")
+            mg = f"{round(_to_mg(float(v), str(c.get('unit') or 'mg')), 4):g}" if isinstance(v, (int, float)) and v > 0 else ""
+            if g:
+                parts.append(f"{g}:{mg}" if mg else g)
+        clean = lambda x: str(x or "").replace("\t", " ").replace("\n", " ")  # noqa: E731
+        lines.append("\t".join([clean(pid), clean(name), "|".join(parts), clean(form), clean(src)]))
+    return "\n".join(lines) + "\n"
 
 
 @router.get("/knowledge")

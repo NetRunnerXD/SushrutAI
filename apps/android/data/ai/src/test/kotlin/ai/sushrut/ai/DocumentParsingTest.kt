@@ -31,6 +31,17 @@ class DocumentParsingTest {
         assertEquals(12.0, r.results[0].refLow!!, 0.0)
     }
 
+    @Test fun `misread lab values are marked for a second look`() {
+        val o = DocumentParsing.obj("""{"tests":[
+            {"name":"Sodium","result":"14","unit":"mmol/L","reference_range":"135-145"},
+            {"name":"Serum Creatinine","result":"88","unit":"mg/dL","reference_range":"0.7-1.3"},
+            {"name":"Potassium","result":"4.1","unit":"mmol/L","reference_range":"3.5-5.1"}]}""")!!
+        assertEquals(listOf("implausible", "unit", ""), DocumentParsing.geminiLab(o).results.map { it.check })
+        val server = DocumentParsing.serverLab(DocumentParsing.obj("""{"results":[
+            {"test_name":"Sodium","value_text":"14","unit":"mmol/L","check":"implausible"}]}""")!!)
+        assertEquals("implausible", server.results[0].check)
+    }
+
     @Test fun `server shapes`() {
         val rx = DocumentParsing.serverPrescription(DocumentParsing.obj("""{"id":"x","status":"parsed","doctor":{"name":"Dr B"},
             "medications":[{"raw":"Dolo 650 1-1-1 x3d","name":"Dolo 650","strength":"650 mg","frequency_raw":"1-1-1","frequency":{"per_day":3},
@@ -62,6 +73,26 @@ class DocumentParsingTest {
         assertEquals(listOf(5, 14), p.medicines.map { it.durationDays })
         assertEquals(listOf(false, true), p.medicines.map { it.unsure })       // "partly" read: check it
         assertEquals(listOf("Rest", "Review after 5 days"), p.advice)
+    }
+
+    @Test fun `read medicines are checked against the catalogue`() {
+        val index = ai.sushrut.clinical.MedicineMatcher.Index(ai.sushrut.clinical.MedicineMatcher.entriesFromTsv(
+            "ja-1\tPan 40\tpantoprazole:40\tTAB\tbrand\n" +
+            "ja-2\tRantac 150\tranitidine:150\tTAB\tbrand\n" +
+            "ja-3\tZifi 200\tcefixime:200\tTAB\tbrand\n"))
+        val read = DocumentParsing.geminiPrescription(DocumentParsing.obj("""{"is_prescription":true,"medicines":[
+              {"as_written":"Tab Pan 40 OD","name":"Pan 40","legibility":"clear"},
+              {"as_written":"Tab Rantac D BD","name":"Rantac D","legibility":"clear"},
+              {"as_written":"Tab Zxlfi 200 BD","name":"Zxlfi 200","legibility":"unclear","other_readings":["Zifi 200"]},
+              {"as_written":"Tab Qwertozol","name":"Qwertozol","legibility":"clear"}]}""")!!)
+        assertEquals(listOf("Zifi 200"), read.medicines[2].otherReadings)
+        val p = DocumentParsing.matchMedicines(read, index)
+        assertEquals(listOf("accept", "confirm", "accept", "unknown"), p.medicines.map { it.matchBand })
+        assertEquals("Pan 40", p.medicines[0].matchedName)
+        assertEquals(listOf("Rantac 150"), p.medicines[1].choices)      // Rantac D is not Rantac 150: asked, not linked
+        assertEquals("Zxlfi 200", p.medicines[2].name)                  // the written name is kept
+        assertEquals(listOf(false, true, true, true), p.medicines.map { it.unsure })
+        assertEquals(read, DocumentParsing.matchMedicines(read, null))  // no catalogue on the phone: unchanged
     }
 
     @Test fun `not a prescription reads as empty`() {

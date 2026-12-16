@@ -22,6 +22,11 @@ data class RxMedicine(
     val durationDays: Int? = null,
     val instructions: String = "",
     val unsure: Boolean = false,         // the reader could not read it confidently
+    // medicine matcher (domain/clinical MedicineMatcher): "" = not checked, accept | confirm | unknown | picked | declined
+    val matchBand: String = "",
+    val matchedName: String = "",        // the catalogue medicine it is linked to (accept, or the person's pick)
+    val choices: List<String> = emptyList(),   // up to three catalogue names to pick from (confirm)
+    val otherReadings: List<String> = emptyList(),   // the reader's other spellings of an unclear name
 )
 
 @Serializable
@@ -44,6 +49,7 @@ data class LabValue(
     val refHigh: Double? = null,
     val refText: String = "",
     val flag: String? = null,            // H | L | null (normal or unknown)
+    val check: String = "",              // a reading to look at again: implausible | unit | indices | differential
 )
 
 @Serializable

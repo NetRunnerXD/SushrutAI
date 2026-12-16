@@ -1,5 +1,7 @@
 package ai.sushrut.ai
 
+import ai.sushrut.clinical.LabChecks
+import ai.sushrut.clinical.MedicineMatcher
 import ai.sushrut.conversation.AiFailure
 import ai.sushrut.data.HealthRecord
 import ai.sushrut.data.ImageFinding
@@ -82,7 +84,8 @@ object DocumentParsing {
             val duration = m.s("duration")
             RxMedicine(name, m.s("strength"), m.s("form"), m.s("frequency"), m.s("timing"),
                 (m["duration_days"] as? JsonPrimitive)?.intOrNull ?: days(duration) ?: days(line), m.s("instructions"),
-                unsure = legibility != "clear" || (m["unsure"] as? JsonPrimitive)?.booleanOrNull == true)
+                unsure = legibility != "clear" || (m["unsure"] as? JsonPrimitive)?.booleanOrNull == true,
+                otherReadings = (m["other_readings"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.trim()?.takeIf { t -> t.isNotEmpty() } }.orEmpty().take(2))
         }
         return PrescriptionReading(
             doctor = o.s("doctor_name").ifBlank { o.s("doctor") }.ifBlank { o.s("clinic") }, date = o.s("date"), medicines = meds,
@@ -91,12 +94,31 @@ object DocumentParsing {
         )
     }
 
+    /** Each medicine checked against the catalogue (the same three bands as the server's matcher). The written name
+     *  is never changed: only an accept is linked; a confirm carries up to three names to pick from; anything but an
+     *  accept is left for the person to check. Without a catalogue the reading is returned as it is. */
+    fun matchMedicines(r: PrescriptionReading, index: MedicineMatcher.Index?): PrescriptionReading {
+        if (index == null || index.size == 0) return r
+        return r.copy(medicines = r.medicines.map { m ->
+            val res = index.matchReadings(listOf(m.name) + m.otherReadings, m.strength, m.form)
+            m.copy(matchBand = res.band.wire, matchedName = res.accepted?.entry?.name.orEmpty(),
+                choices = if (res.band == MedicineMatcher.Band.CONFIRM) res.candidates.map { it.entry.name } else emptyList(),
+                unsure = m.unsure || res.band != MedicineMatcher.Band.ACCEPT)
+        })
+    }
+
+    /** Marks readings that cannot be right as read (ai.sushrut.clinical.LabChecks, the same checks as the server). */
+    fun checkLab(r: LabReading): LabReading {
+        val codes = LabChecks.checkRows(r.results.map { LabChecks.Row(LabChecks.loincFor(it.test), Readings.number(it.value), it.unit) })
+        return r.copy(results = r.results.mapIndexed { i, v -> v.copy(check = codes[i] ?: v.check) })
+    }
+
     /** Gemini's lab JSON (LAB_SCHEMA). The high/low flag comes from the printed range; the report's own H/L mark is
      *  used only for a row with no printed range, so a flag is never taken on the model's word alone. */
     fun geminiLab(o: JsonObject): LabReading {
         if (o.bool("is_lab_report") == false) return LabReading()
         val rows = o.objects("tests").ifEmpty { o.objects("results") }
-        return Readings.normalise(LabReading(
+        return checkLab(Readings.normalise(LabReading(
             lab = o.s("lab"), date = o.s("report_date").ifBlank { o.s("date") },
             results = rows.mapNotNull { r ->
                 val name = r.s("name").ifBlank { r.s("test") }.replace(Regex("""\s+"""), " ").trim(' ', ':', '-', '|')
@@ -107,7 +129,7 @@ object DocumentParsing {
                 LabValue(name, value, r.s("unit"), refText = range,
                     flag = r.s("flag").uppercase().takeIf { range.isBlank() && (it == "H" || it == "L") })
             },
-        ))
+        )))
     }
 
     // services/api/app/vision/gemini_xray.py: calibrated on labelled films. Without the server's chest screening
@@ -145,7 +167,11 @@ object DocumentParsing {
         medicines = o.objects("medications").map { m ->
             val timing = (m["timing"] as? JsonPrimitive)?.content ?: (m["timing"] as? JsonObject)?.s("text").orEmpty()
             RxMedicine(m.s("name"), m.s("strength"), m.s("form"), m.s("frequency_raw").ifBlank { m.s("raw") }, timing.takeIf { it != "null" }.orEmpty(),
-                (m["duration_days"] as? JsonPrimitive)?.intOrNull, m.s("instructions"), (m["needs_review"] as? JsonPrimitive)?.booleanOrNull ?: false)
+                (m["duration_days"] as? JsonPrimitive)?.intOrNull, m.s("instructions"), (m["needs_review"] as? JsonPrimitive)?.booleanOrNull ?: false,
+                matchBand = m.s("match_band"),
+                matchedName = m.s("product_id").takeIf { it.isNotBlank() }?.let { pid ->
+                    m.objects("candidates").firstOrNull { it.s("id") == pid }?.s("name") }.orEmpty(),
+                choices = if (m.s("match_band") == "confirm") m.objects("candidates").map { it.s("name") }.filter { it.isNotBlank() } else emptyList())
         }.filter { it.name.isNotBlank() },
         diagnosis = o.strings("diagnosis"), tests = o.strings("tests"), advice = o.strings("advice"),
         alerts = o.objects("alerts").map { it.s("text") }.filter { it.isNotBlank() },
@@ -154,7 +180,8 @@ object DocumentParsing {
     /** The server's `POST /reports/parse`. */
     fun serverLab(o: JsonObject) = Readings.normalise(LabReading(results = o.objects("results").map { r ->
         LabValue(r.s("display").ifBlank { r.s("test_name") }, r.s("value_text").ifBlank { r.s("value") }, r.s("unit"),
-            r["ref_low"].num(), r["ref_high"].num(), flag = r.s("flag").uppercase().takeIf { it == "H" || it == "L" })
+            r["ref_low"].num(), r["ref_high"].num(), flag = r.s("flag").uppercase().takeIf { it == "H" || it == "L" },
+            check = r.s("check"))
     }))
 
     /** The server's `POST /images/analyze` (its findings are already filtered, with the chest screening model's say). */
@@ -171,7 +198,12 @@ object DocumentParsing {
 
 /** Gemini reads the photo on the phone's route (Firebase AI Logic, App Check protected), with the same prompts and
  *  schemas the server uses, at temperature 0 so the same page reads the same way twice. */
-class FirebaseDocumentReader(private val context: Context, private val modelName: String) : DocumentReader {
+class FirebaseDocumentReader(
+    private val context: Context,
+    private val modelName: String,
+    /** The medicine catalogue for checking read names (null when none is on the phone yet). */
+    private val catalogue: (suspend () -> MedicineMatcher.Index?)? = null,
+) : DocumentReader {
     private val str get() = Schema.string()
     private val strings get() = Schema.array(Schema.string())
 
@@ -182,7 +214,8 @@ class FirebaseDocumentReader(private val context: Context, private val modelName
             "medicines" to Schema.array(Schema.obj(mapOf(
                 "as_written" to str, "name" to str, "form" to str, "strength" to str, "frequency" to str, "timing" to str,
                 "duration" to str, "legibility" to Schema.enumeration(listOf("clear", "partly", "unclear")),
-            ), optionalProperties = listOf("form", "strength", "frequency", "timing", "duration"))),
+                "other_readings" to strings,
+            ), optionalProperties = listOf("form", "strength", "frequency", "timing", "duration", "other_readings"))),
             "tests" to strings, "advice" to strings, "follow_up" to str,
         ), optionalProperties = listOf("doctor_name", "clinic", "date", "diagnosis", "tests", "advice", "follow_up"))
     }
@@ -241,7 +274,8 @@ class FirebaseDocumentReader(private val context: Context, private val modelName
         return ReadOutcome.Ok(when (kind) {
             "lab" -> HealthRecord("lab", "gemini", lab = DocumentParsing.geminiLab(o))
             "xray" -> HealthRecord("xray", "gemini", image = DocumentParsing.geminiImage(o))
-            else -> HealthRecord("prescription", "gemini", prescription = DocumentParsing.geminiPrescription(o))
+            else -> HealthRecord("prescription", "gemini", prescription = DocumentParsing.matchMedicines(
+                DocumentParsing.geminiPrescription(o), runCatching { catalogue?.invoke() }.getOrNull()))
         })
     }
 
@@ -268,6 +302,8 @@ For each one, copy as written:
 - timing: e.g. "after food", "before breakfast", "at night" ("" if not written)
 - duration: e.g. "5 days", "1 month", "x 10d" ("" if not written)
 - legibility: clear, partly (some letters guessed) or unclear (the name itself is uncertain)
+- other_readings: when legibility is partly or unclear, up to 2 other ways the name could be read, most likely
+  first, spelled as letters you see (do not invent a medicine to fit); [] when the name is clear
 tests: tests or investigations advised. diagnosis: the diagnosis or complaint if written.
 advice: non-medicine instructions. follow_up: when to come back, as written.
 doctor_name, clinic, date: as printed or written ("" if absent).

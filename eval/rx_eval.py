@@ -12,7 +12,14 @@ Metrics (per medicine line, labels marked `uncertain` are excluded from recall):
   frequency_acc    — among matched medicines with a parseable labelled frequency, doses/day agree
   duration_acc     — among matched medicines with a labelled duration, days agree
   latency          — seconds per page (model load excluded only for the first page)
+  wrong_link       — share of predicted medicines linked to a catalogue product without asking (accept band) where
+                     the product is not the labelled medicine, or the line matches no labelled medicine at all
+  bands            — how many predicted lines were accepted / offered as choices / unknown
 Writes reports/<timestamp>_<model>.json and .md next to the dataset.
+
+Re-scoring the matcher without calling the model again (no API spend):
+    python ../../eval/rx_eval.py DATASET --save-raw          # once: keeps each page's reading in DATASET/raw/
+    python ../../eval/rx_eval.py DATASET --replay            # later: re-matches the saved readings only
 """
 from __future__ import annotations
 
@@ -32,7 +39,7 @@ from rapidfuzz import fuzz  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import SessionLocal, init_db  # noqa: E402
 from app.ocr.abbreviations import parse_duration_days, parse_frequency  # noqa: E402
-from app.ocr.pipeline import parse_prescription  # noqa: E402
+from app.ocr.pipeline import parse_prescription, resolve_medicine  # noqa: E402
 
 _PREFIX = re.compile(r"(?i)^\s*(tab|tabs|tablet|cap|caps|capsule|syp|syr|syrup|inj|injection|susp|suspension|"
                      r"sachet|oint|ointment|drops?|gel|t|c)\b\.?\s*")
@@ -72,7 +79,19 @@ def match(labels: list[dict], preds: list[dict], threshold: float) -> list[tuple
     return out
 
 
-async def run(dataset: Path, labels_file: str, limit: int | None, threshold: float, model: str | None) -> dict:
+async def replay_page(db, saved: dict) -> dict:
+    """A saved reading, matched to the catalogue again with today's matcher (the reading itself is not redone)."""
+    meds = []
+    for m in saved.get("medications", []):
+        r = await resolve_medicine(db, m.get("name") or "", m.get("strength") or "", m.get("form") or "",
+                                   m.get("other_readings") or [])
+        review = r["match_band"] != "accept" or m.get("legibility") in ("partly", "unclear")
+        meds.append({**m, **r, "needs_review": review})
+    return {**saved, "medications": meds}
+
+
+async def run(dataset: Path, labels_file: str, limit: int | None, threshold: float, model: str | None,
+              save_raw: bool = False, replay: bool = False) -> dict:
     if model:
         s = get_settings()
         s.rx_vlm_model = model
@@ -83,16 +102,27 @@ async def run(dataset: Path, labels_file: str, limit: int | None, threshold: flo
     async def progress(_: str) -> None:
         return None
 
+    raw_dir = dataset / "raw"
+    if save_raw:
+        raw_dir.mkdir(exist_ok=True)
     results, tot = [], {"label_certain": 0, "found": 0, "pred": 0, "pred_ok": 0, "freq_n": 0, "freq_ok": 0,
-                        "dur_n": 0, "dur_ok": 0, "latency": [], "errors": 0}
+                        "dur_n": 0, "dur_ok": 0, "latency": [], "errors": 0, "linked": 0, "link_wrong": 0,
+                        "band_accept": 0, "band_confirm": 0, "band_unknown": 0}
     for k, page in enumerate(pages, 1):
         img = dataset / "images" / page["file"]
         data = img.read_bytes()
         t0 = time.perf_counter()
         try:
             async with SessionLocal() as db:
-                parsed = await parse_prescription(db, data, "image/jpeg", progress=progress, allergies=[],
-                                                  current_generics=[])
+                if replay:
+                    saved = json.loads((raw_dir / f"{Path(page['file']).stem}.json").read_text(encoding="utf-8"))
+                    parsed = await replay_page(db, saved)
+                else:
+                    parsed = await parse_prescription(db, data, "image/jpeg", progress=progress, allergies=[],
+                                                      current_generics=[])
+            if save_raw and not replay:
+                (raw_dir / f"{Path(page['file']).stem}.json").write_text(
+                    json.dumps(parsed, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
             err = None
         except Exception as e:  # noqa: BLE001 — record and continue
             parsed, err = {"medications": [], "vlm_model": None}, f"{type(e).__name__}: {e}"
@@ -110,6 +140,16 @@ async def run(dataset: Path, labels_file: str, limit: int | None, threshold: flo
         tot["found"] += len(found)
         tot["pred"] += len(preds)
         tot["pred_ok"] += len(pairs)
+        paired = {j: i for i, j, _ in pairs}
+        for j, p in enumerate(preds):
+            tot[f"band_{p.get('match_band') or 'unknown'}"] = tot.get(f"band_{p.get('match_band') or 'unknown'}", 0) + 1
+            if not p.get("product_id"):
+                continue
+            tot["linked"] += 1
+            linked = next((c.get("name") for c in p.get("candidates") or [] if c.get("id") == p["product_id"]), "")
+            # linked to something that is not what the doctor wrote, or to a line that is not on the page at all
+            if j not in paired or similarity(labs[paired[j]]["name"], linked) < threshold:
+                tot["link_wrong"] += 1
         rows = []
         for i, j, s in pairs:
             lab, p = labs[i], preds[j]
@@ -147,6 +187,9 @@ async def run(dataset: Path, labels_file: str, limit: int | None, threshold: flo
         "name_precision_pct": pct(tot["pred_ok"], tot["pred"]),
         "frequency_acc_pct": pct(tot["freq_ok"], tot["freq_n"]),
         "duration_acc_pct": pct(tot["dur_ok"], tot["dur_n"]),
+        "wrong_link_pct_of_predicted": pct(tot["link_wrong"], tot["pred"]),
+        "bands": {b: tot.get(f"band_{b}", 0) for b in ("accept", "confirm", "unknown")},
+        "replay": replay,
         "counts": {k: v for k, v in tot.items() if k != "latency"},
         "latency_s": {"median": round(lat[len(lat) // 2], 1) if lat else None,
                       "max": round(lat[-1], 1) if lat else None},
@@ -159,7 +202,7 @@ def write_report(dataset: Path, report: dict) -> Path:
     out = dataset / "reports"
     out.mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    model = re.sub(r"[^a-zA-Z0-9.]+", "-", report["summary"]["model"])
+    model = re.sub(r"[^a-zA-Z0-9.]+", "-", report["summary"]["model"]) + ("_replay" if report["summary"].get("replay") else "")
     base = out / f"{stamp}_{model}"
     Path(f"{base}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     s = report["summary"]
@@ -172,6 +215,8 @@ def write_report(dataset: Path, report: dict) -> Path:
              f"| Frequency accuracy (matched) | {s['frequency_acc_pct']}% ({s['counts']['freq_ok']}/{s['counts']['freq_n']}) |",
              f"| Duration accuracy (matched) | {s['duration_acc_pct']}% ({s['counts']['dur_ok']}/{s['counts']['dur_n']}) |",
              f"| Latency per page (median / max) | {s['latency_s']['median']} s / {s['latency_s']['max']} s |",
+             f"| Linked without asking, but wrong | {s['wrong_link_pct_of_predicted']}% ({s['counts']['link_wrong']}/{s['counts']['pred']}) |",
+             f"| Bands (accept / confirm / unknown) | {s['bands']['accept']} / {s['bands']['confirm']} / {s['bands']['unknown']} |",
              "", "## Per page", ""]
     for p in report["pages"]:
         lines.append(f"**{p['file']}** ({p['style']}, {p['seconds']} s){' — ERROR ' + p['error'] if p['error'] else ''}")
@@ -193,8 +238,10 @@ def main() -> None:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--threshold", type=float, default=80.0)
     ap.add_argument("--model", help="override RX_VLM_MODEL, e.g. qwen2.5vl:3b or medgemma:4b")
+    ap.add_argument("--save-raw", action="store_true", help="keep each page's reading in DATASET/raw/ for --replay")
+    ap.add_argument("--replay", action="store_true", help="re-match the readings saved by --save-raw; no model calls")
     a = ap.parse_args()
-    report = asyncio.run(run(a.dataset, a.labels, a.limit, a.threshold, a.model))
+    report = asyncio.run(run(a.dataset, a.labels, a.limit, a.threshold, a.model, a.save_raw, a.replay))
     base = write_report(a.dataset, report)
     print(json.dumps(report["summary"], indent=2))
     print(f"Report: {base}.md")

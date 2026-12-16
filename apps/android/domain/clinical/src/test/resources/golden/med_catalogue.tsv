@@ -1,0 +1,209 @@
+# Test catalogue for the medicine matcher (Python and Kotlin golden tests, eval/med_match_eval.py --catalogue fixture).
+# Hand-written: common Jan Aushadhi-style generics and well-known Indian brands. NOT a source of truth for compositions;
+# the app's real catalogue is the Jan Aushadhi list (and later SNOMED CT India Drug Extension) in the database.
+# id	name	composition (generic:mg|...; IU for vitamin D, mcg converted to mg)	form	source
+ja-001	Paracetamol Tablets IP 500 mg	paracetamol:500	TAB	janaushadhi
+ja-002	Paracetamol Tablets IP 650 mg	paracetamol:650	TAB	janaushadhi
+ja-003	Paracetamol Oral Suspension IP 125 mg/5 ml	paracetamol:125	SUSP	janaushadhi
+ja-004	Pantoprazole Gastro-resistant Tablets IP 40 mg	pantoprazole:40	TAB	janaushadhi
+ja-005	Pantoprazole 40 mg and Domperidone 30 mg SR Capsules	pantoprazole:40|domperidone:30	CAP	janaushadhi
+ja-006	Amlodipine Tablets IP 5 mg	amlodipine:5	TAB	janaushadhi
+ja-007	Amlodipine Tablets IP 10 mg	amlodipine:10	TAB	janaushadhi
+ja-008	Telmisartan Tablets IP 20 mg	telmisartan:20	TAB	janaushadhi
+ja-009	Telmisartan Tablets IP 40 mg	telmisartan:40	TAB	janaushadhi
+ja-010	Telmisartan Tablets IP 80 mg	telmisartan:80	TAB	janaushadhi
+ja-011	Atorvastatin Tablets IP 10 mg	atorvastatin:10	TAB	janaushadhi
+ja-012	Atorvastatin Tablets IP 20 mg	atorvastatin:20	TAB	janaushadhi
+ja-013	Atorvastatin Tablets IP 40 mg	atorvastatin:40	TAB	janaushadhi
+ja-014	Cetirizine Tablets IP 10 mg	cetirizine:10	TAB	janaushadhi
+ja-015	Levocetirizine Tablets IP 5 mg	levocetirizine:5	TAB	janaushadhi
+ja-016	Montelukast 10 mg and Levocetirizine 5 mg Tablets	montelukast:10|levocetirizine:5	TAB	janaushadhi
+ja-017	Azithromycin Tablets IP 250 mg	azithromycin:250	TAB	janaushadhi
+ja-018	Azithromycin Tablets IP 500 mg	azithromycin:500	TAB	janaushadhi
+ja-019	Amoxycillin Capsules IP 250 mg	amoxicillin:250	CAP	janaushadhi
+ja-020	Amoxycillin Capsules IP 500 mg	amoxicillin:500	CAP	janaushadhi
+ja-021	Amoxycillin and Potassium Clavulanate Tablets IP 500 mg/125 mg	amoxicillin:500|clavulanic acid:125	TAB	janaushadhi
+ja-022	Cefixime Tablets IP 200 mg	cefixime:200	TAB	janaushadhi
+ja-023	Ciprofloxacin Tablets IP 500 mg	ciprofloxacin:500	TAB	janaushadhi
+ja-024	Metronidazole Tablets IP 400 mg	metronidazole:400	TAB	janaushadhi
+ja-025	Omeprazole Gastro-resistant Capsules IP 20 mg	omeprazole:20	CAP	janaushadhi
+ja-026	Rabeprazole Gastro-resistant Tablets IP 20 mg	rabeprazole:20	TAB	janaushadhi
+ja-027	Ondansetron Tablets IP 4 mg	ondansetron:4	TAB	janaushadhi
+ja-028	Domperidone Tablets IP 10 mg	domperidone:10	TAB	janaushadhi
+ja-029	Ibuprofen Tablets IP 400 mg	ibuprofen:400	TAB	janaushadhi
+ja-030	Ibuprofen 400 mg and Paracetamol 325 mg Tablets IP	ibuprofen:400|paracetamol:325	TAB	janaushadhi
+ja-031	Aceclofenac 100 mg and Paracetamol 325 mg Tablets	aceclofenac:100|paracetamol:325	TAB	janaushadhi
+ja-032	Diclofenac Sodium Gastro-resistant Tablets IP 50 mg	diclofenac:50	TAB	janaushadhi
+ja-033	Glimepiride Tablets IP 1 mg	glimepiride:1	TAB	janaushadhi
+ja-034	Glimepiride Tablets IP 2 mg	glimepiride:2	TAB	janaushadhi
+ja-035	Metformin Hydrochloride Tablets IP 500 mg	metformin:500	TAB	janaushadhi
+ja-036	Metformin Hydrochloride Tablets IP 1000 mg	metformin:1000	TAB	janaushadhi
+ja-037	Metformin Hydrochloride Sustained Release Tablets IP 500 mg	metformin:500	TAB	janaushadhi
+ja-038	Cholecalciferol Capsules 60000 IU	cholecalciferol:60000	CAP	janaushadhi
+ja-039	Calcium Carbonate 500 mg and Vitamin D3 250 IU Tablets	calcium carbonate:500|cholecalciferol:250	TAB	janaushadhi
+ja-040	Folic Acid Tablets IP 5 mg	folic acid:5	TAB	janaushadhi
+ja-041	Thyroxine Sodium Tablets IP 25 mcg	levothyroxine:0.025	TAB	janaushadhi
+ja-042	Thyroxine Sodium Tablets IP 50 mcg	levothyroxine:0.05	TAB	janaushadhi
+ja-043	Thyroxine Sodium Tablets IP 100 mcg	levothyroxine:0.1	TAB	janaushadhi
+ja-044	Aspirin Gastro-resistant Tablets IP 75 mg	aspirin:75	TAB	janaushadhi
+ja-045	Clopidogrel Tablets IP 75 mg	clopidogrel:75	TAB	janaushadhi
+ja-046	Losartan Potassium Tablets IP 50 mg	losartan:50	TAB	janaushadhi
+ja-047	Metoprolol Succinate Extended Release Tablets IP 25 mg	metoprolol:25	TAB	janaushadhi
+ja-048	Metoprolol Succinate Extended Release Tablets IP 50 mg	metoprolol:50	TAB	janaushadhi
+ja-049	Prednisolone Tablets IP 5 mg	prednisolone:5	TAB	janaushadhi
+ja-050	Prednisolone Tablets IP 10 mg	prednisolone:10	TAB	janaushadhi
+ja-051	Fluconazole Tablets IP 150 mg	fluconazole:150	TAB	janaushadhi
+ja-052	Albendazole Tablets IP 400 mg	albendazole:400	TAB	janaushadhi
+ja-053	Ranitidine Tablets IP 150 mg	ranitidine:150	TAB	janaushadhi
+ja-054	Dicyclomine Hydrochloride Tablets IP 10 mg	dicyclomine:10	TAB	janaushadhi
+ja-055	Salbutamol Tablets IP 4 mg	salbutamol:4	TAB	janaushadhi
+ja-056	Rosuvastatin Tablets IP 10 mg	rosuvastatin:10	TAB	janaushadhi
+ja-057	Pregabalin Capsules IP 75 mg	pregabalin:75	CAP	janaushadhi
+ja-058	Escitalopram Tablets IP 10 mg	escitalopram:10	TAB	janaushadhi
+ja-059	Ofloxacin Tablets IP 200 mg	ofloxacin:200	TAB	janaushadhi
+ja-060	Levofloxacin Tablets IP 500 mg	levofloxacin:500	TAB	janaushadhi
+ja-061	Doxycycline Capsules IP 100 mg	doxycycline:100	CAP	janaushadhi
+ja-062	Furosemide Tablets IP 40 mg	furosemide:40	TAB	janaushadhi
+ja-063	Spironolactone Tablets IP 25 mg	spironolactone:25	TAB	janaushadhi
+ja-064	Ivermectin Tablets 12 mg	ivermectin:12	TAB	janaushadhi
+ja-065	Cefuroxime Axetil Tablets IP 500 mg	cefuroxime:500	TAB	janaushadhi
+ja-066	Clotrimazole Cream IP 1% w/w	clotrimazole:1	CREAM	janaushadhi
+ja-067	Lactulose Solution 10 g/15 ml	lactulose:10000	SOL	janaushadhi
+ja-068	Drotaverine Hydrochloride Tablets 40 mg	drotaverine:40	TAB	janaushadhi
+ja-069	Mefenamic Acid 250 mg and Dicyclomine 10 mg Tablets	mefenamic acid:250|dicyclomine:10	TAB	janaushadhi
+ja-070	Ambroxol 30 mg Levosalbutamol 1 mg and Guaiphenesin 50 mg Syrup	ambroxol:30|levosalbutamol:1|guaifenesin:50	SYP	janaushadhi
+br-001	Dolo 650	paracetamol:650	TAB	brand_csv
+br-002	Calpol 500	paracetamol:500	TAB	brand_csv
+br-003	Calpol 650	paracetamol:650	TAB	brand_csv
+br-004	Crocin Advance 500	paracetamol:500	TAB	brand_csv
+br-005	Pan 40	pantoprazole:40	TAB	brand_csv
+br-006	Pan D	pantoprazole:40|domperidone:30	CAP	brand_csv
+br-007	Pan DSR	pantoprazole:40|domperidone:30	CAP	brand_csv
+br-008	Pantocid 40	pantoprazole:40	TAB	brand_csv
+br-009	Pantocid DSR	pantoprazole:40|domperidone:30	CAP	brand_csv
+br-010	Omez 20	omeprazole:20	CAP	brand_csv
+br-011	Omez D	omeprazole:20|domperidone:10	CAP	brand_csv
+br-012	Razo 20	rabeprazole:20	TAB	brand_csv
+br-013	Razo D	rabeprazole:20|domperidone:30	CAP	brand_csv
+br-014	Rablet 20	rabeprazole:20	TAB	brand_csv
+br-015	Rantac 150	ranitidine:150	TAB	brand_csv
+br-016	Augmentin 625 Duo	amoxicillin:500|clavulanic acid:125	TAB	brand_csv
+br-017	Augmentin 375	amoxicillin:250|clavulanic acid:125	TAB	brand_csv
+br-018	Moxikind CV 625	amoxicillin:500|clavulanic acid:125	TAB	brand_csv
+br-019	Mox 500	amoxicillin:500	CAP	brand_csv
+br-020	Novamox 500	amoxicillin:500	CAP	brand_csv
+br-021	Azithral 500	azithromycin:500	TAB	brand_csv
+br-022	Azithral 250	azithromycin:250	TAB	brand_csv
+br-023	Azee 500	azithromycin:500	TAB	brand_csv
+br-024	Zifi 200	cefixime:200	TAB	brand_csv
+br-025	Taxim O 200	cefixime:200	TAB	brand_csv
+br-026	Ceftum 500	cefuroxime:500	TAB	brand_csv
+br-027	Ciplox 500	ciprofloxacin:500	TAB	brand_csv
+br-028	Oflox 200	ofloxacin:200	TAB	brand_csv
+br-029	Metrogyl 400	metronidazole:400	TAB	brand_csv
+br-030	Flagyl 400	metronidazole:400	TAB	brand_csv
+br-031	Allegra 120	fexofenadine:120	TAB	brand_csv
+br-032	Allegra 180	fexofenadine:180	TAB	brand_csv
+br-033	Cetzine 10	cetirizine:10	TAB	brand_csv
+br-034	Levocet 5	levocetirizine:5	TAB	brand_csv
+br-035	Montair LC	montelukast:10|levocetirizine:5	TAB	brand_csv
+br-036	Montek LC	montelukast:10|levocetirizine:5	TAB	brand_csv
+br-037	Ascoril LS Syrup	ambroxol:30|levosalbutamol:1|guaifenesin:50	SYP	brand_csv
+br-038	Telma 40	telmisartan:40	TAB	brand_csv
+br-039	Telma 80	telmisartan:80	TAB	brand_csv
+br-040	Telma H	telmisartan:40|hydrochlorothiazide:12.5	TAB	brand_csv
+br-041	Telma AM	telmisartan:40|amlodipine:5	TAB	brand_csv
+br-042	Amlong 5	amlodipine:5	TAB	brand_csv
+br-043	Amlokind 5	amlodipine:5	TAB	brand_csv
+br-044	Stamlo 5	amlodipine:5	TAB	brand_csv
+br-045	Glycomet 500	metformin:500	TAB	brand_csv
+br-046	Glycomet SR 500	metformin:500	TAB	brand_csv
+br-047	Glycomet GP 1	metformin:500|glimepiride:1	TAB	brand_csv
+br-048	Glycomet GP 2	metformin:500|glimepiride:2	TAB	brand_csv
+br-049	Janumet 50/500	sitagliptin:50|metformin:500	TAB	brand_csv
+br-050	Amaryl 1	glimepiride:1	TAB	brand_csv
+br-051	Amaryl 2	glimepiride:2	TAB	brand_csv
+br-052	Ecosprin 75	aspirin:75	TAB	brand_csv
+br-053	Ecosprin AV 75	aspirin:75|atorvastatin:10	CAP	brand_csv
+br-054	Atorva 10	atorvastatin:10	TAB	brand_csv
+br-055	Atorva 20	atorvastatin:20	TAB	brand_csv
+br-056	Rosuvas 10	rosuvastatin:10	TAB	brand_csv
+br-057	Clopilet 75	clopidogrel:75	TAB	brand_csv
+br-058	Thyronorm 25 mcg	levothyroxine:0.025	TAB	brand_csv
+br-059	Thyronorm 50 mcg	levothyroxine:0.05	TAB	brand_csv
+br-060	Eltroxin 50 mcg	levothyroxine:0.05	TAB	brand_csv
+br-061	Shelcal 500	calcium carbonate:500|cholecalciferol:250	TAB	brand_csv
+br-062	Uprise D3 60K	cholecalciferol:60000	CAP	brand_csv
+br-063	Calcirol Sachet	cholecalciferol:60000	SACHET	brand_csv
+br-064	Becosules	vitamin b complex	CAP	brand_csv
+br-065	Neurobion Forte	vitamin b complex	TAB	brand_csv
+br-066	Limcee 500	ascorbic acid:500	TAB	brand_csv
+br-067	Zincovit	multivitamin	TAB	brand_csv
+br-068	Folvite 5	folic acid:5	TAB	brand_csv
+br-069	Ondem 4	ondansetron:4	TAB	brand_csv
+br-070	Emeset 4	ondansetron:4	TAB	brand_csv
+br-071	Domstal 10	domperidone:10	TAB	brand_csv
+br-072	Meftal Spas	mefenamic acid:250|dicyclomine:10	TAB	brand_csv
+br-073	Cyclopam	dicyclomine:20|paracetamol:500	TAB	brand_csv
+br-074	Drotin 40	drotaverine:40	TAB	brand_csv
+br-075	Brufen 400	ibuprofen:400	TAB	brand_csv
+br-076	Combiflam	ibuprofen:400|paracetamol:325	TAB	brand_csv
+br-077	Zerodol P	aceclofenac:100|paracetamol:325	TAB	brand_csv
+br-078	Zerodol SP	aceclofenac:100|paracetamol:325|serratiopeptidase:15	TAB	brand_csv
+br-079	Hifenac P	aceclofenac:100|paracetamol:325	TAB	brand_csv
+br-080	Voveran 50	diclofenac:50	TAB	brand_csv
+br-081	Voveran SR 100	diclofenac:100	TAB	brand_csv
+br-082	Ultracet	tramadol:37.5|paracetamol:325	TAB	brand_csv
+br-083	Asthalin 4	salbutamol:4	TAB	brand_csv
+br-084	Asthalin Inhaler	salbutamol:0.1	INHALER	brand_csv
+br-085	Budecort 200 Inhaler	budesonide:0.2	INHALER	brand_csv
+br-086	Foracort 200 Inhaler	formoterol:0.006|budesonide:0.2	INHALER	brand_csv
+br-087	Duolin Respules	levosalbutamol:1.25|ipratropium:0.5	RESPULE	brand_csv
+br-088	Sporlac	lactic acid bacillus	TAB	brand_csv
+br-089	Duphalac Syrup	lactulose:10000	SYP	brand_csv
+br-090	Cremaffin Syrup	liquid paraffin|milk of magnesia	SYP	brand_csv
+br-091	Digene Gel	antacid	SYP	brand_csv
+br-092	Sucrafil O Gel	sucralfate:1000|oxetacaine:20	SUSP	brand_csv
+br-093	Liv 52	herbal	TAB	brand_csv
+br-094	Ivecop 12	ivermectin:12	TAB	brand_csv
+br-095	Zentel 400	albendazole:400	TAB	brand_csv
+br-096	Forcan 150	fluconazole:150	TAB	brand_csv
+br-097	Candid Cream	clotrimazole:1	CREAM	brand_csv
+br-098	Soframycin Cream	framycetin:1	CREAM	brand_csv
+br-099	Betnovate C Cream	betamethasone:0.1|clioquinol:3	CREAM	brand_csv
+br-100	T Bact Ointment	mupirocin:2	OINT	brand_csv
+br-101	Wysolone 10	prednisolone:10	TAB	brand_csv
+br-102	Wysolone 20	prednisolone:20	TAB	brand_csv
+br-103	Dexona 0.5	dexamethasone:0.5	TAB	brand_csv
+br-104	Medrol 8	methylprednisolone:8	TAB	brand_csv
+br-105	Medrol 16	methylprednisolone:16	TAB	brand_csv
+br-106	Losar 50	losartan:50	TAB	brand_csv
+br-107	Losar H	losartan:50|hydrochlorothiazide:12.5	TAB	brand_csv
+br-108	Met XL 25	metoprolol:25	TAB	brand_csv
+br-109	Met XL 50	metoprolol:50	TAB	brand_csv
+br-110	Metolar 25	metoprolol:25	TAB	brand_csv
+br-111	Aten 50	atenolol:50	TAB	brand_csv
+br-112	Nebicard 5	nebivolol:5	TAB	brand_csv
+br-113	Lasix 40	furosemide:40	TAB	brand_csv
+br-114	Aldactone 25	spironolactone:25	TAB	brand_csv
+br-115	Dytor 10	torsemide:10	TAB	brand_csv
+br-116	Pregalin 75	pregabalin:75	CAP	brand_csv
+br-117	Pregalin M 75	pregabalin:75|methylcobalamin:0.75	CAP	brand_csv
+br-118	Gabapin 300	gabapentin:300	TAB	brand_csv
+br-119	Tryptomer 10	amitriptyline:10	TAB	brand_csv
+br-120	Nexito 10	escitalopram:10	TAB	brand_csv
+br-121	Stalopam 10	escitalopram:10	TAB	brand_csv
+br-122	Daxid 50	sertraline:50	TAB	brand_csv
+br-123	Rivotril 0.5	clonazepam:0.5	TAB	brand_csv
+br-124	Alprax 0.25	alprazolam:0.25	TAB	brand_csv
+br-125	Stugeron 25	cinnarizine:25	TAB	brand_csv
+br-126	Vertin 16	betahistine:16	TAB	brand_csv
+br-127	Levipil 500	levetiracetam:500	TAB	brand_csv
+br-128	Valparin 200	sodium valproate:200	TAB	brand_csv
+br-129	Eptoin 100	phenytoin:100	TAB	brand_csv
+br-130	Urimax 0.4	tamsulosin:0.4	CAP	brand_csv
+br-131	Doxy 1 L DR Forte	doxycycline:100|lactic acid bacillus	CAP	brand_csv
+br-132	Levoflox 500	levofloxacin:500	TAB	brand_csv
+br-133	Deriphyllin Retard 150	etofylline:115|theophylline:35	TAB	brand_csv
+br-134	Galvus Met 50/500	vildagliptin:50|metformin:500	TAB	brand_csv
+br-135	Electral Powder	oral rehydration salts	POWDER	brand_csv
