@@ -10,6 +10,7 @@ import { PrefsProvider, usePrefs } from "@/lib/prefs";
 import { EmergencyProvider, SOSButton } from "./Emergency";
 import { ProfileBanner } from "./Family";
 import { LanguageButton } from "./LanguagePicker";
+import { AccountButton, AccountSheet } from "./Account";
 import { LiveTalkProvider } from "./LiveTalkProvider";
 import { VoiceLoopProvider } from "./VoiceLoop";
 import { DoseNotifier } from "./DoseNotifier";
@@ -46,7 +47,9 @@ function Inner({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [localOnly, setLocalOnly] = useState(true);
   const isWelcome = path.startsWith("/welcome");
-  const isAsk = path === "/ask" || path.startsWith("/ask/");
+  // /landing is the public marketing page: no app shell, tab bar, splash or backend loader, and no onboarding redirect
+  const isLanding = path === "/landing" || path.startsWith("/landing/");
+  const isAsk = path === "/ask" || path.startsWith("/ask/") || path === "/consult";
   // Health is a records workspace (section nav + library + preview): it gets the room a big screen has
   const pageMax = path === "/health" ? "max-w-[1200px] desk:max-w-[1600px]" : "max-w-[1200px]";
   const { prefs } = usePrefs();
@@ -106,13 +109,13 @@ function Inner({ children }: { children: ReactNode }) {
   }, [path, router]);
 
   useEffect(() => {
-    if (!wake.ready) return;
+    if (!wake.ready || isLanding) return;
     (async () => {
       try {
         await ensureSession();
         const c = await api<{ active: string[] }>("/consents");
         const needsOnboarding = !c.active.includes("core_service");
-        if (needsOnboarding && !isWelcome) { router.replace("/welcome"); return; }
+        if (needsOnboarding && !isWelcome && !isLanding) { router.replace("/landing"); return; }
         setReady(true);
         api<any>("/me/settings").then((s) => setLocalOnly(s.server_ai !== "gemini" && (s.offline_mode || !c.active.includes("cloud_llm_deidentified")))).catch(() => {});
       } catch (e: any) {
@@ -123,11 +126,14 @@ function Inner({ children }: { children: ReactNode }) {
   }, [isWelcome, wake.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!chosen && !isWelcome) router.replace("/welcome");
+    // New visitors (no language chosen yet) see the landing page first; returning users go straight to the app
+    if (!chosen && !isWelcome && !isLanding) router.replace("/landing");
   }, [chosen, isWelcome, router]);
 
   // Links navigate natively and the new page appears at once. Clicks used to be wrapped in a View Transition
   // that froze the old page until the new route rendered (up to 1.5 s) and then cross-faded for 300 ms.
+
+  if (isLanding) return <>{children}</>;
 
   if (isWelcome) return (
     <>
@@ -136,6 +142,7 @@ function Inner({ children }: { children: ReactNode }) {
       <LogoSplash />
       <BackendGate />
       <PdfPreviewHost />
+      <AccountSheet />
     </>
   );
 
@@ -176,6 +183,7 @@ function Inner({ children }: { children: ReactNode }) {
             </Link>
             <div id="stage-top-slot" className="stage-top-slot" />
             {path !== "/" && <span className="stage-lang"><LanguageButton /></span>}
+            <span className="stage-account"><AccountButton /></span>
             <span className="sos-compact lg:hidden"><SOSButton compact /></span>
           </div>
           <ProfileBanner />
@@ -205,6 +213,7 @@ function Inner({ children }: { children: ReactNode }) {
       <LogoSplash />
       <BackendGate />
       <PdfPreviewHost />
+      <AccountSheet />
       <DoseNotifier />
       <ServiceAlert />
     </div>

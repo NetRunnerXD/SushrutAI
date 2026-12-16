@@ -9,7 +9,7 @@ import "./globals.css";
 import { Shell } from "@/components/Shell";
 import { PREFS_BOOT } from "@/lib/prefs-boot";
 
-const SPLASH_BOOT = `(function(){try{var s=document.getElementById("sushrut-splash");if(!s)return;if(sessionStorage.getItem("sushrut.splash")==="1"||/(?:^|[?&])shot=/.test(location.search))s.remove();else s.removeAttribute("hidden");}catch(e){}})();`;
+const SPLASH_BOOT = `(function(){try{var s=document.getElementById("sushrut-splash");if(!s)return;if(sessionStorage.getItem("sushrut.splash")==="1"||/(?:^|[?&])shot=/.test(location.search)||location.pathname.indexOf("/landing")===0)s.remove();else s.removeAttribute("hidden");}catch(e){}})();`;
 
 // The splash is painted by the server HTML and then shown, animated and removed by plain DOM code (the boot
 // script above and LogoSplash). React must not own it: when React rendered this element itself, the boot script's

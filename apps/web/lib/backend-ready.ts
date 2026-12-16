@@ -114,6 +114,8 @@ function backoff(tryNo: number) {
 }
 
 async function warmUp() {
+  // The landing page only wakes the server (the /healthz polling above); visitors get no guest session until they open the app
+  if (location.pathname.startsWith("/landing")) return;
   try { await ensureSession(); } catch { /* health is up; the shell can surface auth errors */ }
 }
 
