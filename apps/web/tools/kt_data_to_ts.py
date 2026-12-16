@@ -143,7 +143,7 @@ def ts(v, ind: int = 1) -> str:
 
 
 TYPE_MAP = [
-    (r"\bList<", "Array<"), (r"\bSet<", "Set<"), (r"\bMap<", "Map<"), (r"\bPair<([^<>]+), ([^<>]+)>", r"[\1, \2]"),
+    (r"\bList<", "Array<"), (r"\bSet<", "Set<"), (r"\bMap<", "Map<"), (r"\bPair<((?:[^<>,]|<[^<>]*>)+), ((?:[^<>,]|<[^<>]*>)+)>", r"[\1, \2]"),
     (r"\bString\b", "string"), (r"\bInt\b", "number"), (r"\bDouble\b", "number"), (r"\bBoolean\b", "boolean"),
     (r"\?", " | null"),
 ]

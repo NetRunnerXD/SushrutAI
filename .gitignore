@@ -2,6 +2,7 @@
 .env
 *.key
 data/
+!apps/web/lib/engine/clinical/data/
 storage/
 *.db
 *.db-journal
