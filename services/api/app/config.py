@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     gemini_vision_rpm: int = 15  # requests a minute the key allows (free tier: 15); calls are paced to stay under
     # Live API (WebSocket audio). Separate from the text chat models above.
     gemini_live_model: str = "gemini-3.8-live"
+    # Spoken explanation of a checked record (app/speech/record_explain.py). Gemini 4 Live: preview since 2 Dec 2026.
+    gemini_explain_live_model: str = "gemini-4-live"
     gemini_flash_live_model: str = "gemini-3.1-flash-live-preview"  # legacy; Google recommends gemini-3.8-live
     gemini_transcribe_live_model: str = "gemini-3.5-transcribe-live"
     gemini_transcribe_model: str = "gemini-3.5-transcribe"

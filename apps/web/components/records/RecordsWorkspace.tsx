@@ -59,12 +59,15 @@ function dayLabel(d: Date, t: any, lang: string): string {
   return d.toLocaleDateString(bcp47(lang), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
-function RecordsInner({ embedded = false }: { embedded?: boolean }) {
+/* `only` shows one section with no section nav (the Health page's Records tab shows the papers this way); moving to
+   another section then opens it on its own, with the nav, at /health?tab=... */
+function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: Tab }) {
   const { t, lang } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const startedDoc = useRef<string | null>(null);
   const [tab, setTabState] = useState<Tab>(() => {
+    if (only) return only;
     if (params.get("view") === "context" || params.get("tab") === "context") return "context";
     const t0 = params.get("tab") as Tab;
     return TABS.includes(t0) ? t0 : "library";
@@ -73,7 +76,9 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
   const [libKey, setLibKey] = useState(0);
   const [evType, setEvType] = useState<EvType>("all");
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
-  const setTab = (k: Tab) => { setTabState(k); router.replace(k === "context" ? "/health?view=context" : `/health?tab=${k}`, { scroll: false }); };
+  const setTab = (k: Tab) => {
+    if (only) { if (k !== only) router.push(`/health?tab=${k}`); return; }
+    setTabState(k); router.replace(k === "context" ? "/health?view=context" : `/health?tab=${k}`, { scroll: false }); };
   const [timeline, setTimeline] = useState<any[] | null>(null);
   const [labs, setLabs] = useState<any[] | null>(null);
   const [onlyAbn, setOnlyAbn] = useState(false);
@@ -94,7 +99,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
   useEffect(load, []);
   const urlTab = params.get("view") === "context" ? "context" : (params.get("tab") as Tab | null);
   useEffect(() => {
-    if (urlTab && TABS.includes(urlTab)) setTabState(urlTab);
+    if (urlTab && TABS.includes(urlTab) && !only) setTabState(urlTab);
     if (params.get("add") === "1") setAddOpen(true);
   }, [urlTab, params]);
 
@@ -112,21 +117,29 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
     catch (e: any) { setMsg(e.message); } finally { setBusy(null); }
   }
   // uploads are checked first (blur, darkness, size, health-related?); if something looks off, ask before reading
-  const [check, setCheck] = useState<{ u: UploadResult; issue: ImageIssue; kind: "lab" | "image" } | null>(null);
+  // "any" is the one Add button on the Health page: whatever the paper is, it goes straight to the right reader
+  type UpKind = "lab" | "image" | "any";
+  const [check, setCheck] = useState<{ u: UploadResult; issue: ImageIssue; kind: UpKind } | null>(null);
   type Found = "prescription" | "lab_report" | "scan";
   const [wrong, setWrong] = useState<{ u: UploadResult; found: Found; kind: "lab" | "image" } | null>(null);
   const run = (id: string, kind: "lab" | "image") => (kind === "lab" ? readLab(id) : describeImage(id));
   // uploaded in the wrong place (a prescription as a lab report, a report as an X-ray...): offer the right reader
-  const proceed = async (u: UploadResult, kind: "lab" | "image") => {
+  const proceed = async (u: UploadResult, kind: UpKind) => {
+    if (kind === "any") {
+      if (u.kind === "prescription") { location.href = READER_HREF.prescription(u.id); return; }
+      if (u.kind === "scan" && u.scanType !== "ecg") { router.push(`/health?tab=images&doc=${u.id}`); return; }
+      await readLab(u.id);
+      return;
+    }
     const found = mismatch(kind, u);
     if (found) { setWrong({ u, found, kind }); return; }
     await run(u.id, kind);
   };
-  const onUpload = async (f: File, kind: "lab" | "image") => {
+  const onUpload = async (f: File, kind: UpKind) => {
     setCheck(null);
     setWrong(null);
     try {
-      const d = await uploadDoc(f, kind === "lab" ? "lab_report" : "xray");
+      const d = await uploadDoc(f, kind === "image" ? "xray" : "lab_report");
       if (d.issue) { setCheck({ u: d, issue: d.issue, kind }); return; }
       await proceed(d, kind);
     } catch (e: any) { setMsg(e.message); }
@@ -257,10 +270,10 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
         </div>
       </div>}
 
-      <div className="rw">
+      <div className={`rw ${only ? "is-single" : ""}`}>
       {/* Sections in three groups: what you have (documents), what changes over time (tracking), and what it adds up
           to (overview). A side column from 1024px, one scrolling row on smaller screens. */}
-      <nav className="rw-nav" aria-label={t.recordsTitle}>
+      {!only && <nav className="rw-nav" aria-label={t.recordsTitle}>
         <div role="tablist" aria-orientation="vertical" className="rw-tabs">
           {GROUPS.map((g) => (
             <div key={g.key} role="presentation" className="rw-group">
@@ -275,11 +288,11 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
             </div>
           ))}
         </div>
-      </nav>
+      </nav>}
       <div className="rw-panel">
       {msg && <Banner tone={[t.saved, t.valuesSaved, t.reportDeleted].includes(msg) ? "success" : "warning"}>{msg}</Banner>}
       {check && (
-        <ImageCheckBanner issue={check.issue} accept={check.kind === "lab" ? "image/*,application/pdf" : "image/*"}
+        <ImageCheckBanner issue={check.issue} accept={check.kind === "image" ? "image/*" : "image/*,application/pdf"}
           onSend={() => { const c = check; setCheck(null); proceed(c.u, c.kind).catch((e: any) => setMsg(e.message)); }}
           onRetake={(f) => { discardDoc(check.u.id); onUpload(f, check.kind); }} />
       )}
@@ -295,7 +308,7 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
         </section>
       )}
 
-      <section role="tabpanel" id={`rp-${tab}`} aria-labelledby={`rt-${tab}`} className={`space-y-4 ${review ? "hidden" : ""}`}>
+      <section role={only ? undefined : "tabpanel"} id={`rp-${tab}`} aria-labelledby={only ? undefined : `rt-${tab}`} className={`space-y-4 ${review ? "hidden" : ""}`}>
         {tab === "context" && <ContextPanel />}
         {tab === "status" && <ClinicalStatusPanel />}
         {tab === "encounters" && <EncountersPanel />}
@@ -303,8 +316,10 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
         {tab === "insights" && <InsightsAndSummariesPanel />}
         {tab === "library" && (
           <>
-            <UploadTile icon={FlaskConical} title={t.labUpload} help={t.labUploadHelp} accept="image/*,application/pdf" onFile={(f) => onUpload(f, "lab")} busy={busy === "lab"} />
+            {only ? <UploadTile icon={ImageUp} title={t.addPaper} help={t.addPaperHelp} accept="image/*,application/pdf" onFile={(f) => onUpload(f, "any")} busy={busy === "lab"} />
+              : <UploadTile icon={FlaskConical} title={t.labUpload} help={t.labUploadHelp} accept="image/*,application/pdf" onFile={(f) => onUpload(f, "lab")} busy={busy === "lab"} />}
             {busy === "lab" && <Card role="status" className="animate-pulse">{t.labReading}</Card>}
+            {only && <h2 className="hp-h2">{t.myPapers}</h2>}
             <Library onReview={setReview} refreshKey={libKey} />
           </>
         )}
@@ -506,8 +521,8 @@ function RecordsInner({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-export function RecordsWorkspace({ embedded = false }: { embedded?: boolean } = {}) {
-  return <Suspense><RecordsInner embedded={embedded} /></Suspense>;
+export function RecordsWorkspace({ embedded = false, only }: { embedded?: boolean; only?: Tab } = {}) {
+  return <Suspense><RecordsInner embedded={embedded} only={only} /></Suspense>;
 }
 
 export default function Records() {

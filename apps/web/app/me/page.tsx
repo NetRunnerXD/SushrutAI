@@ -1,20 +1,19 @@
 "use client";
 
-import { Activity, ChevronRight, FileText, HeartPulse, IdCard, Phone, Plus, Ruler, Settings, ShieldAlert, Stethoscope, Syringe, User, Users, Venus, X } from "lucide-react";
+import { Activity, ChevronRight, IdCard, Pencil, Phone, Plus, Ruler, Settings, Users, Venus, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import SettingsPanel from "./settings/page";
 import { AccountCard } from "@/components/Account";
 import { FamilyTiers, useActiveProfile } from "@/components/Family";
-import { LayoutToggle } from "@/components/desktop/LayoutToggle";
 import { Button } from "@/components/ui/Button";
-import { Card, CardHeader, PageTitle } from "@/components/ui/Card";
+import { Card, Katori } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Medical";
 import { Sheet } from "@/components/ui/Sheet";
 import { Banner } from "@/components/ui/Trust";
 import { api } from "@/lib/api";
 import { fill, useI18n, tx } from "@/lib/i18n";
+import { useUiMode } from "@/lib/ui-mode";
 
 const COMMON_ALLERGIES = ["Penicillin", "Sulfa drugs", "Aspirin / NSAIDs", "Peanuts", "Dust", "Seafood", "Eggs", "Milk"];
 const COMMON_CONDITIONS = ["Diabetes", "High blood pressure", "Asthma", "Thyroid", "Heart disease", "Kidney disease", "Arthritis"];
@@ -24,7 +23,7 @@ const STATES = [["AP", "Andhra Pradesh"], ["AS", "Assam"], ["BR", "Bihar"], ["CG
   ["RJ", "Rajasthan"], ["TN", "Tamil Nadu"], ["TG", "Telangana"], ["TR", "Tripura"], ["UP", "Uttar Pradesh"], ["UK", "Uttarakhand"],
   ["WB", "West Bengal"], ["JK", "Jammu & Kashmir"]];
 
-type Section = "basics" | "body" | "lifestyle" | "women" | "contact";
+type Section = "basics" | "body" | "blood" | "lifestyle" | "women" | "contact" | "allergy" | "condition";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block text-[0.9375rem] font-semibold">{label}<div className="mt-1 font-normal">{children}</div></label>;
@@ -44,7 +43,7 @@ function MeInner() {
   useEffect(() => {
     if (params.get("panel") === "settings") router.replace("/me/settings");
   }, [params, router]);
-  if (params.get("panel") === "settings") return <SettingsPanel />;
+  if (params.get("panel") === "settings") return <div className="skeleton h-40" />;
   return <MeProfile />;
 }
 
@@ -55,6 +54,7 @@ export default function Me() {
 function MeProfile() {
   const { t } = useI18n();
   const who = useActiveProfile();
+  const desktop = useUiMode() === "desktop";
   const [p, setP] = useState<any>(null);
   const [draft, setDraft] = useState<any>({});
   const [allergies, setAllergies] = useState<any[]>([]);
@@ -75,7 +75,7 @@ function MeProfile() {
   const open = (s: Section) => { setDraft({ ...p }); setEdit(s); };
   async function save() {
     const keys = ["name", "age", "dob", "sex", "blood_group", "height_cm", "state_code", "diet", "smoking_status", "tobacco_chewing", "alcohol_units_wk",
-      "activity_level", "pregnancy_status", "lactating", "emergency_contact", "occupation", "sleep", "hydration", "healthcare_access", "literacy_level"];
+      "activity_level", "pregnancy_status", "lactating", "emergency_contact", "occupation", "sleep", "hydration", "healthcare_access"];
     const body: any = {};
     for (const k of keys) if (draft[k] !== undefined && draft[k] !== "" && draft[k] !== p[k]) body[k] = draft[k];
     if (body.age !== undefined) body.age = Number(body.age);
@@ -91,109 +91,118 @@ function MeProfile() {
   async function addAllergy(s: string) { if (!s.trim()) return; await api("/me/allergies", { method: "POST", body: JSON.stringify({ substance: s.trim() }) }); setAddA(""); load(); }
   async function addCond(s: string) { if (!s.trim()) return; await api("/me/conditions", { method: "POST", body: JSON.stringify({ display: s.trim() }) }); setAddC(""); load(); }
 
-  const filled = (ks: string[]) => ks.filter((k) => p[k] != null && p[k] !== "").length;
-  const sections: { key: Section; icon: any; title: string; keys: string[]; summary: string; show?: boolean }[] = [
-    { key: "basics", icon: User, title: t.basics, keys: ["name", "age", "dob", "sex", "state_code", "healthcare_access", "literacy_level"],
-      summary: [p.name, p.age != null ? `${p.age} yrs` : (p.dob && `${new Date().getFullYear() - Number(p.dob.slice(0, 4))} yrs`), p.sex, STATES.find((s) => s[0] === p.state_code)?.[1], p.healthcare_access].filter(Boolean).join(" · ") },
-    { key: "body", icon: Ruler, title: t.body, keys: ["blood_group", "height_cm"],
-      summary: [p.blood_group && `${t.bloodGroup} ${p.blood_group}`, p.height_cm && `${p.height_cm} cm`, p.bmi && `BMI ${p.bmi.value} (${p.bmi.category})`].filter(Boolean).join(" · ") },
-    { key: "lifestyle", icon: Activity, title: t.lifestyle, keys: ["diet", "smoking_status", "activity_level", "occupation", "sleep", "hydration"],
+  const name = who ? who.name : (p.name || t.profileTitle);
+  const initials = String(who ? who.name : p.name ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const age = p.age != null ? p.age : p.dob ? new Date().getFullYear() - Number(String(p.dob).slice(0, 4)) : null;
+  const sexLabel = p.sex === "female" ? t.female : p.sex === "male" ? t.male : p.sex === "intersex" ? t.meIntersex : null;
+  const facts = [age != null && fill(t.yearsOld, { n: age }), sexLabel, STATES.find((s) => s[0] === p.state_code)?.[1]].filter(Boolean).join(" · ");
+
+  const about: { key: Section; icon: any; title: string; summary: string; show?: boolean }[] = [
+    { key: "body", icon: Ruler, title: t.body,
+      summary: [p.height_cm && `${p.height_cm} cm`, p.bmi && `BMI ${p.bmi.value} (${p.bmi.category})`].filter(Boolean).join(" · ") },
+    { key: "lifestyle", icon: Activity, title: t.mpDailyLife,
       summary: [p.occupation, p.diet, p.smoking_status && `smoking: ${p.smoking_status}`, p.activity_level].filter(Boolean).join(" · ") },
-    { key: "women", icon: Venus, title: t.womensHealth, keys: ["pregnancy_status"], show: p.sex === "female", summary: p.pregnancy_status?.replace("_", " ") ?? "" },
-    { key: "contact", icon: Phone, title: t.emergencyContact, keys: ["emergency_contact"], summary: p.emergency_contact ?? "" },
+    { key: "women", icon: Venus, title: t.womensHealth, show: p.sex === "female", summary: p.pregnancy_status?.replace("_", " ") ?? "" },
   ];
 
-  return (
-    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1200px]">
-      <FamilyTiers />
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <PageTitle>{who ? who.name : t.profileTitle}</PageTitle>
-        <div className="flex flex-wrap gap-2">
-          <LayoutToggle />
-          <Link href="/me/settings" className="btn btn-outline" aria-label={(t as any).settingsGear || t.settingsTitle}><Settings aria-hidden className="h-5 w-5" />{t.settingsTitle}</Link>
-        </div>
-      </div>
-      {!who && <AccountCard />}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4">
-        {[{ href: "/me/visit", icon: FileText, title: t.visitTitle, sub: t.visitHelp },
-          { href: "/me/family", icon: Users, title: t.family, sub: t.familyHelp },
-          { href: "/me/care", icon: Syringe, title: t.careTitle, sub: t.careHelp },
-          { href: "/me/card", icon: IdCard, title: t.cardTitle, sub: t.cardSub }].map((x) => (
-          <Link key={x.href} href={x.href} className="flex min-h-20 items-center gap-3 rounded-[16px] border border-border bg-surface p-4 shadow-[var(--e1)] hover:bg-surface-2">
-            <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full well text-text"><x.icon className="h-6 w-6" /></span>
-            <span className="min-w-0 flex-1"><span className="block font-semibold">{x.title}</span>
-              <span className="block text-[0.875rem] text-muted">{x.sub}</span></span>
-            <ChevronRight aria-hidden className="h-5 w-5 text-muted" />
-          </Link>))}
-      </div>
-      {msg && <Banner tone={msg === t.saved ? "success" : "warning"}>{msg}</Banner>}
+  const rowCls = "flex min-h-[4.5rem] w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-2";
+  const listCls = "divide-y divide-border overflow-hidden rounded-[22px] border border-border bg-surface shadow-[var(--rim),var(--e1)]";
 
-      <ul className="space-y-2 desk:grid desk:grid-cols-2 desk:gap-3 desk:space-y-0">
-        {sections.filter((s) => s.show !== false).map((s) => (
+  const removable = (label: string, onRemove: () => void, danger: boolean) => (
+    <li key={label} className={`inline-flex min-h-12 items-center gap-1 rounded-full ps-3 font-semibold ${danger ? "bg-danger-soft text-danger" : "bg-surface-2"}`}>{label}
+      <button aria-label={`${t.removeRow} ${label}`} onClick={onRemove} className="grid h-12 w-12 place-items-center"><X aria-hidden className="h-4 w-4" /></button></li>
+  );
+
+  const emergency = (
+    <Card className="space-y-4 border-2 border-danger" aria-labelledby="mp-emergency">
+      <div>
+        <h2 id="mp-emergency" className="text-[1.25rem]">{t.mpEmergencyTitle}</h2>
+        <p className="text-[0.9375rem] text-muted">{t.showToResponder}</p>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div><p className="text-[0.9375rem] text-muted">{t.bloodGroup}</p><p className="display text-[1.5rem] font-bold">{p.blood_group ?? t.mpNotAdded}</p></div>
+        <Button variant="secondary" onClick={() => open("blood")}>{t.mpChange}</Button>
+      </div>
+      <div className="border-t border-border pt-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="font-semibold">{t.allergiesLabel}</p>
+          <Button variant="secondary" icon={Plus} onClick={() => open("allergy")}>{t.addShort}</Button>
+        </div>
+        {allergies.length ? <ul className="flex flex-wrap gap-2">{allergies.map((a) => removable(a.substance, async () => { await api(`/me/allergies/${a.id}`, { method: "DELETE" }); load(); }, true))}</ul>
+          : <p className="text-muted">{t.mpNoneKnown}</p>}
+      </div>
+      <div className="border-t border-border pt-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="font-semibold">{t.mpIllnesses}</p>
+          <Button variant="secondary" icon={Plus} onClick={() => open("condition")}>{t.addShort}</Button>
+        </div>
+        {conds.length ? <ul className="flex flex-wrap gap-2">{conds.map((c) => removable(c.display, async () => { await api(`/me/conditions/${c.id}`, { method: "DELETE" }); load(); }, false))}</ul>
+          : <p className="text-muted">{t.mpNoneKnown}</p>}
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="min-w-0"><p className="font-semibold">{t.mpCallInEmergency}</p>
+          <p className="truncate text-muted">{p.emergency_contact || t.mpNotAdded}</p></div>
+        <Button variant="secondary" icon={Phone} onClick={() => open("contact")}>{t.mpChange}</Button>
+      </div>
+      <Link href="/me/card" className="btn btn-outline w-full"><IdCard aria-hidden className="h-5 w-5" />{t.mpShareCard}</Link>
+    </Card>
+  );
+
+  const aboutList = (
+    <section aria-labelledby="mp-about" className="space-y-2">
+      <h2 id="mp-about" className="text-[1.25rem]">{t.mpAboutMe}</h2>
+      <ul className={listCls}>
+        {about.filter((s) => s.show !== false).map((s) => (
           <li key={s.key}>
-            <button onClick={() => open(s.key)} className="flex min-h-16 w-full items-center gap-3 rounded-[16px] border border-border bg-surface p-4 text-start hover:border-border-input">
-              <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full well text-text"><s.icon className="h-5 w-5" /></span>
+            <button onClick={() => open(s.key)} className={rowCls}>
+              <Katori icon={s.icon} />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{s.title}</span>
-                <span className="block truncate text-[0.9375rem] text-muted">{s.summary || fill(t.filled, { n: filled(s.keys), total: s.keys.length })}</span>
+                <span className="block truncate text-[0.9375rem] text-muted">{s.summary || t.mpNotAdded}</span>
               </span>
-              <span className="text-[0.8125rem] text-muted">{fill(t.filled, { n: filled(s.keys), total: s.keys.length })}</span>
-              <ChevronRight aria-hidden className="h-5 w-5 text-muted" />
+              <ChevronRight aria-hidden className="h-5 w-5 text-muted rtl:rotate-180" />
             </button>
           </li>
         ))}
       </ul>
+    </section>
+  );
 
-      <Card>
-        <CardHeader icon={ShieldAlert} title={t.allergiesLabel} />
-        <ul className="mb-3 flex flex-wrap gap-2">
-          {allergies.map((a) => (
-            <li key={a.id} className="inline-flex min-h-12 items-center gap-1 rounded-full bg-danger-soft ps-3 font-semibold text-danger">{a.substance}
-              <button aria-label={`Remove ${a.substance}`} onClick={async () => { await api(`/me/allergies/${a.id}`, { method: "DELETE" }); load(); }}
-                className="grid h-12 w-12 place-items-center"><X aria-hidden className="h-4 w-4" /></button></li>
-          ))}
-        </ul>
-        <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4">
-          {COMMON_ALLERGIES.filter((x) => !allergies.some((a) => a.substance === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addAllergy(x)}>{tx(t, x)}</Chip>)}
+  const more = (
+    <ul className={listCls}>
+      <li><Link href="/me/family" className={rowCls}><Katori icon={Users} />
+        <span className="min-w-0 flex-1 font-semibold">{t.family}</span><ChevronRight aria-hidden className="h-5 w-5 text-muted rtl:rotate-180" /></Link></li>
+      <li><Link href="/me/settings" className={rowCls}><Katori icon={Settings} />
+        <span className="min-w-0 flex-1 font-semibold">{t.settingsTitle}</span><ChevronRight aria-hidden className="h-5 w-5 text-muted rtl:rotate-180" /></Link></li>
+    </ul>
+  );
+
+  return (
+    <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1200px]">
+      <FamilyTiers />
+      <header className="flex flex-wrap items-center gap-4">
+        <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-brand-soft display text-[1.5rem] font-bold text-text">
+          {initials || <Users className="h-7 w-7" />}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate">{name}</h1>
+          <p className="text-muted">{facts || t.mpNotAdded}</p>
         </div>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addAllergy(addA); }}>
-          <label className="sr-only" htmlFor="addA">{t.allergiesLabel}</label>
-          <input id="addA" className="input" value={addA} onChange={(e) => setAddA(e.target.value)} placeholder={t.meOtherAllergy} />
-          <Button type="submit" variant="secondary" icon={Plus} aria-label={t.meAddAllergy} />
-        </form>
-      </Card>
-
-      <Card>
-        <CardHeader icon={Stethoscope} title={t.conditionsLabel} />
-        <ul className="mb-3 flex flex-wrap gap-2">
-          {conds.map((c) => (
-            <li key={c.id} className="inline-flex min-h-12 items-center gap-1 rounded-full bg-surface-2 ps-3 font-semibold">{c.display}
-              <button aria-label={`Remove ${c.display}`} onClick={async () => { await api(`/me/conditions/${c.id}`, { method: "DELETE" }); load(); }}
-                className="grid h-12 w-12 place-items-center"><X aria-hidden className="h-4 w-4" /></button></li>
-          ))}
-        </ul>
-        <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4">
-          {COMMON_CONDITIONS.filter((x) => !conds.some((c) => c.display === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addCond(x)}>{tx(t, x)}</Chip>)}
+        <div className="flex gap-2">
+          <Button variant="secondary" icon={Pencil} onClick={() => open("basics")}>{t.edit}</Button>
+          {desktop && <Link href="/me/settings" className="btn btn-outline"><Settings aria-hidden className="h-5 w-5" />{t.settingsTitle}</Link>}
         </div>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addCond(addC); }}>
-          <label className="sr-only" htmlFor="addC">{t.conditionsLabel}</label>
-          <input id="addC" className="input" value={addC} onChange={(e) => setAddC(e.target.value)} placeholder={t.meOtherCondition} />
-          <Button type="submit" variant="secondary" icon={Plus} aria-label={t.meAddCondition} />
-        </form>
-      </Card>
+      </header>
+      {!who && <AccountCard />}
+      {msg && <Banner tone={msg === t.saved ? "success" : "warning"}>{msg}</Banner>}
 
-      <Card className="border-2 border-danger">
-        <CardHeader icon={HeartPulse} title={t.emergencyCard} sub={t.showToResponder} />
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="text-muted">{t.bloodGroup}</dt><dd className="font-semibold">{p.blood_group ?? "—"}</dd>
-          <dt className="text-muted">{t.allergiesLabel}</dt><dd className="font-semibold text-danger">{allergies.map((a) => a.substance).join(", ") || t.none}</dd>
-          <dt className="text-muted">{t.conditionsLabel}</dt><dd>{conds.map((c) => c.display).join(", ") || t.none}</dd>
-          <dt className="text-muted">{t.emergencyContact}</dt><dd>{p.emergency_contact ?? "—"}</dd>
-        </dl>
-        <Link href="/me/card" className="btn btn-outline mt-3"><IdCard aria-hidden className="h-5 w-5" />{t.cardMake}</Link>
-      </Card>
+      <div className="space-y-4 desk:grid desk:grid-cols-2 desk:items-start desk:gap-6 desk:space-y-0">
+        {emergency}
+        <div className="space-y-4">{aboutList}{more}</div>
+      </div>
 
-      <Sheet open={!!edit} onClose={() => setEdit(null)} title={sections.find((s) => s.key === edit)?.title ?? ""}>
+      <Sheet open={!!edit} onClose={() => setEdit(null)}
+        title={edit === "basics" ? t.basics : edit === "blood" ? t.bloodGroup : edit === "contact" ? t.mpCallInEmergency
+          : edit === "allergy" ? t.meAddAllergy : edit === "condition" ? t.meAddCondition : about.find((s) => s.key === edit)?.title ?? ""}>
         <div className="space-y-4">
           {edit === "basics" && (<>
             <Field label={t.rxName}><input type="text" className="input" value={draft.name ?? ""} onChange={(e) => set("name", e.target.value)} placeholder={t.mePatientFullName} autoComplete="name" /></Field>
@@ -203,11 +212,12 @@ function MeProfile() {
             <Field label={t.meState}><select className="input" value={draft.state_code ?? ""} onChange={(e) => set("state_code", e.target.value || null)}>
               <option value="">—</option>{STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></Field>
             <Field label={t.healthcareAccessLabel}><input className="input" value={draft.healthcare_access ?? ""} onChange={(e) => set("healthcare_access", e.target.value)} placeholder={t.meEGPhc5} /></Field>
-            <Field label={t.readingPrefLabel}><Seg label={t.readingPrefLabel} value={draft.literacy_level} onChange={(v) => set("literacy_level", v)} options={[["limited", t.meVerySimpleWords], ["non_reader", t.meVoiceVerySimple], ["fluent", t.meStandardDetail]]} /></Field>
           </>)}
-          {edit === "body" && (<>
+          {(edit === "body" || edit === "blood") && (
             <Field label={t.bloodGroup}><Seg label={t.bloodGroup} value={draft.blood_group} onChange={(v) => set("blood_group", v)}
               options={["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => [b, b])} /></Field>
+          )}
+          {edit === "body" && (<>
             <Field label={t.meHeightCm}><input className="input font-mono" inputMode="numeric" value={draft.height_cm ?? ""} onChange={(e) => set("height_cm", e.target.value.replace(/\D/g, ""))} /></Field>
             <Field label={t.meWeightKg}><input className="input font-mono" inputMode="decimal" value={draft._weight ?? ""} onChange={(e) => set("_weight", e.target.value.replace(/[^\d.]/g, ""))} /></Field>
             <p className="text-[0.875rem] text-muted">{t.meBmiUsesAsianIndian}</p>
@@ -230,7 +240,29 @@ function MeProfile() {
             <Field label={t.emergencyContact}><input className="input" value={draft.emergency_contact ?? ""} onChange={(e) => set("emergency_contact", e.target.value)}
               placeholder={t.meNameAndPhoneE} autoComplete="tel" /></Field>
           )}
-          <Button size="lg" className="w-full" onClick={save}>{t.save}</Button>
+          {edit === "allergy" && (<>
+            <div className="flex flex-wrap gap-2">
+              {COMMON_ALLERGIES.filter((x) => !allergies.some((a) => a.substance === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addAllergy(x)}>{tx(t, x)}</Chip>)}
+            </div>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addAllergy(addA); }}>
+              <label className="sr-only" htmlFor="addA">{t.allergiesLabel}</label>
+              <input id="addA" className="input" value={addA} onChange={(e) => setAddA(e.target.value)} placeholder={t.meOtherAllergy} />
+              <Button type="submit" variant="secondary" icon={Plus} aria-label={t.meAddAllergy} />
+            </form>
+          </>)}
+          {edit === "condition" && (<>
+            <div className="flex flex-wrap gap-2">
+              {COMMON_CONDITIONS.filter((x) => !conds.some((c) => c.display === x)).map((x) => <Chip key={x} icon={Plus} onClick={() => addCond(x)}>{tx(t, x)}</Chip>)}
+            </div>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addCond(addC); }}>
+              <label className="sr-only" htmlFor="addC">{t.mpIllnesses}</label>
+              <input id="addC" className="input" value={addC} onChange={(e) => setAddC(e.target.value)} placeholder={t.meOtherCondition} />
+              <Button type="submit" variant="secondary" icon={Plus} aria-label={t.meAddCondition} />
+            </form>
+          </>)}
+          {edit === "allergy" || edit === "condition"
+            ? <Button size="lg" variant="secondary" className="w-full" onClick={() => setEdit(null)}>{t.close}</Button>
+            : <Button size="lg" className="w-full" onClick={save}>{t.save}</Button>}
         </div>
       </Sheet>
     </div>

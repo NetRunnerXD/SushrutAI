@@ -11,7 +11,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import LabResult, Medication, Prescription, Product, TriageSession, Vital
+from app.models import Medication, Prescription, Product, TriageSession, Vital
 from app.security.auth import CurrentUser
 from app.triage import engine
 from app.triage.store import load_state
@@ -30,26 +30,13 @@ def _d(dt) -> str:
 
 async def _one(db: AsyncSession, cu: CurrentUser, kind: str, rid: str) -> str | None:
     c = cu.cipher
-    if kind == "lab":
-        lr = await db.get(LabResult, rid)
-        if not lr or lr.user_id != cu.id:
-            return None
-        hist = list(await db.scalars(select(LabResult).where(LabResult.user_id == cu.id,
-                                                             LabResult.test_name == lr.test_name)
-                                     .order_by(LabResult.observed_at)))
-        rng = f", reference {lr.ref_low:g}–{lr.ref_high:g}" if lr.ref_low is not None and lr.ref_high is not None else ""
-        flag = {"H": " (HIGH)", "L": " (LOW)", "N": " (normal)"}.get(lr.flag or "", "")
-        past = "; earlier: " + ", ".join(f"{h.value_text or h.value} on {_d(h.observed_at)}" for h in hist[:-1][-4:]) if len(hist) > 1 else ""
-        return f"Lab result: {lr.test_name} = {lr.value_text or lr.value} {lr.unit or ''}{rng}{flag} on {_d(lr.observed_at)}{past}"
-    if kind == "doc":  # a whole lab report: every value read from it (after the person checked them)
-        rows = list(await db.scalars(select(LabResult).where(LabResult.user_id == cu.id, LabResult.document_id == rid)))
-        if not rows:
-            return None
-        flag = {"H": " HIGH", "L": " LOW", "N": ""}
-        return (f"Lab report of {_d(rows[0].observed_at)}: " + "; ".join(
-            f"{r.test_name} {r.value_text or r.value} {r.unit or ''}"
-            + (f" (ref {r.ref_low:g}-{r.ref_high:g})" if r.ref_low is not None and r.ref_high is not None else "")
-            + flag.get(r.flag or "", "") for r in rows[:30]))
+    if kind in ("lab", "doc"):
+        # one value, or a whole checked report: values against their ranges, what each test measures, earlier
+        # results of the same test and readings to re-check (the same facts the spoken explanation uses)
+        from app.speech.record_explain import build_brief
+
+        brief = await build_brief(db, cu, [f"{kind}:{rid}"])
+        return brief.text if brief else None
     if kind == "med":
         m = await db.get(Medication, rid)
         if not m or m.user_id != cu.id:

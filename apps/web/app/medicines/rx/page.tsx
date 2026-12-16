@@ -203,7 +203,7 @@ function RxInner() {
               {rx.status === "confirmed" ? (
                 <>
                   <p className="flex flex-1 items-center gap-2 font-semibold text-ok"><CheckCircle2 aria-hidden className="h-6 w-6" />{t.rxConfirmed}</p>
-                  <Link href="/me/settings#reminders" className="btn btn-outline">{t.remindersCalendar}</Link>
+                  <Link href="/me/settings?s=reminders" className="btn btn-outline">{t.remindersCalendar}</Link>
                 </>
               ) : (
                 <>
@@ -315,7 +315,8 @@ function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: 
           )}
           {match && (
             <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxMatched} <span className="font-semibold text-text">{match.name}</span>
-              {match.is_janaushadhi && <span className="ms-1.5 rounded bg-accent px-1.5 text-[0.8125rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}</p>
+              {match.is_janaushadhi && <span className="ms-1.5 rounded bg-accent px-1.5 text-[0.8125rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
+              {match.salts && <span className="block text-text">{match.salts}</span>}</p>
           )}
           {!match && m.match_band === "unknown" && !locked && <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxNotInList}</p>}
         </div>
@@ -334,8 +335,9 @@ function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: 
           <div className="mt-2 flex flex-wrap gap-2">
             {choices.map((c: any) => (
               <button key={c.id} onClick={() => onPick(c)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-border-input bg-surface px-3.5 text-start font-semibold hover:bg-surface-2">
+                className="inline-flex min-h-11 flex-wrap items-center gap-1.5 rounded-full border-[1.5px] border-border-input bg-surface px-3.5 text-start font-semibold hover:bg-surface-2">
                 {c.name}
+                {c.salts && <span className="text-[0.8125rem] font-normal text-muted">{c.salts}</span>}
                 {c.is_janaushadhi && <span className="rounded bg-accent px-1.5 text-[0.75rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
               </button>
             ))}

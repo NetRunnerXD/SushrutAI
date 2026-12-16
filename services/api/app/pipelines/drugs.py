@@ -2,6 +2,7 @@
 
     python -m app.pipelines.drugs janaushadhi <file>     # PMBJP product list export (.json/.csv/.xlsx/.pdf)
     python -m app.pipelines.drugs brands <file.csv>      # curated/licensed brand -> composition list
+    python -m app.pipelines.drugs cdci [folder]          # Common Drug Codes for India (default: catalogue/cdci)
     python -m app.pipelines.drugs ddinter <dir-or-csv>   # DDInter 2.0 interaction CSVs
     python -m app.pipelines.drugs banned-fdc <file.pdf|txt>  # CDSCO banned FDC notification list
     python -m app.pipelines.drugs generics                  # build drug_generics from loaded products
@@ -22,7 +23,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, insert, select, update
 
 from app.db import SessionLocal, init_db
 from app.medicine.parse import _STRENGTH as _STRENGTH_RE
@@ -165,6 +166,48 @@ async def ingest_brands(path: Path) -> None:
                                  observed_on=date.fromisoformat(r["observed_on"]) if r.get("observed_on") else date.today()))
         await db.commit()
     print(f"Brands: {added} added")
+
+
+CDCI_DIR = Path(__file__).resolve().parents[2] / "catalogue" / "cdci"
+
+
+def cdci_rows(path: Path) -> tuple[list[dict], dict]:
+    """CDCI brands as drug_products rows (without ids)."""
+    from app.medicine import cdci
+
+    brands, stats = cdci.read_cdci(path)
+    rows = []
+    for b in brands:
+        rows.append({
+            "name": b.brand[:300], "name_norm": norm(b.brand)[:300], "manufacturer": (b.manufacturer or None) and b.manufacturer[:160],
+            "composition_key": b.composition_key[:400], "composition": b.composition, "form": b.form or None,
+            "release_type": b.release, "pack_size": None, "pack_unit": None, "category": None,
+            "is_janaushadhi": False, "source": cdci.SOURCE, "source_ref": b.id, "verified": True,
+            "dose_form": b.dose_form[:120] or None, "generic_ref": b.generic_ref or None,
+        })
+    return rows, stats
+
+
+async def ingest_cdci(path: Path) -> None:
+    """Common Drug Codes for India: about 93,000 brands with every salt, strength and dose form (CC BY 4.0).
+    Upserts by SNOMED CT id in batches; CDCI rows no longer in the release are removed (with their prices)."""
+    import uuid
+
+    rows, stats = cdci_rows(path)
+    async with SessionLocal() as db:
+        have = dict((await db.execute(select(Product.source_ref, Product.id).where(Product.source == "cdci"))).all())
+        new = [{**r, "id": str(uuid.uuid4())} for r in rows if r["source_ref"] not in have]
+        old = [{**r, "id": have[r["source_ref"]]} for r in rows if r["source_ref"] in have]
+        for i in range(0, len(new), 2000):
+            await db.execute(insert(Product), new[i:i + 2000])
+        for i in range(0, len(old), 2000):
+            await db.execute(update(Product), old[i:i + 2000])
+        gone = set(have) - {r["source_ref"] for r in rows}
+        if gone:
+            await db.execute(delete(Product).where(Product.source == "cdci", Product.source_ref.in_(gone)))
+        await db.commit()
+    print(f"CDCI: {len(new)} added, {len(old)} updated, {len(gone)} removed; read {stats['read']} of {stats['rows']} "
+          f"brand rows ({stats['unreadable']} could not be read)")
 
 
 async def ingest_ddinter(path: Path) -> None:
@@ -423,7 +466,8 @@ CDSCO_BANNED_URL = "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/U
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", choices=["janaushadhi", "brands", "ddinter", "banned-fdc", "generics", "monographs"])
+    ap.add_argument("source", choices=["janaushadhi", "brands", "cdci", "ddinter", "banned-fdc", "generics",
+                                       "monographs"])
     ap.add_argument("path", type=Path, nargs="?")
     ap.add_argument("--top", type=int, default=300)
     a = ap.parse_args()
@@ -433,9 +477,11 @@ def main() -> None:
             await (build_generics() if a.source == "generics" else precache_monographs(a.top))
         asyncio.run(run_simple())
         return
+    if a.source == "cdci" and a.path is None:
+        a.path = CDCI_DIR
     if a.path is None or not a.path.exists():
         sys.exit(f"File not found: {a.path}")
-    fn = {"janaushadhi": ingest_janaushadhi, "brands": ingest_brands, "ddinter": ingest_ddinter,
+    fn = {"janaushadhi": ingest_janaushadhi, "brands": ingest_brands, "cdci": ingest_cdci, "ddinter": ingest_ddinter,
           "banned-fdc": ingest_banned_fdc}[a.source]
 
     async def run():

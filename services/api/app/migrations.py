@@ -91,6 +91,10 @@ _COLUMN_MIGRATIONS: list[tuple[str, str, dict[str, str]]] = [
         "password_hash": "VARCHAR(200)",
         "password_set_at": "TIMESTAMP",
     }),
+    ("2026_12_v3_drug_products_cdci", "drug_products", {
+        "dose_form": "VARCHAR(120)",
+        "generic_ref": "VARCHAR(40)",
+    }),
 ]
 
 _INDEX_MIGRATIONS: list[tuple[str, str, str]] = [
@@ -100,6 +104,7 @@ _INDEX_MIGRATIONS: list[tuple[str, str, str]] = [
     ("2026_11_v2_idx_ce_user_time", "clinical_events", "CREATE INDEX IF NOT EXISTS ix_clinical_events_user_time ON clinical_events (user_id, occurred_at)"),
     ("2026_11_v2_idx_fq_user_status", "followup_questions", "CREATE INDEX IF NOT EXISTS ix_fq_user_status ON followup_questions (user_id, status)"),
     ("2026_11_v2_idx_pm_user_layer", "patient_memory", "CREATE INDEX IF NOT EXISTS ix_pm_user_layer_active ON patient_memory (user_id, memory_layer, active)"),
+    ("2026_12_v3_idx_drug_generic_ref", "drug_products", "CREATE INDEX IF NOT EXISTS ix_drug_products_generic_ref ON drug_products (generic_ref)"),
     ("2026_11_v3_idx_cf_user_scope", "clinical_facts", "CREATE INDEX IF NOT EXISTS ix_cf_user_scope_active ON clinical_facts (user_id, scope, active)"),
 ]
 

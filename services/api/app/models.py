@@ -506,6 +506,8 @@ class Product(Base):
     source: Mapped[str] = mapped_column(String(40))
     source_ref: Mapped[str | None] = mapped_column(String(80))
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    dose_form: Mapped[str | None] = mapped_column(String(120))  # as the source words it: "prolonged-release oral tablet"
+    generic_ref: Mapped[str | None] = mapped_column(String(40), index=True)  # CDCI: SNOMED CT id of the generic
     __table_args__ = (UniqueConstraint("source", "source_ref", name="uq_product_source_ref"),)
 
 

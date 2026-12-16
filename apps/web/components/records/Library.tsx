@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { askHref } from "@/components/AskAbout";
 import { EmptyState, Skeleton } from "@/components/ui/Card";
+import { ListenExplain } from "@/components/records/ListenExplain";
 import { API, api, authFetch } from "@/lib/api";
 import { fill, useI18n, bcp47 } from "@/lib/i18n";
 import { useUiMode } from "@/lib/ui-mode";
@@ -121,6 +122,7 @@ export function Library({ onReview, refreshKey }: { onReview: (id: string) => vo
                     <Link href={askHref(`doc:${d.id}`, `${d.title || kindLabel(d.kind)}: ${d.abnormal_names.join(", ")}`)}
                       className="inline-flex min-h-12 items-center gap-1 rounded-full bg-surface-2 px-3 text-[0.875rem] font-semibold">
                       <MessageCircle aria-hidden className="h-4 w-4" />{t.explainThis}</Link>)}
+                  {((d.kind === "lab_report" && d.reviewed && d.values > 0) || d.in_prescriptions) && <ListenExplain refId={`doc:${d.id}`} compact />}
                   {!d.in_prescriptions && (confirm === d.id ? (
                     <span className="inline-flex items-center gap-1">
                       <button type="button" onClick={() => remove(d.id)} className="btn-danger inline-flex min-h-12 items-center rounded-full border-[1.5px] border-danger px-3 text-[0.875rem] font-semibold">{t.delete}</button>
@@ -191,6 +193,7 @@ function Preview({ d, onReview, kindLabel }: { d: Doc; onReview: (id: string) =>
         {d.kind === "lab_report" && <button type="button" onClick={() => onReview(d.id)} className="btn btn-primary">{d.reviewed ? t.openReport : t.reviewAction}</button>}
         {href && <Link href={href} className="btn btn-primary">{t.openReport}</Link>}
         {d.reviewed && <Link href={askHref(`doc:${d.id}`, d.title || kindLabel(d.kind))} className="btn btn-outline"><MessageCircle aria-hidden className="h-4 w-4" />{t.explainThis}</Link>}
+        {((d.kind === "lab_report" && d.reviewed && d.values > 0) || d.in_prescriptions) && <ListenExplain refId={`doc:${d.id}`} />}
       </div>
     </aside>
   );

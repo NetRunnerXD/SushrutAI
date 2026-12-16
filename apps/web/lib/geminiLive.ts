@@ -36,7 +36,7 @@ export type LiveEvent = {
   classification?: any;
 };
 
-const WORKLET = `
+export const WORKLET = `
 class PcmCapture extends AudioWorkletProcessor {
   constructor() {
     super();

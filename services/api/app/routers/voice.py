@@ -465,3 +465,11 @@ async def voice_live(ws: WebSocket, token: str = "", profile_id: str | None = No
     from app.speech.gemini_live import serve
 
     await serve(ws, token=token, profile_id=profile_id)
+
+
+@router.websocket("/voice/explain")
+async def voice_explain(ws: WebSocket, token: str = "", profile_id: str | None = None):
+    """Gemini 4 Live explains one of the person's checked records aloud and answers spoken questions about it."""
+    from app.speech.record_explain import serve
+
+    await serve(ws, token=token, profile_id=profile_id)
