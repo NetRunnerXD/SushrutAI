@@ -94,6 +94,17 @@ async def guest(db: AsyncSession = Depends(get_db), user_agent: str | None = Hea
 def _send_email(to: str, code: str, lang: str, link: str | None = None) -> None:
     s = get_settings()
     msg = code_email(to, s.smtp_from or s.smtp_user, code, lang, max(1, s.otp_ttl_s // 60), link)
+    if "resend.com" in s.smtp_host:
+        # Resend over HTTPS (the SMTP password is the API key): hosts such as Render's free tier block SMTP ports
+        part = lambda kind: (msg.get_body((kind,)) or None) and msg.get_body((kind,)).get_content()  # noqa: E731
+        payload = {"from": msg["From"], "to": [to], "subject": msg["Subject"], "text": part("plain")}
+        if html := part("html"):
+            payload["html"] = html
+        r = httpx.post("https://api.resend.com/emails", json=payload, timeout=15,
+                       headers={"Authorization": f"Bearer {s.smtp_password}"})
+        if r.status_code >= 400:
+            raise OSError(f"Resend {r.status_code}: {r.text[:200]}")
+        return
     with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
         smtp.starttls()
         if s.smtp_user:
