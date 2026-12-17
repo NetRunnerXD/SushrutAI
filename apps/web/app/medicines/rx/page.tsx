@@ -1,7 +1,7 @@
 "use client";
 
 import { Storylines } from "@/components/answer/Storylines";
-import { CalendarClock, CalendarDays, Camera, Check, CheckCircle2, Circle, ClipboardList, Eye, EyeOff, FlaskConical, ImageUp, Loader2, Minus, Pencil, Plus } from "lucide-react";
+import { BadgeIndianRupee, CalendarClock, CalendarDays, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardList, Eye, EyeOff, FlaskConical, ImageUp, Loader2, Minus, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -12,6 +12,9 @@ import { Banner, DisclaimerChip } from "@/components/ui/Trust";
 import { API, api, authFetch } from "@/lib/api";
 import { tx, useI18n } from "@/lib/i18n";
 import { AskAbout } from "@/components/AskAbout";
+import { PriceView, rupees, unitWord } from "@/components/PriceView";
+import { AskRecord } from "@/components/records/AskRecord";
+import type { Messages } from "@/lib/i18n";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
 
 const STAGE: Record<string, string> = { queued: "…", loading: "Opening photo…", ocr: "Reading text…", reading: "Reading medicines…",
@@ -32,6 +35,18 @@ function RxInner() {
   const [showImg, setShowImg] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [readout, setReadout] = useState<any>(null);   // prices, course cost and questions (GET /me/readout)
+
+  useEffect(() => {
+    setReadout(null);
+    if (!rx?.id) return;
+    api<any>(`/me/readout?ref=${encodeURIComponent(`rx:${rx.id}`)}`, {}, true, true).then(setReadout).catch(() => setReadout(null));
+  }, [rx?.id, rx?.status]);
+
+  /** The MRP printed on the person's own strip, for one medicine (null clears it). */
+  async function savePrice(index: number, mrp: number | null, pack: number | null) {
+    setReadout(await api<any>(`/me/readout/rx/${rx.id}/price`, { method: "PUT", body: JSON.stringify({ index, mrp_inr: mrp, pack_size: pack }) }));
+  }
 
   async function open(r: any) {
     setRx(r);
@@ -188,12 +203,17 @@ function RxInner() {
                   <MedicineCard key={i} m={m} n={i + 1} locked={rx.status === "confirmed"}
                     review={m.needs_review && rx.status !== "confirmed"} ticked={!!ticks[i]}
                     onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)}
-                    onPick={(c) => pickMatch(i, c)} />
+                    onPick={(c) => pickMatch(i, c)}
+                    price={readout?.medicines?.[i]?.price} onPrice={rx.status === "confirmed" ? (mrp, pack) => savePrice(i, mrp, pack) : undefined} />
                 ))}
               </ol>
               <RxNotes rx={rx} />
+              {readout && <RxCost cost={readout.cost} />}
             </div>
           </div>
+          {rx.status === "confirmed" && readout && (
+            <AskRecord refId={`rx:${rx.id}`} label={t.rxTitle} title={t.roAskRx} questions={rxQuestions(readout, t)} />
+          )}
           {rx.status === "confirmed" && <RxStories names={rx.medications.map((m: any) => [m.name, m.strength].filter(Boolean).join(" "))}
             printed={rx.medications.map(printedSalt)} />}
           <DisclaimerChip />
@@ -281,9 +301,10 @@ function RxSummary({ rx, checked, toCheck }: { rx: any; checked: number; toCheck
 
 /** One medicine as it reads: form, name and strength, how much and when, for how long. Editing is opt-in; one
  *  the reader is unsure of carries a margin rule until the person ticks it against the photo. */
-function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: {
+function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick, price, onPrice }: {
   m: any; n: number; review: boolean; ticked: boolean; locked: boolean;
   onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void; onPick: (c: any | null) => void;
+  price?: any; onPrice?: (mrp: number | null, pack: number | null) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
@@ -358,6 +379,8 @@ function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick }: 
         )}
       </div>
 
+      {price && <MedPrice p={price} onPrice={onPrice} />}
+
       {review && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 sm:ms-10">
           {!ticked && <p className="text-[0.875rem] font-semibold text-warn">{t.rxReview}</p>}
@@ -410,4 +433,105 @@ function RxStories({ names, printed }: { names: string[]; printed: string[] }) {
   }, [key, lang]);  // eslint-disable-line react-hooks/exhaustive-deps
   if (items === null) return <div className="skeleton h-24" />;
   return <Storylines items={items} />;
+}
+
+/** Questions to tap about this prescription, in the person's language (the server's list is English). */
+function rxQuestions(r: any, t: Messages): string[] {
+  const meds: any[] = r.medicines ?? [];
+  const out = meds.slice(0, 2).map((m) => fill(t.qFor, { name: m.name }));
+  if (meds.length) out.push(t.qTogether, t.qMissed);
+  if (meds.some((m) => m.price?.cheaper_generic)) out.push(t.qGenericSame);
+  if (meds.some((m) => m.price?.course_inr != null)) out.push(t.qCost);
+  return [...new Set(out)].slice(0, 6);
+}
+
+/** One prescribed medicine's price: what is known, where it comes from, what this course costs, a cheaper Jan
+ *  Aushadhi option, and, when no official list covers it, a place to type the MRP printed on the strip. */
+function MedPrice({ p, onPrice }: { p: any; onPrice?: (mrp: number | null, pack: number | null) => Promise<void> }) {
+  const { t } = useI18n();
+  const [details, setDetails] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [mrp, setMrp] = useState(p.typed?.mrp_inr ? String(p.typed.mrp_inr) : "");
+  const [pack, setPack] = useState(p.typed?.pack_size ? String(p.typed.pack_size) : "");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const u = unitWord(t, p.unit_word ?? p.view?.unit_word);
+  const label = { typed: t.priceTyped, own: t.priceOwn, cap: t.priceCap, generic: t.priceGeneric }[p.basis as string] ?? null;
+  const g = p.cheaper_generic;
+  async function save(clear = false) {
+    if (!onPrice) return;
+    const a = parseFloat(mrp.replace(",", ".")), b = parseFloat(pack.replace(",", "."));
+    if (!clear && !(a > 0 && b > 0)) return;
+    setBusy(true); setNote(null);
+    try { await onPrice(clear ? null : a, clear ? null : b); setTyping(false); setNote(clear ? null : t.priceTypedSaved); if (clear) { setMrp(""); setPack(""); } }
+    catch (e: any) { setNote(e.message); } finally { setBusy(false); }
+  }
+  return (
+    <div className="mt-3 space-y-1.5 border-t border-border pt-3 sm:ms-10">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-muted"><BadgeIndianRupee aria-hidden className="h-4 w-4" />{label ?? t.priceTitle}</p>
+        {p.unit_price_inr != null
+          ? <p className="font-mono text-[1.0625rem] font-bold">{fill(t.pricePer, { p: rupees(p.unit_price_inr), u })}</p>
+          : <p className="font-semibold text-warn">{t.priceNone}</p>}
+      </div>
+      {p.basis === "cap" && p.view?.cap && <p className="text-[0.8125rem] text-muted">{t.priceCapNote.replace("{so}", p.view.cap.so_number).replace("{d}", p.view.cap.effective_from)}</p>}
+      {p.course_inr != null && (
+        <p className="text-[0.9375rem]"><b>{fill(t.priceCourse, { c: rupees(p.course_inr) })}</b>
+          <span className="text-muted"> · {fill(t.priceCourseHow, { n: p.per_day, d: p.days })}</span></p>
+      )}
+      {g && (
+        <p className="rounded-[12px] bg-ok-soft px-3 py-2 text-[0.9375rem]">
+          {fill(t.priceCheaper, { name: g.name, p: rupees(g.per_unit_inr), u })}{g.course_inr != null ? ` · ${fill(t.priceCheaperCourse, { c: rupees(g.course_inr) })}` : ""}
+          <span className="block text-[0.8125rem] text-muted">{g.same_release ? "" : `${t.priceGenericOther}. `}{t.priceAskSwitch}</span></p>
+      )}
+      {p.unit_price_inr == null && <p className="text-[0.875rem] text-muted">{t.priceNoneHelp}</p>}
+      <div className="flex flex-wrap gap-1.5">
+        {p.view && (p.view.own || p.view.cap || p.view.generic) && (
+          <button type="button" aria-expanded={details} onClick={() => setDetails((d) => !d)}
+            className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-[0.875rem] font-semibold text-info">
+            <ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${details ? "rotate-180" : ""}`} />{t.priceSourceLink}</button>
+        )}
+        {onPrice && !typing && (
+          <button type="button" onClick={() => setTyping(true)} className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-[0.875rem] font-semibold text-info">
+            <Pencil aria-hidden className="h-4 w-4" />{t.priceType}</button>
+        )}
+        {onPrice && p.typed && !typing && (
+          <button type="button" disabled={busy} onClick={() => save(true)} className="inline-flex min-h-10 items-center rounded-full px-2 text-[0.875rem] font-semibold text-muted">{t.priceClear}</button>
+        )}
+      </div>
+      {details && p.view && <div className="rounded-[12px] bg-surface-2 p-3"><PriceView view={p.view} bare /></div>}
+      {typing && onPrice && (
+        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-wrap items-end gap-2 rounded-[12px] bg-surface-2 p-3">
+          <label className="text-[0.875rem] text-muted">{t.priceMrp}
+            <input inputMode="decimal" className="input mt-1 w-28 text-text" value={mrp} onChange={(e) => setMrp(e.target.value)} /></label>
+          <label className="text-[0.875rem] text-muted">{t.pricePack}
+            <input inputMode="decimal" className="input mt-1 w-28 text-text" value={pack} onChange={(e) => setPack(e.target.value)} /></label>
+          <Button size="md" loading={busy}>{t.priceSave}</Button>
+          <button type="button" onClick={() => setTyping(false)} className="inline-flex min-h-11 items-center px-2 font-semibold text-muted">{t.cancel}</button>
+        </form>
+      )}
+      {note && <p role="status" className="text-[0.875rem] text-ok">{note}</p>}
+    </div>
+  );
+}
+
+/** What the whole course costs, from the prices shown on each medicine, and with Jan Aushadhi generics. */
+function RxCost({ cost }: { cost: any }) {
+  const { t } = useI18n();
+  if (!cost || !cost.medicines) return null;
+  return (
+    <section className="space-y-1.5 rounded-[16px] border-[1.5px] border-border bg-surface p-3 shadow-[var(--rim)] sm:p-4">
+      <h2 className="flex items-center gap-2 font-bold"><BadgeIndianRupee aria-hidden className="h-5 w-5 text-muted" />{t.costTitle}</h2>
+      {cost.course_total_inr != null ? (
+        <>
+          <p><span className="font-mono text-[1.5rem] font-bold">{fill(t.costTotal, { c: rupees(cost.course_total_inr) })}</span>
+            <span className="ms-2 text-muted">{fill(t.costCounted, { n: cost.medicines_counted, m: cost.medicines })}</span></p>
+          {cost.generic_total_inr != null && cost.generic_total_inr < cost.course_total_inr && (
+            <p className="font-semibold text-ok">{fill(t.costGeneric, { c: rupees(cost.generic_total_inr) })}</p>)}
+          <p className="text-[0.8125rem] text-muted">{t.costNote}</p>
+        </>
+      ) : <p className="text-muted">{t.costNone}</p>}
+      <p className="text-[0.8125rem]"><Link href="/medicines/prices" className="font-semibold text-info underline">{t.plOpenList}</Link></p>
+    </section>
+  );
 }

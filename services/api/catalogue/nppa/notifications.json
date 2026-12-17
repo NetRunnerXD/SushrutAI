@@ -1,0 +1,22 @@
+[
+  {
+    "file": "nppa_nlem2022_767_wpi_2026.pdf",
+    "list_name": "NLEM 2022",
+    "so_number": "S.O. 1575(E)",
+    "notified_on": "2026-03-25",
+    "effective_from": "2026-04-01",
+    "rows": 767,
+    "sha256": "8c974127f5518cf2a31eb1a7ea69fefa4fbb161ea3a58823e9a5d2587bf7897c",
+    "source_url": "https://nppa.gov.in/storage/uploads/tender/0fd8be342c35d5a46a13b281cadc5e4f.pdf"
+  },
+  {
+    "file": "nppa_nlem2015_138_wpi_2026.pdf",
+    "list_name": "NLEM 2015",
+    "so_number": "S.O. 1581(E)",
+    "notified_on": "2026-03-25",
+    "effective_from": "2026-04-01",
+    "rows": 138,
+    "sha256": "5447f882902216c4ea63d23916a70f3ecd71c1466d83369c0f7dee3dc6c81a4d",
+    "source_url": "https://nppa.gov.in/storage/uploads/tender/0d883ca9b600c8a13cec452376176fc4.pdf"
+  }
+]

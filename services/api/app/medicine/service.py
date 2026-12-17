@@ -9,9 +9,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.medicine import matcher as mm
+from app.medicine import nppa as nppa_mod
+from app.medicine import prices as price_mod
 from app.medicine.inn import is_nti
 from app.medicine.parse import parse_composition
-from app.models import BannedFdc, Interaction, Price, Product
+from app.models import BannedFdc, CeilingPrice, Interaction, Price, Product
 
 
 def norm(s: str) -> str:
@@ -218,6 +220,73 @@ def composition_text(composition: list[dict]) -> str:
 CDCI_CREDIT = "Common Drug Codes for India (CDCI), © C-DAC / NRCeS, CC BY 4.0"
 
 
+class PriceBook:
+    """Jan Aushadhi MRPs and NPPA ceiling prices held in memory (a few thousand rows), so every medicine shown can
+    carry a price view without a query of its own. Rebuilt when stale or after ingestion (PRICES.loaded = False)."""
+
+    TTL_S = 3600
+
+    def __init__(self) -> None:
+        self.idx = price_mod.PriceIndex()
+        self.loaded = False
+        self.at = 0.0
+        self.coverage: dict | None = None
+
+    async def ensure(self, db: AsyncSession) -> price_mod.PriceIndex:
+        import time
+        if self.loaded and time.monotonic() - self.at < self.TTL_S:
+            return self.idx
+        idx = price_mod.PriceIndex()
+        for c in await db.scalars(select(CeilingPrice)):
+            idx.add_cap(nppa_mod.CeilingRow(
+                list_name=c.list_name, so_number=c.so_number, sl=c.sl, medicine=c.medicine, dose=c.dose,
+                unit=c.unit, ceiling_inr=c.ceiling_inr,
+                effective_from=c.effective_from.isoformat() if c.effective_from else "", source_url=c.source_url or "",
+                composition_key=c.composition_key, form=c.form, releases=c.releases, composition=c.composition))
+            if c.effective_from and (idx.caps_date is None or c.effective_from.isoformat() > idx.caps_date):
+                idx.caps_date = c.effective_from.isoformat()
+        ja = list(await db.scalars(select(Product).where(Product.is_janaushadhi.is_(True))))
+        latest = await latest_prices(db, [p.id for p in ja])
+        for p in ja:
+            pr = latest.get(p.id)
+            if pr is None or not pr.mrp_inr or not p.composition_key:
+                continue
+            idx.add_ja(p.composition_key, price_mod.JaItem(
+                id=p.id, name=p.name, form=p.form, release=p.release_type, mrp=pr.mrp_inr, pack_size=p.pack_size,
+                pack_unit=p.pack_unit, per_unit=_unit_price(p, pr)))
+            d = pr.observed_on.isoformat() if pr.observed_on else None
+            if d and (idx.ja_date is None or d > idx.ja_date):
+                idx.ja_date = d
+        self.idx, self.loaded, self.at, self.coverage = idx, True, time.monotonic(), None
+        return idx
+
+    async def coverage_counts(self, db: AsyncSession) -> dict:
+        """How many medicines in the catalogue get each kind of price (for the price list's footer)."""
+        idx = await self.ensure(db)
+        if self.coverage is None:
+            rows = (await db.execute(select(Product.id, Product.composition_key, Product.form, Product.release_type,
+                                            Product.is_janaushadhi))).all()
+            own = {j.id for items in idx.ja.values() for j in items}
+            self.coverage = price_mod.coverage(
+                [(k, f, r, bool(ja), pid in own) for pid, k, f, r, ja in rows], idx)
+            self.coverage["caps_date"], self.coverage["ja_date"] = idx.caps_date, idx.ja_date
+        return self.coverage
+
+
+PRICES = PriceBook()
+
+
+def price_view(p: Product, pr: Price | None, idx: price_mod.PriceIndex) -> dict:
+    """The price block every medicine carries: its own MRP, the government cap, the same medicine at Jan Aushadhi,
+    or a plain note that no official price covers it. Each figure names its source."""
+    pack = price_mod._pack(p.pack_size, p.pack_unit)
+    return price_mod.view(key=p.composition_key, form=p.form, release=p.release_type,
+                          is_janaushadhi=bool(p.is_janaushadhi), own_mrp=pr.mrp_inr if pr else None,
+                          own_per_unit=_unit_price(p, pr), own_pack=pack, idx=idx, product_id=p.id,
+                          own_source=pr.source if pr else None, own_source_url=pr.source_url if pr else None,
+                          own_as_of=pr.observed_on.isoformat() if pr and pr.observed_on else None)
+
+
 def _price_out(p: Product, pr: Price | None) -> dict | None:
     return None if pr is None else {
         "mrp_inr": pr.mrp_inr, "per_unit_inr": _unit_price(p, pr), "ceiling_price_inr": pr.ceiling_price_inr,
@@ -227,6 +296,7 @@ def _price_out(p: Product, pr: Price | None) -> dict | None:
 async def product_out(db: AsyncSession, p: Product, pr: Price | None | bool = False) -> dict:
     if pr is False:
         pr = await latest_price(db, p.id)
+    idx = await PRICES.ensure(db)
     return {
         "id": p.id, "name": p.name, "manufacturer": p.manufacturer, "composition": p.composition,
         "salts": composition_text(p.composition), "composition_key": p.composition_key, "form": p.form,
@@ -234,6 +304,7 @@ async def product_out(db: AsyncSession, p: Product, pr: Price | None | bool = Fa
         "category": p.category, "is_janaushadhi": p.is_janaushadhi, "source": p.source, "verified": p.verified,
         "generic_ref": p.generic_ref, "credit": CDCI_CREDIT if p.source == "cdci" else None,
         "price": _price_out(p, pr),
+        "price_view": price_view(p, pr, idx),
     }
 
 

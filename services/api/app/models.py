@@ -523,6 +523,27 @@ class Price(Base):
     observed_on: Mapped[date] = mapped_column(Date)
 
 
+class CeilingPrice(Base):
+    """An NPPA ceiling price (DPCO 2013): the most any shop may charge for one unit of a scheduled formulation,
+    plus GST. It is the legal top price of every brand of that salt, strength and dose form."""
+
+    __tablename__ = "drug_ceiling_prices"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    composition_key: Mapped[str] = mapped_column(String(400), index=True)
+    composition: Mapped[list] = mapped_column(JSON)
+    medicine: Mapped[str] = mapped_column(String(300))  # as the notification prints it
+    dose: Mapped[str] = mapped_column(String(200))
+    form: Mapped[str] = mapped_column(String(24))
+    releases: Mapped[str] = mapped_column(String(40))   # "IR" or "DR/DT/EFF": the release types the row covers
+    unit: Mapped[str] = mapped_column(String(40))        # "1 Tablet", "1 ML"
+    ceiling_inr: Mapped[float] = mapped_column(Float)
+    list_name: Mapped[str] = mapped_column(String(20))   # "NLEM 2022"
+    so_number: Mapped[str] = mapped_column(String(24))   # the notification that sets this table
+    sl: Mapped[int] = mapped_column(Integer)
+    effective_from: Mapped[date | None] = mapped_column(Date)
+    source_url: Mapped[str | None] = mapped_column(String(300))
+
+
 class Interaction(Base):
     __tablename__ = "drug_interactions"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)

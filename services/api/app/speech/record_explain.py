@@ -231,6 +231,20 @@ def prescription_brief(parsed: dict, *, when: datetime | None) -> str:
     return "\n".join(lines)
 
 
+async def _rx_text(db: AsyncSession, cu: Any, rx: Any) -> str:
+    """A confirmed prescription's fact sheet, with each medicine's price from the government lists when known."""
+    text = prescription_brief(json.loads(cu.cipher.dec(rx.parsed_enc)), when=rx.created_at)
+    try:
+        from app.clinical import readout
+
+        out = await readout.build(db, cu, f"rx:{rx.id}")
+        extra = readout.rx_price_facts(out) if out else ""
+    except Exception:
+        log.exception("prescription prices for the brief failed")
+        extra = ""
+    return f"{text}\n{extra}" if extra else text
+
+
 async def build_brief(db: AsyncSession, cu: Any, refs: list[str]) -> Brief | None:
     """The first reference that points at a checked record of this profile -> its brief. Unchecked readings
     (a lab report not yet reviewed, a prescription still a draft) are never explained: the values may be wrong."""
@@ -256,13 +270,11 @@ async def build_brief(db: AsyncSession, cu: Any, refs: list[str]) -> Brief | Non
                 return Brief("lab_report", title or "Lab report", text, flagged, [ref])
             rx = await db.scalar(select(Prescription).where(Prescription.user_id == cu.id, Prescription.document_id == rid))
             if rx is not None and rx.status == "confirmed":
-                return Brief("prescription", "Prescription",
-                             prescription_brief(json.loads(cu.cipher.dec(rx.parsed_enc)), when=rx.created_at), [], [ref])
+                return Brief("prescription", "Prescription", await _rx_text(db, cu, rx), [], [ref])
         elif kind == "rx":
             rx = await db.get(Prescription, rid)
             if rx is not None and rx.user_id == cu.id and rx.status == "confirmed":
-                return Brief("prescription", "Prescription",
-                             prescription_brief(json.loads(cu.cipher.dec(rx.parsed_enc)), when=rx.created_at), [], [ref])
+                return Brief("prescription", "Prescription", await _rx_text(db, cu, rx), [], [ref])
         elif kind == "lab":
             lr = await db.get(LabResult, rid)
             if lr is None or lr.user_id != cu.id:

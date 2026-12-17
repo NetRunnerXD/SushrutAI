@@ -1,6 +1,8 @@
 """Drug-master ingestion from real public sources.
 
-    python -m app.pipelines.drugs janaushadhi <file>     # PMBJP product list export (.json/.csv/.xlsx/.pdf)
+    python -m app.pipelines.drugs janaushadhi [file]     # PMBJP product list (default: catalogue/janaushadhi snapshot)
+    python -m app.pipelines.drugs nppa [folder]          # NPPA ceiling prices (default: catalogue/nppa)
+    python -m app.pipelines.drugs nppa-parse [folder]    # re-read the NPPA Gazette PDFs into ceiling_prices.csv
     python -m app.pipelines.drugs brands <file.csv>      # curated/licensed brand -> composition list
     python -m app.pipelines.drugs cdci [folder]          # Common Drug Codes for India (default: catalogue/cdci)
     python -m app.pipelines.drugs ddinter <dir-or-csv>   # DDInter 2.0 interaction CSVs
@@ -26,10 +28,11 @@ from pathlib import Path
 from sqlalchemy import delete, insert, select, update
 
 from app.db import SessionLocal, init_db
+from app.medicine import nppa
 from app.medicine.parse import _STRENGTH as _STRENGTH_RE
 from app.medicine.parse import clean_generic, parse_composition, parse_pack
 from app.medicine.service import norm
-from app.models import BannedFdc, Interaction, Price, Product
+from app.models import BannedFdc, CeilingPrice, Interaction, Price, Product
 
 JA_URL = "https://janaushadhi.gov.in/product-portfolio/product-mrp-list"
 _HEADER_ALIASES = {
@@ -66,7 +69,11 @@ def read_janaushadhi(path: Path) -> list[dict]:
     suf = path.suffix.lower()
     if suf == ".json":
         data = json.loads(path.read_text(encoding="utf-8"))
-        items = data.get("responseBody", data).get("newProductResponsesList", data) if isinstance(data, dict) else data
+        if isinstance(data, dict) and isinstance(data.get("rows"), list):   # a saved snapshot (catalogue/janaushadhi)
+            items = data["rows"]
+        else:
+            items = (data.get("responseBody", data).get("newProductResponsesList", data)
+                     if isinstance(data, dict) else data)
         return [{"drug_code": str(i.get("drugCode", "")), "generic_name": i.get("genericName", ""),
                  "unit_size": i.get("unitSize", ""), "mrp": str(i.get("mrp", "")),
                  "group_name": i.get("groupName", "")} for i in items if i.get("status", 1) == 1]
@@ -93,9 +100,21 @@ def read_janaushadhi(path: Path) -> list[dict]:
     raise ValueError(f"Unsupported file type: {suf}")
 
 
+def _observed_on(path: Path) -> date:
+    """The day a saved list was fetched, where the file says (a snapshot's fetched_at), else the file's date."""
+    if path.suffix.lower() == ".json":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("fetched_at"):
+                return date.fromisoformat(str(data["fetched_at"])[:10])
+        except (ValueError, OSError):
+            pass
+    return date.fromtimestamp(path.stat().st_mtime)
+
+
 async def ingest_janaushadhi(path: Path) -> None:
     rows = read_janaushadhi(path)
-    observed = date.fromtimestamp(path.stat().st_mtime)
+    observed = _observed_on(path)
     added = updated = skipped = 0
     async with SessionLocal() as db:
         for r in rows:
@@ -169,6 +188,8 @@ async def ingest_brands(path: Path) -> None:
 
 
 CDCI_DIR = Path(__file__).resolve().parents[2] / "catalogue" / "cdci"
+NPPA_DIR = CDCI_DIR.parent / "nppa"
+JA_SNAPSHOT = CDCI_DIR.parent / "janaushadhi" / "product_mrp_list.json"
 
 
 def cdci_rows(path: Path) -> tuple[list[dict], dict]:
@@ -461,13 +482,35 @@ async def precache_monographs(top: int = 300, to_kb: bool = True) -> None:
     print(f"openFDA: {ok} cached, {miss} not found (of {len(order)}); {chunks} KB chunks added")
 
 
+def nppa_parse(folder: Path) -> None:
+    """Reads the NPPA notifications in folder (see its notifications.json) into folder/ceiling_prices.csv."""
+    rows = nppa.parse_notifications(folder)
+    nppa.write_csv(rows, folder / "ceiling_prices.csv")
+    print(f"NPPA: {len(rows)} rows read, {sum(r.usable for r in rows)} matched to salts and strengths")
+
+
+async def ingest_nppa(folder: Path) -> None:
+    """Replaces the ceiling-price table with folder/ceiling_prices.csv (usable rows only)."""
+    rows = [r for r in nppa.read_csv(folder / "ceiling_prices.csv") if r.usable and r.composition_key]
+    async with SessionLocal() as db:
+        await db.execute(delete(CeilingPrice))
+        for r in rows:
+            db.add(CeilingPrice(composition_key=r.composition_key, composition=r.composition, medicine=r.medicine[:300],
+                                dose=r.dose[:200], form=r.form, releases=r.releases, unit=r.unit[:40],
+                                ceiling_inr=r.ceiling_inr, list_name=r.list_name, so_number=r.so_number, sl=r.sl,
+                                effective_from=date.fromisoformat(r.effective_from) if r.effective_from else None,
+                                source_url=r.source_url))
+        await db.commit()
+    print(f"NPPA: {len(rows)} ceiling prices loaded")
+
+
 CDSCO_BANNED_URL = "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadAlertsFiles/banneddrugs_1.pdf"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", choices=["janaushadhi", "brands", "cdci", "ddinter", "banned-fdc", "generics",
-                                       "monographs"])
+                                       "monographs", "nppa", "nppa-parse"])
     ap.add_argument("path", type=Path, nargs="?")
     ap.add_argument("--top", type=int, default=300)
     a = ap.parse_args()
@@ -479,10 +522,17 @@ def main() -> None:
         return
     if a.source == "cdci" and a.path is None:
         a.path = CDCI_DIR
+    if a.source in ("nppa", "nppa-parse") and a.path is None:
+        a.path = NPPA_DIR
+    if a.source == "janaushadhi" and a.path is None:
+        a.path = JA_SNAPSHOT
+    if a.source == "nppa-parse":
+        nppa_parse(a.path)
+        return
     if a.path is None or not a.path.exists():
         sys.exit(f"File not found: {a.path}")
     fn = {"janaushadhi": ingest_janaushadhi, "brands": ingest_brands, "cdci": ingest_cdci, "ddinter": ingest_ddinter,
-          "banned-fdc": ingest_banned_fdc}[a.source]
+          "banned-fdc": ingest_banned_fdc, "nppa": ingest_nppa}[a.source]
 
     async def run():
         await init_db()

@@ -47,10 +47,11 @@ function MedicinesInner() {
   return (
     <div className="stage-page space-y-5">
       <PageTitle>{catalogue ? ((t as any).catTitle || t.medsTitle) : t.medsTitle}</PageTitle>
-      {catalogue && <p className="text-muted">{(t as any).catBody}</p>}
+      {catalogue && <p className="text-muted">{(t as any).catBody} <Link href="/medicines/prices" className="font-semibold text-info underline">{t.plOpenList}</Link></p>}
       {!catalogue && (
         <p className="flex flex-wrap gap-2">
           <Link href="/medicines?view=catalogue" className="btn btn-outline">{t.catTitle}</Link>
+          <Link href="/medicines/prices" className="btn btn-outline">{t.plOpenList}</Link>
         </p>
       )}
 
