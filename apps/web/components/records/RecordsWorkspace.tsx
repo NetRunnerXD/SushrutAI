@@ -9,6 +9,7 @@ import { ClinicalTimelinePanel } from "@/components/records/ClinicalTimelinePane
 import { EncountersPanel } from "@/components/records/EncountersPanel";
 import { FamilyNetworkPanel, InsightsAndSummariesPanel } from "@/components/records/IntelligenceHub";
 import { Library } from "@/components/records/Library";
+import { LabReadout } from "@/components/records/LabReadout";
 import { ReportReview } from "@/components/records/ReportReview";
 import { speak } from "@/lib/voice";
 import Link from "next/link";
@@ -73,6 +74,7 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
     return TABS.includes(t0) ? t0 : "library";
   });
   const [review, setReview] = useState<string | null>(null);   // a report being checked against its document
+  const [readout, setReadout] = useState<string | null>(null); // a checked report, explained
   const [libKey, setLibKey] = useState(0);
   const [evType, setEvType] = useState<EvType>("all");
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
@@ -303,12 +305,18 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
 
       {review && (
         <section aria-label={t.reviewTitle} className="sheet-in rounded-[22px] border border-border bg-surface p-3 shadow-[var(--rim),var(--e2)] sm:p-4">
-          <ReportReview docId={review} onDone={(r) => { setReview(null); setLibKey((k) => k + 1); load();
+          <ReportReview docId={review} onDone={(r) => { const done = review; setReview(null); setLibKey((k) => k + 1); load(); if (r === "saved") setReadout(done);
             setMsg(r === "saved" ? t.valuesSaved : r === "deleted" ? t.reportDeleted : null); }} />
         </section>
       )}
 
-      <section role={only ? undefined : "tabpanel"} id={`rp-${tab}`} aria-labelledby={only ? undefined : `rt-${tab}`} className={`space-y-4 ${review ? "hidden" : ""}`}>
+      {readout && !review && (
+        <section aria-label={t.roTitle} className="sheet-in rounded-[22px] border border-border bg-surface p-3 shadow-[var(--rim),var(--e2)] sm:p-4">
+          <LabReadout docId={readout} onEdit={() => { setReview(readout); setReadout(null); }} onClose={() => setReadout(null)} />
+        </section>
+      )}
+
+      <section role={only ? undefined : "tabpanel"} id={`rp-${tab}`} aria-labelledby={only ? undefined : `rt-${tab}`} className={`space-y-4 ${review || readout ? "hidden" : ""}`}>
         {tab === "context" && <ContextPanel />}
         {tab === "status" && <ClinicalStatusPanel />}
         {tab === "encounters" && <EncountersPanel />}
@@ -320,7 +328,7 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
               : <UploadTile icon={FlaskConical} title={t.labUpload} help={t.labUploadHelp} accept="image/*,application/pdf" onFile={(f) => onUpload(f, "lab")} busy={busy === "lab"} />}
             {busy === "lab" && <Card role="status" className="animate-pulse">{t.labReading}</Card>}
             {only && <h2 className="hp-h2">{t.myPapers}</h2>}
-            <Library onReview={setReview} refreshKey={libKey} />
+            <Library onReview={setReview} onOpen={setReadout} refreshKey={libKey} />
           </>
         )}
         {tab === "timeline" && (

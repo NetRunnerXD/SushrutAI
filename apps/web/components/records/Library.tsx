@@ -41,7 +41,7 @@ function Thumb({ d }: { d: Doc }) {
 }
 
 /** Every uploaded document in one place: filter, search, sort; check values, ask about it, delete. */
-export function Library({ onReview, refreshKey }: { onReview: (id: string) => void; refreshKey: number }) {
+export function Library({ onReview, onOpen, refreshKey }: { onReview: (id: string) => void; onOpen?: (id: string) => void; refreshKey: number }) {
   const { t, lang } = useI18n();
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -115,7 +115,7 @@ export function Library({ onReview, refreshKey }: { onReview: (id: string) => vo
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {d.kind === "lab_report" && (
-                    <button type="button" onClick={() => onReview(d.id)} className={`inline-flex min-h-12 items-center rounded-full px-3 text-[0.875rem] font-semibold ${d.reviewed ? "bg-surface-2 hover:bg-border" : "border-[1.5px] border-warn/60 bg-warn-soft text-warn"}`}>
+                    <button type="button" onClick={() => (d.reviewed && onOpen ? onOpen(d.id) : onReview(d.id))} className={`inline-flex min-h-12 items-center rounded-full px-3 text-[0.875rem] font-semibold ${d.reviewed ? "bg-surface-2 hover:bg-border" : "border-[1.5px] border-warn/60 bg-warn-soft text-warn"}`}>
                       {d.reviewed ? t.openReport : t.reviewAction}</button>)}
                   {openHref(d) && <Link href={openHref(d)!} className="inline-flex min-h-12 items-center rounded-full bg-surface-2 px-3 text-[0.875rem] font-semibold">{t.openReport}</Link>}
                   {d.reviewed && d.abnormal_names[0] && (
@@ -149,14 +149,14 @@ export function Library({ onReview, refreshKey }: { onReview: (id: string) => vo
       {msg && <p role="status" className="font-semibold text-ok">{msg}</p>}
       <div className={`lib-body ${picked ? "has-preview" : ""}`}>
         <div className="min-w-0">{list}</div>
-        {picked && <div className="lib-preview"><Preview d={picked} onReview={onReview} kindLabel={kindLabel} /></div>}
+        {picked && <div className="lib-preview"><Preview d={picked} onReview={onReview} onOpen={onOpen} kindLabel={kindLabel} /></div>}
       </div>
     </div>
   );
 }
 
 /** Preview pane (when the library has room): the selected document's image, its values with flags, and its actions. */
-function Preview({ d, onReview, kindLabel }: { d: Doc; onReview: (id: string) => void; kindLabel: (k: string) => string }) {
+function Preview({ d, onReview, onOpen, kindLabel }: { d: Doc; onReview: (id: string) => void; onOpen?: (id: string) => void; kindLabel: (k: string) => string }) {
   const { t, lang } = useI18n();
   const url = useDocImage(d);
   const Icon = kindIcon(d.kind);
@@ -190,7 +190,7 @@ function Preview({ d, onReview, kindLabel }: { d: Doc; onReview: (id: string) =>
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        {d.kind === "lab_report" && <button type="button" onClick={() => onReview(d.id)} className="btn btn-primary">{d.reviewed ? t.openReport : t.reviewAction}</button>}
+        {d.kind === "lab_report" && <button type="button" onClick={() => (d.reviewed && onOpen ? onOpen(d.id) : onReview(d.id))} className="btn btn-primary">{d.reviewed ? t.openReport : t.reviewAction}</button>}
         {href && <Link href={href} className="btn btn-primary">{t.openReport}</Link>}
         {d.reviewed && <Link href={askHref(`doc:${d.id}`, d.title || kindLabel(d.kind))} className="btn btn-outline"><MessageCircle aria-hidden className="h-4 w-4" />{t.explainThis}</Link>}
         {((d.kind === "lab_report" && d.reviewed && d.values > 0) || d.in_prescriptions) && <ListenExplain refId={`doc:${d.id}`} />}

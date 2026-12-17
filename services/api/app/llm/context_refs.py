@@ -55,6 +55,12 @@ async def _one(db: AsyncSession, cu: CurrentUser, kind: str, rid: str) -> str | 
         r = await db.get(Prescription, rid)
         if not r or r.user_id != cu.id:
             return None
+        if r.status == "confirmed":   # the checked fact sheet: salts, schedule, duration, alerts and prices
+            from app.speech.record_explain import build_brief
+
+            brief = await build_brief(db, cu, [f"rx:{rid}"])
+            if brief:
+                return brief.text
         parsed = json.loads(c.dec(r.parsed_enc))
         meds = "; ".join(f"{m.get('name')} {m.get('dose') or ''} {m.get('frequency_text') or m.get('frequency') or ''}".strip()
                          for m in parsed.get("medications", []))

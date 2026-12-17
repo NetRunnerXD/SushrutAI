@@ -992,8 +992,11 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
                  spoken_prefix: str | None = None, force_english: bool = False,
                  use_record: bool = True, sos_enabled: bool = True, live_mode: bool = False,
                  speech_mode: str = "general", response_style: str | None = None,
-                 chat_flow_enabled: bool = True) -> TurnResult:
+                 chat_flow_enabled: bool = True, record_lookup: bool = False,
+                 record_focus: dict | None = None) -> TurnResult:
     """context: records attached with 'Ask about this'; hint_kind: the kind of question that record implies.
+    record_lookup: questions about the person's own readings ("what was my sugar?", "and before that?") are
+    answered from their record, with a card in structured["record"]; record_focus is the last card's focus.
     on_delta: receives the reply text written so far while the model is writing (a draft: the final TurnResult
     is authoritative, after every guard has run)."""
     import time as _time
@@ -1135,8 +1138,25 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
     pivot = english_pivot(force_english, model_pref, out_lang, english or "", text)
     if pivot:
         lang, on_delta = "en", None  # no live draft: it would be English
-    kind = await intent_mod.classify(db, english if pivot else (f"{text} {english}" if english != text else text),
-                                     has_image=bool(images))
+    rec_lookup = None
+    if record_lookup and use_record and cu is not None and not images and not diff and not live_mode:
+        try:
+            from app.llm.record_lookup import clean_focus, focus_from_history
+            from app.llm.record_lookup import lookup as find_in_record
+
+            rec_lookup = await find_in_record(db, cu, english or text,
+                                              focus=clean_focus(record_focus) or focus_from_history(history))
+        except Exception:  # noqa: BLE001 — the chat answers without the lookup
+            log.exception("record lookup failed")
+            rec_lookup = None
+        if rec_lookup is not None:
+            context = (context + "\n\n" if context else "") + rec_lookup.context
+        lap("record_lookup")
+    if rec_lookup is not None:
+        kind = "report_question"  # the person's own readings: no symptom interview, no general advice
+    else:
+        kind = await intent_mod.classify(db, english if pivot else (f"{text} {english}" if english != text else text),
+                                         has_image=bool(images))
     lap("intent")
     if hint_kind and kind in ("general_health", "off_topic", "greeting", "thanks_bye", "about_app"):
         kind = hint_kind  # "explain this" about an attached lab result is a report question
@@ -1504,6 +1524,8 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
             structured["reply"] = "\n\n".join(rf.messages) + "\n\n" + structured.get("reply", "")
         lang = out_lang
         lap("translate_answer")
+    if rec_lookup is not None:
+        structured["record"] = rec_lookup.card
     log.info("turn timings %s model=%s", T, res.model)
     log.info("retrieval hits=%s", [(round(h.score, 3), h.title[:40]) for h in hits])  # no user text in logs
     return TurnResult(reply=structured.get("reply", ""), structured=structured, red_flag=rf.as_dict(),

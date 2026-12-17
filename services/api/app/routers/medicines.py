@@ -127,6 +127,73 @@ async def external_medical_reference(q: str = "", kind: str = "all", cu: Current
     return out
 
 
+def _words(q: str) -> list[str]:
+    return [w for w in service.norm(q).split() if w]
+
+
+@router.get("/prices")
+async def price_list(q: str = Query(default="", max_length=120), group: str = Query(default="", max_length=120),
+                     kind: str = Query(default="generics", pattern="^(generics|caps)$"),
+                     page: int = Query(default=1, ge=1, le=500), size: int = Query(default=50, ge=10, le=200),
+                     db: AsyncSession = Depends(get_db)):
+    """The price list: every Jan Aushadhi generic with its MRP and price per tablet (kind=generics), or every NPPA
+    ceiling price (kind=caps), searchable by name or salt. Each row names its source; the footer counts how many
+    medicines in the catalogue get each kind of price."""
+    from app.medicine import prices as pm
+    idx = await service.PRICES.ensure(db)
+    words = _words(q)
+    items: list[dict] = []
+    groups: dict[str, int] = {}
+    if kind == "generics":
+        for key, j in ((k, j) for k, js in idx.ja.items() for j in js):
+            if words and not all(w in service.norm(f"{j.name} {j.salts}") for w in words):
+                continue
+            g = j.group or "Other"
+            groups[g] = groups.get(g, 0) + 1
+            if group and g != group:
+                continue
+            cap = idx.ceiling_for(key, j.form, j.release)
+            items.append({
+                "id": j.id, "name": j.name, "salts": j.salts, "group": g, "form": j.form,
+                "pack": pm._pack(j.pack_size, j.pack_unit), "mrp_inr": j.mrp, "per_unit_inr": j.per_unit,
+                "unit_word": pm.unit_word(j.form), "cap_per_unit_inr": cap.ceiling_inr if cap else None,
+                "cap_unit": cap.unit if cap else None, "as_of": j.as_of})
+        items.sort(key=lambda i: i["name"].lower())
+        source = {"name": pm.JA_CREDIT, "url": pm.JA_URL, "as_of": idx.ja_date}
+    else:
+        for c in (c for cs in idx.caps.values() for c in cs):
+            hay = service.norm(f"{c.medicine} {c.dose} {' '.join(x.get('generic', '') for x in c.composition or [])}")
+            if words and not all(w in hay for w in words):
+                continue
+            g = c.list_name
+            groups[g] = groups.get(g, 0) + 1
+            if group and g != group:
+                continue
+            found = idx.generic_for(c.composition_key, c.form, c.releases.split("/")[0] if c.releases else None)
+            gen = found[0] if found and found[1] else None
+            items.append({
+                "id": f"{c.so_number} {c.sl}", "name": c.medicine, "dose": c.dose, "unit": c.unit, "group": g,
+                "ceiling_inr": c.ceiling_inr, "so_number": c.so_number, "effective_from": c.effective_from or None,
+                "source_url": c.source_url,
+                "generic": {"id": gen.id, "name": gen.name, "per_unit_inr": gen.per_unit, "mrp_inr": gen.mrp}
+                if gen else None})
+        items.sort(key=lambda i: (i["name"].lower(), i["dose"].lower()))
+        source = {"name": pm_credit(), "url": "https://nppa.gov.in/", "as_of": idx.caps_date,
+                  "gst_note": pm.GST_NOTE}
+    total = len(items)
+    start = (page - 1) * size
+    return {"kind": kind, "query": q, "group": group or None, "total": total, "page": page, "size": size,
+            "items": items[start:start + size], "groups": sorted(groups.items(), key=lambda kv: kv[0].lower()),
+            "source": source, "coverage": await service.PRICES.coverage_counts(db),
+            "note": "Prices are the government's published figures. A shop may charge less, never more than the "
+                    "MRP printed on the pack or the ceiling price plus GST."}
+
+
+def pm_credit() -> str:
+    from app.medicine import nppa
+    return nppa.CREDIT
+
+
 @router.get("/{pid}")
 async def get(pid: str, db: AsyncSession = Depends(get_db)):
     p = await db.get(Product, pid)

@@ -113,6 +113,9 @@ class MessageIn(BaseModel):
     # The Android app runs its own clinical interview on the phone; skip the server's question-first triage
     # (chat_flow) so the patient is not asked two sets of questions. Web clients leave this False.
     client_interview: bool = False
+    # The last record card's focus on screen ({"kind", "measure", "at", "op", "id"}), so "before that" steps from
+    # the reading the person is looking at. Stored history carries it too; this covers chats kept on the device.
+    record_focus: dict | None = None
 
 
 @router.post("/sessions", status_code=201)
@@ -683,7 +686,8 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                                                            force_english=body.force_english,
                                                            use_record=body.context_scope == "record",
                                                            sos_enabled=sos_on,
-                                                           chat_flow_enabled=not body.client_interview))
+                                                           chat_flow_enabled=not body.client_interview,
+                                                           record_lookup=True, record_focus=body.record_focus))
             try:
                 # "delta" carries the whole reply written so far (a draft; "answer" replaces it). Only the newest
                 # draft is sent, at most ~8 times a second; a comment line keeps quiet connections open.
@@ -725,6 +729,7 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                     return
             if sos_on and r.red_flag.get("triggered"):
                 yield _sse("red_flag", r.red_flag)
+            is_record_turn = isinstance(r.structured, dict) and isinstance(r.structured.get("record"), dict)
             payload = {"reply": r.reply, "structured": r.structured, "citations": r.citations,
                        "disclaimer": r.disclaimer, "provider": r.provider, "model": r.model, "tier": r.tier, "speed": r.speed, "auto": model_pref == "auto",
                        "latency_ms": r.latency_ms, "stored": store}
@@ -739,30 +744,32 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                 payload["message_id"] = m.id
                 # Health memory: values said in this turn are saved now ("Saving: 101 °F · 2 days", with undo);
                 # symptoms, triggers and medicine responses follow from a small model in the background.
-                if body.context_scope == "record" and r.structured is not None and (r.kind or "") not in MEMORY_SKIP_KINDS:
+                if (body.context_scope == "record" and r.structured is not None and not is_record_turn
+                        and (r.kind or "") not in MEMORY_SKIP_KINDS):
                     payload["saved_facts"] = await remember_turn(wdb, cu, text, r.english, sid)
-                try:
-                    payload["clinical"] = await _persist_clinical_turn(
-                        wdb, cu, sid=sid, body=body, user_text=text, result=r,
-                        model_pref=model_pref, allow_cloud=allow_cloud,
-                        isolated=(body.context_scope == "chat"),
-                        sos_enabled=sos_on,
-                    )
-                    is_concluded = not bool(payload["clinical"].get("followup_question"))
-                    if not is_concluded:
-                        payload["clinical"]["specialist_routing"] = None
-                        payload["clinical"]["investigations"] = None
-                        payload["structured"] = None
-                        r.structured = None
-                        if store:
-                            m.structured = None
-                    elif isinstance(r.structured, dict):
-                        fq_q = (payload["clinical"].get("followup_question") or {}).get("question")
-                        if fq_q:
-                            existing_fqs = list(r.structured.get("follow_up_questions") or [])
-                            r.structured["follow_up_questions"] = [q for q in existing_fqs if q != fq_q]
-                except Exception:  # noqa: BLE001 — clinical persistence never breaks delivery of answer
-                    log.exception("clinical turn persistence failed")
+                if not is_record_turn:  # a look-up in the record is not a consultation turn
+                    try:
+                        payload["clinical"] = await _persist_clinical_turn(
+                            wdb, cu, sid=sid, body=body, user_text=text, result=r,
+                            model_pref=model_pref, allow_cloud=allow_cloud,
+                            isolated=(body.context_scope == "chat"),
+                            sos_enabled=sos_on,
+                        )
+                        is_concluded = not bool(payload["clinical"].get("followup_question"))
+                        if not is_concluded:
+                            payload["clinical"]["specialist_routing"] = None
+                            payload["clinical"]["investigations"] = None
+                            payload["structured"] = None
+                            r.structured = None
+                            if store:
+                                m.structured = None
+                        elif isinstance(r.structured, dict):
+                            fq_q = (payload["clinical"].get("followup_question") or {}).get("question")
+                            if fq_q:
+                                existing_fqs = list(r.structured.get("follow_up_questions") or [])
+                                r.structured["follow_up_questions"] = [q for q in existing_fqs if q != fq_q]
+                    except Exception:  # noqa: BLE001 — clinical persistence never breaks delivery of answer
+                        log.exception("clinical turn persistence failed")
             # Category · stage · response type for this exchange (with or without stored history)
             cls = _classify_safely(text, r.reply, body.lang, history, kind=r.kind, structured=r.structured,
                                    red_flag=bool(sos_on and r.red_flag.get("triggered")),
@@ -805,7 +812,7 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
             # the consultation itself (only the patient does). The interview's prioritised question is shown in its
             # own box, so a stage question is added to the reply only when none is pending.
             # A client that runs the interview itself (the phone, the web consultation) picks its own question.
-            if not body.client_interview and not (
+            if not body.client_interview and not is_record_turn and not (
                     isinstance(payload.get("clinical"), dict) and payload["clinical"].get("followup_question")):
                 from app.conversation.question_loop import ensure_question_turn
 
@@ -830,7 +837,7 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                     await wdb.commit()
             yield _sse("answer", payload)
             yield _sse("done", {})
-            if (store and body.context_scope == "record" and r.structured is not None
+            if (store and body.context_scope == "record" and r.structured is not None and not is_record_turn
                     and (r.kind or "") not in MEMORY_SKIP_KINDS):
                 asyncio.create_task(remember_turn_later(cu, r.english or text, sid))
 

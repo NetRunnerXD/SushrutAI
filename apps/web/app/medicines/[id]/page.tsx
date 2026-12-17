@@ -13,6 +13,7 @@ import { speak } from "@/lib/voice";
 import { AskAbout } from "@/components/AskAbout";
 import { LabelPart } from "@/components/medicine/Label";
 import { Together } from "@/components/medicine/Together";
+import { PriceView } from "@/components/PriceView";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
 const SHOW_FIRST = 30;   // a common salt can have hundreds of brands; the rest are one tap away
@@ -97,7 +98,7 @@ export default function MedicineDetail() {
         )}
       </Card>
 
-      {p.price && (
+      {p.price_view ? <PriceView view={p.price_view} /> : p.price && (
         <p className="text-[0.9375rem]"><span className="font-mono text-[1.25rem] font-semibold">{rs(p.price.per_unit_inr)}</span> {t.perUnit} ·
           MRP {rs(p.price.mrp_inr)}<br /><span className="text-muted">{fill(t.priceSource, { source: p.price.source, date: p.price.observed_on })}</span></p>
       )}
