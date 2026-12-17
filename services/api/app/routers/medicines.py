@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.llm.orchestrator import LANG_NAMES
 from app.llm.providers import ProviderUnavailable, clinical_chat
-from app.medicine import openfda, service
+from app.medicine import ddinter, monograph, openfda, service
 from app.medicine.inn import is_nti
 from app.medicine.parse import parse_composition
 from app.models import Allergy, Medication, PatientProfile, Product
@@ -212,9 +212,14 @@ async def guidance(generic: str, lang: str = "en", explain: bool = False,
         current += [i.generic for i in comp.ingredients]
     ddi = await service.interactions(db, [generic, *current])
     for d in ddi:
+        if d["severity"] not in ddinter.SHOWN:
+            continue  # Minor / Unknown pairs would worry people without a clear reason to act
+        dd = ddinter.is_ddinter(d["source"])
         alerts.append({"level": "high" if d["severity"] == "Major" else "moderate", "type": "interaction",
                        "text": f"Interaction between {d['a']} and {d['b']} ({d['severity']}). Ask your doctor or "
-                               f"pharmacist.", "source": d["source"]})
+                               f"pharmacist." + (f" Source: {ddinter.NAME}, {ddinter.LICENCE}." if dd else ""),
+                       "source": ddinter.CREDIT if dd else d["source"], "licence": ddinter.LICENCE if dd else None,
+                       "url": ddinter.URL if dd else None})
 
     label_error = (label or {}).get("_error") if isinstance(label, dict) else None
     if label_error:
@@ -262,6 +267,7 @@ async def interactions(body: InteractionQuery, db: AsyncSession = Depends(get_db
         generics += [i.generic for i in comp.ingredients] or [m.lower()]
     return {"generics": sorted(set(generics)), "interactions": await service.interactions(db, generics),
             "banned_fdc": await service.banned_check(db, generics),
+            "interaction_source": ddinter.credit() if await service.has_interactions(db, "ddinter") else None,
             "note": "Absence of a listed interaction does not guarantee safety — confirm with a pharmacist."}
 
 
@@ -288,3 +294,73 @@ async def medicine_storyline(body: StorylineIn, cu: CurrentUser = Depends(curren
         holder = {"storylines": out}
         await translate_answer(holder, body.lang)
     return out
+
+
+@router.get("/{pid}/details")
+async def medicine_details(pid: str, db: AsyncSession = Depends(get_db)):
+    """What the medicine is for, how and when to take it, side effects, warnings and interactions, for every salt
+    in it, quoted from the US FDA label for the same salt and route (or said to be missing)."""
+    p = await db.get(Product, pid)
+    if p is None:
+        raise HTTPException(404, "Not found")
+    return {"product_id": p.id, "salts": service.composition_text(p.composition),
+            **await monograph.details(db, p.composition, p.form, p.dose_form)}
+
+
+class TogetherItem(BaseModel):
+    name: str = Field(default="", max_length=160)
+    product_id: str | None = Field(default=None, max_length=36)
+    printed: str = Field(default="", max_length=240)   # the salt written next to the name, when there is one
+
+
+class TogetherIn(BaseModel):
+    medicines: list[TogetherItem] = Field(min_length=1, max_length=12)
+
+
+async def _salts_of(db: AsyncSession, item: TogetherItem) -> dict:
+    """A medicine's salts, from the same lookup as search: the catalogue product when it is known, else the
+    composition written next to it or a brand found by name. Never a guess."""
+    from app.medicine.resolve import resolve
+
+    p = await db.get(Product, item.product_id) if item.product_id else None
+    if p is not None:
+        return {"name": item.name or p.name, "product_id": p.id, "product_name": p.name, "composition": p.composition,
+                "salts": service.composition_text(p.composition), "source": "catalogue", "verified": True,
+                "routes": monograph.routes_for(p.form, p.dose_form)}
+    r = await resolve(db, item.name, printed=item.printed, use_model=False)
+    prod = r.product or {}
+    return {"name": item.name, "product_id": prod.get("id"), "product_name": prod.get("name"),
+            "composition": prod.get("composition") or r.composition,
+            "salts": prod.get("salts") or r.salt_text or None, "source": r.source, "verified": r.verified,
+            "routes": monograph.routes_for(prod.get("form"), prod.get("dose_form")) if prod else ["ORAL"]}
+
+
+async def _together(db: AsyncSession, items: list[TogetherItem]) -> dict:
+    meds = [await _salts_of(db, it) for it in items]
+    checked = [{"name": m["name"], "generics": [c.get("generic", "") for c in m["composition"] or []],
+                "routes": m["routes"]} for m in meds if m["composition"]]
+    res = await monograph.check_together(db, checked)
+    return {"medicines": [{k: v for k, v in m.items() if k != "routes"} for m in meds],
+            "unknown": [m["name"] for m in meds if not m["composition"]], **res}
+
+
+@router.post("/check-together")
+async def check_together(body: TogetherIn, db: AsyncSession = Depends(get_db)):
+    """Several medicines (a prescription, or what someone takes): each one's salts, and what the labels say about
+    taking them together: the same salt twice, two of the same kind, named interactions, food and alcohol."""
+    return await _together(db, body.medicines)
+
+
+@router.get("/mine/check")
+async def check_mine(with_product: str | None = None, cu: CurrentUser = Depends(current_user),
+                     db: AsyncSession = Depends(get_db)):
+    """The person's active medicines checked together, and with one more (the medicine page they are on)."""
+    items = [TogetherItem(name=cu.cipher.dec(m.name_enc), product_id=m.product_id) for m in await db.scalars(
+        select(Medication).where(Medication.user_id == cu.id, Medication.status == "active"))][:11]
+    if with_product and not any(i.product_id == with_product for i in items):
+        items.append(TogetherItem(product_id=with_product))
+    if not items:
+        return {"medicines": [], "unknown": [], "findings": [], "avoid": [], "banned_fdc": [], "no_label_for": [],
+                "service_unavailable": False, "source": monograph.SOURCE, "licence": monograph.LICENCE,
+                "note": None, "disclaimer": monograph.DISCLAIMER}
+    return await _together(db, items)
