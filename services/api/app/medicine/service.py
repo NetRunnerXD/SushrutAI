@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 import jellyfish
 from rapidfuzz import fuzz, process
@@ -217,12 +218,19 @@ def composition_text(composition: list[dict]) -> str:
     return " + ".join(parts)
 
 
+CATALOGUE_DIR = next((d for d in (Path(__file__).resolve().parents[2] / "catalogue", Path.cwd() / "catalogue")
+                      if d.is_dir()), Path.cwd() / "catalogue")
+
 CDCI_CREDIT = "Common Drug Codes for India (CDCI), © C-DAC / NRCeS, CC BY 4.0"
 
 
 class PriceBook:
     """Jan Aushadhi MRPs and NPPA ceiling prices held in memory (a few thousand rows), so every medicine shown can
-    carry a price view without a query of its own. Rebuilt when stale or after ingestion (PRICES.loaded = False)."""
+    carry a price view without a query of its own. Rebuilt when stale or after ingestion (PRICES.loaded = False).
+
+    The database comes first. Any part it has not been loaded with (no ceiling prices, or no Jan Aushadhi prices)
+    is read from the official lists bundled in catalogue/, so prices show on a fresh install or a new database
+    without a separate loading step. sources says which was used."""
 
     TTL_S = 3600
 
@@ -231,6 +239,7 @@ class PriceBook:
         self.loaded = False
         self.at = 0.0
         self.coverage: dict | None = None
+        self.sources: dict[str, str] = {}
 
     async def ensure(self, db: AsyncSession) -> price_mod.PriceIndex:
         import time
@@ -251,13 +260,17 @@ class PriceBook:
             pr = latest.get(p.id)
             if pr is None or not pr.mrp_inr or not p.composition_key:
                 continue
+            d = pr.observed_on.isoformat() if pr.observed_on else None
             idx.add_ja(p.composition_key, price_mod.JaItem(
                 id=p.id, name=p.name, form=p.form, release=p.release_type, mrp=pr.mrp_inr, pack_size=p.pack_size,
-                pack_unit=p.pack_unit, per_unit=_unit_price(p, pr)))
-            d = pr.observed_on.isoformat() if pr.observed_on else None
+                pack_unit=p.pack_unit, per_unit=_unit_price(p, pr), salts=composition_text(p.composition),
+                group=p.category, as_of=d))
             if d and (idx.ja_date is None or d > idx.ja_date):
                 idx.ja_date = d
-        self.idx, self.loaded, self.at, self.coverage = idx, True, time.monotonic(), None
+        sources = {"caps": "database" if idx.caps else "bundled", "ja": "database" if idx.ja else "bundled"}
+        if not idx.caps or not idx.ja:
+            price_mod.load_bundled(idx, CATALOGUE_DIR, caps=not idx.caps, ja=not idx.ja, salts_fn=composition_text)
+        self.idx, self.loaded, self.at, self.coverage, self.sources = idx, True, time.monotonic(), None, sources
         return idx
 
     async def coverage_counts(self, db: AsyncSession) -> dict:
@@ -266,7 +279,7 @@ class PriceBook:
         if self.coverage is None:
             rows = (await db.execute(select(Product.id, Product.composition_key, Product.form, Product.release_type,
                                             Product.is_janaushadhi))).all()
-            own = {j.id for items in idx.ja.values() for j in items}
+            own = {j.id for items in idx.ja.values() for j in items if j.id}
             self.coverage = price_mod.coverage(
                 [(k, f, r, bool(ja), pid in own) for pid, k, f, r, ja in rows], idx)
             self.coverage["caps_date"], self.coverage["ja_date"] = idx.caps_date, idx.ja_date

@@ -7,6 +7,9 @@ WORKDIR /srv/services/api
 
 COPY pyproject.toml ./
 COPY app ./app
+# the official price lists the app reads when the database has not been loaded with them (app.medicine.prices)
+COPY catalogue/nppa ./catalogue/nppa
+COPY catalogue/janaushadhi ./catalogue/janaushadhi
 RUN pip install . && mkdir -p /srv/data/storage
 
 EXPOSE 8787

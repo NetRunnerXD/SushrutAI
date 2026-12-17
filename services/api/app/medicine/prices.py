@@ -12,11 +12,17 @@ Three kinds of price, in the order they are shown:
 A medicine none of these reach gets status "none": the page says no official price is published for it and how to
 check one (the strip's printed MRP, NPPA's Pharma Sahi Daam app).
 
-Pure Python (no database) so it can be tested offline; app.medicine.service loads the indexes from the database.
+Pure Python (no database) so it can be tested offline. app.medicine.service fills the index from the database, and
+from the official lists bundled in catalogue/ (load_bundled here) for any part the database does not hold yet, so
+prices show on a fresh install without a separate loading step.
 """
 from __future__ import annotations
 
+import json
+import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from app.medicine import nppa
 
@@ -28,7 +34,7 @@ GST_NOTE = "plus GST (5% on most medicines)"
 
 @dataclass
 class JaItem:
-    id: str
+    id: str | None          # the catalogue product's id; None when read straight from the bundled list file
     name: str
     form: str | None
     release: str | None
@@ -36,6 +42,9 @@ class JaItem:
     pack_size: float | None
     pack_unit: str | None
     per_unit: float | None
+    salts: str = ""
+    group: str | None = None
+    as_of: str | None = None
 
 
 @dataclass
@@ -70,6 +79,38 @@ class PriceIndex:
         return (best, is_exact) if best else None
 
 
+def load_bundled(idx: PriceIndex, root: Path, *, caps: bool, ja: bool,
+                 salts_fn: Callable[[list[dict]], str] = lambda c: "") -> None:
+    """Adds the official lists saved in root (catalogue/nppa/ceiling_prices.csv, catalogue/janaushadhi snapshot) to
+    idx. Used for whichever part the database has not been loaded with, so a fresh install shows the same prices."""
+    if caps and (f := root / "nppa" / "ceiling_prices.csv").exists():
+        for r in nppa.read_csv(f):
+            idx.add_cap(r)
+            if r.usable and r.effective_from and (idx.caps_date is None or r.effective_from > idx.caps_date):
+                idx.caps_date = r.effective_from
+    if ja and (f := root / "janaushadhi" / "product_mrp_list.json").exists():
+        from app.medicine.parse import parse_composition, parse_pack
+        data = json.loads(f.read_text(encoding="utf-8"))
+        as_of = str(data.get("fetched_at") or "")[:10] or None
+        for i in data.get("rows", []):
+            if i.get("status", 1) != 1:
+                continue
+            try:
+                mrp = float(re.sub(r"[^\d.]", "", str(i.get("mrp", ""))))
+            except ValueError:
+                continue
+            comp = parse_composition(i.get("genericName", ""))
+            if mrp <= 0 or not comp.ingredients or not comp.key:
+                continue
+            pack, unit = parse_pack(i.get("unitSize", ""))
+            idx.add_ja(comp.key, JaItem(
+                id=None, name=i.get("genericName", ""), form=comp.form, release=comp.release, mrp=mrp, pack_size=pack,
+                pack_unit=unit, per_unit=round(mrp / pack, 2) if pack and unit == "units" else None,
+                salts=salts_fn(comp.as_list()), group=i.get("groupName") or None, as_of=as_of))
+        if as_of and (idx.ja_date is None or as_of > idx.ja_date):
+            idx.ja_date = as_of
+
+
 def _same_form(a: str, b: str) -> bool:
     if a == b:
         return True
@@ -100,7 +141,7 @@ def view(*, key: str, form: str | None, release: str | None, is_janaushadhi: boo
                       "effective_from": cap.effective_from, "source": nppa.CREDIT, "source_url": cap.source_url,
                       "gst_note": GST_NOTE}
     found = idx.generic_for(key, form, release) if key else None
-    if found and found[0].id != product_id:
+    if found and (product_id is None or found[0].id != product_id):
         gen, exact = found
         out["generic"] = {"id": gen.id, "name": gen.name, "mrp_inr": gen.mrp, "per_unit_inr": gen.per_unit,
                           "pack": _pack(gen.pack_size, gen.pack_unit), "same_release": exact,

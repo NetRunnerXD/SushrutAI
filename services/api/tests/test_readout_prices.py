@@ -179,3 +179,36 @@ def test_prescription_readout_prices_each_medicine_and_the_course():
     facts = ro.rx_price_facts(out)
     assert "NPPA ceiling price" in facts and "no official price" in facts
     assert any("cost" in q for q in out["questions"])
+
+
+def test_bundled_lists_price_without_a_database():
+    """A fresh install reads the official lists saved in catalogue/, so prices show before anything is loaded."""
+    from pathlib import Path
+
+    from app.medicine import prices as pm
+
+    idx = pm.PriceIndex()
+    pm.load_bundled(idx, Path(__file__).resolve().parents[1] / "catalogue", caps=True, ja=True,
+                    salts_fn=lambda c: " + ".join(x["generic"] for x in c))
+    caps = sum(len(v) for v in idx.caps.values())
+    ja = sum(len(v) for v in idx.ja.values())
+    assert caps > 800 and ja > 2000
+    assert idx.caps_date == "2026-04-01" and idx.ja_date == "2026-11-16"
+    assert all(j.id is None and j.mrp > 0 and j.salts for js in idx.ja.values() for j in js)
+    # paracetamol 500 mg tablets have both a ceiling price and a Jan Aushadhi generic
+    v = pm.view(key="paracetamol:500mg", form="TAB", release="IR", is_janaushadhi=False, own_mrp=None,
+                own_per_unit=None, own_pack=None, idx=idx)
+    assert v["cap"] and v["generic"] and v["generic"]["id"] is None and v["status"] == "cap"
+
+
+async def test_price_list_works_on_an_empty_database(client):
+    """With nothing loaded, the price list still shows every Jan Aushadhi generic and every ceiling price."""
+    from app.medicine import service
+    service.PRICES.loaded = False
+    r = await client.get("/medicines/prices", params={"q": "paracetamol 500"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] >= 1 and body["items"][0]["mrp_inr"] > 0 and body["source"]["as_of"] == "2026-11-16"
+    r = await client.get("/medicines/prices", params={"kind": "caps", "q": "paracetamol"})
+    assert r.status_code == 200 and r.json()["total"] >= 1
+    assert service.PRICES.sources == {"caps": "bundled", "ja": "bundled"}

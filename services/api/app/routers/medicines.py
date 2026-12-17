@@ -140,38 +140,28 @@ async def price_list(q: str = Query(default="", max_length=120), group: str = Qu
     ceiling price (kind=caps), searchable by name or salt. Each row names its source; the footer counts how many
     medicines in the catalogue get each kind of price."""
     from app.medicine import prices as pm
-    from app.models import CeilingPrice
     idx = await service.PRICES.ensure(db)
     words = _words(q)
     items: list[dict] = []
     groups: dict[str, int] = {}
     if kind == "generics":
-        ja = list(await db.scalars(select(Product).where(Product.is_janaushadhi.is_(True))))
-        latest = await service.latest_prices(db, [p.id for p in ja])
-        for p in ja:
-            pr = latest.get(p.id)
-            if pr is None or not pr.mrp_inr:
+        for key, j in ((k, j) for k, js in idx.ja.items() for j in js):
+            if words and not all(w in service.norm(f"{j.name} {j.salts}") for w in words):
                 continue
-            salts = service.composition_text(p.composition)
-            hay = service.norm(f"{p.name} {salts}")
-            if words and not all(w in hay for w in words):
-                continue
-            g = p.category or "Other"
+            g = j.group or "Other"
             groups[g] = groups.get(g, 0) + 1
             if group and g != group:
                 continue
-            cap = idx.ceiling_for(p.composition_key, p.form, p.release_type)
-            unit = service._unit_price(p, pr)
+            cap = idx.ceiling_for(key, j.form, j.release)
             items.append({
-                "id": p.id, "name": p.name, "salts": salts, "group": g, "form": p.form,
-                "pack": pm._pack(p.pack_size, p.pack_unit), "mrp_inr": pr.mrp_inr, "per_unit_inr": unit,
-                "unit_word": pm.unit_word(p.form),
-                "cap_per_unit_inr": cap.ceiling_inr if cap else None, "cap_unit": cap.unit if cap else None,
-                "as_of": pr.observed_on.isoformat() if pr.observed_on else None})
+                "id": j.id, "name": j.name, "salts": j.salts, "group": g, "form": j.form,
+                "pack": pm._pack(j.pack_size, j.pack_unit), "mrp_inr": j.mrp, "per_unit_inr": j.per_unit,
+                "unit_word": pm.unit_word(j.form), "cap_per_unit_inr": cap.ceiling_inr if cap else None,
+                "cap_unit": cap.unit if cap else None, "as_of": j.as_of})
         items.sort(key=lambda i: i["name"].lower())
         source = {"name": pm.JA_CREDIT, "url": pm.JA_URL, "as_of": idx.ja_date}
     else:
-        for c in await db.scalars(select(CeilingPrice)):
+        for c in (c for cs in idx.caps.values() for c in cs):
             hay = service.norm(f"{c.medicine} {c.dose} {' '.join(x.get('generic', '') for x in c.composition or [])}")
             if words and not all(w in hay for w in words):
                 continue
@@ -182,9 +172,8 @@ async def price_list(q: str = Query(default="", max_length=120), group: str = Qu
             found = idx.generic_for(c.composition_key, c.form, c.releases.split("/")[0] if c.releases else None)
             gen = found[0] if found and found[1] else None
             items.append({
-                "id": c.id, "name": c.medicine, "dose": c.dose, "unit": c.unit, "group": g,
-                "ceiling_inr": c.ceiling_inr, "so_number": c.so_number,
-                "effective_from": c.effective_from.isoformat() if c.effective_from else None,
+                "id": f"{c.so_number} {c.sl}", "name": c.medicine, "dose": c.dose, "unit": c.unit, "group": g,
+                "ceiling_inr": c.ceiling_inr, "so_number": c.so_number, "effective_from": c.effective_from or None,
                 "source_url": c.source_url,
                 "generic": {"id": gen.id, "name": gen.name, "per_unit_inr": gen.per_unit, "mrp_inr": gen.mrp}
                 if gen else None})

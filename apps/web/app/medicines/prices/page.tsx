@@ -79,10 +79,11 @@ export default function PriceList() {
       {data && <p aria-live="polite" className="text-[0.875rem] text-muted">{fill(t.plCount, { n: data.total.toLocaleString("en-IN") })}</p>}
       {!data && busy ? <Skeleton className="h-64" /> : items.length === 0 && !busy ? <EmptyState icon={Search} text={t.plEmpty} /> : (
         <ul className="divide-y divide-border rounded-[16px] border-[1.5px] border-border bg-surface px-3 shadow-[var(--rim)] sm:px-4">
-          {items.map((i) => kind === "generics" ? (
-            <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+          {items.map((i, n) => kind === "generics" ? (
+            <li key={i.id ?? `${i.name}-${n}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
               <div className="min-w-0 flex-1">
-                <Link href={`/medicines/${i.id}`} className="font-semibold hover:underline">{i.name}</Link>
+                {i.id ? <Link href={`/medicines/${i.id}`} className="font-semibold hover:underline">{i.name}</Link>
+                  : <p className="font-semibold">{i.name}</p>}
                 {i.salts && <p className="text-[0.875rem] text-muted">{i.salts}</p>}
                 <p className="text-[0.8125rem] text-muted">{[i.group, i.pack].filter(Boolean).join(" · ")}</p>
               </div>
@@ -101,8 +102,9 @@ export default function PriceList() {
               </div>
               <div className="text-end">
                 <p className="font-mono text-[1.0625rem] font-bold">₹{rupees(i.ceiling_inr)} <span className="text-[0.8125rem] font-normal text-muted">/ {i.unit}</span></p>
-                {i.generic && <p className="text-[0.8125rem]"><Link href={`/medicines/${i.generic.id}`} className="text-info underline">
-                  {fill(t.plGenericAt, { p: rupees(i.generic.per_unit_inr ?? i.generic.mrp_inr) })}</Link></p>}
+                {i.generic && <p className="text-[0.8125rem]">{i.generic.id ? <Link href={`/medicines/${i.generic.id}`} className="text-info underline">
+                  {fill(t.plGenericAt, { p: rupees(i.generic.per_unit_inr ?? i.generic.mrp_inr) })}</Link>
+                  : <span title={i.generic.name}>{fill(t.plGenericAt, { p: rupees(i.generic.per_unit_inr ?? i.generic.mrp_inr) })}</span>}</p>}
               </div>
             </li>
           ))}

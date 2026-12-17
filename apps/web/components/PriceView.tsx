@@ -10,7 +10,7 @@ export type PriceViewData = {
   own: { mrp_inr: number; per_unit_inr: number | null; pack: string | null; source: string | null; source_url: string | null; as_of: string | null } | null;
   cap: { per_unit_inr: number; unit: string; so_number: string; list: string; formulation: string; effective_from: string;
     source: string; source_url: string; gst_note: string } | null;
-  generic: { id: string; name: string; mrp_inr: number; per_unit_inr: number | null; pack: string | null; same_release: boolean;
+  generic: { id: string | null; name: string; mrp_inr: number; per_unit_inr: number | null; pack: string | null; same_release: boolean;
     source: string; source_url: string; as_of: string | null } | null;
   headline_inr: number | null; unit_word: string;
   how_to_check: { text: string; url: string } | null;
@@ -78,7 +78,8 @@ export function PriceView({ view, compact = false, bare = compact }: { view: Pri
       {showGeneric && generic && (
         <div>
           <p className="text-[0.8125rem] font-semibold text-muted">{generic.same_release ? t.priceGeneric : t.priceGenericOther}</p>
-          <p><Link href={`/medicines/${generic.id}`} className="font-semibold text-info underline">{generic.name}</Link>
+          <p>{generic.id ? <Link href={`/medicines/${generic.id}`} className="font-semibold text-info underline">{generic.name}</Link>
+            : <span className="font-semibold">{generic.name}</span>}
             <span className="ms-2 font-mono font-bold">{generic.per_unit_inr != null ? fill(t.pricePer, { p: rupees(generic.per_unit_inr), u }) : `₹${rupees(generic.mrp_inr)}`}</span>
             {generic.pack && <span className="ms-2 text-[0.875rem] text-muted">{fill(t.priceMrpPack, { p: rupees(generic.mrp_inr), pack: generic.pack })}</span>}</p>
           {!compact && <Source name={generic.source} url={generic.source_url} asOf={generic.as_of} />}
