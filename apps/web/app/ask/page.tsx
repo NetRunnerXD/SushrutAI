@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowDown, Captions, Check, Copy, Headphones, History, PanelRight, Paperclip, Pencil, Plus, RotateCcw,
+  ArrowDown, Captions, Check, Copy, FolderOpen, Headphones, History, PanelRight, Paperclip, Pencil, Plus, RotateCcw,
   Ellipsis, SendHorizonal, Square, Stethoscope, UserX, Volume2, VolumeX, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -34,6 +34,8 @@ import { useVoiceLoop, VOICE_INTENT_EVENT } from "@/components/VoiceLoop";
 import { discardDoc, ImageCheckBanner, uploadDoc, type ImageIssue } from "@/components/ImageCheck";
 import { WordStream } from "@/components/ask/WordStream";
 import { ToolBorn, NextDock, cardFromAnswer } from "@/components/ask/ToolBorn";
+import { RecordCard, RecordChips, RecordsPanel, recordOf, type RecCard, type RecFocus } from "@/components/ask/RecordCards";
+import { RecordPicker } from "@/components/ask/RecordPicker";
 import { OrbSlot } from "@/components/orb/OrbStage";
 import { publishOrb } from "@/lib/orb-bus";
 
@@ -62,6 +64,7 @@ const THINKING_KEYS = ["checkingSources", "thinking"] as const;
 
 function AskInner() {
   const { t, lang } = useI18n();
+  const rt = (k: string, fb: string) => ((t as any)[k] as string | undefined) ?? fb;
   const { prefs } = usePrefs();
   const isV2 = (prefs.chatUi ?? "v2") === "v2";
   const [narrowAsk, setNarrowAsk] = useState(false);
@@ -117,6 +120,8 @@ function AskInner() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const openedPast = useRef(false);  // set when a past chat is loaded, so it opens at its last answer
   const [turns, setTurns] = useState<Turn[]>([]);
+  // "Use my records" (scope "record"): answers may read the person's readings, reports and prescriptions, and the
+  // chat may add to the record. Off by default, as before; the choice is kept, and Live Talk reads the same key.
   const [scope, setScope] = useState<"chat" | "record">("chat");
   useEffect(() => {
     try {
@@ -124,6 +129,15 @@ function AskInner() {
       if (saved === "chat" || saved === "record") setScope(saved);
     } catch { /* ignore */ }
   }, []);
+  const saveScope = (next: "chat" | "record") => {
+    setScope(next);
+    try { window.localStorage.setItem("sushrut.askScope", next); } catch { /* ignore */ }
+  };
+  const toggleRecords = () => saveScope(scope === "record" ? "chat" : "record");
+  // The record reading on screen: "and before that?" steps from it. It is the newest answer's card (moved when the
+  // person steps through that card); when the newest answer has no card there is none, as on the server.
+  const [stepped, setStepped] = useState<{ turn: number; focus: RecFocus } | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const liveHistory = useMemo(
     () => turns.map((m) => ({ role: m.role, content: m.text })),
     [turns],
@@ -259,7 +273,7 @@ function AskInner() {
       if (prevSid) clearCachedTurns(prevSid);
       window.sessionStorage.removeItem("sushrut.activeSessionId");
     } catch { /* ignore */ }
-    setTurns([]); setDraft(null); setFiles([]); setText("");
+    setTurns([]); setDraft(null); setFiles([]); setText(""); setStepped(null);
     api<{ id: string }>("/chat/sessions", { method: "POST", body: JSON.stringify({ lang: langRef.current }) })
       .then((s) => {
         setSessionId(s.id);
@@ -353,7 +367,8 @@ function AskInner() {
   }, [busy]);
 
   // prior: the conversation to send with (for Retry / Answer again / Edit, the turns before the replaced question)
-  const send = useCallback(async (rawMsg: string, spoken = false, prior?: Turn[], withFiles: Attached[] = files) => {
+  const send = useCallback(async (rawMsg: string, spoken = false, prior?: Turn[], withFiles: Attached[] = files,
+                                  scopeNow: "chat" | "record" = scope) => {
     let msg = normalizeChatText(rawMsg);
     if ((!msg && !withFiles.length) || !sessionId || uploading || withFiles.some((f) => f.issue)) return;
     let base = prior ?? turns;
@@ -386,6 +401,10 @@ function AskInner() {
       .map((x) => ({ role: x.role, content: x.role === "user" ? x.text : x.answer?.reply ?? "",
         ...(turnClassification(x) ? { classification: turnClassification(x) } : {}) }));
     const photos = withFiles.map((f) => f.preview).filter((x): x is string => !!x);
+    // Retry / Edit send the turns before the replaced question: the focus is that conversation's newest card.
+    const lastAi = (() => { for (let k = base.length - 1; k >= 0; k--) if (base[k].role === "assistant" && !base[k].error) return k; return -1; })();
+    const sendFocus: RecFocus | null = lastAi < 0 ? null
+      : stepped?.turn === lastAi ? stepped.focus : recordOf(base[lastAi].answer)?.focus ?? null;
     setTurns([...base, { role: "user", text: msg.trim() || "📎 " + withFiles.map((f) => f.name).join(", "), photos }]);
     setStage(withFiles.length ? "readingAttachment" : "thinking");
     setText("");
@@ -402,8 +421,9 @@ function AskInner() {
         text: msg, lang: L, history,
         image_document_ids: withFiles.map((f) => f.id), context_refs: about ? [about.ref] : [], model_pref: model,
         replace_history: true, channel: spoken ? "voice" : "text", voice_meta: voiceMeta,
-        force_english: spoken && spokenRoute() && (!L || L === "auto" || L === "app"), context_scope: scope,
-        generation_id: generationId, spoken_prefix: orch.current.spokenPrefix || null
+        force_english: spoken && spokenRoute() && (!L || L === "auto" || L === "app"), context_scope: scopeNow,
+        generation_id: generationId, spoken_prefix: orch.current.spokenPrefix || null,
+        record_focus: scopeNow === "record" ? sendFocus : null
       },
         (ev, data) => {
           if (!orch.current.isCurrent(generationId)) return;
@@ -453,7 +473,7 @@ function AskInner() {
         setTurns((p) => [...p, { role: "assistant", text: "", error: e.message }]);
       }
     } finally { setBusy(false); setDraft(null); abort.current = null; setListKey((k) => k + 1); }
-  }, [sessionId, busy, uploading, turns, lang, files, about, openSOS, t, model, scope]);
+  }, [sessionId, busy, uploading, turns, lang, files, about, openSOS, t, model, scope, stepped]);
   const stop = () => abort.current?.abort();
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -594,9 +614,13 @@ function AskInner() {
     : speech.speaking ? { key: "speaking", label: "Speaking" }
     : { key: "ready", label: t.ready };
   const empty = turns.length === 0 && !busy;
+  const recItems = turns.flatMap((x, i) => { const c = x.role === "assistant" && !x.stopped ? recordOf(x.answer) : null;
+    return c && c.kind !== "none" ? [{ turn: i, c }] : []; });
+  const showRecPanel = desktop && recItems.length > 0;
+  const jumpTo = (i: number) => { setShowAll(true); requestAnimationFrame(() => document.querySelector(`[data-turn="${i}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })); };
 
   return (
-    <div className={`ask-page ask2 ${empty ? "is-empty" : ""}`}>
+    <div className={`ask-page ask2 ${empty ? "is-empty" : ""} ${showRecPanel ? "has-recpanel" : ""}`}>
       <div className="ask-top min-w-0">
         <InTopBar className={`ask2 ask-bar ${empty ? "is-empty" : ""}`}>
         <div className="ask-title-row">
@@ -694,6 +718,15 @@ function AskInner() {
             <div className="ask-welcome-chips">
               <Suggestions sessionId={sessionId} refreshKey={listKey} onSend={(q) => send(q)} onEdit={editSuggestion} fallbackSymptoms />
             </div>
+            <div className="rc-starters" role="group" aria-label={rt("recStarters", "From your records")}>
+              <p className="rc-starters-title"><FolderOpen aria-hidden className="h-4 w-4" />{rt("recStarters", "From your records")}</p>
+              <div className="rc-chips is-center">
+                {[rt("recQSugar", "What was my last sugar reading?"), rt("recQBp", "How has my BP changed?"),
+                  rt("recQRx", "What did the doctor give me last time?")].map((q) => (
+                  <button key={q} type="button" className="rc-chip"
+                    onClick={() => { if (scope !== "record") saveScope("record"); send(q, false, undefined, undefined, "record"); }}>{q}</button>))}
+              </div>
+            </div>
           </div>
         )}
         <section aria-live="polite" aria-label={t.askConversation} className="ask-conv">
@@ -747,7 +780,13 @@ function AskInner() {
                   </>
                 ) : m.answer?.structured || !m.redFlag?.triggered ? <AnswerCard a={m.answer} onFollowUp={(q) => editSuggestion(q ? q + " " : "")} onAsk={(q) => send(q)} question={turns[i - 1]?.role === "user" ? turns[i - 1].text : undefined}
                   answered={i < turns.length - 1 || busy} /> : null}
-                {i === turns.length - 1 && !busy && !m.error && cardFromAnswer(m.answer) && (
+                {!m.stopped && recordOf(m.answer) && (
+                  <div className="rc-wrap">
+                    <RecordCard c={recordOf(m.answer)!} onAsk={(q) => send(q)} onFocus={(f) => setStepped({ turn: i, focus: f })} />
+                    {i === turns.length - 1 && !busy && <RecordChips c={recordOf(m.answer)!} onAsk={(q) => send(q)} />}
+                  </div>
+                )}
+                {i === turns.length - 1 && !busy && !m.error && !recordOf(m.answer) && cardFromAnswer(m.answer) && (
                   <div className="space-y-3 border-t border-border pt-3">
                     <ToolBorn card={cardFromAnswer(m.answer)!} onMore={() => send(t.askSimpler ? "Tell me more about that." : "Tell me more about that.")} />
                   </div>
@@ -772,6 +811,8 @@ function AskInner() {
           <div ref={bottom} />
         </section>
       </div>
+      {showRecPanel && <RecordsPanel items={recItems} onJump={jumpTo} />}
+      <RecordPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={(p) => setAbout(p)} />
 
         {/* Composer — in the Ask column, never over the thread */}
         <form ref={composer} className="composer ask-compose" onSubmit={(e) => { e.preventDefault(); send(text); }}
@@ -951,6 +992,17 @@ function AskInner() {
                   <input id="ask-attach" name="attachments" type="file" multiple accept="image/*,application/pdf" className="sr-only" disabled={files.length >= MAX_FILES}
                     onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) attach(l); }} />
                 </label>
+                <button type="button" onClick={() => setPickerOpen(true)} aria-haspopup="dialog"
+                  title={rt("recPick", "Add from my records")} aria-label={rt("recPick", "Add from my records")}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-text transition-colors hover:bg-border/60">
+                  <FolderOpen aria-hidden className="h-4 w-4" /></button>
+                <button type="button" role="switch" aria-checked={scope === "record"} onClick={toggleRecords}
+                  title={scope === "record" ? rt("recUseRecordsOn", "Answers can use and add to your health record")
+                    : rt("recUseRecordsOff", "This chat will not look at your records")}
+                  className="rc-switch">
+                  <span aria-hidden className="rc-switch-track"><span className="rc-switch-knob" /></span>
+                  <span className="rc-switch-label">{rt("recUseRecords", "Use my records")}</span>
+                </button>
                 <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted md:hidden"
                   onClick={() => setMoreOpen(true)} aria-label={t.askMoreOptions} title={t.askMoreOptions}>
                   <span className="text-lg leading-none">⋯</span>
