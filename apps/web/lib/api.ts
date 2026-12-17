@@ -134,7 +134,46 @@ export async function authFetch(url: string, init: RequestInit = {}): Promise<Re
   return r.status === 401 && (await refresh()) ? open() : r;
 }
 
+// ---- shared read cache: many components read the same data (settings is read by 13), so one page load used to
+// ask the server for it up to 7 times. Reads of these paths share one request and its answer for a short while;
+// any successful write, a sign-in change or a profile switch (which reloads the page) clears it.
+const CACHE_TTL: [RegExp, number][] = [
+  [/^\/voice\/engines$/, 10 * 60_000],
+  [/^\/me\/tip$/, 10 * 60_000],
+  [/^\/(consents|me\/(settings|profile|vitals|doses|care-schedule|follow-ups|medications|refills|checkins|timeline)|prescriptions|reports\/(labs|library)|chat\/sessions|medicines\/mine\/check)(\?.*)?$/, 20_000],
+];
+const BOOT_PATHS = new Set(["/consents", "/me/settings", "/me/profile", "/voice/engines"]);
+const readCache = new Map<string, { at: number; ttl: number; p: Promise<unknown> }>();
+export function clearApiCache() { readCache.clear(); }
+if (typeof window !== "undefined") window.addEventListener("sushrut:auth-changed", clearApiCache);
+
+/** Put an answer in the shared cache (used by the startup bundle so later reads need no request). */
+export function primeApiCache(path: string, data: unknown) {
+  const ttl = CACHE_TTL.find(([re]) => re.test(path))?.[1];
+  if (ttl) readCache.set(cacheKey(path), { at: Date.now(), ttl, p: Promise.resolve(data) });
+}
+function cacheKey(path: string) { return `${getProfile()?.id ?? ""}|${path}`; }
+
 export async function api<T = unknown>(path: string, init: RequestInit = {}, retry = true, silent = false): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  if (method !== "GET") {
+    const out = await apiFetch<T>(path, init, retry, silent);
+    readCache.clear();
+    return out;
+  }
+  const ttl = CACHE_TTL.find(([re]) => re.test(path))?.[1];
+  if (!ttl || init.signal) return apiFetch<T>(path, init, retry, silent);
+  const key = cacheKey(path);
+  if (BOOT_PATHS.has(path) && !readCache.has(key) && getTokens()) await loadBootstrap().catch(() => {});
+  const hit = readCache.get(key);
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.p.then((d) => structuredClone(d) as T);
+  const p = apiFetch<T>(path, init, retry, silent);
+  readCache.set(key, { at: Date.now(), ttl, p });
+  p.catch(() => { if (readCache.get(key)?.p === p) readCache.delete(key); });
+  return p.then((d) => structuredClone(d) as T);
+}
+
+async function apiFetch<T>(path: string, init: RequestInit, retry: boolean, silent: boolean): Promise<T> {
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -151,13 +190,13 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}, ret
     }
     throw e;
   }
-  if (r.status === 401 && retry && (await refresh())) return api<T>(path, init, false, silent);
+  if (r.status === 401 && retry && (await refresh())) return apiFetch<T>(path, init, false, silent);
   if (r.status === 403 && retry && getProfile()) {
     // the family profile was removed (or belongs to an old guest session): fall back to the account holder
     const detail = await r.clone().json().catch(() => ({}));
     if (detail?.detail === "Not a profile you manage") {
       try { localStorage.removeItem(PROFILE_KEY); } catch { /* ignore */ }
-      return api<T>(path, init, false, silent);
+      return apiFetch<T>(path, init, false, silent);
     }
   }
   if (!r.ok) {
@@ -175,6 +214,23 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}, ret
   return (r.status === 204 ? undefined : await r.json()) as T;
 }
 
+/** One request for what every screen reads on start; its parts fill the shared cache so those reads need none. */
+let booting: { at: number; p: Promise<void> } | null = null;
+function loadBootstrap(): Promise<void> {
+  if (booting && Date.now() - booting.at < 20_000) return booting.p;
+  const p = fetchBootstrap();
+  booting = { at: Date.now(), p };
+  p.catch(() => { if (booting?.p === p) booting = null; });
+  return p;
+}
+async function fetchBootstrap() {
+  const b = await apiFetch<Record<string, unknown>>("/me/bootstrap", {}, true, true);
+  primeApiCache("/consents", b.consents);
+  primeApiCache("/me/settings", b.settings);
+  primeApiCache("/me/profile", b.profile);
+  primeApiCache("/voice/engines", b.voice_engines);
+}
+
 let pending: Promise<Tokens> | null = null;
 
 export function ensureSession(): Promise<Tokens> {
@@ -186,7 +242,7 @@ async function createOrReuseSession(): Promise<Tokens> {
   const t = getTokens();
   if (t) {
     try {
-      await api("/me/profile", {}, true, true);
+      await loadBootstrap();
       return getTokens()!;
     } catch {
       setTokens(null);
@@ -194,6 +250,7 @@ async function createOrReuseSession(): Promise<Tokens> {
   }
   const g = await api<Tokens>("/auth/guest", { method: "POST" });
   setTokens(g);
+  await loadBootstrap().catch(() => {});
   return g;
 }
 
@@ -253,7 +310,7 @@ export async function postSSE(path: string, body: unknown, onEvent: (event: stri
 export type Account = { user_id: string; is_guest: boolean; email: string | null; email_verified_at: string | null;
   has_password: boolean; phone_linked: boolean; created_at: string | null; last_login_at: string | null };
 export type LoginResult =
-  | { ok: true; account: "created" | "claimed" | "signed_in" | "merged"; records_moved: number; password_changed: boolean }
+  | { ok: true; account: "created" | "claimed" | "signed_in" | "merged"; records_moved: number; password_changed: boolean; email?: string }
   | { ok: false; status: number; code?: string; records?: number; message: string };
 export type GuestRecords = "merge" | "leave";
 
@@ -284,7 +341,7 @@ async function finishLogin(r: Response): Promise<LoginResult> {
   }
   setTokens({ access_token: j.access_token, refresh_token: j.refresh_token, user_id: j.user_id, is_guest: false });
   try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem("sushrut.emergencyCard"); } catch { /* ignore */ }
-  return { ok: true, account: j.account, records_moved: j.records_moved ?? 0, password_changed: !!j.password_changed };
+  return { ok: true, account: j.account, records_moved: j.records_moved ?? 0, password_changed: !!j.password_changed, email: j.email };
 }
 
 /** Sign in with email and password. */
@@ -293,6 +350,21 @@ export async function passwordLogin(email: string, password: string, guestRecord
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, ...(guestRecords ? { guest_records: guestRecords } : {}) }),
   }));
+}
+
+/** Sign in with Google: `credential` is the ID token Google's button hands the page. */
+export async function googleLogin(credential: string, guestRecords?: GuestRecords): Promise<LoginResult> {
+  return finishLogin(await authFetch(`${API}/auth/google`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ credential, ...(guestRecords ? { guest_records: guestRecords } : {}) }),
+  }));
+}
+
+/** The Google OAuth client ID when the server has Google sign-in turned on, else null. */
+let providers: Promise<{ google_client_id: string | null }> | null = null;
+export function signInProviders() {
+  providers ??= fetch(`${API}/auth/providers`).then((r) => r.json()).catch(() => { providers = null; return { google_client_id: null }; });
+  return providers;
 }
 
 /** Create an account, or reset a forgotten password: the emailed code proves the email, then the password is set.

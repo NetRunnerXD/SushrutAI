@@ -454,3 +454,15 @@ async def erase(cu: CurrentUser = Depends(current_user), db: AsyncSession = Depe
     await scope_to(db, aid)
     await erase_user(db, aid, aid)
     await db.commit()
+
+
+@router.get("/bootstrap")
+async def bootstrap(cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """What every screen reads on start, in one request: consents, settings, profile and speech engines."""
+    from app.routers import consent as consent_router, records as records_router, voice as voice_router
+    return {
+        "consents": await consent_router.list_consents(cu, db),
+        "settings": await records_router.get_settings(cu, db),
+        "profile": await _profile_out(db, cu),
+        "voice_engines": await voice_router.engines(),
+    }

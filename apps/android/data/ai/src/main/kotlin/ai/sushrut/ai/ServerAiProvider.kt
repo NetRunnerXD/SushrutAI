@@ -315,6 +315,21 @@ class ServerAiProvider(
     suspend fun nearby(lat: Double, lon: Double) = getJson("emergency/nearby",
         mapOf("lat" to "%.2f".format(java.util.Locale.ROOT, lat), "lon" to "%.2f".format(java.util.Locale.ROOT, lon)), ServerParsing::nearby)
 
+    /** Tells the server whether a number from the nearby list connected. Numbers several people say are dead lose the big button. */
+    suspend fun reportNumber(dial: String, connected: Boolean): ServerResult<Unit> = withContext(Dispatchers.IO) {
+        try {
+            authed { token ->
+                post("emergency/report", buildJsonObject { put("dial", dial); put("connected", connected) }, token).use { r ->
+                    if (r.code == 401) throw Unauthorized()
+                    if (!r.isSuccessful) throw ServerError("HTTP ${r.code}")
+                    ServerResult.Ok(Unit)
+                }
+            }
+        } catch (e: Exception) {
+            ServerResult.Failed(failure(e).detail)
+        }
+    }
+
     private fun failure(t: Throwable?): AiEvent.Failed {
         ServerConnection.unconfirmedFingerprint(t)?.let { return AiEvent.Failed(AiFailure.UNTRUSTED_CERTIFICATE, it) }
         return if (t is IOException && t !is ServerError) AiEvent.Failed(AiFailure.OFFLINE, t.message ?: "cannot reach the server")

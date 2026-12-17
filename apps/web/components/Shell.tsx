@@ -133,6 +133,14 @@ function Inner({ children }: { children: ReactNode }) {
   // Links navigate natively and the new page appears at once. Clicks used to be wrapped in a View Transition
   // that froze the old page until the new route rendered (up to 1.5 s) and then cross-faded for 300 ms.
 
+  useEffect(() => {
+    // A new visitor is sent from / to /landing while the logo splash is still playing; that unmounts LogoSplash
+    // before it removes the splash, which then covered the landing page until a refresh. Landing has no splash.
+    if (!isLanding) return;
+    document.getElementById("sushrut-splash")?.remove();
+    try { sessionStorage.setItem("sushrut.splash", "1"); } catch { /* ignore */ }
+  }, [isLanding]);
+
   if (isLanding) return <>{children}</>;
 
   if (isWelcome) return (

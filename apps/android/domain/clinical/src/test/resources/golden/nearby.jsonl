@@ -1,0 +1,37 @@
+{"phone": "+91 22 1234 5678", "dial": "+912212345678"}
+{"phone": "022 2345 6789", "dial": "+912223456789"}
+{"phone": "022-23456789", "dial": "+912223456789"}
+{"phone": "9830012345", "dial": "+919830012345"}
+{"phone": "+91-98300 12345", "dial": "+919830012345"}
+{"phone": "09830012345", "dial": "+919830012345"}
+{"phone": "919830012345", "dial": "+919830012345"}
+{"phone": "0091 9830012345", "dial": "+919830012345"}
+{"phone": "1800 123 4567", "dial": "18001234567"}
+{"phone": "1800-180-1104", "dial": "18001801104"}
+{"phone": "1066", "dial": "1066"}
+{"phone": "108", "dial": "108"}
+{"phone": "2345 6789", "dial": null}
+{"phone": "0000000000", "dial": null}
+{"phone": "+91 0000000000", "dial": null}
+{"phone": "033 2357 6000; 033 2357 6001", "dial": "+913323576000"}
+{"phone": "98300 12345, 033 2357 6000", "dial": "+919830012345"}
+{"phone": "033 2357 6000 / 9830012345", "dial": "+913323576000"}
+{"phone": "033 2357 6000 ext 23", "dial": "+913323576000"}
+{"phone": "+44 20 7946 0958", "dial": "+442079460958"}
+{"phone": "abc", "dial": null}
+{"phone": "", "dial": null}
+{"phone": "12345678901234567", "dial": null}
+{"phone": "+91 98300 1234", "dial": null}
+{"phone": "1860 500 1066", "dial": "18605001066"}
+{"phone": "080 4612 3456 or 080 4612 3457", "dial": "+918046123456"}
+{"phone": "+91 674 239 1234", "dial": "+916742391234"}
+{"phone": "011-26588500", "dial": "+911126588500"}
+{"note": "ambulance station beats a slightly nearer hospital", "lat": 22.57, "lon": 88.36, "overpass": {"elements": [{"type": "node", "lat": 22.575, "lon": 88.36, "tags": {"amenity": "hospital", "name": "Near Hospital", "phone": "033 2357 6000"}}, {"type": "node", "lat": 22.58, "lon": 88.362, "tags": {"emergency": "ambulance_station", "name": "City Ambulance", "phone": "9830012345"}}]}, "reports": {}, "places": [["City Ambulance", "ambulance", "+919830012345", 1.1, false, false], ["Near Hospital", "hospital", "+913323576000", 0.6, false, false]], "best": "City Ambulance"}
+{"note": "place with no dialable number never gets the button", "lat": 22.57, "lon": 88.36, "overpass": {"elements": [{"type": "node", "lat": 22.571, "lon": 88.36, "tags": {"amenity": "hospital", "name": "No Phone Hospital"}}, {"type": "node", "lat": 22.572, "lon": 88.361, "tags": {"amenity": "hospital", "name": "Local Only", "phone": "2357 6000"}}, {"type": "node", "lat": 22.6, "lon": 88.38, "tags": {"amenity": "hospital", "name": "Far With Phone", "phone": "+91 33 2357 6001"}}]}, "reports": {}, "places": [["No Phone Hospital", "hospital", null, 0.1, false, false], ["Local Only", "hospital", null, 0.2, false, false], ["Far With Phone", "hospital", "+913323576001", 3.9, false, false]], "best": "Far With Phone"}
+{"note": "emergency department head start", "lat": 19.076, "lon": 72.877, "overpass": {"elements": [{"type": "node", "lat": 19.08, "lon": 72.877, "tags": {"amenity": "hospital", "name": "Plain Hospital", "phone": "022 2345 6789"}}, {"type": "way", "center": {"lat": 19.085, "lon": 72.878}, "tags": {"amenity": "hospital", "name": "ER Hospital", "emergency": "yes", "phone": "022 2345 6790"}}]}, "reports": {}, "places": [["ER Hospital", "hospital", "+912223456790", 1.0, true, false], ["Plain Hospital", "hospital", "+912223456789", 0.4, false, false]], "best": "ER Hospital"}
+{"note": "nothing within 25 km: no big button", "lat": 26.0, "lon": 80.0, "overpass": {"elements": [{"type": "node", "lat": 26.3, "lon": 80.0, "tags": {"amenity": "hospital", "name": "District Hospital", "phone": "0512 2345678"}}]}, "reports": {}, "places": [["District Hospital", "hospital", "+915122345678", 33.4, false, false]], "best": null}
+{"note": "reported dead number loses the button", "lat": 12.97, "lon": 77.59, "overpass": {"elements": [{"type": "node", "lat": 12.971, "lon": 77.59, "tags": {"amenity": "hospital", "name": "Stale Number Hospital", "phone": "080 4612 3456"}}, {"type": "node", "lat": 12.98, "lon": 77.59, "tags": {"amenity": "hospital", "name": "Good Number Hospital", "phone": "080 4612 3457"}}]}, "reports": {"+918046123456": [3, 1]}, "places": [["Stale Number Hospital", "hospital", "+918046123456", 0.1, false, true], ["Good Number Hospital", "hospital", "+918046123457", 1.1, false, false]], "best": "Good Number Hospital"}
+{"note": "two reports are not enough", "lat": 12.97, "lon": 77.59, "overpass": {"elements": [{"type": "node", "lat": 12.971, "lon": 77.59, "tags": {"amenity": "hospital", "name": "Stale Number Hospital", "phone": "080 4612 3456"}}, {"type": "node", "lat": 12.98, "lon": 77.59, "tags": {"amenity": "hospital", "name": "Good Number Hospital", "phone": "080 4612 3457"}}]}, "reports": {"+918046123456": [2, 0]}, "places": [["Stale Number Hospital", "hospital", "+918046123456", 0.1, false, false], ["Good Number Hospital", "hospital", "+918046123457", 1.1, false, false]], "best": "Stale Number Hospital"}
+{"note": "unnamed hospital skipped, unnamed ambulance kept, duplicate name dropped", "lat": 28.61, "lon": 77.21, "overpass": {"elements": [{"type": "node", "lat": 28.611, "lon": 77.21, "tags": {"amenity": "hospital"}}, {"type": "node", "lat": 28.612, "lon": 77.21, "tags": {"emergency": "ambulance_station", "phone": "011-26588500"}}, {"type": "node", "lat": 28.613, "lon": 77.21, "tags": {"amenity": "hospital", "name": "AIIMS", "name:en": "AIIMS New Delhi", "phone": "011-26588500"}}, {"type": "node", "lat": 28.614, "lon": 77.21, "tags": {"amenity": "hospital", "name": "AIIMS New Delhi", "phone": "011-26588700"}}]}, "reports": {}, "places": [["Ambulance station", "ambulance", "+911126588500", 0.2, false, false], ["AIIMS New Delhi", "hospital", "+911126588500", 0.3, false, false]], "best": "Ambulance station"}
+{"note": "emergency:phone preferred over phone; clinic kind", "lat": 23.02, "lon": 72.57, "overpass": {"elements": [{"type": "node", "lat": 23.021, "lon": 72.57, "tags": {"amenity": "clinic", "emergency": "yes", "name": "Care Clinic", "phone": "079 2345 6789", "emergency:phone": "1800 233 1111"}}]}, "reports": {}, "places": [["Care Clinic", "clinic", "18002331111", 0.1, true, false]], "best": "Care Clinic"}
+{"note": "hospital whose number is 108 is listed but not the button", "lat": 25.0, "lon": 85.0, "overpass": {"elements": [{"type": "node", "lat": 25.001, "lon": 85.0, "tags": {"amenity": "hospital", "name": "PHC", "phone": "108"}}]}, "reports": {}, "places": [["PHC", "hospital", "108", 0.1, false, false]], "best": null}

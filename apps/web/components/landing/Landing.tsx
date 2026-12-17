@@ -66,7 +66,7 @@ export function Landing() {
                 <div className="ring spin" aria-hidden="true"></div><div className="ring r2 spin2" aria-hidden="true"></div>
                 <canvas id="orb" aria-hidden="true"></canvas>
               </div>
-              <div className="orbit-chip oc1" aria-hidden="true"><b></b><span lang="bn">বাবা মাথা ঘুরছে</span></div>
+              <div className="orbit-chip oc1" aria-hidden="true"><b></b><span lang="bn">বাবার মাথা ঘুরছে</span></div>
               <div className="orbit-chip oc2" aria-hidden="true"><b></b><span lang="hi">मुझे बुखार है</span></div>
               <div className="orbit-chip oc3" aria-hidden="true"><b></b><span>Listening…</span></div>
               <div className="state-pill" role="group" aria-label="Orb state">

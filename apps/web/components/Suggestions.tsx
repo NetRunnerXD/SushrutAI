@@ -8,6 +8,9 @@ import { SYMPTOM_CHIPS } from "@/lib/symptoms";
 
 type Res = { items: string[]; source: "model" | "rules"; ms: number };
 
+/** Model-written chips already fetched, per language, chat and reply: going back to a chat asks for none again. */
+const seen = new Map<string, Res>();
+
 /** Slim "ask next" chips from the person's data and the last answer (GET /chat/suggestions).
  *  Tap = send now. A long-press or right-click puts the text in the box to edit first. */
 export function Suggestions({ sessionId, refreshKey, onSend, onEdit, fallbackSymptoms = false }: {
@@ -21,14 +24,23 @@ export function Suggestions({ sessionId, refreshKey, onSend, onEdit, fallbackSym
   const [writing, setWriting] = useState(false);
   useEffect(() => {
     let live = true;
+    const key = `${lang}|${sessionId ?? ""}|${refreshKey}`;
+    const known = seen.get(key);
+    if (known) { setRes(known); setWriting(false); return; }
     setRes(null);
     const q = (mode: string) => new URLSearchParams({ lang, mode, ...(sessionId ? { session_id: sessionId } : {}) });
-    api(`/chat/suggestions?${q("rules")}`).then((raw) => { const r = asSuggestions(raw); if (live) setRes((cur) => cur?.source === "model" ? cur : r); })
-      .catch(() => live && setRes((cur) => cur ?? { items: [], source: "rules", ms: 0 }));
-    setWriting(true);
-    api(`/chat/suggestions?${q("model")}`).then((raw) => { const r = asSuggestions(raw); if (live && r.source === "model" && r.items.length) setRes(r); })
-      .catch(() => {}).finally(() => live && setWriting(false));
-    return () => { live = false; };
+    // Wait a moment first: a new chat id, a finished reply and dev-mode double mounts arrive together, and only
+    // the last of them needs chips.
+    const timer = window.setTimeout(() => {
+      api(`/chat/suggestions?${q("rules")}`).then((raw) => { const r = asSuggestions(raw); if (live) setRes((cur) => cur?.source === "model" ? cur : r); })
+        .catch(() => live && setRes((cur) => cur ?? { items: [], source: "rules", ms: 0 }));
+      setWriting(true);
+      api(`/chat/suggestions?${q("model")}`).then((raw) => {
+        const r = asSuggestions(raw);
+        if (r.source === "model" && r.items.length) { seen.set(key, r); if (live) setRes(r); }
+      }).catch(() => {}).finally(() => live && setWriting(false));
+    }, 350);
+    return () => { live = false; clearTimeout(timer); };
   }, [sessionId, refreshKey, lang]);
 
   const personal = res?.items ?? [];
