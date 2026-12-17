@@ -8,7 +8,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Banner } from "@/components/ui/Trust";
 import {
   type Account, ApiError, type GuestRecords, type LoginResult, OPEN_ACCOUNT_EVENT, getAccount, getTokens, openAccount,
-  passwordLogin, requestCode, signOut, signOutOthers, verifyCode,
+  googleLogin, passwordLogin, requestCode, signInProviders, signOut, signOutOthers, verifyCode,
 } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
 
@@ -38,7 +38,43 @@ const RESEND_S = 30;
 // is still open it gets the code over this channel and finishes there (it holds the password); otherwise this tab
 // asks for the password with the code filled in.
 const CHANNEL = "sushrut-email-code";
-type Pending = { kind: "login" } | { kind: "code" };
+type Pending = { kind: "login" } | { kind: "code" } | { kind: "google" };
+
+/** Google's own "Sign in with Google" button (Google Identity Services), shown only when the server has a client ID. */
+function GoogleButton({ onCredential, lang }: { onCredential: (credential: string) => void; lang: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const cb = useRef(onCredential);
+  cb.current = onCredential;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    signInProviders().then(async ({ google_client_id: id }) => {
+      if (!id || !live) return;
+      const w = window as any;
+      if (!w.google?.accounts?.id) {
+        await new Promise<void>((ok, bad) => {
+          const el = document.createElement("script");
+          el.src = "https://accounts.google.com/gsi/client"; el.async = true;
+          el.onload = () => ok(); el.onerror = () => bad(new Error("gsi"));
+          document.head.appendChild(el);
+        });
+      }
+      if (!live || !box.current) return;
+      w.google.accounts.id.initialize({ client_id: id, callback: (r: { credential: string }) => cb.current(r.credential),
+        ux_mode: "popup", auto_select: false, cancel_on_tap_outside: true });
+      w.google.accounts.id.renderButton(box.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with",
+        width: Math.min(400, box.current.clientWidth || 320), locale: lang });
+      setOn(true);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [lang]);
+  return (
+    <div className={on ? "space-y-4" : "hidden"}>
+      <div ref={box} className="flex min-h-11 justify-center" />
+      <div className="flex items-center gap-3 text-muted" aria-hidden><span className="h-px flex-1 bg-border" /><span className="text-sm">·</span><span className="h-px flex-1 bg-border" /></div>
+    </div>
+  );
+}
 
 /** A password box with a show/hide button. `fresh` makes browsers offer to save a new password. */
 function PasswordField({ label, value, onChange, fresh, hint }: {
@@ -193,7 +229,19 @@ export function AccountSheet() {
   }
   submitCode.current = (c: string) => { if (!busy) void confirmCode(undefined, c); };
 
-  const choose = (c: GuestRecords) => (pending.kind === "login" ? signIn(c) : confirmCode(c));
+  const googleCred = useRef("");
+  async function google(credential: string, choice?: GuestRecords) {
+    googleCred.current = credential;
+    setBusy(true); setErr(null);
+    try {
+      const r = await googleLogin(credential, choice);
+      if (r.ok && r.email) setEmail(r.email);
+      if (r.ok) setDone(r.account === "merged" ? t.acctMerged : fill(r.account === "signed_in" ? t.acctSignedIn : t.acctCreated, { email: r.email ?? "" }));
+      if (r.ok) { setPassword(""); setStep("done"); } else await handle(r, "google");
+    } catch { setErr(t.acctFailed); } finally { setBusy(false); }
+  }
+
+  const choose = (c: GuestRecords) => (pending.kind === "login" ? signIn(c) : pending.kind === "google" ? google(googleCred.current, c) : confirmCode(c));
   const link = "min-h-12 font-semibold text-brand underline-offset-4 hover:underline";
   const emailField = (
     <label className="block font-semibold">{t.acctEmail}
@@ -216,6 +264,8 @@ export function AccountSheet() {
         )}
 
         {err && <Banner tone="danger">{err}</Banner>}
+
+        {step === "form" && mode !== "reset" && <GoogleButton lang={lang} onCredential={(c) => void google(c)} />}
 
         {step === "form" && mode === "signin" && (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); signIn(); }}>

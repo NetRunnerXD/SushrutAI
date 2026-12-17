@@ -58,6 +58,11 @@ class FirebaseLogin(BaseModel):
     id_token: str
 
 
+class GoogleLogin(BaseModel):
+    credential: str = Field(max_length=4096)   # the ID token Google Identity Services hands the page
+    guest_records: GuestChoice = None
+
+
 class Refresh(BaseModel):
     refresh_token: str
 
@@ -172,7 +177,7 @@ async def otp_request(body: EmailOtpRequest, background: BackgroundTasks, db: As
 
 async def _finish_login(db: AsyncSession, *, ident: str, email: str, user: User | None, claims: dict | None,
                         choice: GuestChoice, user_agent: str | None, method: str,
-                        new_password: str | None = None, on_done=None) -> dict:
+                        new_password: str | None = None, on_done=None, email_verified: bool = False) -> dict:
     """Shared end of every email sign-in. A guest's records come along: a new email turns the guest into the account;
     an email that already has an account asks first (409 guest_records) when the guest has anything to move."""
     now = utcnow()
@@ -208,6 +213,8 @@ async def _finish_login(db: AsyncSession, *, ident: str, email: str, user: User 
         user.password_set_at = now
         user.email_verified_at = now
         password_changed = existed
+    if email_verified and user.email_verified_at is None:
+        user.email_verified_at = now  # Google vouched for the email
     user.last_login_at = now
     if password_changed:
         await sessions.end_all_sessions(db, user.id)  # a reset signs out every other device
@@ -341,6 +348,42 @@ async def firebase_login(body: FirebaseLogin, db: AsyncSession = Depends(get_db)
     tokens = await sessions.start_session(db, user, user_agent)
     await db.commit()
     return {"user_id": user.id, "is_guest": False, **tokens}
+
+
+_GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs"
+_google_keys: jwt.PyJWKClient | None = None
+
+
+@router.get("/providers")
+async def providers():
+    """Which sign-in buttons the website shows; the Google client ID is public by design."""
+    return {"google_client_id": get_settings().google_client_id or None}
+
+
+@router.post("/google")
+async def google_login(body: GoogleLogin, db: AsyncSession = Depends(get_db),
+                       claims: dict | None = Depends(_access_claims), user_agent: str | None = Header(None)):
+    """Sign in with Google: the verified Google email is the account, exactly as if its code had been typed in.
+    The same email signed up with a password is the same account; a guest's records come along as for email."""
+    global _google_keys
+    s = get_settings()
+    if not s.google_client_id:
+        raise HTTPException(503, "Google sign-in is not configured (GOOGLE_CLIENT_ID)")
+    _google_keys = _google_keys or jwt.PyJWKClient(_GOOGLE_JWKS, cache_keys=True)
+    try:
+        key = (await asyncio.to_thread(_google_keys.get_signing_key_from_jwt, body.credential)).key
+        g = jwt.decode(body.credential, key, algorithms=["RS256"], audience=s.google_client_id,
+                       issuer=["https://accounts.google.com", "accounts.google.com"])
+    except jwt.PyJWTError as e:
+        raise HTTPException(401, f"Invalid Google sign-in: {e}") from e
+    email = str(g.get("email") or "").strip().lower()
+    if not email or g.get("email_verified") not in (True, "true"):
+        raise HTTPException(400, "This Google account has no verified email")
+    ident = lookup_hash(email)
+    user = (await db.scalars(select(User).where(User.email_hash == ident))).first()
+    out = await _finish_login(db, ident=ident, email=email, user=user, claims=claims, choice=body.guest_records,
+                              user_agent=user_agent, method="google", email_verified=True)
+    return {**out, "email": email}
 
 
 @router.post("/refresh")

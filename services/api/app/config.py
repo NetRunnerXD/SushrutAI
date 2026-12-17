@@ -118,6 +118,8 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     web_url: str = ""  # the website, for the button in the sign-in email (falls back to the first CORS origin)
     firebase_project_id: str = ""
+    # Google sign-in on the website: the OAuth web client ID (Google Cloud > APIs & Services > Credentials)
+    google_client_id: str = ""
     otp_ttl_s: int = 300
     otp_max_attempts: int = 5
     otp_per_hour: int = 5  # codes one email address can be sent in an hour (on top of the 30-second gap)
