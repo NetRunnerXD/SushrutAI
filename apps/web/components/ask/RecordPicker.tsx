@@ -3,7 +3,7 @@
 /* "Add from my records": pick a report, prescription or kind of reading to ask about. The pick is attached to the
  * next message the same way "Ask about this" attaches a record from another tab (doc:<id>, rx:<id>, vital:<type>). */
 
-import { Activity, FileText, Pill } from "lucide-react";
+import { Activity, Camera, Ellipsis, FileText, Pill } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { api } from "@/lib/api";
@@ -16,7 +16,10 @@ const VITAL_MEASURE: Record<string, string> = {
   glucose_f: "glucose_f", glucose_pp: "glucose_pp", glucose_r: "glucose_r",
 };
 
-export function RecordPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (p: Pick) => void }) {
+export function RecordPicker({ open, onClose, onPick, onPhoto, photoLabel, onMore, moreLabel }: {
+  open: boolean; onClose: () => void; onPick: (p: Pick) => void;
+  onPhoto?: () => void; photoLabel?: string; onMore?: () => void; moreLabel?: string;
+}) {
   const { t, lang } = useI18n();
   const tt = (k: string, fb: string) => ((t as any)[k] as string | undefined) ?? fb;
   const [tab, setTab] = useState<Tab>("reports");
@@ -67,8 +70,21 @@ export function RecordPicker({ open, onClose, onPick }: { open: boolean; onClose
     }));
   const loading = tab === "reports" ? reports === null : tab === "rx" ? rxs === null : vitals === null;
   return (
-    <Sheet open={open} onClose={onClose} title={tt("recPick", "Add from my records")} closeLabel={t.close}>
+    <Sheet open={open} onClose={onClose} title={onPhoto ? tt("recPlus", "Add a photo or a saved record") : tt("recPick", "Add from my records")} closeLabel={t.close}>
       <div className="rc-pick">
+        {(onPhoto || onMore) && (
+          <div className="rc-pick-actions">
+            {onPhoto && (
+              <button type="button" onClick={() => { onPhoto(); onClose(); }}>
+                <Camera aria-hidden className="h-5 w-5" />{photoLabel ?? "Photo or file"}</button>
+            )}
+            {onMore && (
+              <button type="button" onClick={() => { onClose(); onMore(); }}>
+                <Ellipsis aria-hidden className="h-5 w-5" />{moreLabel ?? "More"}</button>
+            )}
+          </div>
+        )}
+        <p className="rc-pick-head">{tt("recPick", "Add from my records")}</p>
         <div role="tablist" className="rc-pick-tabs">
           {TABS.map(([k, label, Icon]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>

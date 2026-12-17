@@ -1094,6 +1094,7 @@ const en = {
   recQRx: "What did the doctor give me last time?", recUseRecords: "Use my records",
   recUseRecordsOn: "Answers can use and add to your health record",
   recUseRecordsOff: "This chat will not look at your records",
+  recPlus: "Add a photo or a saved record", recUsingRecords: "Using your records", recShowing: "showing", recAlsoChat: "Also in this chat", recStartReading: "{name} was {value} on {date}", recStartAsk: "ask about it", recStartRx: "Prescription from {date}", recStartMeds: "{n} medicines", recStartRxQ: "how do I take them?", recStartBp: "Blood pressure: {n} readings this month", recStartBpQ: "How has it changed?", recChipSameBp: "Same for my BP", recSendSameBp: "Same for my BP", recChipSameSugar: "Same for my fasting sugar", recSendSameSugar: "Same for my fasting sugar",
 };
 
 const hi: Partial<typeof en> = {
@@ -2133,6 +2134,7 @@ const hi: Partial<typeof en> = {
   recStarters: "आपके रिकॉर्ड से", recQSugar: "मेरी आख़िरी शुगर रीडिंग कितनी थी?", recQBp: "मेरा BP कैसे बदला है?",
   recQRx: "पिछली बार डॉक्टर ने मुझे क्या दिया था?", recUseRecords: "मेरे रिकॉर्ड इस्तेमाल करें",
   recUseRecordsOn: "जवाब आपके हेल्थ रिकॉर्ड से लिए जा सकते हैं और उसमें जोड़े भी जा सकते हैं", recUseRecordsOff: "यह चैट आपके रिकॉर्ड नहीं देखेगी",
+  recPlus: "फ़ोटो या सेव किया रिकॉर्ड जोड़ें", recUsingRecords: "आपके रिकॉर्ड इस्तेमाल हो रहे हैं", recShowing: "दिख रही है", recAlsoChat: "इस चैट में और भी", recStartReading: "{date} को {name} {value} थी", recStartAsk: "इसके बारे में पूछें", recStartRx: "{date} का पर्चा", recStartMeds: "{n} दवाएँ", recStartRxQ: "इन्हें कैसे लूँ?", recStartBp: "ब्लड प्रेशर: इस महीने {n} रीडिंग", recStartBpQ: "यह कैसे बदला है?", recChipSameBp: "मेरे BP के लिए भी", recSendSameBp: "मेरे BP के लिए भी यही बताओ", recChipSameSugar: "खाली पेट शुगर के लिए भी", recSendSameSugar: "मेरी खाली पेट शुगर के लिए भी यही बताओ",
 };
 
 export type Messages = typeof en;

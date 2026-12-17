@@ -40,14 +40,25 @@ function useDay() {
     return (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T12:00:00`); return isNaN(+d) ? iso : f.format(d); };
   }, [lang]);
 }
+const SUGAR_KEYS = ["glucose_f", "glucose_pp", "glucose_r", "hba1c"];
 const num = (v: number) => (Math.round(v * 10) / 10).toString();
 const val = (p: RecPoint) => (p.value2 != null ? `${num(p.value)}/${num(p.value2)}` : num(p.value));
+function useMonth() {
+  const { lang } = useI18n();
+  return useMemo(() => {
+    const f = new Intl.DateTimeFormat(bcp47(lang), { month: "short", year: "2-digit" });
+    return (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T12:00:00`); return isNaN(+d) ? iso.slice(0, 7) : f.format(d); };
+  }, [lang]);
+}
+
+const srcLabel = (t: T, source: string) => source === "lab" ? tt(t, "recLab", "Lab report")
+  : source === "clinic" ? tt(t, "recClinic", "Clinic reading")
+  : source === "estimate" ? tt(t, "recEstimate", "Your estimate") : tt(t, "recHome", "Home reading");
 
 function SourceChip({ p }: { p: RecPoint }) {
   const { t } = useI18n();
   const Icon = p.source === "lab" ? FlaskConical : p.source === "clinic" ? Stethoscope : Home;
-  const label = p.source === "lab" ? tt(t, "recLab", "Lab report") : p.source === "clinic" ? tt(t, "recClinic", "Clinic reading")
-    : p.source === "estimate" ? tt(t, "recEstimate", "Your estimate") : tt(t, "recHome", "Home reading");
+  const label = srcLabel(t, p.source);
   return <span className="rc-src"><Icon aria-hidden className="h-3.5 w-3.5" />{label}</span>;
 }
 
@@ -70,7 +81,7 @@ function rangeText(c: RecCard): string | null {
 }
 
 /** Readings over time, oldest at the left; the normal band shaded; tap a dot to show that reading. */
-function Spark({ c, sel, cmp, onPick, tall = false }: { c: RecCard; sel: number; cmp?: number; onPick?: (i: number) => void; tall?: boolean }) {
+function Spark({ c, sel, cmp, onPick, tall = false, wide = false }: { c: RecCard; sel: number; cmp?: number; onPick?: (i: number) => void; tall?: boolean; wide?: boolean }) {
   const day = useDay();
   const pts = c.points ?? [];
   const W = 320, H = tall ? 132 : 72, P = 10;
@@ -84,7 +95,7 @@ function Spark({ c, sel, cmp, onPick, tall = false }: { c: RecCard; sel: number;
   const line = pts.map((p, i) => `${i === pts.length - 1 ? "M" : "L"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).reverse().join(" ");
   const bandTop = hi != null ? y(hi) : P, bandBot = lo != null ? y(lo) : H - P;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={`rc-spark ${tall ? "is-tall" : ""}`} role="img"
+    <svg viewBox={`0 0 ${W} ${H}`} className={`rc-spark ${tall ? "is-tall" : wide ? "is-wide" : ""}`} role="img"
       aria-label={pts.map((p) => `${day(p.at)}: ${val(p)}`).reverse().join(", ")}>
       {(lo != null || hi != null) && <rect x={0} y={Math.min(bandTop, bandBot)} width={W} height={Math.abs(bandBot - bandTop)} className="rc-band" />}
       <path d={line} className="rc-line" />
@@ -106,6 +117,7 @@ function Spark({ c, sel, cmp, onPick, tall = false }: { c: RecCard; sel: number;
 function ReadingCard({ c, onFocus }: { c: RecCard; onFocus?: (f: RecFocus) => void }) {
   const { t } = useI18n();
   const day = useDay();
+  const monthOf = useMonth();
   const pts = c.points ?? [];
   const [i, setI] = useState(c.index ?? 0);
   useEffect(() => setI(c.index ?? 0), [c.index, c.focus?.at]);
@@ -119,36 +131,44 @@ function ReadingCard({ c, onFocus }: { c: RecCard; onFocus?: (f: RecFocus) => vo
   const prev = pts[i + 1];
   const d = prev ? p.value - prev.value : 0;
   const rng = rangeText(c);
+  const change = !prev ? "" : d === 0 ? fill(tt(t, "recSame", "Same as on {date}"), { date: day(prev.at) })
+    : fill(tt(t, "recVsPrev", "{d} since {date} ({v})"), { d: `${d > 0 ? "+" : "−"}${num(Math.abs(d))}`, date: day(prev.at), v: val(prev) });
   return (
-    <article className="rc-card" aria-label={measureName(t, c)}>
-      <header className="rc-head">
-        <span className="rc-kicker">{tt(t, "recFromRecords", "From your records")}</span>
+    <article className="rc-card is-reading" aria-label={measureName(t, c)}>
+      <header className="rc-row">
         <h3 className="rc-title">{measureName(t, c)}</h3>
+        {pts.length > 1 && <span className="rc-count">{fill(tt(t, "recOf", "{i} of {n}"), { i: i + 1, n: pts.length })}</span>}
       </header>
       {c.edge && <p className="rc-edge">{c.edge === "oldest" ? tt(t, "recOldest", "This is your oldest reading. There is nothing before it.")
         : c.edge === "newest" ? tt(t, "recNewest", "This is your newest reading.") : tt(t, "recNoMonth", "Nothing from then. Here is the closest reading.")}</p>}
       <div className="rc-main">
-        <p className="rc-value"><strong>{val(p)}</strong> <span>{c.unit}</span></p>
+        <p className="rc-value is-hero"><strong>{val(p)}</strong> <span>{c.unit}</span></p>
         <Status s={p.status} />
       </div>
-      <p className="rc-meta">
-        <span>{day(p.at)}</span><SourceChip p={p} />
-        {rng && <span className="rc-range">{fill(tt(t, "recNormalRange", "Normal {range}"), { range: rng })}</span>}
-      </p>
-      {prev && (
-        <p className="rc-delta" data-dir={d > 0 ? "up" : d < 0 ? "down" : "same"}>
-          {d > 0 ? <ArrowUp aria-hidden className="h-4 w-4" /> : d < 0 ? <ArrowDown aria-hidden className="h-4 w-4" /> : <Minus aria-hidden className="h-4 w-4" />}
-          {d === 0 ? fill(tt(t, "recSame", "Same as on {date}"), { date: day(prev.at) })
-            : fill(tt(t, "recVsPrev", "{d} since {date} ({v})"), { d: `${d > 0 ? "+" : "−"}${num(Math.abs(d))}`, date: day(prev.at), v: val(prev) })}
+      <p className="rc-meta"><span>{day(p.at)}</span><SourceChip p={p} /></p>
+      {(rng || prev) && (
+        <p className="rc-meta">
+          {rng && <span className="rc-range">{fill(tt(t, "recNormalRange", "Normal {range}"), { range: rng })}</span>}
+          {rng && prev && <span aria-hidden>·</span>}
+          {prev && (
+            <span className="rc-delta" data-dir={d > 0 ? "up" : d < 0 ? "down" : "same"}>
+              {d > 0 ? <ArrowUp aria-hidden className="h-4 w-4" /> : d < 0 ? <ArrowDown aria-hidden className="h-4 w-4" /> : <Minus aria-hidden className="h-4 w-4" />}
+              {change}
+            </span>
+          )}
         </p>
       )}
-      {pts.length > 1 && <Spark c={c} sel={i} onPick={go} />}
+      {pts.length > 1 && (
+        <div className="rc-chart">
+          <Spark c={c} sel={i} onPick={go} wide />
+          <p className="rc-axis" aria-hidden><span>{monthOf(pts[pts.length - 1].at)}</span><span>{monthOf(pts[0].at)}</span></p>
+        </div>
+      )}
       <div className="rc-foot">
         {pts.length > 1 && (
           <div className="rc-step" role="group" aria-label={measureName(t, c)}>
             <button type="button" onClick={() => go(i + 1)} disabled={i >= pts.length - 1}>
               <ChevronLeft aria-hidden className="h-4 w-4 rtl:-scale-x-100" />{tt(t, "recOlder", "Older")}</button>
-            <span className="rc-count">{fill(tt(t, "recOf", "{i} of {n}"), { i: i + 1, n: pts.length })}</span>
             <button type="button" onClick={() => go(i - 1)} disabled={i <= 0}>
               {tt(t, "recNewer", "Newer")}<ChevronRight aria-hidden className="h-4 w-4 rtl:-scale-x-100" /></button>
           </div>
@@ -338,39 +358,76 @@ export function RecordChips({ c, onAsk }: { c: RecCard; onAsk: (q: string) => vo
       [tt(t, "recChipRxHow", "How to take these"), tt(t, "recSendRxHow", "How should I take these medicines?")],
     ];
   }
+  // the same question for the measure people most often check beside this one
+  if (c.kind === "reading" || c.kind === "compare" || c.kind === "series") {
+    if (SUGAR_KEYS.includes(c.measure)) chips.push([tt(t, "recChipSameBp", "Same for my BP"), tt(t, "recSendSameBp", "Same for my BP")]);
+    else if (c.measure === "bp") chips.push([tt(t, "recChipSameSugar", "Same for my fasting sugar"), tt(t, "recSendSameSugar", "Same for my fasting sugar")]);
+  }
+  chips = chips.slice(0, 4);
   if (!chips.length) return null;
   return (
     <div className="rc-chips" role="group" aria-label={tt(t, "recNextQ", "Ask next")}>
-      {chips.map(([label, q]) => (
-        <button key={label} type="button" className="rc-chip" onClick={() => onAsk(q)}>{label}</button>
+      {chips.map(([label, q], k) => (
+        <button key={label} type="button" className={`rc-chip ${k === 0 ? "is-lead" : ""}`} onClick={() => onAsk(q)}>{label}</button>
       ))}
     </div>
   );
 }
 
-/** Computers: the records this chat has shown, in a side panel; tap one to go back to it. */
-export function RecordsPanel({ items, onJump }: { items: { turn: number; c: RecCard }[]; onJump: (turn: number) => void }) {
+/** Computers: the readings behind the newest card, newest first, with the one on screen marked; then the other
+ * records this chat has shown. Tap a row to go back to its answer. */
+export function RecordsPanel({ items, onJump, currentAt }: {
+  items: { turn: number; c: RecCard }[]; onJump: (turn: number) => void; currentAt?: string;
+}) {
   const { t } = useI18n();
   const day = useDay();
+  const main = [...items].reverse().find(({ c }) => (c.points?.length ?? 0) > 0);
+  const rest = items.filter((x) => x !== main).reverse();
+  const at = currentAt ?? main?.c.points?.[main.c.index ?? 0]?.at;
+  const rng = main ? rangeText(main.c) : null;
   return (
     <aside className="ask-recpanel" aria-label={tt(t, "recPanelTitle", "Records in this chat")}>
       <h2 className="rc-panel-title">{tt(t, "recPanelTitle", "Records in this chat")}</h2>
-      <ol className="rc-panel-list">
-        {items.map(({ turn, c }) => {
-          const p = c.points?.[c.index ?? 0];
-          return (
-            <li key={turn}>
-              <button type="button" onClick={() => onJump(turn)} className="rc-panel-item">
-                <span className="rc-panel-name">{c.kind === "rx" ? tt(t, "recRxTitle", "Prescription") : measureName(t, c)}</span>
-                <span className="rc-panel-val">
-                  {c.kind === "rx" && c.rx ? (/^\d{4}-/.test(c.rx.date) ? day(c.rx.date) : c.rx.date)
-                    : p ? <>{val(p)} {c.unit} · {day(p.at)}</> : c.kind === "ask" ? tt(t, "recWhich", "Which one do you mean?") : "—"}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      {main && (
+        <section className="rc-panel-sec">
+          <p className="rc-panel-kicker">{measureName(t, main.c)}{main.c.unit ? ` · ${main.c.unit}` : ""}</p>
+          <ol className="rc-panel-list">
+            {(main.c.points ?? []).slice(0, 10).map((p) => {
+              const on = p.at === at;
+              return (
+                <li key={p.at + val(p)}>
+                  <button type="button" onClick={() => onJump(main.turn)} className={`rc-panel-row ${on ? "is-on" : ""}`} aria-current={on || undefined}>
+                    <span className="rc-panel-val">{day(p.at)} · {srcLabel(t, p.source)}{on ? ` · ${tt(t, "recShowing", "showing")}` : ""}</span>
+                    <strong data-s={p.status}>{val(p)}</strong>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {rng && <p className="rc-panel-note">{fill(tt(t, "recNormalRange", "Normal {range}"), { range: rng })}</p>}
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section className="rc-panel-sec">
+          <p className="rc-panel-kicker">{tt(t, "recAlsoChat", "Also in this chat")}</p>
+          <ol className="rc-panel-list">
+            {rest.map(({ turn, c }) => {
+              const p = c.points?.[c.index ?? 0];
+              return (
+                <li key={turn}>
+                  <button type="button" onClick={() => onJump(turn)} className="rc-panel-item">
+                    <span className="rc-panel-name">{c.kind === "rx" ? tt(t, "recRxTitle", "Prescription") : measureName(t, c)}</span>
+                    <span className="rc-panel-val">
+                      {c.kind === "rx" && c.rx ? (/^\d{4}-/.test(c.rx.date) ? day(c.rx.date) : c.rx.date)
+                        : p ? <>{val(p)} {c.unit} · {day(p.at)}</> : c.kind === "ask" ? tt(t, "recWhich", "Which one do you mean?") : "—"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
     </aside>
   );
 }
