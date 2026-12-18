@@ -27,6 +27,12 @@ data class RxMedicine(
     val matchedName: String = "",        // the catalogue medicine it is linked to (accept, or the person's pick)
     val choices: List<String> = emptyList(),   // up to three catalogue names to pick from (confirm)
     val otherReadings: List<String> = emptyList(),   // the reader's other spellings of an unclear name
+    val productId: String = "",          // the catalogue product it is linked to (prices come from it)
+    val salts: String = "",              // what it contains: "Metformin 500 mg" ("" = not known)
+    val choiceIds: List<String> = emptyList(),     // ids and salts of [choices], in the same order
+    val choiceSalts: List<String> = emptyList(),
+    val slots: List<String> = emptyList(),         // times of day the person set (Dosing.Slot keys); empty = as written
+    val meal: String? = null,            // before | after | with | empty, as the person set it; null = as written
 )
 
 @Serializable

@@ -592,4 +592,46 @@
     <string name="scan_check_unit">இந்த எண் இந்தச் சோதனையின் வேறொரு அலகில் பொருந்துகிறது. தட்டி எண்ணையும் அலகையும் சரிபார்க்கவும்.</string>
     <string name="scan_check_indices">இங்கே ஹீமோகுளோபின், PCV மற்றும் சிவப்பணு மதிப்புகள் ஒன்றோடொன்று பொருந்தவில்லை. தயவுசெய்து சரிபார்க்கவும்.</string>
     <string name="scan_check_differential" formatted="false">வெள்ளையணு சதவீதங்களைக் கூட்டினால் சுமார் 100% வரவில்லை. தயவுசெய்து ஒவ்வொன்றையும் சரிபார்க்கவும்.</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">இதில் உள்ளது: %1$s</string>
+    <string name="dose_when">எப்போது எடுக்க வேண்டும்</string>
+    <string name="slot_morning">காலை</string>
+    <string name="slot_afternoon">மதியம்</string>
+    <string name="slot_night">இரவு</string>
+    <string name="slot_bedtime">தூங்கும் முன்</string>
+    <string name="meal_before">உணவுக்கு முன்</string>
+    <string name="meal_after">உணவுக்குப் பின்</string>
+    <string name="meal_with">உணவுடன்</string>
+    <string name="meal_empty">வெறும் வயிற்றில்</string>
+    <string name="dose_not_written">மருந்துச்சீட்டில் நேரம் எழுதப்படவில்லை. நேரத்தை அமைக்க நாளின் நேரங்களைத் தட்டவும்.</string>
+    <string name="price_course">%2$d நாட்களுக்கு சுமார் ₹%1$s</string>
+    <string name="price_cheaper">அதே சால்ட் குறைந்த விலையில்: %1$s, ஒவ்வொன்றும் ₹%2$s</string>
+    <string name="price_save">இந்த கோர்ஸில் சுமார் ₹%1$s சேமிக்கலாம்</string>
+    <string name="price_switch_note">மாற்றும் முன் உங்கள் மருத்துவர் அல்லது மருந்தாளரிடம் கேளுங்கள்.</string>
+    <string name="price_loading">விலை பார்க்கப்படுகிறது…</string>
+    <string name="price_none">இந்த மருந்தின் விலை கிடைக்கவில்லை.</string>
+    <string name="price_not_linked">விலையைப் பார்க்க பொருந்தும் மருந்தைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="rx_total_title">இந்த மருந்துச்சீட்டின் செலவு</string>
+    <string name="rx_total_body">முழு கோர்ஸுக்கு சுமார் ₹%1$s</string>
+    <string name="rx_total_cheaper">மிக மலிவான அதே சால்ட் விருப்பங்களுடன் சுமார் ₹%1$s</string>
+    <string name="rx_total_partial">%2$d மருந்துகளில் %1$d விலை கிடைத்தது</string>
+    <string name="rx_price_note">இவை பட்டியல் விலைகள். உங்கள் மருந்தகம் சற்று வேறுபட்டு வாங்கலாம்.</string>
+    <string name="lab_panel_blood_count">இரத்த எண்ணிக்கை</string>
+    <string name="lab_panel_sugar">இரத்தச் சர்க்கரை</string>
+    <string name="lab_panel_kidney">சிறுநீரகம்</string>
+    <string name="lab_panel_liver">கல்லீரல்</string>
+    <string name="lab_panel_lipids">கொலஸ்ட்ரால் மற்றும் கொழுப்பு</string>
+    <string name="lab_panel_thyroid">தைராய்டு</string>
+    <string name="lab_panel_vitamins">வைட்டமின்கள் மற்றும் இரும்பு</string>
+    <string name="lab_panel_minerals">தாதுக்கள்</string>
+    <string name="lab_panel_inflammation">அழற்சி</string>
+    <string name="lab_panel_urine">சிறுநீர்</string>
+    <string name="lab_panel_other">பிற சோதனைகள்</string>
+    <string name="lab_above">வரம்பை விட %1$d%% அதிகம்</string>
+    <string name="lab_below">வரம்பை விட %1$d%% குறைவு</string>
+    <string name="lab_next_far">சில மதிப்புகள் வரம்பிற்கு மிகவும் வெளியே உள்ளன. இந்த அறிக்கையை விரைவில் மருத்துவரிடம் காட்டுங்கள்.</string>
+    <string name="lab_next_outside">சில மதிப்புகள் வரம்பிற்கு வெளியே உள்ளன. இந்த அறிக்கையை உங்கள் மருத்துவரிடம் காட்டுங்கள்.</string>
+    <string name="lab_next_normal">எல்லா மதிப்புகளும் அச்சிடப்பட்ட வரம்பிற்குள் உள்ளன.</string>
+    <string name="lab_check_count">%1$d காகிதத்துடன் ஒப்பிட்டுப் பார்க்கவும்</string>
+    <string name="lab_range_note">வரம்பு ஒரு எண் வழக்கமானதா என்பதை மட்டுமே சொல்கிறது. அது எந்த நோயின் பெயரையும் சொல்லாது.</string>
 </resources>

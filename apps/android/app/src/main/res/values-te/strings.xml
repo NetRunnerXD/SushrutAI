@@ -592,4 +592,46 @@
     <string name="scan_check_unit">ఈ సంఖ్య ఈ పరీక్ష యొక్క వేరే యూనిట్‌లో సరిపోతుంది. నొక్కి సంఖ్య మరియు యూనిట్‌ను తనిఖీ చేయండి.</string>
     <string name="scan_check_indices">ఇక్కడ హిమోగ్లోబిన్, PCV మరియు ఎర్ర కణాల విలువలు ఒకదానితో ఒకటి సరిపోలడం లేదు. దయచేసి తనిఖీ చేయండి.</string>
     <string name="scan_check_differential" formatted="false">తెల్ల కణాల శాతాలను కలిపితే దాదాపు 100% రావడం లేదు. దయచేసి ప్రతి ఒక్కటీ తనిఖీ చేయండి.</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">ఇందులో ఉన్నది: %1$s</string>
+    <string name="dose_when">ఎప్పుడు వేసుకోవాలి</string>
+    <string name="slot_morning">ఉదయం</string>
+    <string name="slot_afternoon">మధ్యాహ్నం</string>
+    <string name="slot_night">రాత్రి</string>
+    <string name="slot_bedtime">పడుకునే ముందు</string>
+    <string name="meal_before">భోజనానికి ముందు</string>
+    <string name="meal_after">భోజనం తర్వాత</string>
+    <string name="meal_with">భోజనంతో</string>
+    <string name="meal_empty">ఖాళీ కడుపుతో</string>
+    <string name="dose_not_written">ప్రిస్క్రిప్షన్‌లో సమయం రాయలేదు. సమయం సెట్ చేయడానికి రోజులోని సమయాలపై ట్యాప్ చేయండి.</string>
+    <string name="price_course">%2$d రోజులకు సుమారు ₹%1$s</string>
+    <string name="price_cheaper">అదే సాల్ట్ తక్కువ ధరకు: %1$s, ఒక్కోటి ₹%2$s</string>
+    <string name="price_save">ఈ కోర్సులో సుమారు ₹%1$s ఆదా కావచ్చు</string>
+    <string name="price_switch_note">మార్చే ముందు మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను అడగండి.</string>
+    <string name="price_loading">ధర చూస్తున్నాం…</string>
+    <string name="price_none">ఈ మందు ధర దొరకలేదు.</string>
+    <string name="price_not_linked">ధర చూడటానికి సరిపోయే మందును ఎంచుకోండి.</string>
+    <string name="rx_total_title">ఈ ప్రిస్క్రిప్షన్ ఖర్చు</string>
+    <string name="rx_total_body">మొత్తం కోర్సుకు సుమారు ₹%1$s</string>
+    <string name="rx_total_cheaper">అత్యంత చౌకైన అదే సాల్ట్ ఎంపికలతో సుమారు ₹%1$s</string>
+    <string name="rx_total_partial">%2$d మందులలో %1$d ధరలు దొరికాయి</string>
+    <string name="rx_price_note">ఇవి జాబితా ధరలు. మీ మందుల దుకాణం కొంచెం వేరుగా తీసుకోవచ్చు.</string>
+    <string name="lab_panel_blood_count">రక్త కణాల లెక్క</string>
+    <string name="lab_panel_sugar">రక్తంలో చక్కెర</string>
+    <string name="lab_panel_kidney">మూత్రపిండాలు</string>
+    <string name="lab_panel_liver">కాలేయం</string>
+    <string name="lab_panel_lipids">కొలెస్ట్రాల్ మరియు కొవ్వులు</string>
+    <string name="lab_panel_thyroid">థైరాయిడ్</string>
+    <string name="lab_panel_vitamins">విటమిన్లు మరియు ఐరన్</string>
+    <string name="lab_panel_minerals">ఖనిజాలు</string>
+    <string name="lab_panel_inflammation">వాపు</string>
+    <string name="lab_panel_urine">మూత్రం</string>
+    <string name="lab_panel_other">ఇతర పరీక్షలు</string>
+    <string name="lab_above">పరిధి కంటే %1$d%% ఎక్కువ</string>
+    <string name="lab_below">పరిధి కంటే %1$d%% తక్కువ</string>
+    <string name="lab_next_far">కొన్ని విలువలు పరిధికి చాలా బయట ఉన్నాయి. ఈ రిపోర్ట్‌ను త్వరగా డాక్టర్‌కు చూపించండి.</string>
+    <string name="lab_next_outside">కొన్ని విలువలు పరిధికి బయట ఉన్నాయి. ఈ రిపోర్ట్‌ను మీ డాక్టర్‌కు చూపించండి.</string>
+    <string name="lab_next_normal">ప్రతి విలువ ముద్రించిన పరిధిలోనే ఉంది.</string>
+    <string name="lab_check_count">%1$d ను కాగితంతో పోల్చి చూడండి</string>
+    <string name="lab_range_note">పరిధి ఒక సంఖ్య సాధారణమా కాదా అని మాత్రమే చెబుతుంది. అది ఏ వ్యాధి పేరూ చెప్పదు.</string>
 </resources>

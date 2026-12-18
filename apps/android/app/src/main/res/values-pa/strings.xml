@@ -592,4 +592,46 @@
     <string name="scan_check_unit">ਇਹ ਗਿਣਤੀ ਇਸ ਜਾਂਚ ਦੀ ਕਿਸੇ ਹੋਰ ਇਕਾਈ ਵਿੱਚ ਠੀਕ ਬੈਠਦੀ ਹੈ। ਟੈਪ ਕਰਕੇ ਗਿਣਤੀ ਅਤੇ ਇਕਾਈ ਜਾਂਚੋ।</string>
     <string name="scan_check_indices">ਇੱਥੇ ਹੀਮੋਗਲੋਬਿਨ, PCV ਅਤੇ ਲਾਲ ਸੈੱਲਾਂ ਦੇ ਮੁੱਲ ਆਪਸ ਵਿੱਚ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ। ਕਿਰਪਾ ਕਰਕੇ ਜਾਂਚੋ।</string>
     <string name="scan_check_differential" formatted="false">ਚਿੱਟੇ ਸੈੱਲਾਂ ਦੇ ਪ੍ਰਤੀਸ਼ਤ ਜੋੜਨ ਤੇ ਲਗਭਗ 100% ਨਹੀਂ ਬਣਦੇ। ਕਿਰਪਾ ਕਰਕੇ ਹਰ ਇੱਕ ਜਾਂਚੋ।</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">ਇਸ ਵਿੱਚ ਹੈ: %1$s</string>
+    <string name="dose_when">ਕਦੋਂ ਲੈਣੀ ਹੈ</string>
+    <string name="slot_morning">ਸਵੇਰ</string>
+    <string name="slot_afternoon">ਦੁਪਹਿਰ</string>
+    <string name="slot_night">ਰਾਤ</string>
+    <string name="slot_bedtime">ਸੌਣ ਵੇਲੇ</string>
+    <string name="meal_before">ਖਾਣੇ ਤੋਂ ਪਹਿਲਾਂ</string>
+    <string name="meal_after">ਖਾਣੇ ਤੋਂ ਬਾਅਦ</string>
+    <string name="meal_with">ਖਾਣੇ ਨਾਲ</string>
+    <string name="meal_empty">ਖਾਲੀ ਪੇਟ</string>
+    <string name="dose_not_written">ਪਰਚੀ ਵਿੱਚ ਸਮਾਂ ਨਹੀਂ ਲਿਖਿਆ। ਸਮਾਂ ਤੈਅ ਕਰਨ ਲਈ ਦਿਨ ਦੇ ਸਮੇਂ \'ਤੇ ਟੈਪ ਕਰੋ।</string>
+    <string name="price_course">%2$d ਦਿਨਾਂ ਲਈ ਲਗਭਗ ₹%1$s</string>
+    <string name="price_cheaper">ਉਹੀ ਸਾਲਟ ਘੱਟ ਕੀਮਤ \'ਤੇ: %1$s, ਹਰੇਕ ₹%2$s</string>
+    <string name="price_save">ਇਸ ਕੋਰਸ \'ਤੇ ਲਗਭਗ ₹%1$s ਬਚ ਸਕਦੇ ਹਨ</string>
+    <string name="price_switch_note">ਬਦਲਣ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਡਾਕਟਰ ਜਾਂ ਫਾਰਮਾਸਿਸਟ ਨੂੰ ਪੁੱਛੋ।</string>
+    <string name="price_loading">ਕੀਮਤ ਦੇਖੀ ਜਾ ਰਹੀ ਹੈ…</string>
+    <string name="price_none">ਇਸ ਦਵਾਈ ਦੀ ਕੀਮਤ ਨਹੀਂ ਮਿਲੀ।</string>
+    <string name="price_not_linked">ਕੀਮਤ ਦੇਖਣ ਲਈ ਮਿਲਦੀ ਦਵਾਈ ਚੁਣੋ।</string>
+    <string name="rx_total_title">ਇਸ ਪਰਚੀ ਦਾ ਖਰਚਾ</string>
+    <string name="rx_total_body">ਪੂਰੇ ਕੋਰਸ ਲਈ ਲਗਭਗ ₹%1$s</string>
+    <string name="rx_total_cheaper">ਸਭ ਤੋਂ ਸਸਤੇ ਉਸੇ ਸਾਲਟ ਵਾਲੇ ਵਿਕਲਪਾਂ ਨਾਲ ਲਗਭਗ ₹%1$s</string>
+    <string name="rx_total_partial">%2$d ਵਿੱਚੋਂ %1$d ਦਵਾਈਆਂ ਦੀ ਕੀਮਤ ਮਿਲੀ</string>
+    <string name="rx_price_note">ਇਹ ਸੂਚੀ ਦੀਆਂ ਕੀਮਤਾਂ ਹਨ। ਤੁਹਾਡੀ ਦਵਾਈ ਦੀ ਦੁਕਾਨ ਥੋੜ੍ਹਾ ਵੱਖਰਾ ਲੈ ਸਕਦੀ ਹੈ।</string>
+    <string name="lab_panel_blood_count">ਬਲੱਡ ਕਾਊਂਟ</string>
+    <string name="lab_panel_sugar">ਬਲੱਡ ਸ਼ੂਗਰ</string>
+    <string name="lab_panel_kidney">ਗੁਰਦੇ</string>
+    <string name="lab_panel_liver">ਜਿਗਰ</string>
+    <string name="lab_panel_lipids">ਕੋਲੈਸਟ੍ਰੋਲ ਅਤੇ ਚਰਬੀ</string>
+    <string name="lab_panel_thyroid">ਥਾਇਰਾਇਡ</string>
+    <string name="lab_panel_vitamins">ਵਿਟਾਮਿਨ ਅਤੇ ਆਇਰਨ</string>
+    <string name="lab_panel_minerals">ਖਣਿਜ</string>
+    <string name="lab_panel_inflammation">ਸੋਜ</string>
+    <string name="lab_panel_urine">ਪਿਸ਼ਾਬ</string>
+    <string name="lab_panel_other">ਹੋਰ ਟੈਸਟ</string>
+    <string name="lab_above">ਰੇਂਜ ਤੋਂ %1$d%% ਵੱਧ</string>
+    <string name="lab_below">ਰੇਂਜ ਤੋਂ %1$d%% ਘੱਟ</string>
+    <string name="lab_next_far">ਕੁਝ ਮੁੱਲ ਰੇਂਜ ਤੋਂ ਬਹੁਤ ਬਾਹਰ ਹਨ। ਇਹ ਰਿਪੋਰਟ ਜਲਦੀ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ।</string>
+    <string name="lab_next_outside">ਕੁਝ ਮੁੱਲ ਰੇਂਜ ਤੋਂ ਬਾਹਰ ਹਨ। ਇਹ ਰਿਪੋਰਟ ਆਪਣੇ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ।</string>
+    <string name="lab_next_normal">ਹਰ ਮੁੱਲ ਪ੍ਰਿੰਟ ਕੀਤੀ ਰੇਂਜ ਦੇ ਅੰਦਰ ਹੈ।</string>
+    <string name="lab_check_count">%1$d ਨੂੰ ਕਾਗਜ਼ ਨਾਲ ਮਿਲਾ ਕੇ ਦੇਖੋ</string>
+    <string name="lab_range_note">ਰੇਂਜ ਸਿਰਫ਼ ਦੱਸਦੀ ਹੈ ਕਿ ਨੰਬਰ ਆਮ ਹੈ ਜਾਂ ਨਹੀਂ। ਇਹ ਕਿਸੇ ਬਿਮਾਰੀ ਦਾ ਨਾਮ ਨਹੀਂ ਦੱਸਦੀ।</string>
 </resources>

@@ -34,6 +34,22 @@ class ServerParsingTest {
         assertEquals(listOf("warfarin"), a.narrowTherapeutic)
     }
 
+    @Test fun `price beside a prescription medicine and the cheapest same salt`() {
+        val a = ServerParsing.alternatives(o("""{"product":{"id":"p1","name":"Glycomet 500","form":"TAB","price":{"mrp_inr":35.5,"per_unit_inr":1.78}},
+            "alternatives":[{"id":"p1","name":"Glycomet 500","price":{"per_unit_inr":1.78}},
+            {"id":"ja","name":"Metformin 500 (JA)","is_janaushadhi":true,"price":{"per_unit_inr":0.42}},
+            {"id":"p3","name":"Other","price":{"per_unit_inr":2.5}}]}"""))
+        val p = Pricing.of(a)!!
+        assertEquals("Glycomet 500", p.product.name)
+        assertEquals("Metformin 500 (JA)", p.cheaper!!.name)
+        assertEquals(1.78 * 2 * 30, Pricing.course(1.78, 2.0, 30, "tablet")!!, 1e-9)
+        assertNull(Pricing.course(1.78, 2.0, 30, "syrup"))          // a bottle is not costed per dose
+        assertNull(Pricing.course(1.78, null, 30, "tablet"))
+        val cheapest = ServerParsing.alternatives(o("""{"product":{"id":"ja","name":"JA","price":{"per_unit_inr":0.42}},
+            "alternatives":[{"id":"p1","name":"Brand","price":{"per_unit_inr":1.78}}]}"""))
+        assertNull(Pricing.of(cheapest)!!.cheaper)                  // nothing costs less
+    }
+
     @Test fun `nearby places`() {
         val n = ServerParsing.nearby(o("""{"places":[{"name":"City Hospital","kind":"hospital","phone":"+913322","lat":22.5,"lon":88.3,
             "distance_km":1.2,"emergency_dept":true,"address":null,"source":"openstreetmap"},{"name":"","kind":"clinic"}],

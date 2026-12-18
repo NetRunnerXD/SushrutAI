@@ -90,6 +90,11 @@ class DocumentParsingTest {
         assertEquals(listOf("accept", "confirm", "accept", "unknown"), p.medicines.map { it.matchBand })
         assertEquals("Pan 40", p.medicines[0].matchedName)
         assertEquals(listOf("Rantac 150"), p.medicines[1].choices)      // Rantac D is not Rantac 150: asked, not linked
+        assertEquals("ja-1", p.medicines[0].productId)                 // linked: its id (for prices) and its salt
+        assertEquals("Pantoprazole 40 mg", p.medicines[0].salts)
+        assertEquals(listOf("ja-2"), p.medicines[1].choiceIds)
+        assertEquals(listOf("Ranitidine 150 mg"), p.medicines[1].choiceSalts)
+        assertEquals("", p.medicines[1].productId)
         assertEquals("Zxlfi 200", p.medicines[2].name)                  // the written name is kept
         assertEquals(listOf(false, true, true, true), p.medicines.map { it.unsure })
         assertEquals(read, DocumentParsing.matchMedicines(read, null))  // no catalogue on the phone: unchanged

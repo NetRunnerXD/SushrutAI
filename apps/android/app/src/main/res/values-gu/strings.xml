@@ -592,4 +592,46 @@
     <string name="scan_check_unit">આ સંખ્યા આ તપાસના બીજા એકમમાં બંધબેસે છે. ટેપ કરીને સંખ્યા અને એકમ તપાસો.</string>
     <string name="scan_check_indices">અહીં હિમોગ્લોબિન, PCV અને લાલ કોષના મૂલ્યો એકબીજા સાથે મેળ ખાતા નથી. કૃપા કરીને તપાસો.</string>
     <string name="scan_check_differential" formatted="false">શ્વેત કોષોની ટકાવારી ઉમેરતાં લગભગ 100% થતી નથી. કૃપા કરીને દરેક તપાસો.</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">આમાં છે: %1$s</string>
+    <string name="dose_when">ક્યારે લેવી</string>
+    <string name="slot_morning">સવાર</string>
+    <string name="slot_afternoon">બપોર</string>
+    <string name="slot_night">રાત</string>
+    <string name="slot_bedtime">સૂતી વખતે</string>
+    <string name="meal_before">જમ્યા પહેલાં</string>
+    <string name="meal_after">જમ્યા પછી</string>
+    <string name="meal_with">જમવા સાથે</string>
+    <string name="meal_empty">ખાલી પેટે</string>
+    <string name="dose_not_written">પ્રિસ્ક્રિપ્શનમાં સમય લખ્યો નથી. સમય નક્કી કરવા દિવસના સમય પર ટેપ કરો.</string>
+    <string name="price_course">%2$d દિવસ માટે આશરે ₹%1$s</string>
+    <string name="price_cheaper">એ જ સોલ્ટ ઓછા ભાવે: %1$s, દરેક ₹%2$s</string>
+    <string name="price_save">આ કોર્સ પર આશરે ₹%1$s બચી શકે</string>
+    <string name="price_switch_note">બદલતા પહેલાં તમારા ડૉક્ટર અથવા ફાર્માસિસ્ટને પૂછો.</string>
+    <string name="price_loading">ભાવ જોઈ રહ્યા છીએ…</string>
+    <string name="price_none">આ દવાનો ભાવ મળ્યો નથી.</string>
+    <string name="price_not_linked">ભાવ જોવા માટે મળતી દવા પસંદ કરો.</string>
+    <string name="rx_total_title">આ પ્રિસ્ક્રિપ્શનનો ખર્ચ</string>
+    <string name="rx_total_body">આખા કોર્સ માટે આશરે ₹%1$s</string>
+    <string name="rx_total_cheaper">સૌથી સસ્તા સમાન સોલ્ટ વિકલ્પો સાથે આશરે ₹%1$s</string>
+    <string name="rx_total_partial">%2$d માંથી %1$d દવાના ભાવ મળ્યા</string>
+    <string name="rx_price_note">આ યાદીના ભાવ છે. તમારી દવાની દુકાન થોડું અલગ લઈ શકે.</string>
+    <string name="lab_panel_blood_count">બ્લડ કાઉન્ટ</string>
+    <string name="lab_panel_sugar">બ્લડ સુગર</string>
+    <string name="lab_panel_kidney">કિડની</string>
+    <string name="lab_panel_liver">લિવર</string>
+    <string name="lab_panel_lipids">કોલેસ્ટ્રોલ અને ચરબી</string>
+    <string name="lab_panel_thyroid">થાઇરોઇડ</string>
+    <string name="lab_panel_vitamins">વિટામિન અને આયર્ન</string>
+    <string name="lab_panel_minerals">ખનિજ</string>
+    <string name="lab_panel_inflammation">સોજો</string>
+    <string name="lab_panel_urine">પેશાબ</string>
+    <string name="lab_panel_other">અન્ય ટેસ્ટ</string>
+    <string name="lab_above">રેન્જ કરતાં %1$d%% વધુ</string>
+    <string name="lab_below">રેન્જ કરતાં %1$d%% ઓછું</string>
+    <string name="lab_next_far">કેટલાક મૂલ્યો રેન્જથી ઘણા બહાર છે. આ રિપોર્ટ જલ્દી ડૉક્ટરને બતાવો.</string>
+    <string name="lab_next_outside">કેટલાક મૂલ્યો રેન્જની બહાર છે. આ રિપોર્ટ તમારા ડૉક્ટરને બતાવો.</string>
+    <string name="lab_next_normal">દરેક મૂલ્ય છાપેલી રેન્જની અંદર છે.</string>
+    <string name="lab_check_count">%1$d ને કાગળ સાથે મેળવીને જુઓ</string>
+    <string name="lab_range_note">રેન્જ ફક્ત એટલું કહે છે કે સંખ્યા સામાન્ય છે કે નહીં. તે કોઈ બીમારીનું નામ નથી આપતી.</string>
 </resources>

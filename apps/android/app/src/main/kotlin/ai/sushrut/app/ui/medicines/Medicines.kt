@@ -6,7 +6,9 @@ import ai.sushrut.app.ui.common.ConfirmDialog
 import ai.sushrut.app.ui.common.Field
 import ai.sushrut.app.ui.common.ScreenScaffold
 import ai.sushrut.app.ui.common.SwitchRow
+import ai.sushrut.app.ui.scan.slotLabel
 import ai.sushrut.data.DoseLog
+import ai.sushrut.data.Dosing
 import ai.sushrut.data.Reminder
 import ai.sushrut.data.ReminderDetails
 import ai.sushrut.data.ReminderRepository
@@ -31,6 +33,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -169,7 +172,9 @@ private fun ReminderCard(r: Reminder, log: List<DoseLog>, vm: MedicinesViewModel
     val now = LocalDateTime.now()
     SushrutCard(Modifier.fillMaxWidth()) {
         Text(r.details.medicine, style = Sushrut.type.titleLarge, color = c.text)
-        val line = listOf(r.details.dose, r.times.joinToString(", ") { timeFmt.format(it) }).filter { it.isNotBlank() }.joinToString(" · ")
+        val slotNames = Dosing.Slot.entries.associateWith { slotLabel(it) }
+        val line = listOf(r.details.dose, r.times.joinToString(", ") { "${slotNames.getValue(Dosing.Slot.around(it))} ${timeFmt.format(it)}" })
+            .filter { it.isNotBlank() }.joinToString(" · ")
         Text(line, style = Sushrut.type.bodyMedium, color = c.textMuted)
         r.endDay?.let { Text(stringResource(R.string.med_until, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))),
             style = Sushrut.type.bodyMedium, color = c.textMuted) }
@@ -181,7 +186,10 @@ private fun ReminderCard(r: Reminder, log: List<DoseLog>, vm: MedicinesViewModel
                 val at = Times.epoch(t)
                 val entry = log.lastOrNull { it.scheduledAt == at }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(timeFmt.format(t), style = Sushrut.type.titleMedium, color = c.text, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(slotLabel(Dosing.Slot.around(t.toLocalTime())), style = Sushrut.type.labelMedium, color = c.textMuted)
+                        Text(timeFmt.format(t), style = Sushrut.type.titleMedium, color = c.text)
+                    }
                     when (entry?.status) {
                         "taken" -> Text("✓ " + stringResource(R.string.med_taken), style = Sushrut.type.labelLarge, color = c.ok)
                         "skipped" -> Text(stringResource(R.string.med_skipped), style = Sushrut.type.labelLarge, color = c.textMuted)

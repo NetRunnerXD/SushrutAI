@@ -1,6 +1,8 @@
 package ai.sushrut.app.ui.scan
 
 import ai.sushrut.ai.AiRouter
+import ai.sushrut.ai.Pricing
+import ai.sushrut.ai.ServerResult
 import ai.sushrut.ai.ReadOutcome
 import ai.sushrut.app.R
 import ai.sushrut.app.reminders.ReminderScheduler
@@ -8,6 +10,8 @@ import ai.sushrut.app.ui.common.ConfirmDialog
 import ai.sushrut.app.ui.common.Field
 import ai.sushrut.app.ui.common.ScreenScaffold
 import ai.sushrut.app.ui.common.SwitchRow
+import ai.sushrut.clinical.LabPanels
+import ai.sushrut.data.Dosing
 import ai.sushrut.data.HealthRecord
 import ai.sushrut.data.ImageFinding
 import ai.sushrut.data.ImageReading
@@ -60,6 +64,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +95,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
@@ -113,7 +121,7 @@ sealed interface ScanState {
 }
 
 /** A medicine line while it is being checked: what to keep, and whether to set a reminder. */
-data class RxDraft(val med: RxMedicine, val keep: Boolean = true, val remind: Boolean = Readings.times(med.frequency).isNotEmpty())
+data class RxDraft(val med: RxMedicine, val keep: Boolean = true, val remind: Boolean = Dosing.times(med).isNotEmpty())
 
 @HiltViewModel
 class ScanViewModel @Inject constructor(
@@ -127,6 +135,23 @@ class ScanViewModel @Inject constructor(
     val state = MutableStateFlow<ScanState>(ScanState.Idle)
     val saved = records.records.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val allergies = profiles.profile.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** Prices of the prescribed medicines by catalogue id, looked up on the server as a prescription is shown. */
+    val prices = MutableStateFlow<Map<String, PriceState>>(emptyMap())
+    val pricesNeedServer = MutableStateFlow(false)
+
+    fun loadPrices(ids: List<String>) = viewModelScope.launch {
+        val todo = ids.filter { it.isNotBlank() && it !in prices.value }.distinct().ifEmpty { return@launch }
+        val (server, _) = router.server()
+        if (server == null) { pricesNeedServer.value = true; return@launch }
+        pricesNeedServer.value = false
+        prices.update { it + todo.associateWith { PriceState.Loading } }
+        todo.map { id ->
+            async {
+                val found = (server.alternatives(id) as? ServerResult.Ok)?.value?.let(Pricing::of)
+                id to (found?.let { PriceState.Found(it) } ?: PriceState.None)
+            }
+        }.awaitAll().forEach { (id, st) -> prices.update { it + (id to st) } }
+    }
 
     fun read(ctx: Context, kind: String, uri: Uri) = viewModelScope.launch {
         val bmp = withContext(Dispatchers.IO) { runCatching { load(ctx, uri) }.getOrNull() }
@@ -149,7 +174,7 @@ class ScanViewModel @Inject constructor(
     fun delete(id: Long) = viewModelScope.launch { records.delete(id); reset() }
 
     /** Saves the checked reading; optionally adds the medicines to the profile and sets reminders. */
-    fun save(record: HealthRecord, drafts: List<RxDraft>, addToProfile: Boolean) = viewModelScope.launch {
+    fun save(record: HealthRecord, drafts: List<RxDraft>, addToProfile: Boolean, doseLines: List<String> = emptyList()) = viewModelScope.launch {
         val kept = drafts.filter { it.keep }
         val rec = if (record.prescription != null) record.copy(prescription = record.prescription!!.copy(medicines = kept.map { it.med })) else record
         val id = records.save(rec)
@@ -158,10 +183,14 @@ class ScanViewModel @Inject constructor(
             val names = kept.map { listOf(it.med.name, it.med.strength).filter(String::isNotBlank).joinToString(" ") }
             profiles.save(p.copy(medications = (p.medications + names).distinctBy { it.lowercase() }))
         }
-        kept.filter { it.remind }.forEach { d ->
-            val times = Readings.times(d.med.frequency).ifEmpty { return@forEach }
-            val rid = reminders.add(ReminderDetails(listOf(d.med.name, d.med.strength).filter(String::isNotBlank).joinToString(" "),
-                listOf(d.med.timing, d.med.instructions).filter(String::isNotBlank).joinToString(" · ")), times, d.med.durationDays)
+        // Reminders at the times of day it is taken; the notification says how much and before or after food
+        drafts.forEachIndexed { i, d ->
+            if (!d.keep || !d.remind) return@forEachIndexed
+            val times = Dosing.times(d.med).ifEmpty { return@forEachIndexed }
+            val dose = doseLines.getOrNull(i)?.takeIf { it.isNotBlank() }
+                ?: listOf(d.med.timing, d.med.instructions).filter(String::isNotBlank).joinToString(" · ")
+            val rid = reminders.add(ReminderDetails(listOf(d.med.name, d.med.strength).filter(String::isNotBlank).joinToString(" "), dose),
+                times, d.med.durationDays)
             reminders.get(rid)?.let(scheduler::schedule)
         }
         state.value = ScanState.Review(rec, (state.value as? ScanState.Review)?.preview, id)
@@ -189,8 +218,10 @@ class ScanViewModel @Inject constructor(
 }
 
 @Composable
-fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
+fun ScanScreen(onBack: () -> Unit, onPrices: ((String) -> Unit)? = null, vm: ScanViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
+    val prices by vm.prices.collectAsStateWithLifecycle()
+    val needServer by vm.pricesNeedServer.collectAsStateWithLifecycle()
     val saved by vm.saved.collectAsStateWithLifecycle()
     val profile by vm.allergies.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -242,8 +273,11 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                     SushrutButton(stringResource(R.string.voice_retry), vm::reset, Modifier.fillMaxWidth())
                 } else {
                     ReadBy(s.record)
-                    s.record.prescription?.let { PrescriptionReview(s.record, it, profile?.allergies.orEmpty(), s.savedId, vm) }
-                    s.record.lab?.let { LabReview(s.record, it, s.savedId, vm) }
+                    s.record.prescription?.let {
+                        PrescriptionReview(s.record, it, profile?.allergies.orEmpty(), s.savedId, prices, needServer, vm::loadPrices, onPrices,
+                            { drafts, add, lines -> vm.save(s.record, drafts, add, lines) }, vm::reset)
+                    }
+                    s.record.lab?.let { LabReview(s.record, it, s.savedId, { rec -> vm.save(rec, emptyList(), false) }, vm::reset) }
                 }
             }
         }
@@ -294,14 +328,23 @@ private fun SavedList(saved: List<SavedRecord>?, open: (SavedRecord) -> Unit) {
     }
 }
 
+/**
+ * A prescription as read: each medicine with what it contains, when in the day to take it (and the reminders that
+ * follow from it), and its price beside the cheapest with the same salts; then what the whole course costs.
+ */
 @Composable
-private fun PrescriptionReview(record: HealthRecord, p: PrescriptionReading, allergies: List<String>, savedId: Long?, vm: ScanViewModel) {
+internal fun PrescriptionReview(
+    record: HealthRecord, p: PrescriptionReading, allergies: List<String>, savedId: Long?,
+    prices: Map<String, PriceState>, needServer: Boolean, loadPrices: (List<String>) -> Unit, onPrices: ((String) -> Unit)?,
+    onSave: (List<RxDraft>, Boolean, List<String>) -> Unit, onDiscard: () -> Unit,
+) {
     val c = Sushrut.colors
     val drafts = remember(record) { mutableStateListOf(*p.medicines.map { RxDraft(it) }.toTypedArray()) }
     var addToProfile by remember(record) { mutableStateOf(true) }
     val readOnly = savedId != null
-    val timeFmt = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     val daysLabel = stringResource(R.string.scan_days)
+    val ids = drafts.filter { it.keep }.map { it.med.productId }.filter { it.isNotBlank() }
+    LaunchedEffect(ids.joinToString()) { loadPrices(ids) }
     val alerts = Readings.allergyAlerts(p.copy(medicines = drafts.filter { it.keep }.map { it.med }), allergies)
     (alerts.map { (m, a) -> stringResource(R.string.scan_allergy, m, a) } + p.alerts).forEach {
         SushrutCard(Modifier.fillMaxWidth(), tint = c.dangerSoft) { Text(it, style = Sushrut.type.bodyLarge, color = c.text) }
@@ -310,11 +353,16 @@ private fun PrescriptionReview(record: HealthRecord, p: PrescriptionReading, all
         Text(listOf(p.doctor, p.date).filter { it.isNotBlank() }.joinToString(" · "), style = Sushrut.type.titleMedium, color = c.text)
     SectionLabel(stringResource(R.string.scan_medicines_count, drafts.count { it.keep }))
     drafts.forEachIndexed { i, d ->
+        val change: (RxMedicine) -> Unit = { m -> drafts[i] = d.copy(med = m) }
+        val allPrices = onPrices?.let { f -> { f(d.med.matchedName.ifBlank { d.med.name }) } }
         SushrutCard(Modifier.fillMaxWidth(), tint = if (d.med.unsure && !readOnly) c.warnSoft else null) {
             if (readOnly) {
                 Text(listOf(d.med.name, d.med.strength).filter { it.isNotBlank() }.joinToString(" "), style = Sushrut.type.titleMedium, color = c.text)
-                Text(listOfNotNull(d.med.frequency.ifBlank { null }, d.med.timing.ifBlank { null }, d.med.durationDays?.let { n -> "$n " + daysLabel }, d.med.instructions.ifBlank { null })
-                    .joinToString(" · "), style = Sushrut.type.bodyMedium, color = c.textMuted)
+                Contains(d.med, prices)
+                listOfNotNull(d.med.frequency.ifBlank { null }, d.med.durationDays?.let { n -> "$n " + daysLabel }, d.med.instructions.ifBlank { null })
+                    .takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = Sushrut.type.bodyMedium, color = c.textMuted) }
+                WhenToTake(d.med, editable = false) {}
+                PriceBlock(d.med, prices[d.med.productId], allPrices)
                 return@SushrutCard
             }
             if (d.med.unsure) Text(stringResource(R.string.scan_unsure), style = Sushrut.type.labelLarge, color = c.warn)
@@ -325,37 +373,46 @@ private fun PrescriptionReview(record: HealthRecord, p: PrescriptionReading, all
                 Text(stringResource(R.string.scan_not_in_list), style = Sushrut.type.bodyMedium, color = c.textMuted)
             if (d.med.matchBand == "confirm" && d.med.choices.isNotEmpty()) {
                 Text(stringResource(R.string.scan_which), style = Sushrut.type.bodyMedium, color = c.text)
-                d.med.choices.forEach { choice ->
-                    TextButton(onClick = { drafts[i] = d.copy(med = d.med.copy(matchedName = choice, matchBand = "picked")) }) {
-                        Text(choice, style = Sushrut.type.labelLarge, color = c.accent)
-                    }
+                d.med.choices.forEachIndexed { k, choice ->
+                    TextButton(onClick = {
+                        change(d.med.copy(matchedName = choice, matchBand = "picked", productId = d.med.choiceIds.getOrElse(k) { "" },
+                            salts = d.med.choiceSalts.getOrElse(k) { "" }))
+                    }) { Text(choice, style = Sushrut.type.labelLarge, color = c.accent) }
                 }
-                TextButton(onClick = { drafts[i] = d.copy(med = d.med.copy(matchBand = "declined")) }) {
+                TextButton(onClick = { change(d.med.copy(matchBand = "declined")) }) {
                     Text(stringResource(R.string.scan_none_of_these), style = Sushrut.type.labelLarge, color = c.textMuted)
                 }
             }
-            Field(d.med.name, { drafts[i] = d.copy(med = d.med.copy(name = it)) }, stringResource(R.string.med_name))
+            Contains(d.med, prices)
+            Field(d.med.name, { change(d.med.copy(name = it)) }, stringResource(R.string.med_name))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Field(d.med.strength, { drafts[i] = d.copy(med = d.med.copy(strength = it)) }, stringResource(R.string.scan_strength), Modifier.weight(1f))
-                Field(d.med.durationDays?.toString() ?: "", { v -> drafts[i] = d.copy(med = d.med.copy(durationDays = v.filter(Char::isDigit).take(3).toIntOrNull())) },
+                Field(d.med.strength, { change(d.med.copy(strength = it)) }, stringResource(R.string.scan_strength), Modifier.weight(1f))
+                Field(d.med.durationDays?.toString() ?: "", { v -> change(d.med.copy(durationDays = v.filter(Char::isDigit).take(3).toIntOrNull())) },
                     stringResource(R.string.scan_days), Modifier.weight(0.6f), keyboard = KeyboardType.Number)
             }
-            Field(d.med.frequency, { drafts[i] = d.copy(med = d.med.copy(frequency = it)) }, stringResource(R.string.scan_frequency))
+            Field(d.med.frequency, { change(d.med.copy(frequency = it)) }, stringResource(R.string.scan_frequency))
             if (d.med.timing.isNotBlank() || d.med.instructions.isNotBlank())
                 Text(listOf(d.med.timing, d.med.instructions).filter { it.isNotBlank() }.joinToString(" · "), style = Sushrut.type.bodyMedium, color = c.textMuted)
-            val times: List<LocalTime> = Readings.times(d.med.frequency)
+            WhenToTake(d.med, editable = true, onChange = change)
+            val times = Dosing.times(d.med)
             SwitchRow(stringResource(R.string.scan_set_reminder),
-                if (times.isEmpty()) stringResource(R.string.scan_no_times) else stringResource(R.string.scan_reminder_times, times.joinToString { timeFmt.format(it) }),
+                if (times.isEmpty()) stringResource(R.string.scan_no_times) else stringResource(R.string.scan_reminder_times, reminderTimes(d.med)),
                 d.remind && times.isNotEmpty()) { drafts[i] = d.copy(remind = it) }
+            if (d.keep) PriceBlock(d.med, prices[d.med.productId], allPrices)
             TextButton(onClick = { drafts[i] = d.copy(keep = !d.keep) }) {
                 Text(stringResource(if (d.keep) R.string.remove_line else R.string.undo), color = if (d.keep) c.danger else c.accent, style = Sushrut.type.labelLarge)
             }
         }
     }
+    if (needServer && ids.isNotEmpty()) SushrutCard(Modifier.fillMaxWidth(), tint = c.infoSoft) {
+        Text(stringResource(R.string.cat_needs_server), style = Sushrut.type.bodyMedium, color = c.text)
+    }
+    RxTotal(drafts.filter { it.keep }.map { it.med }, prices)
     Lists(p)
     if (!readOnly) {
+        val lines = drafts.map { doseLine(it.med) }
         SwitchRow(stringResource(R.string.scan_add_to_profile), null, addToProfile) { addToProfile = it }
-        SaveRow(record, { vm.save(record, drafts.toList(), addToProfile) }, vm)
+        SaveRow({ onSave(drafts.toList(), addToProfile, lines) }, onDiscard)
     }
 }
 
@@ -370,57 +427,69 @@ private fun Lists(p: PrescriptionReading) {
     }
 }
 
+/**
+ * A lab report laid out to be read: a summary (how many values, how many outside their range, what to do next),
+ * then the values grouped by panel (blood count, sugar, kidney, ...), each with a bar showing where it sits on its
+ * range. While checking, tap a value to correct it (its flag is worked out again) or remove it.
+ */
 @Composable
-private fun LabReview(record: HealthRecord, l: LabReading, savedId: Long?, vm: ScanViewModel) {
+internal fun LabReview(record: HealthRecord, l: LabReading, savedId: Long?, onSave: (HealthRecord) -> Unit, onDiscard: () -> Unit) {
     val c = Sushrut.colors
-    if (l.lab.isNotBlank() || l.date.isNotBlank())
-        Text(listOf(l.lab, l.date).filter { it.isNotBlank() }.joinToString(" · "), style = Sushrut.type.titleMedium, color = c.text)
-    // Editable copy while checking: tap a row to correct its value (the flag is worked out again) or remove it
     val rows = remember(record) { mutableStateListOf(*l.results.toTypedArray()) }
     var editing by remember(record) { mutableStateOf<Int?>(null) }
     val readOnly = savedId != null
-    val abnormal = rows.count { it.flag == "H" || it.flag == "L" }
-    if (abnormal > 0) Text(stringResource(R.string.scan_abnormal, abnormal), style = Sushrut.type.titleMedium, color = c.warn)
-    rows.forEachIndexed { i, v ->
-        SushrutCard(Modifier.fillMaxWidth(), onClick = if (readOnly) null else ({ editing = if (editing == i) null else i })) {
-            if (editing == i) {
-                Field(v.value, { nv -> rows[i] = v.copy(value = nv, flag = null, check = "").let { it.copy(flag = Readings.flag(it)) } }, v.test)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    SushrutButton(stringResource(R.string.done), { editing = null }, Modifier.weight(1f), tone = ButtonTone.SECONDARY)
-                    SushrutButton(stringResource(R.string.remove_line), { rows.removeAt(i); editing = null }, Modifier.weight(1f), tone = ButtonTone.QUIET)
+    val report = LabPanels.report(rows.map(::labRow))
+    LabSummary(l.lab, l.date, report)
+    report.panels.forEach { g ->
+        PanelHeading(g)
+        g.values.forEach { pv ->
+            val i = pv.index
+            val v = rows[i]
+            SushrutCard(Modifier.fillMaxWidth(), onClick = if (readOnly) null else ({ editing = if (editing == i) null else i })) {
+                if (editing == i) {
+                    Field(v.value, { nv -> rows[i] = v.copy(value = nv, flag = null, check = "").let { it.copy(flag = Readings.flag(it)) } }, v.test)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        SushrutButton(stringResource(R.string.done), { editing = null }, Modifier.weight(1f), tone = ButtonTone.SECONDARY)
+                        SushrutButton(stringResource(R.string.remove_line), { rows.removeAt(i); editing = null }, Modifier.weight(1f), tone = ButtonTone.QUIET)
+                    }
+                    return@SushrutCard
                 }
-                return@SushrutCard
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Column(Modifier.weight(1f)) {
-                    Text(v.test, style = Sushrut.type.titleMedium, color = c.text)
-                    val range = v.refText.ifBlank { listOfNotNull(v.refLow, v.refHigh).takeIf { it.isNotEmpty() }?.let { "${v.refLow ?: ""}–${v.refHigh ?: ""}" }.orEmpty() }
-                    if (range.isNotBlank()) Text(stringResource(R.string.scan_range, range), style = Sushrut.type.bodyMedium, color = c.textMuted)
+                val tone = when { pv.far -> c.danger; pv.status.outside -> c.warn; else -> c.text }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(v.test, style = Sushrut.type.titleMedium, color = c.text)
+                        val range = v.refText.ifBlank { listOfNotNull(v.refLow, v.refHigh).takeIf { it.isNotEmpty() }?.let { "${v.refLow ?: ""}–${v.refHigh ?: ""}" }.orEmpty() }
+                        if (range.isNotBlank()) Text(stringResource(R.string.scan_range, range), style = Sushrut.type.bodyMedium, color = c.textMuted)
+                    }
+                    Text("${v.value} ${v.unit}".trim(), style = Sushrut.type.titleMedium, color = tone)
+                    when (pv.status) {
+                        LabPanels.Status.HIGH -> Flag(stringResource(R.string.scan_high), tone, if (pv.far) c.dangerSoft else c.warnSoft)
+                        LabPanels.Status.LOW -> Flag(stringResource(R.string.scan_low), tone, if (pv.far) c.dangerSoft else c.warnSoft)
+                        else -> {}
+                    }
                 }
-                Text("${v.value} ${v.unit}".trim(), style = Sushrut.type.titleMedium, color = when (v.flag) { "H", "L" -> c.warn; else -> c.text })
-                when (v.flag) {
-                    "H" -> Flag(stringResource(R.string.scan_high), c.warn, c.warnSoft)
-                    "L" -> Flag(stringResource(R.string.scan_low), c.warn, c.warnSoft)
+                RangeBar(pv)
+                howFarText(pv)?.let { Text(it, style = Sushrut.type.bodyMedium, color = tone) }
+                val check = when (v.check) {
+                    "implausible" -> R.string.scan_check_implausible
+                    "unit" -> R.string.scan_check_unit
+                    "indices" -> R.string.scan_check_indices
+                    "differential" -> R.string.scan_check_differential
+                    else -> null
                 }
+                if (check != null && !readOnly) Text(stringResource(check), style = Sushrut.type.bodyMedium, color = c.warn)
             }
-            val check = when (v.check) {
-                "implausible" -> R.string.scan_check_implausible
-                "unit" -> R.string.scan_check_unit
-                "indices" -> R.string.scan_check_indices
-                "differential" -> R.string.scan_check_differential
-                else -> null
-            }
-            if (check != null && !readOnly) Text(stringResource(check), style = Sushrut.type.bodyMedium, color = c.warn)
         }
     }
-    if (!readOnly) SaveRow(record, { vm.save(record.copy(lab = l.copy(results = rows.toList())), emptyList(), false) }, vm)
+    Text(stringResource(R.string.lab_range_note), style = Sushrut.type.labelMedium, color = c.textMuted)
+    if (!readOnly) SaveRow({ onSave(record.copy(lab = l.copy(results = rows.toList()))) }, onDiscard)
 }
 
 @Composable
-private fun SaveRow(record: HealthRecord, onSave: () -> Unit, vm: ScanViewModel) {
+private fun SaveRow(onSave: () -> Unit, onDiscard: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         SushrutButton(stringResource(R.string.scan_save), onSave, Modifier.weight(1.4f))
-        SushrutButton(stringResource(R.string.scan_discard), vm::reset, Modifier.weight(1f), tone = ButtonTone.SECONDARY)
+        SushrutButton(stringResource(R.string.scan_discard), onDiscard, Modifier.weight(1f), tone = ButtonTone.SECONDARY)
     }
 }
 
@@ -468,7 +537,7 @@ private fun XrayReview(record: HealthRecord, im: ImageReading, preview: Bitmap?,
     }
     im.findings.forEachIndexed { i, f -> FindingCard(i + 1, f) }
     Text(stringResource(R.string.scan_confirm), style = Sushrut.type.bodyMedium, color = c.textMuted)
-    if (savedId == null) SaveRow(record, { vm.save(record, emptyList(), false) }, vm)
+    if (savedId == null) SaveRow({ vm.save(record, emptyList(), false) }, vm::reset)
 }
 
 @Composable

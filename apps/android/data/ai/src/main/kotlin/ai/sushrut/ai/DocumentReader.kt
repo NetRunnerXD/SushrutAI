@@ -101,10 +101,20 @@ object DocumentParsing {
         if (index == null || index.size == 0) return r
         return r.copy(medicines = r.medicines.map { m ->
             val res = index.matchReadings(listOf(m.name) + m.otherReadings, m.strength, m.form)
+            val offered = if (res.band == MedicineMatcher.Band.CONFIRM) res.candidates.map { it.entry } else emptyList()
             m.copy(matchBand = res.band.wire, matchedName = res.accepted?.entry?.name.orEmpty(),
-                choices = if (res.band == MedicineMatcher.Band.CONFIRM) res.candidates.map { it.entry.name } else emptyList(),
+                productId = res.accepted?.entry?.id.orEmpty(), salts = res.accepted?.entry?.let(::salts).orEmpty(),
+                choices = offered.map { it.name }, choiceIds = offered.map { it.id }, choiceSalts = offered.map(::salts),
                 unsure = m.unsure || res.band != MedicineMatcher.Band.ACCEPT)
         })
+    }
+
+    /** What a catalogue medicine contains, in words: "Metformin 500 mg + Glimepiride 1 mg" (strengths are in mg in
+     *  the catalogue; a medicine whose strengths are not all known is named by its salts alone). */
+    fun salts(e: MedicineMatcher.Entry): String {
+        val names = e.generics.map { g -> g.split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } } }
+        return if (e.strengths.size == names.size) names.zip(e.strengths).joinToString(" + ") { (n, mg) -> "$n ${ServerParsing.num(mg.toString())} mg" }
+        else names.joinToString(" + ")
     }
 
     /** Marks readings that cannot be right as read (ai.sushrut.clinical.LabChecks, the same checks as the server). */
@@ -171,7 +181,9 @@ object DocumentParsing {
                 matchBand = m.s("match_band"),
                 matchedName = m.s("product_id").takeIf { it.isNotBlank() }?.let { pid ->
                     m.objects("candidates").firstOrNull { it.s("id") == pid }?.s("name") }.orEmpty(),
-                choices = if (m.s("match_band") == "confirm") m.objects("candidates").map { it.s("name") }.filter { it.isNotBlank() } else emptyList())
+                productId = m.s("product_id"),
+                choices = if (m.s("match_band") == "confirm") m.objects("candidates").map { it.s("name") }.filter { it.isNotBlank() } else emptyList(),
+                choiceIds = if (m.s("match_band") == "confirm") m.objects("candidates").filter { it.s("name").isNotBlank() }.map { it.s("id") } else emptyList())
         }.filter { it.name.isNotBlank() },
         diagnosis = o.strings("diagnosis"), tests = o.strings("tests"), advice = o.strings("advice"),
         alerts = o.objects("alerts").map { it.s("text") }.filter { it.isNotBlank() },

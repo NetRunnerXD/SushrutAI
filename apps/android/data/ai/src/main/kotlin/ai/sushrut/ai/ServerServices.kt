@@ -109,3 +109,27 @@ object ServerParsing {
         return Nearby(places, o.b("unavailable"), o.s("note"), best)
     }
 }
+
+/** The price of a prescribed medicine and, where one costs less, the cheapest with the same salts and strength. */
+data class MedicinePrice(val product: Medicine, val cheaper: Medicine?)
+
+/** Prices beside a prescription (pure, unit-tested). Same rules as the server's readout (app/clinical/readout.py):
+ *  a course is costed only for tablets and capsules, at one unit a dose, for the days written. */
+object Pricing {
+    private val units = setOf("tablet", "capsule")
+
+    fun of(alt: MedicineAlternatives): MedicinePrice? {
+        val product = alt.product ?: return null
+        val cheaper = alt.alternatives.filter { it.id != product.id && it.perUnit != null }
+            .filter { product.perUnit == null || it.perUnit!! < product.perUnit }
+            .minByOrNull { it.perUnit!! }
+        return MedicinePrice(product, cheaper)
+    }
+
+    /** What the whole course costs: per unit × units a day × days; null when any part is unknown. */
+    fun course(perUnit: Double?, perDay: Double?, days: Int?, form: String): Double? {
+        if (perUnit == null || perDay == null || days == null || days <= 0) return null
+        if (units.none { form.lowercase().startsWith(it) }) return null
+        return perUnit * perDay * days
+    }
+}

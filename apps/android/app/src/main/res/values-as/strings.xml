@@ -592,4 +592,46 @@
     <string name="scan_check_unit">এই সংখ্যাটো এই পৰীক্ষাৰ আন এটা এককত মিলে। টিপি সংখ্যা আৰু একক পৰীক্ষা কৰক।</string>
     <string name="scan_check_indices">ইয়াত হিম\'গ্লবিন, PCV আৰু ৰঙা কোষৰ মানবোৰ ইটোৱে সিটোৰ সৈতে নিমিলে। অনুগ্ৰহ কৰি পৰীক্ষা কৰক।</string>
     <string name="scan_check_differential" formatted="false">বগা কোষৰ শতাংশবোৰ যোগ কৰিলে প্ৰায় 100% নহয়। অনুগ্ৰহ কৰি প্ৰতিটো পৰীক্ষা কৰক।</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">ইয়াত আছে: %1$s</string>
+    <string name="dose_when">কেতিয়া খাব</string>
+    <string name="slot_morning">পুৱা</string>
+    <string name="slot_afternoon">দুপৰীয়া</string>
+    <string name="slot_night">ৰাতি</string>
+    <string name="slot_bedtime">শোৱাৰ আগতে</string>
+    <string name="meal_before">খোৱাৰ আগতে</string>
+    <string name="meal_after">খোৱাৰ পিছত</string>
+    <string name="meal_with">খাদ্যৰ সৈতে</string>
+    <string name="meal_empty">খালী পেটত</string>
+    <string name="dose_not_written">প্ৰেছক্ৰিপচনত সময় লিখা নাই। সময় ঠিক কৰিবলৈ দিনৰ সময়ত টেপ কৰক।</string>
+    <string name="price_course">%2$d দিনৰ বাবে প্ৰায় ₹%1$s</string>
+    <string name="price_cheaper">একে চল্ট কম দামত: %1$s, প্ৰতিটো ₹%2$s</string>
+    <string name="price_save">এই কোৰ্চত প্ৰায় ₹%1$s ৰাহি হ\'ব পাৰে</string>
+    <string name="price_switch_note">সলনি কৰাৰ আগতে আপোনাৰ চিকিৎসক বা ফাৰ্মাচিষ্টক সোধক।</string>
+    <string name="price_loading">দাম চোৱা হৈছে…</string>
+    <string name="price_none">এই ঔষধৰ দাম পোৱা নগ\'ল।</string>
+    <string name="price_not_linked">দাম চাবলৈ মিল খোৱা ঔষধটো বাছি লওক।</string>
+    <string name="rx_total_title">এই প্ৰেছক্ৰিপচনৰ খৰচ</string>
+    <string name="rx_total_body">সম্পূৰ্ণ কোৰ্চৰ বাবে প্ৰায় ₹%1$s</string>
+    <string name="rx_total_cheaper">আটাইতকৈ সস্তা একে চল্টৰ বিকল্পত প্ৰায় ₹%1$s</string>
+    <string name="rx_total_partial">%2$dটাৰ ভিতৰত %1$dটা ঔষধৰ দাম পোৱা গ\'ল</string>
+    <string name="rx_price_note">এইবোৰ তালিকাৰ দাম। আপোনাৰ ঔষধৰ দোকানে অলপ বেলেগ ল\'ব পাৰে।</string>
+    <string name="lab_panel_blood_count">ব্লাড কাউণ্ট</string>
+    <string name="lab_panel_sugar">তেজত শৰ্কৰা</string>
+    <string name="lab_panel_kidney">বৃক্ক</string>
+    <string name="lab_panel_liver">যকৃত</string>
+    <string name="lab_panel_lipids">কলেষ্টেৰল আৰু চৰ্বি</string>
+    <string name="lab_panel_thyroid">থাইৰয়ড</string>
+    <string name="lab_panel_vitamins">ভিটামিন আৰু আইৰন</string>
+    <string name="lab_panel_minerals">খনিজ</string>
+    <string name="lab_panel_inflammation">প্ৰদাহ</string>
+    <string name="lab_panel_urine">প্ৰস্ৰাৱ</string>
+    <string name="lab_panel_other">অন্যান্য পৰীক্ষা</string>
+    <string name="lab_above">পৰিসৰতকৈ %1$d%% বেছি</string>
+    <string name="lab_below">পৰিসৰতকৈ %1$d%% কম</string>
+    <string name="lab_next_far">কিছুমান মান পৰিসৰৰ বহু বাহিৰত। ৰিপ\'ৰ্টটো সোনকালে চিকিৎসকক দেখুৱাওক।</string>
+    <string name="lab_next_outside">কিছুমান মান পৰিসৰৰ বাহিৰত। ৰিপ\'ৰ্টটো আপোনাৰ চিকিৎসকক দেখুৱাওক।</string>
+    <string name="lab_next_normal">সকলো মান ছপা পৰিসৰৰ ভিতৰত আছে।</string>
+    <string name="lab_check_count">%1$dটা কাগজৰ সৈতে মিলাই চাওক</string>
+    <string name="lab_range_note">পৰিসৰে কেৱল সংখ্যাটো সাধাৰণ নে নহয় সেয়া কয়। ই কোনো ৰোগৰ নাম নকয়।</string>
 </resources>

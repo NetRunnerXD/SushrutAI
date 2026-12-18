@@ -157,7 +157,7 @@ fun SushrutNavHost(startOnboarding: Boolean) {
                             onTalk = { nav.navigate(ConsultationRoute()) },
                             onHistory = { nav.navigate(HistoryRoute) }, onCare = { nav.navigate(CareRoute) })
                     }
-                    screen<ScanRoute> { ScanScreen(onBack = nav::up) }
+                    screen<ScanRoute> { ScanScreen(onBack = nav::up, onPrices = { nav.navigate(CatalogueRoute(it)) }) }
                     screen<DesignGalleryRoute> { DesignGalleryScreen(onBack = nav::up) }
                 }
             }

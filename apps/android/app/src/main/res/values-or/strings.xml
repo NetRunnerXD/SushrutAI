@@ -592,4 +592,46 @@
     <string name="scan_check_unit">ଏହି ସଂଖ୍ୟା ଏହି ପରୀକ୍ଷାର ଅନ୍ୟ ଏକ ଏକକରେ ମେଳ ଖାଏ। ଟ୍ୟାପ୍ କରି ସଂଖ୍ୟା ଓ ଏକକ ଯାଞ୍ଚ କରନ୍ତୁ।</string>
     <string name="scan_check_indices">ଏଠାରେ ହିମୋଗ୍ଲୋବିନ, PCV ଓ ଲାଲ କୋଷର ମୂଲ୍ୟ ପରସ୍ପର ସହ ମେଳ ଖାଉନାହିଁ। ଦୟାକରି ଯାଞ୍ଚ କରନ୍ତୁ।</string>
     <string name="scan_check_differential" formatted="false">ଧଳା କୋଷର ଶତକଡ଼ା ମିଶାଇଲେ ପ୍ରାୟ 100% ହେଉନାହିଁ। ଦୟାକରି ପ୍ରତ୍ୟେକଟି ଯାଞ୍ଚ କରନ୍ତୁ।</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">ଏଥିରେ ଅଛି: %1$s</string>
+    <string name="dose_when">କେବେ ଖାଇବେ</string>
+    <string name="slot_morning">ସକାଳ</string>
+    <string name="slot_afternoon">ମଧ୍ୟାହ୍ନ</string>
+    <string name="slot_night">ରାତି</string>
+    <string name="slot_bedtime">ଶୋଇବା ବେଳେ</string>
+    <string name="meal_before">ଖାଇବା ପୂର୍ବରୁ</string>
+    <string name="meal_after">ଖାଇବା ପରେ</string>
+    <string name="meal_with">ଖାଦ୍ୟ ସହିତ</string>
+    <string name="meal_empty">ଖାଲି ପେଟରେ</string>
+    <string name="dose_not_written">ପ୍ରେସକ୍ରିପସନରେ ସମୟ ଲେଖା ନାହିଁ। ସମୟ ସ୍ଥିର କରିବାକୁ ଦିନର ସମୟରେ ଟ୍ୟାପ କରନ୍ତୁ।</string>
+    <string name="price_course">%2$d ଦିନ ପାଇଁ ପ୍ରାୟ ₹%1$s</string>
+    <string name="price_cheaper">ସମାନ ସଲ୍ଟ କମ ଦାମରେ: %1$s, ଗୋଟିଏ ₹%2$s</string>
+    <string name="price_save">ଏହି କୋର୍ସରେ ପ୍ରାୟ ₹%1$s ବଞ୍ଚିପାରେ</string>
+    <string name="price_switch_note">ବଦଳାଇବା ପୂର୍ବରୁ ଆପଣଙ୍କ ଡାକ୍ତର କିମ୍ବା ଫାର୍ମାସିଷ୍ଟଙ୍କୁ ପଚାରନ୍ତୁ।</string>
+    <string name="price_loading">ଦାମ ଦେଖାଯାଉଛି…</string>
+    <string name="price_none">ଏହି ଔଷଧର ଦାମ ମିଳିଲା ନାହିଁ।</string>
+    <string name="price_not_linked">ଦାମ ଦେଖିବାକୁ ମେଳ ଖାଉଥିବା ଔଷଧ ବାଛନ୍ତୁ।</string>
+    <string name="rx_total_title">ଏହି ପ୍ରେସକ୍ରିପସନର ଖର୍ଚ୍ଚ</string>
+    <string name="rx_total_body">ପୂରା କୋର୍ସ ପାଇଁ ପ୍ରାୟ ₹%1$s</string>
+    <string name="rx_total_cheaper">ସବୁଠାରୁ ଶସ୍ତା ସମାନ ସଲ୍ଟ ବିକଳ୍ପରେ ପ୍ରାୟ ₹%1$s</string>
+    <string name="rx_total_partial">%2$d ମଧ୍ୟରୁ %1$d ଔଷଧର ଦାମ ମିଳିଲା</string>
+    <string name="rx_price_note">ଏଗୁଡ଼ିକ ତାଲିକାର ଦାମ। ଆପଣଙ୍କ ଔଷଧ ଦୋକାନ ଟିକେ ଅଲଗା ନେଇପାରେ।</string>
+    <string name="lab_panel_blood_count">ବ୍ଲଡ କାଉଣ୍ଟ</string>
+    <string name="lab_panel_sugar">ରକ୍ତରେ ଶର୍କରା</string>
+    <string name="lab_panel_kidney">କିଡନୀ</string>
+    <string name="lab_panel_liver">ଯକୃତ</string>
+    <string name="lab_panel_lipids">କୋଲେଷ୍ଟେରଲ ଓ ଚର୍ବି</string>
+    <string name="lab_panel_thyroid">ଥାଇରଏଡ</string>
+    <string name="lab_panel_vitamins">ଭିଟାମିନ ଓ ଆଇରନ</string>
+    <string name="lab_panel_minerals">ଖଣିଜ</string>
+    <string name="lab_panel_inflammation">ପ୍ରଦାହ</string>
+    <string name="lab_panel_urine">ପରିସ୍ରା</string>
+    <string name="lab_panel_other">ଅନ୍ୟ ପରୀକ୍ଷା</string>
+    <string name="lab_above">ପରିସରଠାରୁ %1$d%% ଅଧିକ</string>
+    <string name="lab_below">ପରିସରଠାରୁ %1$d%% କମ</string>
+    <string name="lab_next_far">କିଛି ମୂଲ୍ୟ ପରିସରର ବହୁତ ବାହାରେ। ଏହି ରିପୋର୍ଟ ଶୀଘ୍ର ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ।</string>
+    <string name="lab_next_outside">କିଛି ମୂଲ୍ୟ ପରିସର ବାହାରେ। ଏହି ରିପୋର୍ଟ ଆପଣଙ୍କ ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ।</string>
+    <string name="lab_next_normal">ପ୍ରତ୍ୟେକ ମୂଲ୍ୟ ଛପା ପରିସର ଭିତରେ ଅଛି।</string>
+    <string name="lab_check_count">%1$dଟି କାଗଜ ସହିତ ମିଳାଇ ଦେଖନ୍ତୁ</string>
+    <string name="lab_range_note">ପରିସର କେବଳ କହେ ସଂଖ୍ୟାଟି ସାଧାରଣ କି ନୁହେଁ। ଏହା କୌଣସି ରୋଗର ନାମ କହେ ନାହିଁ।</string>
 </resources>

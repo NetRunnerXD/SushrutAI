@@ -592,4 +592,46 @@
     <string name="scan_check_unit">ही संख्या या तपासणीच्या दुसऱ्या एककात बसते. टॅप करून संख्या आणि एकक तपासा.</string>
     <string name="scan_check_indices">येथे हिमोग्लोबिन, PCV आणि लाल पेशींची मूल्ये एकमेकांशी जुळत नाहीत. कृपया तपासा.</string>
     <string name="scan_check_differential" formatted="false">पांढऱ्या पेशींची टक्केवारी बेरीज केल्यावर सुमारे 100% होत नाही. कृपया प्रत्येक तपासा.</string>
+    <!-- Prescription timing and prices, lab report panels -->
+    <string name="scan_contains">यात आहे: %1$s</string>
+    <string name="dose_when">कधी घ्यायचे</string>
+    <string name="slot_morning">सकाळ</string>
+    <string name="slot_afternoon">दुपार</string>
+    <string name="slot_night">रात्र</string>
+    <string name="slot_bedtime">झोपताना</string>
+    <string name="meal_before">जेवणापूर्वी</string>
+    <string name="meal_after">जेवणानंतर</string>
+    <string name="meal_with">जेवणासोबत</string>
+    <string name="meal_empty">उपाशी पोटी</string>
+    <string name="dose_not_written">चिठ्ठीत वेळ लिहिलेली नाही. वेळ ठरवण्यासाठी दिवसाच्या वेळेवर टॅप करा.</string>
+    <string name="price_course">%2$d दिवसांसाठी सुमारे ₹%1$s</string>
+    <string name="price_cheaper">तेच सॉल्ट कमी किमतीत: %1$s, प्रत्येकी ₹%2$s</string>
+    <string name="price_save">या कोर्सवर सुमारे ₹%1$s वाचू शकतात</string>
+    <string name="price_switch_note">बदलण्यापूर्वी डॉक्टर किंवा फार्मासिस्टला विचारा.</string>
+    <string name="price_loading">किंमत पाहत आहे…</string>
+    <string name="price_none">या औषधाची किंमत सापडली नाही.</string>
+    <string name="price_not_linked">किंमत पाहण्यासाठी जुळणारे औषध निवडा.</string>
+    <string name="rx_total_title">या चिठ्ठीचा खर्च</string>
+    <string name="rx_total_body">पूर्ण कोर्ससाठी सुमारे ₹%1$s</string>
+    <string name="rx_total_cheaper">सर्वात स्वस्त समान सॉल्ट पर्यायांनी सुमारे ₹%1$s</string>
+    <string name="rx_total_partial">%2$d पैकी %1$d औषधांच्या किमती मिळाल्या</string>
+    <string name="rx_price_note">या यादीतील किमती आहेत. तुमचे मेडिकल दुकान थोडे वेगळे घेऊ शकते.</string>
+    <string name="lab_panel_blood_count">ब्लड काउंट</string>
+    <string name="lab_panel_sugar">रक्तातील साखर</string>
+    <string name="lab_panel_kidney">मूत्रपिंड</string>
+    <string name="lab_panel_liver">यकृत</string>
+    <string name="lab_panel_lipids">कोलेस्टेरॉल आणि चरबी</string>
+    <string name="lab_panel_thyroid">थायरॉइड</string>
+    <string name="lab_panel_vitamins">जीवनसत्त्वे आणि लोह</string>
+    <string name="lab_panel_minerals">खनिजे</string>
+    <string name="lab_panel_inflammation">सूज</string>
+    <string name="lab_panel_urine">लघवी</string>
+    <string name="lab_panel_other">इतर चाचण्या</string>
+    <string name="lab_above">मर्यादेपेक्षा %1$d%% जास्त</string>
+    <string name="lab_below">मर्यादेपेक्षा %1$d%% कमी</string>
+    <string name="lab_next_far">काही मूल्ये मर्यादेच्या खूप बाहेर आहेत. हा अहवाल लवकर डॉक्टरांना दाखवा.</string>
+    <string name="lab_next_outside">काही मूल्ये मर्यादेबाहेर आहेत. हा अहवाल तुमच्या डॉक्टरांना दाखवा.</string>
+    <string name="lab_next_normal">प्रत्येक मूल्य छापील मर्यादेत आहे.</string>
+    <string name="lab_check_count">%1$d कागदाशी जुळवून पाहा</string>
+    <string name="lab_range_note">मर्यादा फक्त संख्या नेहमीसारखी आहे का ते सांगते. ती कोणत्याही आजाराचे नाव सांगत नाही.</string>
 </resources>
