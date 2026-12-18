@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,6 +60,11 @@ class ProductIndex:
     async def load(self, db: AsyncSession) -> None:
         rows = (await db.execute(select(Product.id, Product.name_norm, Product.name, Product.composition, Product.form,
                                         Product.composition_key, Product.source, Product.is_janaushadhi))).all()
+        # Building the matcher is seconds of CPU over the whole catalogue: off the event loop, so /healthz still
+        # answers and Render does not restart the server mid-build (that was the 502 on the first search).
+        await asyncio.to_thread(self._build, rows)
+
+    def _build(self, rows) -> None:
         self.ids = [r[0] for r in rows]
         self.names = [r[1] for r in rows]
         self._pos = {pid: i for i, pid in enumerate(self.ids)}
@@ -146,6 +152,7 @@ class ProductIndex:
 
 
 INDEX = ProductIndex()
+_LOAD_LOCK = asyncio.Lock()
 
 
 async def latest_prices(db: AsyncSession, ids: list[str]) -> dict[str, Price]:
@@ -165,8 +172,10 @@ async def match_written(db: AsyncSession, readings: list[str] | str, strength: s
     Only an `accept` carries a product to link; `confirm` offers up to three choices for the person to pick;
     the written name is always kept as written."""
     if not INDEX.loaded:
-        await INDEX.load(db)
-    res = INDEX.matcher.match(readings, strength, form)
+        async with _LOAD_LOCK:
+            if not INDEX.loaded:
+                await INDEX.load(db)
+    res = await asyncio.to_thread(INDEX.matcher.match, readings, strength, form)
     out = res.as_dict()
     ids = [c["id"] for c in out["candidates"]]
     prods = {p.id: p for p in await db.scalars(select(Product).where(Product.id.in_(ids)))} if ids else {}
@@ -323,8 +332,10 @@ async def product_out(db: AsyncSession, p: Product, pr: Price | None | bool = Fa
 
 async def search(db: AsyncSession, q: str, limit: int = 10) -> list[dict]:
     if not INDEX.loaded:
-        await INDEX.load(db)
-    hits = INDEX.search(q, limit)
+        async with _LOAD_LOCK:
+            if not INDEX.loaded:
+                await INDEX.load(db)
+    hits = await asyncio.to_thread(INDEX.search, q, limit)
     prods = {p.id: p for p in await db.scalars(select(Product).where(Product.id.in_([h[0] for h in hits])))} if hits else {}
     prices = await latest_prices(db, list(prods))
     out = []

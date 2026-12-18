@@ -1,4 +1,5 @@
 from __future__ import annotations
+import asyncio
 
 from datetime import date
 
@@ -74,8 +75,20 @@ async def match(body: MatchQuery, db: AsyncSession = Depends(get_db)):
 async def match_index(db: AsyncSession = Depends(get_db)):
     """The catalogue in the matcher's shared TSV format (id, name, generic:mg|..., form, source), for the phone's
     own matcher (domain/clinical MedicineMatcher.kt). Same format as golden/med_catalogue.tsv."""
+    global _MATCH_INDEX
+    if _MATCH_INDEX is None:
+        rows = (await db.execute(select(Product.id, Product.name, Product.composition, Product.form, Product.source))).all()
+        # Seconds of CPU over the whole catalogue: built once, off the event loop, so /healthz keeps answering
+        # (a blocked loop failed Render's health check and the restart showed as HTTP 502 on the phone).
+        _MATCH_INDEX = await asyncio.to_thread(_match_index_text, rows)
+    return _MATCH_INDEX
+
+
+_MATCH_INDEX: str | None = None
+
+
+def _match_index_text(rows) -> str:
     from app.medicine.matcher import _to_mg
-    rows = (await db.execute(select(Product.id, Product.name, Product.composition, Product.form, Product.source))).all()
     lines = [f"# sushrut medicine match index, {len(rows)} entries"]
     for pid, name, comp, form, src in rows:
         parts = []
