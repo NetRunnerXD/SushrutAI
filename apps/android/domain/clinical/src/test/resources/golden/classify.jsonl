@@ -90,7 +90,7 @@
 {"text": "papa ka face ek side latak gaya hai aur bolne me dikkat ho rahi hai", "primary": "EMERGENCY_ASSESSMENT", "secondary": [], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
 {"text": "A snake bit my brother on the leg in the field", "primary": "EMERGENCY_ASSESSMENT", "secondary": [], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
 {"text": "खेत में मेरे भाई को पैर पर साँप ने काट लिया", "primary": "EMERGENCY_ASSESSMENT", "secondary": [], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
-{"text": "khet me bhai ko pair pe saanp ne kaat liya", "primary": "CLARIFICATION_REQUIRED", "secondary": [], "stage": "GREETING_AND_ONBOARDING", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "khet me bhai ko pair pe saanp ne kaat liya", "primary": "EMERGENCY_ASSESSMENT", "secondary": [], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
 {"text": "A street dog bit my son on the hand, it is bleeding a little", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "URGENT"}
 {"text": "गली के कुत्ते ने मेरे बेटे के हाथ पर काट लिया, थोड़ा खून आ रहा है", "primary": "CLARIFICATION_REQUIRED", "secondary": [], "stage": "GREETING_AND_ONBOARDING", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "URGENT"}
 {"text": "gali ke kutte ne bete ke haath pe kaat liya, thoda khoon aa raha hai", "primary": "CLARIFICATION_REQUIRED", "secondary": [], "stage": "GREETING_AND_ONBOARDING", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "URGENT"}
@@ -107,8 +107,8 @@
 {"text": "मेरे 8 महीने के बच्चे को कल रात से 102 बुखार है", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
 {"text": "mere 8 mahine ke baby ko kal raat se 102 bukhar hai", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
 {"text": "My child had fits with fever and is now very drowsy", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
-{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
-{"text": "bukhar ke saath bachche ko jhatke aaye aur ab bahut sust hai", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
+{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "primary": "EMERGENCY_ASSESSMENT", "secondary": ["SYMPTOM_REPORTING"], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
+{"text": "bukhar ke saath bachche ko jhatke aaye aur ab bahut sust hai", "primary": "EMERGENCY_ASSESSMENT", "secondary": ["SYMPTOM_REPORTING"], "stage": "EMERGENCY_ESCALATION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "EMERGENCY"}
 {"text": "Fever for 7 days, stomach pain and weakness, doctor said maybe typhoid", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
 {"text": "सात दिन से बुखार, पेट दर्द और कमजोरी है, डॉक्टर ने टाइफाइड बोला", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}
 {"text": "7 din se bukhar, pet dard aur kamzori hai, doctor ne typhoid bola", "primary": "SYMPTOM_REPORTING", "secondary": [], "stage": "SYMPTOM_COLLECTION", "response_type": "PATIENT_SYMPTOM_REPORT", "safety": "ROUTINE"}

@@ -29,6 +29,8 @@ log = logging.getLogger("sushrut.llm")
 class ProviderUnavailable(RuntimeError):
     """The model could not answer. `hint` is a plain-language next step for the person using the app."""
     hint = "The local AI is not running. Start it with: python main.py (or start Ollama), then try again."
+    limited = False              # out of free quota, or overloaded: worth trying again later
+    retry_after: float = 120.0   # seconds before the same model is worth asking again
 
 
 def _gemini_key_missing() -> ProviderUnavailable:
@@ -301,14 +303,28 @@ class Ollama:
         return r.json()["embeddings"]
 
 
+def _other_model_hint(text: str) -> str:
+    """A visitor of the hosted server has no "model on this device" to choose."""
+    return "The assistant is busy. Please try again in a minute." if get_settings().llm_backend == "gemini" else text
+
+
 def _cloud_error(name: str, status: int, body: str) -> ProviderUnavailable:
     """Every cloud HTTP failure is ProviderUnavailable, so the caller can fall back to the local model."""
     if status == 429:
         e = ProviderUnavailable(f"{name} rate limit or quota reached")
-        e.hint = (f"{name}'s free quota is used up for now. Try again later, or choose a model on this device.")
+        e.hint = _other_model_hint(f"{name}'s free quota is used up for now. Try again later, or choose a model on this device.")
+        e.limited = True
+        m = re.search(r'"retryDelay":\s*"([\d.]+)s"', body)
+        if m:
+            e.retry_after = max(1.0, float(m.group(1)))
+        if "PerDay" in body:   # some free models allow only 20 answers a day: don't spend a request on it every 2 minutes
+            e.retry_after = max(e.retry_after, 1800.0)
         return e
     e = ProviderUnavailable(f"{name} error {status}: {body[:200]}")
-    e.hint = f"{name} could not answer ({status}). Try again in a minute, or choose a model on this device."
+    e.hint = _other_model_hint(f"{name} could not answer ({status}). Try again in a minute, or choose a model on this device.")
+    e.limited = status == 503
+    if status == 404:   # Google retired this model for the project
+        e.retry_after = 6 * 3600.0
     return e
 
 
@@ -488,7 +504,8 @@ class Gemini:
         ready = [c for c in candidates if _gemini_busy_until.get(c, 0.0) <= now] or candidates[-1:]
         t0 = time.perf_counter()
         last_err: ProviderUnavailable | None = None
-        for idx, candidate in enumerate(ready):
+        waited = False
+        for idx, candidate in enumerate(ready):   # grows by one when the last model asks for a short wait
             last_one = idx == len(ready) - 1
             try:
                 text = await _openai_chat("Gemini", gemini_url("/v1beta/openai/chat/completions"), self.key, candidate, msgs,
@@ -501,8 +518,14 @@ class Gemini:
                 msg = str(e)
                 transient = any(code in msg for code in ("429", "503", "404", "rate limit", "quota", "UNAVAILABLE",
                                                          "did not answer in time"))
+                wait = 3.0 if "error 503" in msg else e.retry_after   # overloaded: usually clears in seconds
+                if transient and last_one and not waited and e.limited and wait <= 20:
+                    waited = True   # a per-minute limit: a short wait beats an error
+                    await asyncio.sleep(0 if os.environ.get("PYTEST_CURRENT_TEST") else wait)
+                    ready.append(candidate)
+                    continue
                 if transient:
-                    _gemini_busy_until[candidate] = time.monotonic() + 120.0
+                    _gemini_busy_until[candidate] = time.monotonic() + e.retry_after
                 if not transient or last_one:
                     raise
                 if not os.environ.get("PYTEST_CURRENT_TEST"):

@@ -121,7 +121,7 @@ _ANYTHING_ELSE = ("anything_else", "Is there anything else about your health you
 
 
 def ends_with_question(text: str) -> bool:
-    return (text or "").rstrip().rstrip("\"'”)*_]").endswith(("?", "？"))
+    return (text or "").rstrip().rstrip("\"'”)*_]").endswith(("?", "？", "؟"))
 
 
 def drop_trailing_questions(reply: str) -> str:
@@ -130,7 +130,7 @@ def drop_trailing_questions(reply: str) -> str:
     paras = text.split("\n")
     while paras:
         sents = _SENT_SPLIT.split(paras[-1].strip())
-        while sents and sents[-1].strip().endswith(("?", "？")):
+        while sents and sents[-1].strip().endswith(("?", "？", "؟")):
             sents.pop()
         if sents and any(s.strip() for s in sents):
             paras[-1] = " ".join(sents)

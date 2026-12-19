@@ -64,6 +64,31 @@ _DOCTOR_QUERY_RE = re.compile(
 )
 
 
+# Targeted care sends every problem to its specialist, with one exception: a common complaint that is new, mild and has no
+# warning sign (a headache since morning, a cold) usually settles at home, and a General Physician is the right doctor if
+# it does not. A neurologist for a first mild headache frightens people and costs them a wasted visit.
+_EVERYDAY = re.compile(
+    r"(?i)head ?ache|\bcommon cold\b|\b(?:have|has|got|caught|having) (?:a |the )?(?:bad |mild |slight )?cold\b|runny nose|blocked nose|stuffy nose|sneez|sore throat|throat pain|\bcough|"
+    r"mild fever|slight fever|low fever|acidity|\bgas\b|indigestion|loose motions?|upset stomach|body ?ache|"
+    r"सिर ?दर्द|सर्दी|ज़ुकाम|जुकाम|नज़ला|छींक|गले में (?:दर्द|खराश)|खांसी|खाँसी|हल्का बुखार|एसिडिटी|गैस|दस्त|बदन ?दर्द|"
+    r"\b(?:sir ?dard|sar ?dard|sardi|zukam|jukam|nazla|khansi|gale me)|"
+    r"মাথা ?ব্যথা|মাথা ধর|সর্দি|হাঁচি|গলা ?ব্যথা|কাশি|হালকা জ্বর|অম্বল|গ্যাস|পাতলা পায়খানা|গা ?ব্যথা")
+_NOT_EVERYDAY = re.compile(
+    r"(?i)sever|worst|sudden|unbearable|intense|terrible|very bad|high fever|blood|weight loss|losing weight|numb|weak|vision|blurr|\bfits?\b|seiz|stiff|"
+    r"confus|faint|unconscious|breathless|short(?:ness)? of breath|breath|wheez|chest|jaundice|yellow|pregnan|migraine|one side|half of|recurr|again and again|every (?:day|week|month)|"
+    r"often|keeps? (?:coming|happening)|chronic|for (?:months|years|weeks)|night sweat|swell|swollen|lump|dehydrat|not passing urine|injur|accident|fell|hit my head|"
+    r"diabet|heart|kidney|cancer|\bhiv\b|\btb\b|asthma|copd|"
+    r"तेज़|तेज|बहुत|अचानक|खून|वज़न|वजन|सुन्न|कमज़ोर|कमजोर|धुंधला|अकड़|बेहोश|सांस|साँस|सीने|पीलिया|गर्भ|बार-बार|बार बार|आधे सिर|हफ्त|हफ़्त|महीन|साल|चोट|"
+    r"\b(?:tez|bahut|achanak|khoon|wazan|vazan|baar ?baar|hafte|hafton|mahine|saal|chot)\b|"
+    r"তীব্র|প্রচণ্ড|খুব|হঠাৎ|রক্ত|ওজন|অবশ|দুর্বল|ঝাপসা|অজ্ঞান|শ্বাস|বুকে|জন্ডিস|গর্ভ|বারবার|বার বার|সপ্তাহ|মাস|বছর|আঘাত")
+_EVERYDAY_MAX_DAYS = 7
+
+
+def is_everyday_complaint(signal: str, days: float) -> bool:
+    """New (a week at most), common and without anything that calls for a specialist."""
+    return days <= _EVERYDAY_MAX_DAYS and bool(_EVERYDAY.search(signal)) and not _NOT_EVERYDAY.search(signal)
+
+
 @dataclass(frozen=True)
 class SpecialtyProfile:
     specialty: str
@@ -635,7 +660,37 @@ class SpecialistRoutingEngine:
                 escalation_triggers=["Call 108 / 112 or visit the nearest emergency department immediately."],
             )
 
-        # ---------------------------------------------------------------- 2. Targeted care: always a specialist
+        # ---------------------------------------------------------------- 2. A new, mild, everyday complaint: home care first
+        demo = mem.long_term.get("demographics", {})
+        age = _age_from_demographics(demo)
+        if (urgency == "routine" and not pattern and primary not in ("Paediatrics", "Obstetrics") and not mem.long_term.get("conditions")
+                and not demo.get("pregnant") and (age is None or age >= 5) and is_everyday_complaint(signal, max_days)):
+            primary, secondary, best_guess = "General Medicine", [], False
+            why = "This is a common, mild problem that is new and has no warning signs. It usually settles at home within a few days."
+            out = base(
+                qualification_tier="mbbs",
+                tier_label="General Physician",
+                recommended_title=_GP.doctor_title,
+                doctor_title=_GP.doctor_title,
+                department=_GP.department,
+                recommended_qualification="MBBS or MD General Medicine",
+                qualification_pathway=_GP.pathway,
+                urgency=urgency,
+                why_appropriate=why,
+                first_consult_reason=why,
+                super_specialist={"needed": False, "note": "Not needed for this problem."},
+                alternative=None,
+                referral_plan=[],
+                next_steps=["Rest, drink enough water and watch how it changes.",
+                            "See a General Physician if it is not better in 3 days, or sooner if it gets worse."],
+                escalation_triggers=["Seek emergency care immediately if any warning sign below appears."],
+            )
+            out["consult_timing"] = "Only if it is not better in 3 days, or sooner if it gets worse or a warning sign appears."
+            out["everyday"] = True
+            out["gp_first"] = {"appropriate": True, "note": _GP.gp_first_note}
+            return out
+
+        # ---------------------------------------------------------------- 3. Targeted care: always a specialist
         # No General Physician / "physician first" step. When the evidence is weak, the best-matching specialist
         # is still named (marked best_guess for wording only).
         if primary in ("General Medicine", "Internal Medicine"):
@@ -651,7 +706,7 @@ class SpecialistRoutingEngine:
         elif top_score < 4 and not pattern:
             best_guess = True
 
-        # ---------------------------------------------------------------- 3. Specialist: broad vs super-speciality
+        # ---------------------------------------------------------------- 4. Specialist: broad vs super-speciality
         has_dm_trigger = bool(prof and any(c in signal for c in prof.dm_mch_cues))
         has_complex_history = len(mem.long_term.get("conditions", [])) >= 2 and max_days >= 14
         strong_evidence = top_score >= 4 or bool(pattern and pattern.primary == primary)

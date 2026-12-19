@@ -1,6 +1,8 @@
 """End-to-end tests for Phase 2 (Specialty Classification), Phase 3 (MBBS/MD/DM Routing), and Phase 4 (Diagnostic Engine)."""
 from types import SimpleNamespace
 
+import pytest
+
 from app.clinical.investigations import InvestigationRecommendationEngine, _CATALOGUE
 from app.clinical.routing import (
     CREDENTIAL_NOTICE,
@@ -209,3 +211,34 @@ async def test_phase4_investigations_safety_and_priority_filtering(client, guest
             max_items=5,
         )
         assert all(x["priority_context"] != "considered_later" for x in out_emg)
+
+
+@pytest.mark.parametrize("text", ["I have had a mild headache since morning", "I have a cold and runny nose", "sore throat since yesterday", "cough for 2 days",
+                                  "मुझे सुबह से हल्का सिरदर्द है", "sardi aur khansi hai kal se", "আমার সর্দি হয়েছে"])
+def test_new_mild_everyday_complaint_is_home_care_then_a_gp(text):
+    from app.clinical.routing import classify_and_route
+    from app.conversation.differential import routing_line
+
+    d = classify_and_route(text)
+    assert d.details["qualification_tier"] == "mbbs" and d.details["everyday"] and d.legacy_specialist == "General Physician"
+    line, _ = routing_line(d.details, [{"investigation_name": "CT Brain", "priority": "Routine"}], "en", "")
+    assert "3 days" in line and "CT" not in line and "Neurologist" not in line
+
+
+@pytest.mark.parametrize("text,doctor", [
+    ("severe headache for 3 days", "Neurologist"), ("headache for 3 weeks", "Neurologist"), ("I often get migraine headaches", "Neurologist"),
+    ("headache with blurred vision", None), ("cough for 4 weeks", "Pulmonologist"), ("cough with wheezing", "Pulmonologist"), ("cough and weight loss", None),
+    ("headache and I am pregnant", None), ("I have diabetes and a cough", None), ("headache with a stiff neck and fever", None)])
+def test_anything_more_than_everyday_still_goes_to_the_specialist(text, doctor):
+    from app.clinical.routing import classify_and_route
+
+    d = classify_and_route(text)
+    assert not d.details.get("everyday") and d.details["qualification_tier"] != "mbbs"
+    assert doctor is None or doctor in d.specialty_title
+
+
+def test_everyday_is_not_for_small_children_or_known_illness():
+    from app.clinical.routing import classify_and_route
+
+    assert not classify_and_route("I have a cold and runny nose", age_years=2).details.get("everyday")
+    assert not classify_and_route("cough for 2 days", comorbidities=["Asthma"]).details.get("everyday")

@@ -109,3 +109,32 @@ async def test_groq_http_error_falls_back_to_local(monkeypatch):
     monkeypatch.setattr(s, "groq_api_key", "test-key")
     r = await P.clinical_chat([{"role": "user", "content": "hi"}], model_pref="cloud", allow_cloud=True)
     assert r.provider == "ollama"
+
+
+async def test_gemini_waits_out_a_short_limit_and_skips_spent_or_retired_models(monkeypatch):
+    from app.llm import providers as pv
+
+    calls = []
+
+    async def fake(name, url, key, model, msgs, **kw):
+        calls.append(model)
+        if model == "retired":
+            raise pv._cloud_error("Gemini", 404, "NOT_FOUND")
+        if model == "daily":
+            raise pv._cloud_error("Gemini", 429, '{"quotaId": "GenerateRequestsPerDayPerProject", "retryDelay": "30s"}')
+        if calls.count(model) == 1:
+            raise pv._cloud_error("Gemini", 429, '{"quotaId": "GenerateRequestsPerMinute", "retryDelay": "7s"}')
+        return "ok"
+
+    s = pv.get_settings()
+    monkeypatch.setattr(s, "gemini_model", "daily")
+    monkeypatch.setattr(s, "gemini_fast_model", "gemini-3.5-flash-lite")
+    monkeypatch.setattr(pv, "_openai_chat", fake)
+    monkeypatch.setattr(pv, "_gemini_busy_until", {})
+    g = pv.Gemini()
+    g.key = "x"
+    assert (await g.chat("retired", [{"role": "user", "content": "hi"}])).text == "ok"
+    assert calls == ["retired", "daily", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
+    calls.clear()
+    await g.chat("retired", [{"role": "user", "content": "hi"}])
+    assert "retired" not in calls and "daily" not in calls

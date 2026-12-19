@@ -1,5 +1,6 @@
 package ai.sushrut.clinical
 
+import ai.sushrut.clinical.data.RoutingData
 import ai.sushrut.clinical.data.ConversationData
 
 /** Port of `conversation/differential.py` — the running list of possible conditions, revised every turn. */
@@ -115,11 +116,12 @@ object Differential {
         val doctor = routing.doctorTitle.trim()
         if (doctor.isEmpty()) return null to null
         val qual = short(routing.recommendedQualification)
-        val tests = investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
+        val tests = if (routing.everyday) emptyList() else investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
         val said = RoutingSaid(doctor, tests, routing.urgency)
         // Said once: repeated only when it materially changes (another specialist, other tests, or more urgent)
         if (!changed(previouslySaid, said)) return null to previouslySaid
         val nameDoctor = short(doctor).split(" ")[0].lowercase() !in reply.lowercase()
+        if (routing.everyday) return (if (nameDoctor) RoutingData.EVERYDAY_LINE[lang] ?: RoutingData.EVERYDAY_LINE.getValue("en") else null) to said
         val urgent = routing.urgency == "priority"
         val parts = mutableListOf<String>()
         when (lang) {
@@ -147,7 +149,7 @@ object Differential {
     fun routingSaidFor(routing: Routing?, investigations: List<Investigation>): RoutingSaid? {
         if (routing == null || routing.qualificationTier == "emergency") return null
         val doctor = routing.doctorTitle.trim().ifEmpty { return null }
-        val tests = investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
+        val tests = if (routing.everyday) emptyList() else investigations.filter { it.priority in setOf("Routine", "Urgent") && it.name.isNotEmpty() }.map { short(it.name) }.take(3)
         return RoutingSaid(doctor, tests, routing.urgency)
     }
 

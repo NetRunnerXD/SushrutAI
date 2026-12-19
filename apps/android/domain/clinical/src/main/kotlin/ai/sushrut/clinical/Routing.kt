@@ -59,7 +59,7 @@ data class Referral(val specialty: String, val doctorTitle: String, val qualific
 data class Routing(
     val primarySpecialty: String,
     val secondarySpecialties: List<String>,
-    val qualificationTier: String,         // emergency | dm_mch | md_ms_dnb
+    val qualificationTier: String,         // emergency | dm_mch | md_ms_dnb | mbbs
     val tierLabel: String,
     val recommendedTitle: String,
     val doctorTitle: String,
@@ -86,6 +86,7 @@ data class Routing(
     val credentialNotice: String?,
     val reasoningFactors: List<String>,
     val durationDays: Double?,
+    val everyday: Boolean = false,         // new, mild and common: home care, a General Physician only if it does not settle
 )
 
 internal data class SpecialtyClassification(
@@ -243,7 +244,20 @@ object SpecialistRouter {
                     "Carry your medicine list if it is at hand — do not delay to collect reports."))
         }
 
-        // 2. Targeted care: always a specialist (best guess when the evidence is weak)
+        // 2. A new, mild, everyday complaint: home care first, then a General Physician (routing.py is_everyday_complaint)
+        if (urgency == "routine" && pattern == null && primary != "Paediatrics" && primary != "Obstetrics" && ctx.conditions.isEmpty() && !ctx.pregnant &&
+            (ctx.ageYears == null || ctx.ageYears >= 5) && c.maxDays <= 7 && RoutingData.EVERYDAY.containsMatchIn(signal) && !RoutingData.NOT_EVERYDAY.containsMatchIn(signal)) {
+            primary = "General Medicine"; secondary = emptyList()
+            val gp = SpecialistKb.specialistFor("General Medicine")
+            val why = "This is a common, mild problem that is new and has no warning signs. It usually settles at home within a few days."
+            return build(null, "mbbs", "General Physician", gp.doctorTitle, gp, "MBBS or MD General Medicine", urgency, why, why, true, gp.gpFirstNote,
+                false, "Not needed for this problem.", null, emptyList(), listOf("Rest, drink enough water and watch how it changes.",
+                    "See a General Physician if it is not better in 3 days, or sooner if it gets worse."))
+                .copy(gpFirstAppropriate = true, gpFirstNote = gp.gpFirstNote, everyday = true,
+                    consultTiming = "Only if it is not better in 3 days, or sooner if it gets worse or a warning sign appears.")
+        }
+
+        // 3. Targeted care: always a specialist (best guess when the evidence is weak)
         if (primary == "General Medicine" || primary == "Internal Medicine") {
             val ranked = c.ranked.filter { it !in setOf("General Medicine", "Internal Medicine", "Emergency Medicine") }
             val guess = ranked.firstOrNull() ?: SpecialistKb.vagueComplaintSpecialty(signal)
@@ -255,7 +269,7 @@ object SpecialistRouter {
             bestGuess = true
         }
 
-        // 3. Specialist: broad vs super-speciality
+        // 4. Specialist: broad vs super-speciality
         val hasDmTrigger = prof?.dmMchCues?.any { it in signal } == true
         val secPlan = (pattern?.secondary?.map { ref(it.specialty, it.whenText) } ?: emptyList())
             .ifEmpty { secondary.take(2).map { ref(it, "If your doctor finds features that involve this system as well.") } }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, ClipboardList, Pill, Share2, Stethoscope, ThumbsDown, ThumbsUp, Utensils } from "lucide-react";
+import { ArrowRight, Check, ClipboardList, Pill, Share2, Stethoscope, ThumbsDown, ThumbsUp, Utensils, X } from "lucide-react";
 import { Causes } from "./answer/Causes";
 import { CheckInline } from "./answer/CheckInline";
 import { DoNow } from "./answer/DoNow";
@@ -22,7 +22,7 @@ import {
   Banner, ConfidencePill, DisclaimerChip, PrivacyBadge, SourceList, UrgencyBanner, type Confidence, type Urgency,
 } from "./ui/Trust";
 
-export type RedFlag = { triggered: boolean; kind?: string; messages?: string[]; call_numbers?: string[] };
+export type RedFlag = { triggered: boolean; kind?: string; messages?: string[]; call_numbers?: string[]; rules?: string[] };
 
 const ORDER: Urgency[] = ["emergency", "see_doctor_24h", "see_doctor_week", "self_care"];
 
@@ -55,10 +55,12 @@ export function confidenceOf(a: any): Confidence {
 export function RedFlagBanner({ rf }: { rf: RedFlag }) {
   const { t } = useI18n();
   const { openSOS } = useSOS();
-  if (!rf?.triggered) return null;
+  const [closed, setClosed] = useState(false);
+  if (!rf?.triggered || closed) return null;
   const emergency = rf.kind === "emergency" || rf.kind === "mental_health";
   return (
-    <Banner tone={emergency ? "emergency" : "danger"} title={emergency ? t.sosTitle : t.urgency.see_doctor_24h}
+    <div className="relative [&>*:first-child]:pe-14">
+    <Banner tone={emergency ? "emergency" : "danger"} title={emergency ? t.sosTitle : rf.rules?.some((r) => /_very_(low|high)$/.test(r)) ? undefined : t.urgency.see_doctor_24h}
       action={
         <>
           {rf.call_numbers?.map((n) => (
@@ -70,10 +72,21 @@ export function RedFlagBanner({ rf }: { rf: RedFlag }) {
       }>
       {rf.messages?.map((m, i) => <p key={i}>{m}</p>)}
     </Banner>
+    <button type="button" aria-label={t.htab.close} onClick={() => setClosed(true)}
+      className={`absolute end-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-full ${emergency ? "text-white hover:bg-white/15" : "text-danger hover:bg-danger/10"}`}><X aria-hidden className="h-5 w-5" /></button>
+    </div>
   );
 }
 
 const CONVERSATIONAL = new Set(["greeting", "thanks_bye", "about_app", "off_topic", "attachment", "medicine_photo"]);
+
+/** The server puts the warning's words in front of the answer (for the saved chat and for reading aloud). On screen
+ *  the red box already says them, so the card shows only what comes after. */
+export function withoutWarning<T extends { reply?: string } | undefined>(a: T, rf?: RedFlag | null): T {
+  if (!a?.reply || !rf?.messages?.length) return a;
+  const lead = rf.messages.join("\n\n");
+  return a.reply.startsWith(lead) ? { ...a, reply: a.reply.slice(lead.length).trim() } : a;
+}
 
 /** Shortcut buttons returned with conversational replies and attachment routing ({key, href}). */
 export function ActionLinks({ actions }: { actions?: { key: string; href: string }[] }) {

@@ -29,6 +29,7 @@ sys.path.insert(0, str(API))
 from app.assistant import actions as vitals_mod                      # noqa: E402
 from app.clinical import extract as ex                                 # noqa: E402
 from app.clinical import investigations as inv                         # noqa: E402
+from app.conversation.differential import EVERYDAY_LINE                # noqa: E402
 from app.clinical import routing as rt                                 # noqa: E402
 from app.clinical import specialist_kb as kb                           # noqa: E402
 from app.clinical import temporal as tm                                # noqa: E402
@@ -193,6 +194,9 @@ def gen_sources() -> None:
         ("PROFILES", "List<SpecialtyProfile>", rt._PROFILES, False),
         ("CREDENTIAL_NOTICE", "String", rt.CREDENTIAL_NOTICE, False),
         ("DOCTOR_QUERY", "Rx", rt._DOCTOR_QUERY_RE, False),
+        ("EVERYDAY", "Rx", rt._EVERYDAY, False),
+        ("NOT_EVERYDAY", "Rx", rt._NOT_EVERYDAY, False),
+        ("EVERYDAY_LINE", "Map<String, String>", EVERYDAY_LINE, False),
         ("SUPER_BY_DEFINITION", "Set<String>", rt._SUPER_BY_DEFINITION, False),
         ("DIRECT_ACCESS", "Set<String>", rt._DIRECT_ACCESS, False),
         ("LEGACY_SPECIALIST", "Map<String, String>", rt._LEGACY_SPECIALIST, False),

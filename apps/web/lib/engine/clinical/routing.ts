@@ -53,7 +53,8 @@ export interface Referral { specialty: string; doctorTitle: string; qualificatio
 export interface Routing {
   primarySpecialty: string;
   secondarySpecialties: string[];
-  qualificationTier: string; // emergency | dm_mch | md_ms_dnb
+  qualificationTier: string; // emergency | dm_mch | md_ms_dnb | mbbs
+  everyday?: boolean;        // new, mild and common: home care, a General Physician only if it does not settle
   tierLabel: string;
   recommendedTitle: string;
   doctorTitle: string;
@@ -226,7 +227,20 @@ export const SpecialistRouter = {
           'Carry your medicine list if it is at hand — do not delay to collect reports.']);
     }
 
-    // 2. Targeted care: always a specialist (best guess when the evidence is weak)
+    // 2. A new, mild, everyday complaint: home care first, then a General Physician (routing.py is_everyday_complaint)
+    if (urgency === 'routine' && !pattern && primary !== 'Paediatrics' && primary !== 'Obstetrics' && !ctx.conditions.length && !ctx.pregnant
+      && (ctx.ageYears == null || ctx.ageYears >= 5) && c.maxDays <= 7 && R.EVERYDAY.containsMatchIn(signal) && !R.NOT_EVERYDAY.containsMatchIn(signal)) {
+      primary = 'General Medicine'; secondary = [];
+      const gp = SpecialistKb.specialistFor('General Medicine');
+      const why = 'This is a common, mild problem that is new and has no warning signs. It usually settles at home within a few days.';
+      return { ...build(null, 'mbbs', 'General Physician', gp.doctorTitle, gp, 'MBBS or MD General Medicine', urgency, why, why, true, gp.gpFirstNote,
+        false, 'Not needed for this problem.', null, [], ['Rest, drink enough water and watch how it changes.',
+          'See a General Physician if it is not better in 3 days, or sooner if it gets worse.']),
+      gpFirstAppropriate: true, gpFirstNote: gp.gpFirstNote, everyday: true,
+      consultTiming: 'Only if it is not better in 3 days, or sooner if it gets worse or a warning sign appears.' };
+    }
+
+    // 3. Targeted care: always a specialist (best guess when the evidence is weak)
     if (primary === 'General Medicine' || primary === 'Internal Medicine') {
       const ranked = c.ranked.filter((s) => !['General Medicine', 'Internal Medicine', 'Emergency Medicine'].includes(s));
       const guess = ranked[0] ?? SpecialistKb.vagueComplaintSpecialty(signal);
@@ -238,7 +252,7 @@ export const SpecialistRouter = {
       bestGuess = true;
     }
 
-    // 3. Specialist: broad vs super-speciality
+    // 4. Specialist: broad vs super-speciality
     const hasDmTrigger = prof?.dmMchCues.some((cue) => has(signal, cue)) === true;
     let secPlan = (pattern?.secondary ?? []).map((s) => ref(s.specialty, s.whenText));
     if (!secPlan.length) secPlan = secondary.slice(0, 2).map((s) => ref(s, 'If your doctor finds features that involve this system as well.'));

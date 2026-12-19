@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LanguageButton } from "@/components/LanguagePicker";
-import { AnswerCard, plainText, RedFlagBanner, summaryOf } from "@/components/AnswerCard";
+import { AnswerCard, plainText, RedFlagBanner, summaryOf, withoutWarning } from "@/components/AnswerCard";
 import { ChatHistory } from "@/components/ChatHistory";
 import { ClassificationChips, type TurnClassification } from "@/components/answer/Classification";
 import { ModelSwitch, useChatModel } from "@/components/ModelSwitch";
@@ -25,7 +25,7 @@ import { PageTitle } from "@/components/ui/Card";
 import { ReadPageButton } from "@/components/ReadPage";
 import { Banner } from "@/components/ui/Trust";
 import { ActionCard, HeardConfirm, VoiceWell, VoiceError, VoiceOrb, Waveform, useVoiceCapture, useVoiceCommands } from "@/components/Voice";
-import { api, postSSE } from "@/lib/api";
+import { ApiError, api, postSSE } from "@/lib/api";
 import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 import { clearHeardMeta, heard, isSpeaking, langOfText, normalizeChatText, playAudioCue, setVoicePrefs, speak, SPEECH_STATE_EVENT, spokenRoute, stopSpeaking, voicePrefs, type SpeechStatus } from "@/lib/voice";
@@ -47,6 +47,15 @@ type Turn = {
 };
 
 /** Attach the server's classification of the patient turn to the latest user bubble, then add the answer. */
+/** The same emergency rules as the server, run on this device when the server can't be reached. */
+async function localRedFlag(text: string, lang: string) {
+  try {
+    const { RedFlags } = await import("@/lib/engine/clinical/safety");
+    const r = RedFlags.check(text, lang);
+    return r.triggered ? { triggered: true, kind: r.kind, messages: r.messages, call_numbers: r.callNumbers, rules: r.rules } : null;
+  } catch { return null; }
+}
+
 function withAnswer(prev: Turn[], answerTurn: Turn): Turn[] {
   const pc = answerTurn.answer?.classification?.patient;
   const out = [...prev];
@@ -82,6 +91,7 @@ function AskInner() {
   const router = useRouter();
   const { openSOS: triggerSOS } = useSOS();
   const [sosEnabled, setSosEnabled] = useState(true);
+  const [liveFlag, setLiveFlag] = useState<any>(null);  // a warning that arrived while the answer is still being written
   const [moreOpen, setMoreOpen] = useState(false);
   const [askMenuOpen, setAskMenuOpen] = useState(false);
   const [speechMode] = useState<"elderly">("elderly");
@@ -297,7 +307,7 @@ function AskInner() {
         setSessionId(targetId);
         setTurns(cached);
       }
-      api<any>(`/chat/sessions/${targetId}`).then((s) => {
+      api<any>(`/chat/sessions/${targetId}`, {}, true, !resumeId).then((s) => {
         if (ignore) return;
         setSessionId(s.id);
         try { window.sessionStorage.setItem("sushrut.activeSessionId", s.id); } catch { /* ignore */ }
@@ -313,7 +323,11 @@ function AskInner() {
           setTurns(loaded);
           if (loaded.length) setCachedTurns(s.id, loaded);
         }
-      }).catch(() => { if (!ignore && !cached?.length) startNew(); });
+      }).catch((e) => {
+        if (ignore) return;
+        // no signal: keep what this device saved. Deleted, or someone else's: it must not stay on the screen.
+        if (!cached?.length || (e instanceof ApiError && [403, 404].includes(e.status))) startNew();
+      });
       return () => { ignore = true; };
     }
     if (!createSessRef.current) {
@@ -374,6 +388,18 @@ function AskInner() {
   const send = useCallback(async (rawMsg: string, spoken = false, prior?: Turn[], withFiles: Attached[] = files,
                                   scopeNow: "chat" | "record" = scope, focusNow?: RecFocus | null) => {
     let msg = normalizeChatText(rawMsg);
+    if (msg && !sessionId && !uploading) {
+      // The server could not be reached when the chat opened. Silence is the worst answer to an emergency:
+      // check the words on this device, say what is wrong, and try the server again for the next message.
+      const L = /[\u0900-\u0DFF]/.test(msg) ? langOfText(msg, lang) : lang;
+      const local = sosEnabled ? await localRedFlag(msg, L) : null;
+      if (local && local.kind !== "urgent") openSOS();
+      setText("");
+      setTurns([...(prior ?? turns), { role: "user", text: msg }, { role: "assistant", text: "", error: t.errServer, redFlag: local ?? undefined }]);
+      api<{ id: string }>("/chat/sessions", { method: "POST", body: JSON.stringify({ lang: langRef.current }) })
+        .then((x) => setSessionId(x.id)).catch(() => { });
+      return;
+    }
     if ((!msg && !withFiles.length) || !sessionId || uploading || withFiles.some((f) => f.issue)) return;
     let base = prior ?? turns;
     if (busy) {
@@ -442,6 +468,7 @@ function AskInner() {
           if (ev === "delta") { written = data.text; setDraft(data.text); }
           if (ev === "red_flag") {
             redFlag = data;
+            setLiveFlag(data);
             if (data.kind === "emergency" || data.kind === "mental_health") openSOS();
           }
           if (ev === "answer") {
@@ -464,9 +491,10 @@ function AskInner() {
           if (ev === "error") {
             settled = true;
             playAudioCue("error");
-            setTurns((p) => [...p, { role: "assistant", text: "", error: t.thinking.replace("…", "") + " — " + (data.hint ?? data.message) }]);
+            setTurns((p) => [...p, { role: "assistant", text: "", redFlag, error: t.thinking.replace("…", "") + " — " + (data.hint ?? data.message) }]);
           }
         }, ctrl.signal);
+      if (!settled && orch.current.isCurrent(generationId)) throw new Error(t.errServer);  // the server stopped mid-answer
     } catch (e: any) {
       if (e?.name === "AbortError") {
         // Stopped by the person: keep what was written, clearly marked as incomplete.
@@ -474,10 +502,14 @@ function AskInner() {
         if (!settled && written) setTurns((p) => [...p, { role: "assistant", text: written, answer: { reply: written }, stopped: true }]);
       } else {
         playAudioCue("error");
-        setTurns((p) => [...p, { role: "assistant", text: "", error: e.message }]);
+        if (!redFlag && sosEnabled && !(e?.status >= 400 && e.status < 500)) {  // the server never saw it: check on this device
+          redFlag = await localRedFlag(msg, L);
+          if (redFlag && redFlag.kind !== "urgent") openSOS();
+        }
+        setTurns((p) => [...p, { role: "assistant", text: "", redFlag, error: e?.status ? e.message : navigator.onLine ? t.errServer : t.errOffline }]);
       }
-    } finally { setBusy(false); setDraft(null); abort.current = null; setListKey((k) => k + 1); }
-  }, [sessionId, busy, uploading, turns, lang, files, about, openSOS, t, model, scope, stepped]);
+    } finally { setBusy(false); setDraft(null); setLiveFlag(null); abort.current = null; setListKey((k) => k + 1); }
+  }, [sessionId, busy, uploading, turns, lang, files, about, openSOS, sosEnabled, t, model, scope, stepped]);
   const stop = () => abort.current?.abort();
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -770,7 +802,8 @@ function AskInner() {
                   )}{m.text}</div>
               </div>
             ) : m.error ? (
-              <div key={i}>
+              <div key={i} className="space-y-3">
+                {m.redFlag && <RedFlagBanner rf={m.redFlag} />}
                 <Banner tone="warning" action={i === turns.length - 1 && !busy ? (
                   <button type="button" onClick={askAgain} className="btn btn-outline"><RotateCcw aria-hidden className="h-5 w-5" />{t.retry}</button>
                 ) : undefined}>{m.error}</Banner>
@@ -786,7 +819,7 @@ function AskInner() {
                     <p className="whitespace-pre-wrap text-[1.0625rem] leading-relaxed text-muted">{m.text}</p>
                     <Banner tone="warning">{t.answerStopped}</Banner>
                   </>
-                ) : m.answer?.structured || !m.redFlag?.triggered ? <AnswerCard a={m.answer} onFollowUp={(q) => editSuggestion(q ? q + " " : "")} onAsk={(q) => send(q)} question={turns[i - 1]?.role === "user" ? turns[i - 1].text : undefined}
+                ) : m.answer?.structured || !m.redFlag?.triggered || withoutWarning(m.answer, m.redFlag)?.reply ? <AnswerCard a={withoutWarning(m.answer, m.redFlag)} onFollowUp={(q) => editSuggestion(q ? q + " " : "")} onAsk={(q) => send(q)} question={turns[i - 1]?.role === "user" ? turns[i - 1].text : undefined}
                   answered={i < turns.length - 1 || busy} /> : null}
                 {!m.stopped && recordOf(m.answer) && (
                   <div className="rc-wrap">
@@ -802,6 +835,7 @@ function AskInner() {
               </div>
             ),
           )}
+          {busy && liveFlag && <RedFlagBanner rf={liveFlag} />}
           {busy && (draft ? (
             <div className="ask-ai">
               <p className="ask-who"><span aria-hidden className="ask-who-mark is-live" />SushrutAI<span className="ask-who-note">{t.writingDraft}</span></p>

@@ -57,7 +57,7 @@ function CheckInner() {
 
   return (
     <div className="stage-page mx-auto max-w-2xl space-y-4">
-      <PageTitle sub={t.disclaimerShort}>{t.triageTitle}</PageTitle>
+      <PageTitle back="/ask" sub={t.disclaimerShort}>{t.triageTitle}</PageTitle>
 
       {!s && (
         <Card className="space-y-4">

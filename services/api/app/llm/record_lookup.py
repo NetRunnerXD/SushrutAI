@@ -199,6 +199,7 @@ class Point:
     flag: str | None = None
     doc_id: str | None = None
     title: str | None = None
+    ids: tuple[str, ...] = ()  # the saved home readings behind it (two for a blood pressure), to correct or delete
 
 
 def _status(p: Point, rng: tuple | None, rng2: tuple | None = None) -> str:
@@ -528,14 +529,15 @@ async def load_points(db: Any, cu: Any, key: str) -> list[Point]:
             for s in (v for v in vs if v.type == "bp_sys"):
                 d = min(dia, key=lambda x: abs((x.measured_at - s.measured_at).total_seconds()), default=None)
                 pair = d if d is not None and abs((d.measured_at - s.measured_at).total_seconds()) <= 600 else None
-                pts.append(Point(at=s.measured_at, value=s.value, value2=pair.value if pair else None, source=src(s), unit="mmHg"))
+                pts.append(Point(at=s.measured_at, value=s.value, value2=pair.value if pair else None, source=src(s), unit="mmHg",
+                                 ids=(s.id, pair.id) if pair else (s.id,)))
         else:
             unit = m["unit"]
             for v in vs:
                 val = v.value
                 if key == "temp" and ((v.unit or "").upper().endswith("F") or val > 45):
                     val = round((val - 32) * 5 / 9, 1)
-                pts.append(Point(at=v.measured_at, value=val, source=src(v), unit=unit if key == "temp" else (v.unit or unit)))
+                pts.append(Point(at=v.measured_at, value=val, source=src(v), unit=unit if key == "temp" else (v.unit or unit), ids=(v.id,)))
     # a lab value also saved as a vital on the same day is one reading
     seen: set[tuple] = set()
     out = []

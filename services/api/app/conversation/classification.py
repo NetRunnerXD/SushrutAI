@@ -520,7 +520,7 @@ def classify_assistant_reply(
     mentions_condition = (any(n and n.lower()[:12] in text.lower() for n in names)
                           or bool(_EXPLAINS_CAUSE_RX.search(text)) or bool(_CAUSE_RX.search(text)))
     has_tests = bool(investigations) or bool(s.get("suggested_tests"))
-    asks = text.rstrip().endswith(("?", "？")) or bool(followup)
+    asks = text.rstrip().endswith(("?", "？", "؟")) or bool(followup)
     p_cat = patient.primary_category if patient else None
     related = list(patient.related_symptoms) if patient else []
     urgency = (routing or {}).get("urgency")
@@ -663,7 +663,7 @@ def context_from_history(history: Iterable[dict], *, symptoms: Iterable[str] = (
                 ctx.assessment_given = True
         if role == "assistant":
             q = content.strip()
-            asked = q.endswith(("?", "？")) or (cl or {}).get("response_type") in (
+            asked = q.endswith(("?", "？", "؟")) or (cl or {}).get("response_type") in (
                 ResponseType.FOLLOW_UP_QUESTION.value, ResponseType.CLARIFYING_QUESTION.value)
             # In text chat the follow-up question is a separate field, so the reply text alone may not end in "?"
             ctx.last_ai_question = (q or "follow-up question") if asked else None

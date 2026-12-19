@@ -824,6 +824,26 @@ export const CREDENTIAL_NOTICE: string = "SushrutAI never invents doctor names, 
 
 export const DOCTOR_QUERY: Rx = rx("(?i)\\b(?:which\\s+doctor|doctor\\s+name|best\\s+doctor|recommend\\s+a\\s+doctor|hospital\\s+name|registration\\s+number|verify\\s+doctor|nmc|imr)\\b", true);
 
+export const EVERYDAY: Rx = rx("(?i)head ?ache|\\bcommon cold\\b|\\b(?:have|has|got|caught|having) (?:a |the )?(?:bad |mild |slight )?cold\\b|runny nose|blocked nose|stuffy nose|sneez|sore throat|throat pain|\\bcough|mild fever|slight fever|low fever|acidity|\\bgas\\b|indigestion|loose motions?|upset stomach|body ?ache|सिर ?दर्द|सर्दी|ज़ुकाम|जुकाम|नज़ला|छींक|गले में (?:दर्द|खराश)|खांसी|खाँसी|हल्का बुखार|एसिडिटी|गैस|दस्त|बदन ?दर्द|\\b(?:sir ?dard|sar ?dard|sardi|zukam|jukam|nazla|khansi|gale me)|মাথা ?ব্যথা|মাথা ধর|সর্দি|হাঁচি|গলা ?ব্যথা|কাশি|হালকা জ্বর|অম্বল|গ্যাস|পাতলা পায়খানা|গা ?ব্যথা", true);
+
+export const NOT_EVERYDAY: Rx = rx("(?i)sever|worst|sudden|unbearable|intense|terrible|very bad|high fever|blood|weight loss|losing weight|numb|weak|vision|blurr|\\bfits?\\b|seiz|stiff|confus|faint|unconscious|breathless|short(?:ness)? of breath|breath|wheez|chest|jaundice|yellow|pregnan|migraine|one side|half of|recurr|again and again|every (?:day|week|month)|often|keeps? (?:coming|happening)|chronic|for (?:months|years|weeks)|night sweat|swell|swollen|lump|dehydrat|not passing urine|injur|accident|fell|hit my head|diabet|heart|kidney|cancer|\\bhiv\\b|\\btb\\b|asthma|copd|तेज़|तेज|बहुत|अचानक|खून|वज़न|वजन|सुन्न|कमज़ोर|कमजोर|धुंधला|अकड़|बेहोश|सांस|साँस|सीने|पीलिया|गर्भ|बार-बार|बार बार|आधे सिर|हफ्त|हफ़्त|महीन|साल|चोट|\\b(?:tez|bahut|achanak|khoon|wazan|vazan|baar ?baar|hafte|hafton|mahine|saal|chot)\\b|তীব্র|প্রচণ্ড|খুব|হঠাৎ|রক্ত|ওজন|অবশ|দুর্বল|ঝাপসা|অজ্ঞান|শ্বাস|বুকে|জন্ডিস|গর্ভ|বারবার|বার বার|সপ্তাহ|মাস|বছর|আঘাত", true);
+
+export const EVERYDAY_LINE: Map<string, string> = new Map([
+    ["en", "This is usually mild and settles at home. If it is not better in 3 days, or gets worse, see a General Physician (MBBS)."],
+    ["hi", "यह आमतौर पर हल्की तकलीफ़ है और घर पर ठीक हो जाती है। 3 दिन में आराम न हो या बढ़ जाए, तो किसी General Physician (MBBS) को दिखाएँ।"],
+    ["bn", "এটি সাধারণত হালকা সমস্যা, বাড়িতেই সেরে যায়। 3 দিনে না কমলে বা বাড়লে একজন General Physician (MBBS) দেখান।"],
+    ["mr", "हा सहसा हलका त्रास असतो आणि घरीच बरा होतो. 3 दिवसांत बरं न वाटल्यास किंवा वाढल्यास General Physician (MBBS) यांना दाखवा."],
+    ["gu", "આ સામાન્ય રીતે હળવી તકલીફ છે અને ઘરે જ મટી જાય છે. 3 દિવસમાં સારું ન થાય કે વધે, તો General Physician (MBBS) ને બતાવો."],
+    ["ta", "இது பொதுவாக லேசான பிரச்சனை, வீட்டிலேயே சரியாகிவிடும். 3 நாட்களில் குணமாகாவிட்டாலோ அதிகமானாலோ General Physician (MBBS)-ஐப் பாருங்கள்."],
+    ["te", "ఇది సాధారణంగా చిన్న సమస్య, ఇంట్లోనే తగ్గిపోతుంది. 3 రోజుల్లో తగ్గకపోతే లేదా ఎక్కువైతే General Physician (MBBS)ను కలవండి."],
+    ["kn", "ಇದು ಸಾಮಾನ್ಯವಾಗಿ ಸಣ್ಣ ತೊಂದರೆ, ಮನೆಯಲ್ಲೇ ಗುಣವಾಗುತ್ತದೆ. 3 ದಿನಗಳಲ್ಲಿ ಕಡಿಮೆಯಾಗದಿದ್ದರೆ ಅಥವಾ ಹೆಚ್ಚಾದರೆ General Physician (MBBS) ಅವರನ್ನು ಕಾಣಿ."],
+    ["ml", "ഇത് സാധാരണ ചെറിയ പ്രശ്നമാണ്, വീട്ടിൽത്തന്നെ മാറും. 3 ദിവസത്തിനുള്ളിൽ കുറഞ്ഞില്ലെങ്കിലോ കൂടിയാലോ General Physician (MBBS)-നെ കാണുക."],
+    ["or", "ଏହା ସାଧାରଣତଃ ହାଲୁକା ଅସୁବିଧା, ଘରେ ହିଁ ଭଲ ହୋଇଯାଏ। 3 ଦିନରେ ଭଲ ନ ହେଲେ କିମ୍ବା ବଢ଼ିଲେ General Physician (MBBS) ଙ୍କୁ ଦେଖାନ୍ତୁ।"],
+    ["pa", "ਇਹ ਆਮ ਤੌਰ 'ਤੇ ਹਲਕੀ ਤਕਲੀਫ਼ ਹੈ ਅਤੇ ਘਰ ਵਿੱਚ ਠੀਕ ਹੋ ਜਾਂਦੀ ਹੈ। 3 ਦਿਨਾਂ ਵਿੱਚ ਆਰਾਮ ਨਾ ਆਵੇ ਜਾਂ ਵਧ ਜਾਵੇ, ਤਾਂ General Physician (MBBS) ਨੂੰ ਦਿਖਾਓ।"],
+    ["as", "এইটো সাধাৰণতে সামান্য সমস্যা, ঘৰতে ভাল হৈ যায়। 3 দিনত ভাল নহ'লে বা বাঢ়িলে General Physician (MBBS) ক দেখুৱাওক।"],
+    ["ur", "یہ عام طور پر ہلکی تکلیف ہے اور گھر پر ٹھیک ہو جاتی ہے۔ 3 دن میں آرام نہ آئے یا بڑھ جائے تو General Physician (MBBS) کو دکھائیں۔"],
+  ]);
+
 export const SUPER_BY_DEFINITION: Set<string> = new Set([
     "Cardiology",
     "Endocrinology",

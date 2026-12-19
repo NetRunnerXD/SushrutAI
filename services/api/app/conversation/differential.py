@@ -90,6 +90,24 @@ def _short(name: str) -> str:
     return re.sub(r"\s*\([^()]*\)", "", name or "").strip()
 
 
+# Said for a new, mild, everyday problem instead of naming a specialist. Needs native-speaker review.
+EVERYDAY_LINE = {
+    "en": "This is usually mild and settles at home. If it is not better in 3 days, or gets worse, see a General Physician (MBBS).",
+    "hi": "यह आमतौर पर हल्की तकलीफ़ है और घर पर ठीक हो जाती है। 3 दिन में आराम न हो या बढ़ जाए, तो किसी General Physician (MBBS) को दिखाएँ।",
+    "bn": "এটি সাধারণত হালকা সমস্যা, বাড়িতেই সেরে যায়। 3 দিনে না কমলে বা বাড়লে একজন General Physician (MBBS) দেখান।",
+    "mr": "हा सहसा हलका त्रास असतो आणि घरीच बरा होतो. 3 दिवसांत बरं न वाटल्यास किंवा वाढल्यास General Physician (MBBS) यांना दाखवा.",
+    "gu": "આ સામાન્ય રીતે હળવી તકલીફ છે અને ઘરે જ મટી જાય છે. 3 દિવસમાં સારું ન થાય કે વધે, તો General Physician (MBBS) ને બતાવો.",
+    "ta": "இது பொதுவாக லேசான பிரச்சனை, வீட்டிலேயே சரியாகிவிடும். 3 நாட்களில் குணமாகாவிட்டாலோ அதிகமானாலோ General Physician (MBBS)-ஐப் பாருங்கள்.",
+    "te": "ఇది సాధారణంగా చిన్న సమస్య, ఇంట్లోనే తగ్గిపోతుంది. 3 రోజుల్లో తగ్గకపోతే లేదా ఎక్కువైతే General Physician (MBBS)ను కలవండి.",
+    "kn": "ಇದು ಸಾಮಾನ್ಯವಾಗಿ ಸಣ್ಣ ತೊಂದರೆ, ಮನೆಯಲ್ಲೇ ಗುಣವಾಗುತ್ತದೆ. 3 ದಿನಗಳಲ್ಲಿ ಕಡಿಮೆಯಾಗದಿದ್ದರೆ ಅಥವಾ ಹೆಚ್ಚಾದರೆ General Physician (MBBS) ಅವರನ್ನು ಕಾಣಿ.",
+    "ml": "ഇത് സാധാരണ ചെറിയ പ്രശ്നമാണ്, വീട്ടിൽത്തന്നെ മാറും. 3 ദിവസത്തിനുള്ളിൽ കുറഞ്ഞില്ലെങ്കിലോ കൂടിയാലോ General Physician (MBBS)-നെ കാണുക.",
+    "or": "ଏହା ସାଧାରଣତଃ ହାଲୁକା ଅସୁବିଧା, ଘରେ ହିଁ ଭଲ ହୋଇଯାଏ। 3 ଦିନରେ ଭଲ ନ ହେଲେ କିମ୍ବା ବଢ଼ିଲେ General Physician (MBBS) ଙ୍କୁ ଦେଖାନ୍ତୁ।",
+    "pa": "ਇਹ ਆਮ ਤੌਰ 'ਤੇ ਹਲਕੀ ਤਕਲੀਫ਼ ਹੈ ਅਤੇ ਘਰ ਵਿੱਚ ਠੀਕ ਹੋ ਜਾਂਦੀ ਹੈ। 3 ਦਿਨਾਂ ਵਿੱਚ ਆਰਾਮ ਨਾ ਆਵੇ ਜਾਂ ਵਧ ਜਾਵੇ, ਤਾਂ General Physician (MBBS) ਨੂੰ ਦਿਖਾਓ।",
+    "as": "এইটো সাধাৰণতে সামান্য সমস্যা, ঘৰতে ভাল হৈ যায়। 3 দিনত ভাল নহ'লে বা বাঢ়িলে General Physician (MBBS) ক দেখুৱাওক।",
+    "ur": "یہ عام طور پر ہلکی تکلیف ہے اور گھر پر ٹھیک ہو جاتی ہے۔ 3 دن میں آرام نہ آئے یا بڑھ جائے تو General Physician (MBBS) کو دکھائیں۔",
+}
+
+
 def routing_said_before(history: Iterable[dict]) -> dict | None:
     """What doctor/tests were last announced in this conversation (stored with the assistant turn)."""
     for h in reversed(list(history or [])):
@@ -115,6 +133,8 @@ def routing_line(routing: dict | None, investigations: list | None, lang: str, r
     qual = _short(str(routing.get("recommended_qualification") or ""))
     tests = [_short(str(t.get("investigation_name") or "")) for t in (investigations or [])
              if isinstance(t, dict) and t.get("priority") in ("Routine", "Urgent", None) and t.get("investigation_name")][:3]
+    if routing.get("everyday"):
+        tests = []   # nothing to test for a day-old cold
     said = {"doctor": doctor, "tests": tests}
     prev = routing_said_before(history)
     if prev and prev.get("doctor") == doctor and list(prev.get("tests") or []) == tests:
@@ -123,6 +143,10 @@ def routing_line(routing: dict | None, investigations: list | None, lang: str, r
     doc_key = _short(doctor).split(" ")[0].lower()
     name_doctor = doc_key not in low
     urgent = routing.get("urgency") == "priority"
+    if routing.get("everyday"):
+        if not name_doctor:
+            return None, said
+        return EVERYDAY_LINE.get(lang, EVERYDAY_LINE["en"]), said
     if lang == "bn":
         when = "আগামী ২৪–৪৮ ঘণ্টার মধ্যে" if urgent else "এক সপ্তাহের মধ্যে"
         parts = [f"{when} একজন {doctor} ({qual}) দেখান।"] if name_doctor else []

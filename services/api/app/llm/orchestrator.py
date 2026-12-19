@@ -23,6 +23,7 @@ from app.llm.providers import LlmResult, ProviderUnavailable, clinical_chat, ful
 from app.models import Allergy, Condition, Medication, PatientProfile, Vital
 from app.rag.store import Hit, search
 from app.safety import guard, red_flags
+from app.safety.precheck import precheck
 from app.safety.disclaimer import PROHIBITIONS, disclaimer
 from app.security.auth import CurrentUser
 
@@ -985,6 +986,11 @@ def _sanitize(structured: dict, n_sources: int) -> list[str]:
     return warnings
 
 
+def _under_warning(rf, reply: str) -> str:
+    """The warning, then the answer. "Noted." / "Got it." opens an interview question; under a warning it is noise."""
+    return "\n\n".join([*rf.messages, *([reply] if len(reply.split()) > 8 else [])])
+
+
 async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "en", session_id: str | None = None,
                  history: list[dict] | None = None, images: list[str] | None = None,
                  allow_cloud: bool = False, context: str = "", hint_kind: str | None = None,
@@ -1024,35 +1030,8 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         except Exception:  # noqa: BLE001
             trans_pref = "auto"
     lap("profile")
-    rf = red_flags.check(text, lang=lang, age_years=age) if sos_enabled else red_flags.RedFlagResult(False)
-    if sos_enabled and not rf.triggered:
-        # Warning signs split across messages ("chest pain" … "and my left arm feels heavy"): check the last
-        # few user turns together, but only when no earlier turn already raised it on its own (no repeats).
-        prev = [h["content"] for h in (history or []) if h.get("role") == "user"][-2:]
-        if prev:
-            joined = red_flags.check(" ".join([*prev, text]), lang=lang, age_years=age)
-            if joined.triggered and not any(red_flags.check(p, lang=lang, age_years=age).triggered for p in prev):
-                rf = joined
-    if sos_enabled and not rf.triggered:
-        from app.clinical.extract import extract_deterministic
-        from app.safety.clinical_safety import evaluate_safety
-
-        det = extract_deterministic(
-            text,
-            patient_id=cu.id if cu else "anonymous",
-            encounter_id=session_id,
-            language=lang,
-            raw_transcript=text,
-        )
-        cs = evaluate_safety(text, lang=lang, age_years=age, extraction=det)
-        if cs.escalate_now:
-            rf = red_flags.RedFlagResult(
-                True,
-                rules=cs.rule_ids,
-                kind="emergency" if cs.severity == "emergency" else "mental_health",
-                messages=cs.messages,
-                call_numbers=cs.call_numbers,
-            )
+    rf = precheck(text, lang=lang, age=age, history=history, patient_id=cu.id if cu else "anonymous",
+                  session_id=session_id) if sos_enabled else red_flags.RedFlagResult(False)
     # Emergency flag is non-blocking: attach red_flag warning card while letting the model respond normally.
     # Purely conversational messages ("hi", "hello", "thanks", "who are you") get a fixed reply immediately
     # before chat_flow or translation can intercept or slow them down.
@@ -1127,6 +1106,9 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
 
     if english is None:
         english = await to_english(text, lang, pref=trans_pref)
+    if sos_enabled and not rf.triggered and english and english.strip() != text.strip():
+        # The word rules know the common ways to say an emergency in each language; the translation catches the rest.
+        rf = red_flags.check(english, lang=lang, age_years=age)
         lap("translate")
     try:
         await adapt_explain_depth(db, cu, english or text)
@@ -1463,7 +1445,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
                                "\n\n⚠️ Please follow the dose and duration your doctor prescribed; do not change "
                                "medicines without consulting them.")
     if rf.triggered and not pivot:  # 'urgent' rules: keep answer but surface banner
-        structured["reply"] = "\n\n".join(rf.messages) + "\n\n" + structured.get("reply", "")
+        structured["reply"] = _under_warning(rf, structured.get("reply", ""))
     cited = sorted({c for pc in structured.get("possible_conditions", []) for c in pc.get("citations", [])}
                    | set(structured.get("citations_used", [])))
     # The small models often cite every number they were given: keep only relevant passages, one per page.
@@ -1521,7 +1503,7 @@ async def answer(db: AsyncSession, cu: CurrentUser, text: str, *, lang: str = "e
         else:
             warnings.append("answer_translation_failed")
         if rf.triggered:
-            structured["reply"] = "\n\n".join(rf.messages) + "\n\n" + structured.get("reply", "")
+            structured["reply"] = _under_warning(rf, structured.get("reply", ""))
         lang = out_lang
         lap("translate_answer")
     if rec_lookup is not None:

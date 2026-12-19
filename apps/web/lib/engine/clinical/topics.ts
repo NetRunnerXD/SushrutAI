@@ -3,6 +3,7 @@ import * as CD from './data/conversationData.ts';
 import { rx, Rx } from './rx.ts';
 import { capitalize } from './kt.ts';
 import type { Routing, Investigation } from './routing.ts';
+import * as RoutingData from './data/routingData.ts';
 import { QuestionLoop } from './conversation.ts';
 
 const ri = (s: string) => rx(s, true);
@@ -187,10 +188,11 @@ export const Differential = {
     const doctor = routing.doctorTitle.trim();
     if (!doctor) return [null, null];
     const qual = shortName(routing.recommendedQualification);
-    const tests = investigations.filter((i) => ['Routine', 'Urgent'].includes(i.priority) && i.name.length > 0).map((i) => shortName(i.name)).slice(0, 3);
+    const tests = routing.everyday ? [] : investigations.filter((i) => ['Routine', 'Urgent'].includes(i.priority) && i.name.length > 0).map((i) => shortName(i.name)).slice(0, 3);
     const said: RoutingSaid = { doctor, tests, urgency: routing.urgency };
     if (!Differential.changed(previouslySaid, said)) return [null, previouslySaid];
     const nameDoctor = !reply.toLowerCase().includes(shortName(doctor).split(' ')[0].toLowerCase());
+    if (routing.everyday) return [nameDoctor ? RoutingData.EVERYDAY_LINE.get(lang) ?? RoutingData.EVERYDAY_LINE.get('en')! : null, said];
     const urgent = routing.urgency === 'priority';
     const parts: string[] = [];
     if (lang === 'bn') {
@@ -215,7 +217,7 @@ export const Differential = {
     if (!routing || routing.qualificationTier === 'emergency') return null;
     const doctor = routing.doctorTitle.trim();
     if (!doctor) return null;
-    const tests = investigations.filter((i) => ['Routine', 'Urgent'].includes(i.priority) && i.name.length > 0).map((i) => shortName(i.name)).slice(0, 3);
+    const tests = routing.everyday ? [] : investigations.filter((i) => ['Routine', 'Urgent'].includes(i.priority) && i.name.length > 0).map((i) => shortName(i.name)).slice(0, 3);
     return { doctor, tests, urgency: routing.urgency };
   },
 

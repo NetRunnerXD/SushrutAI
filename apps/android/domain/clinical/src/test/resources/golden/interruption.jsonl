@@ -90,7 +90,7 @@
 {"text": "papa ka face ek side latak gaya hai aur bolne me dikkat ho rahi hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
 {"text": "A snake bit my brother on the leg in the field", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
 {"text": "खेत में मेरे भाई को पैर पर साँप ने काट लिया", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
-{"text": "khet me bhai ko pair pe saanp ne kaat liya", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "khet me bhai ko pair pe saanp ne kaat liya", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
 {"text": "A street dog bit my son on the hand, it is bleeding a little", "lang": "en", "type": "EMERGENCY", "ack": false, "done": false}
 {"text": "गली के कुत्ते ने मेरे बेटे के हाथ पर काट लिया, थोड़ा खून आ रहा है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
 {"text": "gali ke kutte ne bete ke haath pe kaat liya, thoda khoon aa raha hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
@@ -107,8 +107,8 @@
 {"text": "मेरे 8 महीने के बच्चे को कल रात से 102 बुखार है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
 {"text": "mere 8 mahine ke baby ko kal raat se 102 bukhar hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
 {"text": "My child had fits with fever and is now very drowsy", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
-{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
-{"text": "bukhar ke saath bachche ko jhatke aaye aur ab bahut sust hai", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
+{"text": "बुखार के साथ बच्चे को झटके आए और अब बहुत सुस्त है", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
+{"text": "bukhar ke saath bachche ko jhatke aaye aur ab bahut sust hai", "lang": "hi", "type": "EMERGENCY", "ack": false, "done": false}
 {"text": "Fever for 7 days, stomach pain and weakness, doctor said maybe typhoid", "lang": "en", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
 {"text": "सात दिन से बुखार, पेट दर्द और कमजोरी है, डॉक्टर ने टाइफाइड बोला", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}
 {"text": "7 din se bukhar, pet dard aur kamzori hai, doctor ne typhoid bola", "lang": "hi", "type": "GENERAL_BARGE_IN", "ack": false, "done": false}

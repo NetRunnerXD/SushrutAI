@@ -17,6 +17,9 @@ from app.llm.providers import ModelBusy, ProviderUnavailable, full_cloud_allowed
 from app.models import ChatSession, Document, Message
 from app.llm.context_refs import resolve as resolve_refs
 from app.ocr.images import classify_attachment, classify_modality, doc_image_b64
+from app.safety.disclaimer import disclaimer
+from app.safety.precheck import precheck, reply_without_ai
+from app.safety.red_flags import RedFlagResult
 from app.security.auth import CurrentUser, current_user
 from app.medicine.pack import MED_PHOTO_Q
 from app.security.settings import cloud_allowed, get_settings_row
@@ -677,6 +680,28 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                     return
             from app.security.settings import get_settings_row
             sos_on = bool(getattr(await get_settings_row(wdb, cu.account_id), "sos_enabled", True))
+            # The warning goes out before any model is asked: a slow or unreachable AI must never hold back "call 108".
+            early = RedFlagResult(False)
+            if sos_on:
+                age = (await orchestrator.profile_summary(wdb, cu))[1] if body.context_scope == "record" else None
+                early = precheck(text, lang=body.lang, age=age, history=history, patient_id=cu.id, session_id=sid)
+                if early.triggered:
+                    yield _sse("red_flag", early.as_dict())
+
+            async def answer_without_ai():
+                """The warning's own words as the whole answer (and in the saved chat) when the AI fails."""
+                reply = reply_without_ai(early, body.lang)
+                out = {"reply": reply, "structured": None, "citations": [], "disclaimer": disclaimer(body.lang), "provider": None,
+                       "model": None, "tier": None, "speed": None, "auto": model_pref == "auto", "latency_ms": 0, "stored": store,
+                       "ai_unavailable": True}
+                if store:
+                    wdb.add(Message(session_id=sid, role="user", content_enc=cu.cipher.enc(text), lang=body.lang))
+                    am = Message(session_id=sid, role="assistant", content_enc=cu.cipher.enc(reply), lang=body.lang, structured=None,
+                                 citations=[], safety={**early.as_dict(), "warnings": ["ai_unavailable"]})
+                    wdb.add(am)
+                    await wdb.commit()
+                    out["message_id"] = am.id
+                return out
             drafts: asyncio.Queue[str] = asyncio.Queue()
             task = asyncio.create_task(orchestrator.answer(wdb, cu, text, lang=body.lang, session_id=sid, history=history,
                                                            images=images or None, allow_cloud=allow_cloud,
@@ -717,7 +742,19 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                 yield _sse("done", {})
                 return
             except ProviderUnavailable as e:
-                yield _sse("error", {"message": str(e), "hint": e.hint, "busy": isinstance(e, ModelBusy)})
+                if early.triggered:
+                    yield _sse("answer", await answer_without_ai())
+                    yield _sse("done", {})
+                    return
+                yield _sse("error", {"message": str(e), "hint": e.hint, "busy": isinstance(e, ModelBusy) or e.limited})
+                return
+            except Exception:  # noqa: BLE001 — a bug in the answer must not take the warning with it
+                if not early.triggered:
+                    raise
+                log.exception("answer failed after an emergency warning")
+                await wdb.rollback()
+                yield _sse("answer", await answer_without_ai())
+                yield _sse("done", {})
                 return
             if body.generation_id:
                 from app.clinical.persistence import get_or_create_encounter
@@ -727,7 +764,7 @@ async def post_message(sid: str, body: MessageIn, cu: CurrentUser = Depends(curr
                     yield _sse("cancelled", {"generation_id": body.generation_id})
                     yield _sse("done", {})
                     return
-            if sos_on and r.red_flag.get("triggered"):
+            if sos_on and r.red_flag.get("triggered") and not early.triggered:  # found in the English translation
                 yield _sse("red_flag", r.red_flag)
             is_record_turn = isinstance(r.structured, dict) and isinstance(r.structured.get("record"), dict)
             payload = {"reply": r.reply, "structured": r.structured, "citations": r.citations,

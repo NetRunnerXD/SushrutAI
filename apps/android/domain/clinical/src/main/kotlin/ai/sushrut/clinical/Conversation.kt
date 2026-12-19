@@ -69,6 +69,7 @@ object ConversationClassifier {
     private val STAGES = ConsultationStage.entries.map { it.name }.toSet()
     private val HOSPITAL_RX = Rx("hospital|হাসপাতাল|अस्पताल|emergency|জরুরি")
     private val WS = Regex("\\s+")
+    private val AFTER_CONCLUSION_NEW = Rx("\\b(?:new symptom|another problem|also started|now i have)\\b", true)
 
     private fun validate(c: Classification): Classification {
         var primary = c.primaryCategory
@@ -121,7 +122,14 @@ object ConversationClassifier {
             }
         }
         if (D.HISTORY_RX.containsMatchIn(t)) { hits += "PATIENT_HISTORY"; reasons += "medical history / medicines / habits" }
-        if (hasSymptom && !(isQ && syms.isEmpty() && "PATIENT_EDUCATION" in hits)) { hits += "SYMPTOM_REPORTING"; reasons += "describes a symptom" }
+        if (hasSymptom && !(isQ && syms.isEmpty() && "PATIENT_EDUCATION" in hits)) {
+            if (ctx.assessmentGiven) { // after a conclusion only a clearly new problem starts symptom collection again
+                val low = ctx.knownSymptoms.map { it.lowercase() }.toSet()
+                if (syms.count { it.lowercase() !in low } >= 2 || AFTER_CONCLUSION_NEW.containsMatchIn(t)) {
+                    hits += "SYMPTOM_REPORTING"; reasons += "heavy new symptom signal after conclusion"
+                } else if (isQ) { hits += "MEDICAL_GUIDANCE"; reasons += "post-conclusion follow-up question" }
+            } else { hits += "SYMPTOM_REPORTING"; reasons += "describes a symptom" }
+        }
         val answering = ctx.lastAiQuestion != null && ctx.lastAiQuestion.isNotEmpty() && !isQ
         if (hits.isEmpty() && !isQ && ctx.hasActiveComplaint && D.CHARACTERIZATION_RX.containsMatchIn(t)) {
             hits += "SYMPTOM_REPORTING"; reasons += "adds timing / trigger detail to the current complaint"
@@ -205,7 +213,7 @@ object ConversationClassifier {
         val mentionsCondition = conds.any { it.isNotEmpty() && it.lowercase().take(12) in text.lowercase() } ||
             D.EXPLAINS_CAUSE_RX.containsMatchIn(text) || D.CAUSE_RX.containsMatchIn(text)
         val hasTests = facts.hasInvestigations || facts.hasSuggestedTests
-        val asks = text.trimEnd().let { it.endsWith("?") || it.endsWith("？") } || facts.hasFollowup
+        val asks = text.trimEnd().let { it.endsWith("?") || it.endsWith("？") || it.endsWith("؟") } || facts.hasFollowup
         val pCat = patient?.primaryCategory
         val secondary = mutableListOf<String>()
         val reasons = mutableListOf<String>()
@@ -304,7 +312,7 @@ object ConversationClassifier {
             }
             if (h.role == "assistant") {
                 val q = h.content.trim()
-                val asked = q.endsWith("?") || q.endsWith("？") || cl?.responseType in setOf("FOLLOW_UP_QUESTION", "CLARIFYING_QUESTION")
+                val asked = q.endsWith("?") || q.endsWith("？") || q.endsWith("؟") || cl?.responseType in setOf("FOLLOW_UP_QUESTION", "CLARIFYING_QUESTION")
                 lastQ = if (asked) q.ifEmpty { "follow-up question" } else null
                 lastDim = cl?.questionDimension
             } else if (h.role == "user") lastQ = null
@@ -340,14 +348,14 @@ object ConversationClassifier {
 }
 
 object QuestionLoop {
-    fun endsWithQuestion(text: String) = text.trimEnd().trimEnd('"', '\'', '”', ')').let { it.endsWith("?") || it.endsWith("？") }
+    fun endsWithQuestion(text: String) = text.trimEnd().trimEnd('"', '\'', '”', ')').let { it.endsWith("?") || it.endsWith("？") || it.endsWith("؟") }
 
     fun dropTrailingQuestions(reply: String): String {
         val text = reply.trimEnd()
         val paras = text.split("\n").toMutableList()
         while (paras.isNotEmpty()) {
             val sents = ConversationData.SENT_SPLIT.split(paras.last().trim()).toMutableList()
-            while (sents.isNotEmpty() && sents.last().trim().let { it.endsWith("?") || it.endsWith("？") }) sents.removeAt(sents.size - 1)
+            while (sents.isNotEmpty() && sents.last().trim().let { it.endsWith("?") || it.endsWith("？") || it.endsWith("؟") }) sents.removeAt(sents.size - 1)
             if (sents.isNotEmpty() && sents.any { it.isNotBlank() }) { paras[paras.size - 1] = sents.joinToString(" "); break }
             paras.removeAt(paras.size - 1)
         }

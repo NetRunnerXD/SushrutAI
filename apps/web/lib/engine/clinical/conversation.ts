@@ -149,7 +149,14 @@ export const ConversationClassifier = {
       }
     }
     if (D.HISTORY_RX.containsMatchIn(t)) { hits.push('PATIENT_HISTORY'); reasons.push('medical history / medicines / habits'); }
-    if (hasSymptom && !(isQ && !syms.length && hits.includes('PATIENT_EDUCATION'))) { hits.push('SYMPTOM_REPORTING'); reasons.push('describes a symptom'); }
+    if (hasSymptom && !(isQ && !syms.length && hits.includes('PATIENT_EDUCATION'))) {
+      if (ctx.assessmentGiven) { // after a conclusion only a clearly new problem starts symptom collection again
+        const low = new Set(ctx.knownSymptoms.map((x) => x.toLowerCase()));
+        if (syms.filter((x) => !low.has(x.toLowerCase())).length >= 2 || /\b(?:new symptom|another problem|also started|now i have)\b/i.test(t)) {
+          hits.push('SYMPTOM_REPORTING'); reasons.push('heavy new symptom signal after conclusion');
+        } else if (isQ) { hits.push('MEDICAL_GUIDANCE'); reasons.push('post-conclusion follow-up question'); }
+      } else { hits.push('SYMPTOM_REPORTING'); reasons.push('describes a symptom'); }
+    }
     const answering = ctx.lastAiQuestion != null && ctx.lastAiQuestion.length > 0 && !isQ;
     if (!hits.length && !isQ && ctx.hasActiveComplaint && D.CHARACTERIZATION_RX.containsMatchIn(t)) {
       hits.push('SYMPTOM_REPORTING'); reasons.push('adds timing / trigger detail to the current complaint');
@@ -224,7 +231,7 @@ export const ConversationClassifier = {
       D.EXPLAINS_CAUSE_RX.containsMatchIn(text) || D.CAUSE_RX.containsMatchIn(text);
     const hasTests = !!facts.hasInvestigations || !!facts.hasSuggestedTests;
     const te = text.trimEnd();
-    const asks = te.endsWith('?') || te.endsWith('？') || hasFollowup;
+    const asks = te.endsWith('?') || te.endsWith('？') || te.endsWith('؟') || hasFollowup;
     const pCat = patient?.primaryCategory ?? null;
     const secondary: string[] = [];
     const reasons: string[] = [];
@@ -310,7 +317,7 @@ export const ConversationClassifier = {
       }
       if (h.role === 'assistant') {
         const q = h.content.trim();
-        const asked = q.endsWith('?') || q.endsWith('？') || ['FOLLOW_UP_QUESTION', 'CLARIFYING_QUESTION'].includes(cl?.responseType ?? '');
+        const asked = q.endsWith('?') || q.endsWith('？') || q.endsWith('؟') || ['FOLLOW_UP_QUESTION', 'CLARIFYING_QUESTION'].includes(cl?.responseType ?? '');
         lastQ = asked ? (q || 'follow-up question') : null;
         lastDim = cl?.questionDimension ?? null;
       } else if (h.role === 'user') lastQ = null;
@@ -351,7 +358,7 @@ const FRAGMENT_END = rx('[.!?।？\\n]');
 const NON_WORD = rx('[^\\p{L}\\p{N}\\p{M}]+');
 const qnorm = (s: string) => NON_WORD.replace(s.toLowerCase(), ' ').trim();
 const pickLang = (lang: string, item: string[]) => (lang === 'bn' ? item[2] : lang === 'hi' ? item[3] : item[1]);
-const isQEnd = (s: string) => s.endsWith('?') || s.endsWith('？');
+const isQEnd = (s: string) => s.endsWith('?') || s.endsWith('？') || s.endsWith('؟');
 
 export const QuestionLoop = {
   endsWithQuestion(text: string): boolean { return isQEnd(trimEndChars(text.trimEnd(), '"\'”)')); },
