@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { setErrorText } from "./api";
 import { EXTRA } from "./messages";
 import { CORE } from "./messages-core";
 import { SETTINGS_MSG } from "./messages-settings";
@@ -213,7 +214,7 @@ const en = {
   askingFor: "Answering for:",
   myself: "Myself", whoseHealth: "Whose health?", viewingFor: "Showing {name}'s health record", switchBack: "Switch to me",
   manageFamily: "Manage family", familyHelp: "Keep separate records for your children, parents or spouse. You manage them; each person's data is encrypted separately.",
-  memberName: "Name", relation: "Relation", dobLabel: "Date of birth", sexLabel: "Sex", male: "Male", female: "Female",
+  memberName: "Name", relation: "Relation", dobLabel: "Date of birth", sexLabel: "Gender", male: "Male", female: "Female",
   rel: { child: "Child", parent: "Parent", spouse: "Spouse", sibling: "Brother / sister", grandparent: "Grandparent", other: "Other" },
   switchTo: "Open", removeMember: "Remove",
   removeConfirm: "Remove {name}? This permanently deletes all of {name}'s health records. It cannot be undone.",
@@ -292,7 +293,7 @@ const en = {
   moveUp: "Move up", moveDown: "Move down", show: "Show", hide: "Hide", resetLayout: "Reset to default",
   cardFamily: "Family", cardToday: "Check-in & next dose", cardVoice: "Ask by voice", cardAttention: "Needs your attention",
   cardSymptoms: "Common problems", cardMedicines: "Today's medicines", cardTip: "Season tip", cardVitals: "Health snapshot",
-  cardRecent: "Recent chats", refillSoon: "{name}: only {n} days left — get a refill", careDue: "{item} is due", careOverdue: "{item} is overdue — ask your health worker",
+  cardRecent: "Recent chats", refillSoon: "{name}: only {n} days left — get a refill", careDue: "{item} is due", careOverdue: "{item} is not marked as done. Check the vaccination card.",
   imgBlurryTitle: "This photo looks blurry",
   imgBlurryHelp: "Words may be read wrongly. Hold the phone steady, tap the screen to focus, and use good light.",
   imgDarkTitle: "This photo is too dark", imgDarkHelp: "Turn on a light or move near a window, then take it again.",
@@ -358,6 +359,7 @@ const en = {
   addMedAllergy: "{name} may not be safe with your {allergy} allergy",
   addMedInteraction: "{name} and {other} can interact ({severity})",
   addMedTalk: "Saved. Before you take it, ask your doctor or pharmacist whether this is right for you.",
+  addMedDuplicate: "You already take {other}. {name} has the same medicine in it.", addMedUnchecked: "{name} was added, but I could not check it fully against your other medicines. Please ask a pharmacist before you take it.",
   addMedOk: "{name} added. No problems found with your allergies or other medicines.",
   refillCheapest: "Cheapest same medicine: {name}, {price} per unit", refillAsk: "Ask your chemist or doctor before it runs out.",
   refillSee: "See this option", householdToday: "Family today",
@@ -379,6 +381,7 @@ const en = {
   careEndPregnancyConfirm: "Stop showing the pregnancy check-up schedule?", careMarkDone: "Done", careUndo: "Undo",
   careDone: "Done on", careNeedDob: "Add a date of birth to see the vaccine schedule.", careAddDob: "Add date of birth",
   careAskHealthWorker: "Your ASHA, ANM or doctor can tell you about doses given late or missed.",
+  careNotMarked: "Not marked", careNotMarkedHelp: "Some earlier items are not marked as done. Check the vaccination card. If one was missed, ask your health worker.", careMarkAll: "All earlier ones were given",
   careStatus: { done: "Done", due: "Due now", overdue: "Overdue", soon: "Coming soon", upcoming: "Later" },
   // longitudinal clinical intelligence
   clinicalStatusTab: "Health status",
@@ -1144,6 +1147,8 @@ const en = {
   recUseRecordsOff: "This chat will not look at your records",
   recPlus: "Add a photo or a saved record", recUsingRecords: "Using your records", recShowing: "showing", recAlsoChat: "Also in this chat", recStartReading: "{name} was {value} on {date}", recStartAsk: "ask about it", recStartRx: "Prescription from {date}", recStartMeds: "{n} medicines", recStartRxQ: "how do I take them?", recStartBp: "Blood pressure: {n} readings this month", recStartBpQ: "How has it changed?", recChipSameBp: "Same for my BP", recSendSameBp: "Same for my BP", recChipSameSugar: "Same for my fasting sugar", recSendSameSugar: "Same for my fasting sugar",
   // Health tab (the Health concept video)
+  errNotDone: "That did not work", errOffline: "You are offline. Check your internet and try again.",
+  pageMissing: "This page could not be found.", errServer: "Something went wrong on our side. Please try again.", tabsMore: "More",
   htab: {
     daily: "Daily", records: "Records", listen: "Listen", howToday: "How are you today?", good: "Good", okay: "Okay", unwell: "Unwell",
     feelingGood: "Feeling good today", feelingOkay: "Feeling okay today", feelingUnwell: "Feeling unwell today",
@@ -1156,7 +1161,10 @@ const en = {
     labReport: "Lab report", homeCheck: "Home check", clinic: "Clinic reading", askSushrut: "Ask Sushrut",
     addVisit: "Add to doctor visit", addedVisit: "Added to doctor visit", remind: "Remind me to check", reminded: "I'll remind you on {d}",
     noReadings: "No readings yet.", normalBand: "{range}", close: "Close",
-    addPaper: "Add a prescription, report or X-ray", addPaperHelp: "Take a photo or choose a file. Sushrut works out what it is.",
+    addPaper: "Scan or upload", addRx: "Prescription", addLab: "Lab report", addScan: "X-ray or scan",
+    delAsk: "Delete this paper?", delLab: "The results saved from it are deleted too. This cannot be undone.",
+    delRx: "The photo and its reading are deleted. Medicines you saved from it stay, with their reminders.", delScan: "This cannot be undone.",
+    sending: "Uploading…", noResults: "No test results found. Is it something else?",
     takePhoto: "Take a photo", chooseFile: "Choose a file", all: "All", prescriptions: "Prescriptions", labReports: "Lab reports",
     scans: "X-rays and scans", myPapers: "My papers", reading: "Reading your report…", readFailed: "Couldn't read this report.",
     tryAgain: "Try again", remove: "Remove", noPapers: "Your prescriptions, reports and scans will show here.",
@@ -1174,6 +1182,44 @@ const en = {
     fhir: "Health record file (FHIR)", openSheet: "Open the full sheet", nothingYet: "Nothing on record yet.", myStory: "My health story",
     moreLooks: "{n} more things need a look", oneMoreLook: "1 more thing needs a look",
     notRead: "Nothing has been read from this paper yet.", readAgain: "Read it now",
+    // readings: warnings (safety text), adding, correcting
+    dangerNow: "Get help now", dangerToday: "Act on this today", call: "Call {n}", wrongNumber: "Is the number wrong? Correct it",
+    danger: {
+      oxygen_low: "Your oxygen level is {v}%. This is dangerously low.", oxygen_low_do: "Call 108 or 112 now, or go to the nearest hospital. Sit upright while you wait.",
+      bp_very_high: "Your blood pressure is {v}. This is dangerously high.", bp_very_high_do: "Call 108 or 112 now, or go to the nearest hospital.",
+      sugar_very_low: "Your sugar is {v}. This is very low.", sugar_very_low_do: "Take sugar, glucose or fruit juice now, and check again in 15 minutes. If you feel drowsy or confused, call 108.",
+      sugar_very_high: "Your sugar is {v}. This is very high.", sugar_very_high_do: "See a doctor today. If you are vomiting, breathing fast or drowsy, call 108.",
+      fever_very_high: "Your temperature is {v}°C. This is a very high fever.", fever_very_high_do: "See a doctor today and drink water. For a fit, confusion or trouble breathing, call 108.",
+      temp_very_low: "Your temperature is {v}°C. This is very low.", temp_very_low_do: "Get warm and see a doctor today. If you feel drowsy or confused, call 108.",
+      pulse_very_high: "Your pulse is {v}. This is very fast.", pulse_very_high_do: "Rest for 5 minutes and check again. If it stays the same, see a doctor today. For chest pain, fainting or trouble breathing, call 108.",
+      pulse_very_low: "Your pulse is {v}. This is very slow.", pulse_very_low_do: "Rest for 5 minutes and check again. If it stays the same, see a doctor today. For chest pain, fainting or trouble breathing, call 108.",
+    },
+    tellMe: "Tell me what's wrong", unwellAsk: "I am feeling unwell today.",
+    addWhich: "What did you measure?", whenTaken: "When did you measure it?", savedN: "{name} saved", undo: "Undo", undone: "Removed",
+    bpUpper: "Upper (bigger) number", bpLower: "Lower (smaller) number", needNumber: "Enter the number first.",
+    tooHigh: "That looks too high. It should be between {lo} and {hi}.", tooLow: "That looks too low. It should be between {lo} and {hi}.",
+    bpOrder: "The upper number should be bigger than the lower one.",
+    yourReadings: "Your readings", correct: "Correct", delReading: "Delete this reading?", fromReport: "from a report",
+    names: { bp: "Blood pressure", glucose_f: "Fasting sugar", glucose_pp: "Sugar after meals", glucose_r: "Random sugar", weight: "Weight", hr: "Pulse",
+      spo2: "Oxygen level", temp: "Temperature", hba1c: "HbA1c", hb: "Haemoglobin", chol: "Total cholesterol", ldl: "LDL cholesterol", hdl: "HDL cholesterol",
+      tg: "Triglycerides", tsh: "TSH", creat: "Creatinine", uric: "Uric acid", vitd: "Vitamin D", b12: "Vitamin B12", plt: "Platelets" },
+    normalTo: "Normal {a} to {b}", normalUnder: "Normal under {b}", normalOver: "Normal over {a}",
+    askq: { up: "Why is it going up?", eat: "What should I eat?", med: "Is my medicine working?", mean: "What does this number mean?",
+      okBp: "Is my blood pressure okay?", lowBp: "What lowers blood pressure?", okWeight: "Is my weight healthy?", loseWeight: "How can I lose weight safely?",
+      whyWeight: "Why is my weight changing?", okPulse: "Is my pulse normal?", whyPulse: "What changes my pulse?", worryPulse: "When should I worry about my pulse?",
+      again: "When should I test again?", doctor: "When should I see a doctor?", ok: "{name}: is this okay?", whatMean: "{name}: what does this mean?",
+      improve: "{name}: how can I improve it?" },
+    // papers and results
+    scanWords: { chest_xray: "Chest X-ray", other_xray: "X-ray", skin: "Skin photo", eye_fundus: "Eye scan", ct: "CT scan", mri: "MRI scan", ultrasound: "Ultrasound", ecg: "ECG" },
+    oneMed: "1 medicine", nMeds: "{n} medicines", oneResult: "1 result", readByAi: "Read by AI. Show a doctor", oneThing: "1 thing to show a doctor",
+    nThings: "{n} things to show a doctor", outsideShort: "{n} outside range", notReadYet: "Not read yet",
+    groups: { sugar: "Blood sugar", cholesterol: "Cholesterol", kidney: "Kidney", liver: "Liver", thyroid: "Thyroid", blood_count: "Blood count",
+      vitamins: "Vitamins and iron", urine: "Urine", other: "Other tests" },
+    above: "{n}% above", below: "{n}% below", aboveRange: "Above range", belowRange: "Below range",
+    // what Sushrut knows about me
+    kWhy: "Sushrut uses this to give advice that fits you.", kAbout: "About you", kConditions: "Health conditions", kAllergies: "Allergies", kHabits: "Habits",
+    kNone: "Nothing saved yet.", kAddCondition: "Add a condition", kAddAllergy: "Add an allergy", kHintCondition: "For example, diabetes",
+    kHintAllergy: "For example, penicillin", kEdit: "Edit in my profile", kMore: "Symptoms, visits and other details",
   },
   // Medicine tab (the medicine concept video)
   mtab: {
@@ -1207,6 +1253,8 @@ const en = {
 };
 
 const hi: Partial<typeof en> = {
+  errNotDone: "यह नहीं हो पाया", errOffline: "आप ऑफ़लाइन हैं। इंटरनेट जाँचकर फिर कोशिश करें।",
+  pageMissing: "यह पेज नहीं मिला।", errServer: "हमारी तरफ़ से कुछ गड़बड़ हुई। फिर कोशिश करें।", tabsMore: "और",
   htab: {
     daily: "रोज़ का", records: "रिकॉर्ड", listen: "सुनें", howToday: "आज आप कैसे हैं?", good: "अच्छा", okay: "ठीक", unwell: "तबीयत ठीक नहीं",
     feelingGood: "आज अच्छा महसूस हो रहा है", feelingOkay: "आज ठीक महसूस हो रहा है", feelingUnwell: "आज तबीयत ठीक नहीं",
@@ -1219,7 +1267,10 @@ const hi: Partial<typeof en> = {
     labReport: "लैब रिपोर्ट", homeCheck: "घर पर जाँच", clinic: "क्लिनिक की रीडिंग", askSushrut: "सुश्रुत से पूछें",
     addVisit: "डॉक्टर विज़िट में जोड़ें", addedVisit: "डॉक्टर विज़िट में जुड़ गया", remind: "दोबारा जाँचने की याद दिलाएँ", reminded: "{d} को याद दिलाऊँगा",
     noReadings: "अभी कोई रीडिंग नहीं।", normalBand: "{range}", close: "बंद करें",
-    addPaper: "पर्चा, रिपोर्ट या एक्स-रे जोड़ें", addPaperHelp: "फ़ोटो लें या फ़ाइल चुनें। सुश्रुत खुद पहचान लेगा कि यह क्या है।",
+    addPaper: "स्कैन या अपलोड करें", addRx: "पर्चा", addLab: "लैब रिपोर्ट", addScan: "एक्स-रे या स्कैन",
+    delAsk: "यह काग़ज़ हटाएँ?", delLab: "इससे सेव हुए परिणाम भी हट जाएँगे। इसे वापस नहीं लाया जा सकता।",
+    delRx: "फ़ोटो और उससे पढ़ी जानकारी हट जाएगी। इससे सेव की दवाएँ और उनके रिमाइंडर बने रहेंगे।", delScan: "इसे वापस नहीं लाया जा सकता।",
+    sending: "अपलोड हो रहा है…", noResults: "कोई जाँच परिणाम नहीं मिला। क्या यह कोई और काग़ज़ है?",
     takePhoto: "फ़ोटो लें", chooseFile: "फ़ाइल चुनें", all: "सब", prescriptions: "पर्चे", labReports: "लैब रिपोर्ट",
     scans: "एक्स-रे और स्कैन", myPapers: "मेरे काग़ज़", reading: "आपकी रिपोर्ट पढ़ रहा हूँ…", readFailed: "यह रिपोर्ट पढ़ी नहीं जा सकी।",
     tryAgain: "फिर से कोशिश करें", remove: "हटाएँ", noPapers: "आपके पर्चे, रिपोर्ट और स्कैन यहाँ दिखेंगे।",
@@ -1237,6 +1288,41 @@ const hi: Partial<typeof en> = {
     fhir: "हेल्थ रिकॉर्ड फ़ाइल (FHIR)", openSheet: "पूरी शीट खोलें", nothingYet: "अभी कुछ दर्ज नहीं।", myStory: "मेरी स्वास्थ्य कहानी",
     moreLooks: "{n} और बातों पर ध्यान दें", oneMoreLook: "1 और बात पर ध्यान दें",
     notRead: "इस काग़ज़ से अभी कुछ पढ़ा नहीं गया।", readAgain: "अभी पढ़ें",
+    dangerNow: "अभी मदद लें", dangerToday: "आज ही इस पर ध्यान दें", call: "{n} पर कॉल करें", wrongNumber: "नंबर ग़लत है? ठीक करें",
+    danger: {
+      oxygen_low: "आपका ऑक्सीजन लेवल {v}% है। यह ख़तरनाक रूप से कम है।", oxygen_low_do: "अभी 108 या 112 पर कॉल करें, या नज़दीकी अस्पताल जाएँ। इंतज़ार करते समय सीधे बैठें।",
+      bp_very_high: "आपका ब्लड प्रेशर {v} है। यह ख़तरनाक रूप से ज़्यादा है।", bp_very_high_do: "अभी 108 या 112 पर कॉल करें, या नज़दीकी अस्पताल जाएँ।",
+      sugar_very_low: "आपकी शुगर {v} है। यह बहुत कम है।", sugar_very_low_do: "अभी चीनी, ग्लूकोज़ या फल का रस लें और 15 मिनट बाद फिर जाँचें। सुस्ती या उलझन लगे तो 108 पर कॉल करें।",
+      sugar_very_high: "आपकी शुगर {v} है। यह बहुत ज़्यादा है।", sugar_very_high_do: "आज ही डॉक्टर को दिखाएँ। उल्टी, तेज़ साँस या सुस्ती हो तो 108 पर कॉल करें।",
+      fever_very_high: "आपका तापमान {v}°C है। यह बहुत तेज़ बुख़ार है।", fever_very_high_do: "आज ही डॉक्टर को दिखाएँ और पानी पिएँ। दौरा, उलझन या साँस में तकलीफ़ हो तो 108 पर कॉल करें।",
+      temp_very_low: "आपका तापमान {v}°C है। यह बहुत कम है।", temp_very_low_do: "शरीर को गर्म रखें और आज ही डॉक्टर को दिखाएँ। सुस्ती या उलझन लगे तो 108 पर कॉल करें।",
+      pulse_very_high: "आपकी नब्ज़ {v} है। यह बहुत तेज़ है।", pulse_very_high_do: "5 मिनट आराम करके फिर जाँचें। वैसी ही रहे तो आज डॉक्टर को दिखाएँ। सीने में दर्द, बेहोशी या साँस में तकलीफ़ हो तो 108 पर कॉल करें।",
+      pulse_very_low: "आपकी नब्ज़ {v} है। यह बहुत धीमी है।", pulse_very_low_do: "5 मिनट आराम करके फिर जाँचें। वैसी ही रहे तो आज डॉक्टर को दिखाएँ। सीने में दर्द, बेहोशी या साँस में तकलीफ़ हो तो 108 पर कॉल करें।",
+    },
+    tellMe: "बताइए क्या तकलीफ़ है", unwellAsk: "आज मेरी तबीयत ठीक नहीं है।",
+    addWhich: "आपने क्या नापा?", whenTaken: "कब नापा?", savedN: "{name}: सेव हो गया", undo: "वापस लें", undone: "हटा दिया",
+    bpUpper: "ऊपर वाला (बड़ा) नंबर", bpLower: "नीचे वाला (छोटा) नंबर", needNumber: "पहले नंबर लिखें।",
+    tooHigh: "यह बहुत ज़्यादा लग रहा है। यह {lo} से {hi} के बीच होना चाहिए।", tooLow: "यह बहुत कम लग रहा है। यह {lo} से {hi} के बीच होना चाहिए।",
+    bpOrder: "ऊपर वाला नंबर नीचे वाले से बड़ा होना चाहिए।",
+    yourReadings: "आपकी रीडिंग", correct: "ठीक करें", delReading: "यह रीडिंग हटाएँ?", fromReport: "रिपोर्ट से",
+    names: { bp: "ब्लड प्रेशर", glucose_f: "खाली पेट शुगर", glucose_pp: "खाने के बाद शुगर", glucose_r: "रैंडम शुगर", weight: "वज़न", hr: "नब्ज़",
+      spo2: "ऑक्सीजन लेवल", temp: "तापमान", hba1c: "HbA1c", hb: "हीमोग्लोबिन", chol: "कुल कोलेस्ट्रॉल", ldl: "LDL कोलेस्ट्रॉल", hdl: "HDL कोलेस्ट्रॉल",
+      tg: "ट्राइग्लिसराइड", tsh: "TSH", creat: "क्रिएटिनिन", uric: "यूरिक एसिड", vitd: "विटामिन D", b12: "विटामिन B12", plt: "प्लेटलेट्स" },
+    normalTo: "सामान्य {a} से {b}", normalUnder: "सामान्य {b} से कम", normalOver: "सामान्य {a} से ज़्यादा",
+    askq: { up: "यह क्यों बढ़ रहा है?", eat: "मुझे क्या खाना चाहिए?", med: "क्या मेरी दवा काम कर रही है?", mean: "इस नंबर का क्या मतलब है?",
+      okBp: "क्या मेरा ब्लड प्रेशर ठीक है?", lowBp: "ब्लड प्रेशर कैसे कम करें?", okWeight: "क्या मेरा वज़न ठीक है?", loseWeight: "सुरक्षित तरीक़े से वज़न कैसे घटाऊँ?",
+      whyWeight: "मेरा वज़न क्यों बदल रहा है?", okPulse: "क्या मेरी नब्ज़ सामान्य है?", whyPulse: "नब्ज़ किन कारणों से बदलती है?", worryPulse: "नब्ज़ को लेकर कब चिंता करूँ?",
+      again: "दोबारा जाँच कब कराऊँ?", doctor: "डॉक्टर को कब दिखाऊँ?", ok: "{name}: क्या यह ठीक है?", whatMean: "{name}: इसका क्या मतलब है?",
+      improve: "{name}: इसे कैसे सुधारूँ?" },
+    scanWords: { chest_xray: "छाती का एक्स-रे", other_xray: "एक्स-रे", skin: "त्वचा की फ़ोटो", eye_fundus: "आँख का स्कैन", ct: "CT स्कैन", mri: "MRI स्कैन", ultrasound: "अल्ट्रासाउंड", ecg: "ECG" },
+    oneMed: "1 दवा", nMeds: "{n} दवाएँ", oneResult: "1 परिणाम", readByAi: "AI ने पढ़ा। डॉक्टर को दिखाएँ", oneThing: "1 बात डॉक्टर को दिखाएँ",
+    nThings: "{n} बातें डॉक्टर को दिखाएँ", outsideShort: "{n} सामान्य से बाहर", notReadYet: "अभी पढ़ा नहीं गया",
+    groups: { sugar: "ब्लड शुगर", cholesterol: "कोलेस्ट्रॉल", kidney: "किडनी", liver: "लिवर", thyroid: "थायरॉइड", blood_count: "ब्लड काउंट",
+      vitamins: "विटामिन और आयरन", urine: "पेशाब", other: "दूसरी जाँचें" },
+    above: "{n}% ज़्यादा", below: "{n}% कम", aboveRange: "सामान्य से ज़्यादा", belowRange: "सामान्य से कम",
+    kWhy: "सुश्रुत इससे आपके लिए सही सलाह देता है।", kAbout: "आपके बारे में", kConditions: "बीमारियाँ", kAllergies: "एलर्जी", kHabits: "आदतें",
+    kNone: "अभी कुछ सेव नहीं है।", kAddCondition: "बीमारी जोड़ें", kAddAllergy: "एलर्जी जोड़ें", kHintCondition: "जैसे, डायबिटीज़",
+    kHintAllergy: "जैसे, पेनिसिलिन", kEdit: "मेरी प्रोफ़ाइल में बदलें", kMore: "लक्षण, विज़िट और बाक़ी जानकारी",
   },
   mtab: {
     addTitle: "अपनी दवाइयाँ जोड़ें", addBody: "पर्चे की फ़ोटो लें। मैं उसे पढ़कर आपके रिमाइंडर लगा दूँगा।",
@@ -1521,7 +1607,7 @@ const hi: Partial<typeof en> = {
   moveUp: "ऊपर करें", moveDown: "नीचे करें", show: "दिखाएँ", hide: "छिपाएँ", resetLayout: "पहले जैसा करें",
   cardFamily: "परिवार", cardToday: "हाल-चाल और अगली खुराक", cardVoice: "बोलकर पूछें", cardAttention: "ध्यान देने योग्य",
   cardSymptoms: "आम समस्याएँ", cardMedicines: "आज की दवाएँ", cardTip: "मौसम की सलाह", cardVitals: "स्वास्थ्य झलक",
-  cardRecent: "हाल की बातचीत", refillSoon: "{name}: सिर्फ़ {n} दिन बचे — दवा फिर से लें", careDue: "{item} का समय है", careOverdue: "{item} का समय निकल गया — स्वास्थ्य कार्यकर्ता से पूछें",
+  cardRecent: "हाल की बातचीत", refillSoon: "{name}: सिर्फ़ {n} दिन बचे — दवा फिर से लें", careDue: "{item} का समय है", careOverdue: "{item} दर्ज नहीं है। टीकाकरण कार्ड देखें।",
   imgBlurryTitle: "यह फ़ोटो धुंधली लग रही है",
   imgBlurryHelp: "शब्द गलत पढ़े जा सकते हैं। फ़ोन स्थिर रखें, फ़ोकस के लिए स्क्रीन पर टैप करें और अच्छी रोशनी में लें।",
   imgDarkTitle: "यह फ़ोटो बहुत अंधेरी है", imgDarkHelp: "लाइट जलाएँ या खिड़की के पास जाएँ, फिर दोबारा लें।",
@@ -1587,6 +1673,7 @@ const hi: Partial<typeof en> = {
   addMedAllergy: "आपकी {allergy} एलर्जी के साथ {name} सुरक्षित नहीं हो सकती",
   addMedInteraction: "{name} और {other} आपस में असर कर सकती हैं ({severity})",
   addMedTalk: "सहेज लिया। लेने से पहले अपने डॉक्टर या फार्मासिस्ट से पूछें कि यह आपके लिए ठीक है या नहीं।",
+  addMedDuplicate: "आप पहले से {other} ले रहे हैं। {name} में वही दवा है।", addMedUnchecked: "{name} जोड़ दी गई, पर मैं इसे आपकी दूसरी दवाओं से पूरी तरह जाँच नहीं सका। लेने से पहले फार्मासिस्ट से पूछें।",
   addMedOk: "{name} जोड़ दी गई। आपकी एलर्जी या दूसरी दवाओं के साथ कोई समस्या नहीं मिली।",
   refillCheapest: "वही दवा सबसे सस्ती: {name}, {price} प्रति यूनिट", refillAsk: "खत्म होने से पहले केमिस्ट या डॉक्टर से पूछें।",
   refillSee: "यह विकल्प देखें", householdToday: "आज परिवार",
@@ -1608,6 +1695,7 @@ const hi: Partial<typeof en> = {
   careEndPregnancyConfirm: "गर्भावस्था जाँच कार्यक्रम दिखाना बंद करें?", careMarkDone: "हो गया", careUndo: "वापस लें",
   careDone: "हुआ", careNeedDob: "टीकों का कार्यक्रम देखने के लिए जन्म तिथि जोड़ें।", careAddDob: "जन्म तिथि जोड़ें",
   careAskHealthWorker: "देर से या छूटी खुराक के बारे में आपकी आशा, एएनएम या डॉक्टर बताएँगे।",
+  careNotMarked: "दर्ज नहीं", careNotMarkedHelp: "पहले की कुछ चीज़ें 'हो गया' में दर्ज नहीं हैं। टीकाकरण कार्ड देखें। कोई छूट गया हो तो स्वास्थ्य कार्यकर्ता से पूछें।", careMarkAll: "पहले के सभी टीके लग चुके हैं",
   careStatus: { done: "हो गया", due: "अभी लगवाएँ", overdue: "समय निकल गया", soon: "जल्द", upcoming: "बाद में" },
   // Page text moved into the tables.
   navContext: "संदर्भ",
@@ -2382,7 +2470,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       if (saved && LANGS.some((l) => l.code === saved)) setLangState(saved);
       else {
         setChosen(false);
-        if (navigator.language.startsWith("hi")) setLangState("hi");
+        // First visit: start in the browser's own language when the app has it
+        const own = navigator.languages.map((l) => l.slice(0, 2)).find((c) => LANGS.some((l) => l.code === c));
+        if (own) setLangState(own as Lang);
       }
     } catch { /* storage unavailable */ }
   }, []);
@@ -2400,7 +2490,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const t = { ...en, ...d, urgency: { ...en.urgency, ...(d.urgency ?? {}) }, likelihood: { ...en.likelihood, ...(d.likelihood ?? {}) },
               confidence: { ...en.confidence, ...(d.confidence ?? {}) }, timing: { ...en.timing, ...(d.timing ?? {}) },
               symptoms: { ...en.symptoms, ...(d.symptoms ?? {}) }, findShort: { ...en.findShort, ...(d.findShort ?? {}) },
-              findKind: { ...en.findKind, ...(d.findKind ?? {}) }, rxForm: { ...en.rxForm, ...(d.rxForm ?? {}) } } as Messages;
+              findKind: { ...en.findKind, ...(d.findKind ?? {}) }, rxForm: { ...en.rxForm, ...(d.rxForm ?? {}) },
+              htab: layer(en.htab as Record<string, unknown>, d.htab as Record<string, unknown> | undefined) } as unknown as Messages;
+  useEffect(() => { setErrorText({ offline: t.errOffline, server: t.errServer }); }, [t.errOffline, t.errServer]);
   return <Ctx.Provider value={{ lang, setLang, t, chosen }}>{children}</Ctx.Provider>;
 }
 

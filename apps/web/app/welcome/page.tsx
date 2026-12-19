@@ -1,193 +1,268 @@
 "use client";
 
-import { FileText, IndianRupee, Mic, ShieldCheck, Stethoscope, Users, User, Compass, Volume2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, LockKeyhole, MessageCircleQuestion, Server, Stethoscope, User, Users, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LanguageGrid } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
-import { Chip, Steps } from "@/components/ui/Medical";
+import { Chip } from "@/components/ui/Medical";
 import { OrbSlot } from "@/components/orb/OrbStage";
-import { api, ensureSession, openAccount } from "@/lib/api";
-import { bcp47, useI18n } from "@/lib/i18n";
+import { api, ensureSession, forgetPerson, getProfile, openAccount } from "@/lib/api";
+import { bcp47, fill, useI18n } from "@/lib/i18n";
+import { onboardText } from "@/lib/messages-onboard";
 import { usePrefs } from "@/lib/prefs";
-import { speak } from "@/lib/voice";
+import { speak, stopSpeaking } from "@/lib/voice";
+import "./welcome.css";
 
 type Notice = { disclaimer: string; notice_version: string; purposes: { purpose: string; required: boolean; text: string }[] };
+const TOTAL = 3;
+const RELATIONS = ["parent", "child", "spouse", "sibling", "grandparent", "other"] as const;
 
+/** First run: language, how information is used, who it is for; then the app opens on Home. */
 export default function Welcome() {
   const { t, lang, setLang } = useI18n();
+  const o = onboardText(lang);
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [chosen, setChosen] = useState<Record<string, boolean>>({ core_service: true, history_storage: true });
   const [busy, setBusy] = useState(false);
-  const [micGranted, setMicGranted] = useState(false);
-  const [micError, setMicError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
 
-  useEffect(() => {
-    navigator.permissions?.query?.({ name: "microphone" as PermissionName })
-      .then((res) => {
-        if (res.state === "granted") setMicGranted(true);
-      })
-      .catch(() => {});
+  const goTo = useCallback((n: number) => {
+    moved.current = true;
+    stopSpeaking();
+    setError(null);
+    setStep(n);
   }, []);
+  // A new step starts at its heading, for screen readers and for anyone who had scrolled down.
+  useEffect(() => {
+    if (!moved.current) return;
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [step]);
 
-  async function requestMic() {
-    setMicError(null);
+  // ---- step 2: how information is used. The answer comes from the server, so the page never claims
+  // "on this device" on a host that sends questions to Gemini.
+  const [cloudAi, setCloudAi] = useState<boolean | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [keep, setKeep] = useState(true);
+  const agreed = useRef(false);
+  const loadPrivacy = useCallback(async () => {
+    setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((tr) => tr.stop());
-      setMicGranted(true);
-    } catch {
-      setMicError("Please allow microphone access in your browser to continue.");
-    }
+      await ensureSession();
+      const [s, n] = await Promise.all([
+        api<{ server_ai?: string }>("/me/settings"),
+        api<Notice>(`/privacy/notice?lang=${lang === "hi" ? "hi" : "en"}`),
+      ]);
+      setCloudAi(s.server_ai === "gemini");
+      setNotice(n);
+    } catch { setError("load"); }
+  }, [lang]);
+  useEffect(() => { if (step === 1) void loadPrivacy(); }, [step, loadPrivacy]);
+
+  async function agree() {
+    setBusy(true); setError(null);
+    try {
+      await api("/consents", { method: "POST", body: JSON.stringify({ purposes: ["core_service", ...(keep ? ["history_storage"] : [])] }) });
+      // They came back and switched history off after agreeing to it: withdraw it.
+      if (!keep && agreed.current) await api("/consents/history_storage", { method: "DELETE" });
+      agreed.current = true;
+      goTo(2);
+    } catch { setError("save"); } finally { setBusy(false); }
   }
 
-  // A Gemini-backed host (the public website) must not claim "runs on this device"
-  const [cloudAi, setCloudAi] = useState(false);
-  useEffect(() => {
-    ensureSession().then(() => api<{ server_ai?: string }>("/me/settings"))
-      .then((s) => setCloudAi(s.server_ai === "gemini")).catch(() => {});
-  }, []);
-  useEffect(() => {
-    if (step === 1) api<Notice>(`/privacy/notice?lang=${lang === "hi" ? "hi" : "en"}`).then(setNotice).catch(() => {});
-  }, [step, lang]);
+  // ---- step 3: who it is for
+  const [who, setWho] = useState<"me" | "family">("me");
+  const [name, setName] = useState("");
+  const [relation, setRelation] = useState<string>("parent");
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [tried, setTried] = useState(false);
+  const [memberId, setMemberId] = useState<string | null>(null);
+  const ageNum = age.trim() === "" ? null : Number(age);
+  const ageBad = ageNum !== null && !(Number.isInteger(ageNum) && ageNum >= 0 && ageNum <= 125);
+  const nameMissing = who === "family" && !name.trim();
 
-  async function acceptConsent() {
-    setBusy(true);
+  const leave = useCallback(() => {
+    // A family member's record was chosen here: load the app afresh so every screen opens on that person.
+    if (getProfile()) window.location.assign("/"); else router.replace("/");
+  }, [router]);
+
+  async function savePerson() {
+    setTried(true);
+    if (ageBad || nameMissing) return;
+    setBusy(true); setError(null);
+    const details = { ...(ageNum !== null ? { age: ageNum } : {}), ...(gender ? { gender } : {}),
+      // the health checks read `sex` (e.g. pregnancy questions); "other" leaves it unset instead of guessing
+      ...(gender === "female" || gender === "male" ? { sex: gender } : {}) };
     try {
-      await api("/consents", { method: "POST", body: JSON.stringify({ purposes: Object.keys(chosen).filter((k) => chosen[k]) }) });
-      setStep(2);
-    } finally { setBusy(false); }
+      if (who === "family") {
+        const body = JSON.stringify({ name: name.trim(), relation });
+        let id = memberId;
+        if (id) await api(`/family/${id}`, { method: "PATCH", body });   // came back and edited: never a second person
+        else {
+          id = (await api<{ id: string }>("/family", { method: "POST", body })).id;
+          setMemberId(id);
+        }
+        setActive({ id, name: name.trim(), relation });
+      } else setActive(null);
+      const mine = who === "me" && name.trim() ? { name: name.trim() } : {};
+      if (Object.keys({ ...details, ...mine }).length) await api("/me/profile", { method: "PUT", body: JSON.stringify({ ...details, ...mine }) });
+      leave();
+    } catch { setError("save"); } finally { setBusy(false); }
   }
 
-  const steps = [t.chooseLanguage, t.onboardTitle, t.whoFor];
+  const head = [[o.hero, o.langSub], [o.privTitle, o.privSub], [t.whoFor, o.whoSub]][step];
+  const problem = error && (
+    <p role="alert" className="ob-error">
+      {o.saveError}
+      {error === "load" && <button type="button" onClick={() => void loadPrivacy()} className="ob-link">{t.retry}</button>}
+    </p>
+  );
+
   return (
-    <div className="welcome-shell">
-      <header className="welcome-hero">
-        <div className={`mx-auto max-w-2xl ${step === 0 ? "" : ""}`}>
-          <div className="flex items-center gap-3">
-            <OrbSlot placement="hero" className="orb-slot-welcome" />
-            <span className="display text-[1.5rem] font-extrabold">SushrutAI</span>
-          </div>
+    <div className="ob" data-step={step}>
+      <header className="ob-top">
+        {step > 0
+          ? <button type="button" className="ob-back" onClick={() => goTo(step - 1)} aria-label={t.back}><ArrowLeft aria-hidden className="rtl:rotate-180" /></button>
+          : <span className="ob-brand display">SushrutAI</span>}
+        <div className="ob-progress" role="img" aria-label={fill(o.step, { n: step + 1, total: TOTAL })}>
+          {Array.from({ length: TOTAL }, (_, i) => <i key={i} data-on={i <= step || undefined} />)}
+        </div>
+        <TextSize />
+      </header>
+
+      <div className="ob-body">
+        <div className="ob-lead">
+          <OrbSlot placement="hero" className="ob-orb" />
+          <h1 ref={heading} tabIndex={-1}>{head[0]}</h1>
+          <p className="ob-sub">{head[1]}</p>
+        </div>
+
+        <main className="ob-work" key={step}>
+          {step === 0 && <LanguageGrid leading className="ob-langs" />}
+
+          {step === 1 && (
+            <>
+              <ul className="ob-facts">
+                <Fact icon={MessageCircleQuestion}>{o.privUse}</Fact>
+                {cloudAi === null ? !error && <li className="skeleton h-20" aria-hidden /> : <Fact icon={Server}>{cloudAi ? o.privCloud : o.privLocal}</Fact>}
+                <Fact icon={LockKeyhole}>{o.privStore}</Fact>
+                <Fact icon={Stethoscope}><Phones text={o.privDoctor} /></Fact>
+              </ul>
+              <label className="ob-switch">
+                <span><b>{o.keepTitle}</b><span id="ob-keep">{o.keepBody}</span></span>
+                <input type="checkbox" role="switch" checked={keep} aria-describedby="ob-keep" onChange={(e) => setKeep(e.target.checked)} />
+                <i aria-hidden />
+              </label>
+              <div className="ob-more">
+                <button type="button" className="ob-link" disabled={cloudAi === null}
+                  onClick={() => speak([o.privUse, cloudAi ? o.privCloud : o.privLocal, o.privStore, o.privDoctor, o.keepTitle, o.keepBody].join(" "), lang, bcp47(lang))}>
+                  <Volume2 aria-hidden />{t.readAloud}
+                </button>
+                {notice && (
+                  <details>
+                    <summary className="ob-link">{o.fullNotice}<ChevronDown aria-hidden /></summary>
+                    <div lang={lang === "hi" ? "hi" : "en"} dir="ltr">
+                      {notice.purposes.filter((p) => p.required || p.purpose === "history_storage").map((p) => <p key={p.purpose}>{p.text}</p>)}
+                      <p>{notice.disclaimer}</p>
+                      <p>{t.welcomeNotice} {notice.notice_version}</p>
+                    </div>
+                  </details>
+                )}
+              </div>
+            </>
+          )}
+
+          {step === 2 && (
+            <form id="ob-person" className="ob-form" onSubmit={(e) => { e.preventDefault(); void savePerson(); }} noValidate>
+              <div role="group" aria-label={t.whoFor} className="ob-who">
+                {([["me", User, t.forMe], ["family", Users, t.forFamily]] as const).map(([v, Icon, label]) => (
+                  <button key={v} type="button" aria-pressed={who === v} onClick={() => { setWho(v); setTried(false); }}><Icon aria-hidden />{label}</button>
+                ))}
+              </div>
+              {who === "family" && (
+                <div role="group" aria-label={t.relation}>
+                  <p className="ob-label">{t.relation}</p>
+                  <div className="flex flex-wrap gap-2">{RELATIONS.map((r) => <Chip key={r} selected={relation === r} onClick={() => setRelation(r)}>{t.rel?.[r] ?? r}</Chip>)}</div>
+                </div>
+              )}
+              <div className="ob-fields">
+                <label>
+                  <span className="ob-label">{t.memberName}</span>
+                  <input value={name} maxLength={40} autoComplete={who === "me" ? "given-name" : "off"} onChange={(e) => setName(e.target.value)}
+                    aria-invalid={(tried && nameMissing) || undefined} aria-describedby={tried && nameMissing ? "ob-name-e" : undefined} />
+                  {tried && nameMissing && <span id="ob-name-e" role="alert" className="ob-field-error">{o.nameNeeded}</span>}
+                </label>
+                <label>
+                  <span className="ob-label">{o.age}</span>
+                  <input value={age} inputMode="numeric" maxLength={3} autoComplete="off" onChange={(e) => setAge(e.target.value.replace(/\D/g, ""))}
+                    aria-invalid={ageBad || undefined} aria-describedby={ageBad ? "ob-age-e" : undefined} />
+                  {ageBad && <span id="ob-age-e" role="alert" className="ob-field-error">{o.ageBad}</span>}
+                </label>
+              </div>
+              <div role="group" aria-label={t.sexLabel}>
+                <p className="ob-label">{t.sexLabel}</p>
+                <div className="flex flex-wrap gap-2">
+                  {([["female", t.female], ["male", t.male], ["other", o.other]] as const).map(([v, label]) => <Chip key={v} selected={gender === v} onClick={() => setGender(gender === v ? "" : v)}>{label}</Chip>)}
+                </div>
+              </div>
+            </form>
+          )}
+
+        </main>
+      </div>
+
+      <footer className="ob-bar">
+        <div>
+          {problem}
           {step === 0 && (
             <>
-              <h1 id="w-title" className="mt-6">{t.welcomeHero}</h1>
-              <ul className="welcome-benefits">
-                {([[Mic, t.benefitVoice], [FileText, t.benefitRx], [IndianRupee, t.benefitCheaper]] as const).map(([Icon, label]) => (
-                  <li key={label}>
-                    <span aria-hidden className="ico"><Icon className="h-6 w-6" strokeWidth={2.2} /></span>
-                    {label}
-                  </li>
-                ))}
-              </ul>
+              {/* confirms the language on screen: one is preselected, so people press Continue without tapping it */}
+              <Button size="lg" onClick={() => { setLang(lang); goTo(1); }}>{o.go}</Button>
+              <button type="button" className="ob-link" onClick={() => { setLang(lang); openAccount(); }}>{o.signIn}</button>
+            </>
+          )}
+          {step === 1 && <Button size="lg" loading={busy} disabled={!notice || cloudAi === null} onClick={() => void agree()}>{o.agree}</Button>}
+          {step === 2 && (
+            <>
+              <Button size="lg" type="submit" form="ob-person" loading={busy}>{o.go}</Button>
+              <button type="button" className="ob-link" disabled={busy} onClick={leave}>{o.skip}</button>
             </>
           )}
         </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6">
-      <Steps steps={steps} current={step} />
-
-      {step === 0 && (
-        <section className="space-y-5" aria-labelledby="w-title">
-          <h2>{t.chooseLanguage}</h2>
-          <LanguageGrid leading />
-          <ComfortOnLanguage />
-          {/* Start confirms the language on screen: English is preselected, so people often press Start without
-              tapping it, and an unconfirmed language made the app send them back to the start after step 3. */}
-          <Button size="lg" className="w-full" onClick={() => { setLang(lang); setStep(1); }}>{t.start}</Button>
-          <Button variant="secondary" className="w-full" onClick={() => { setLang(lang); openAccount(); }}>{t.acctHaveAccount}</Button>
-          <ul className="space-y-1.5 text-[0.9375rem] text-muted">
-            {!cloudAi && <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustLocal}</li>}
-            <li className="flex gap-2"><ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-ok" />{t.trustSources}</li>
-            <li className="flex gap-2"><Stethoscope aria-hidden className="h-5 w-5 shrink-0 text-warn" />{t.trustDoctor}</li>
-          </ul>
-          <p className="font-mono text-[0.875rem] text-muted">{t.sos108112TeleManas}</p>
-        </section>
-      )}
-
-      {step === 1 && (
-        <section className="space-y-4" aria-labelledby="c-title">
-          <h1 id="c-title">{t.onboardTitle}</h1>
-          <h2>{t.consentTitle}</h2>
-          <ul className="space-y-2">
-            {(notice?.purposes ?? []).filter((p) => p.required).map((p) => (
-              <li key={p.purpose} className="rounded-[18px] border border-border bg-surface p-4 shadow-[var(--rim)]">
-                <div className="flex gap-3">
-                  <span className="mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ok/15 text-ok">
-                    <ShieldCheck aria-hidden className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="mb-1 inline-block rounded-full bg-text px-2.5 text-[0.8125rem] font-semibold text-bg">
-                      {t.consentRequired}
-                    </span>
-                    <span className="block">{p.text}</span>
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="rounded-[18px] border border-border bg-surface p-4 shadow-[var(--rim)] space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Mic aria-hidden className="h-5 w-5 text-accent" />
-                <span className="font-semibold">{t.welcomeMicrophonePermission}</span>
-              </div>
-              <Button variant={micGranted ? "secondary" : "primary"} onClick={requestMic} disabled={micGranted}>
-                {micGranted ? t.welcomeMicrophoneEnabled : t.welcomeTurnOnMic}
-              </Button>
-            </div>
-            {micError && <p className="text-[0.875rem] text-warn">{micError}</p>}
-          </div>
-          <p className="text-[0.875rem] text-muted">{t.welcomeNotice} {notice?.notice_version}. You can change these any time in Me → Settings.</p>
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setStep(0)}>{t.back}</Button>
-            <Button size="lg" className="flex-1" loading={busy} disabled={!notice || !micGranted} onClick={acceptConsent}>{t.onboardAccept}</Button>
-          </div>
-          <div className="pt-2 text-[0.8125rem] text-muted">
-            <p>{notice?.disclaimer ?? t.disclaimerLong}</p>
-            <button onClick={() => speak(notice?.disclaimer ?? t.disclaimerLong, lang, bcp47(lang))}
-                    className="mt-1 inline-flex items-center gap-1 text-[0.8125rem] underline hover:text-text">
-              <Volume2 aria-hidden className="h-3.5 w-3.5" />{t.readAloud}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {step === 2 && (
-        <section className="space-y-4" aria-labelledby="f-title">
-          <h1 id="f-title">{t.whoFor}</h1>
-          <div className="grid gap-3">
-            {[[User, t.forMe, "/me"], [Users, t.forFamily, "/me"], [Compass, t.forExplore, "/"]].map(([Icon, label, href]: any) => (
-              <button key={label} onClick={() => router.replace(href === "/me" ? "/?setup=1" : "/")}
-                className="flex min-h-20 items-center gap-4 rounded-[20px] border border-border bg-surface px-4 py-3 text-start text-[1.1875rem] font-bold shadow-[var(--rim),var(--e1)] hover:border-border-input hover:bg-surface-2">
-                <span aria-hidden className="well grid h-14 w-14 shrink-0 place-items-center rounded-full text-text"><Icon className="h-7 w-7" /></span>
-                {label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      </div>
+      </footer>
     </div>
   );
 }
 
+/** Whose record the app opens on (same key as switchProfile, without its reload in the middle of the flow). */
+function setActive(p: { id: string; name: string; relation: string } | null) {
+  try {
+    if (p) localStorage.setItem("sushrut.profile", JSON.stringify(p)); else localStorage.removeItem("sushrut.profile");
+    forgetPerson();
+  } catch { /* storage unavailable */ }
+}
 
-function ComfortOnLanguage() {
+function Fact({ icon: Icon, children }: { icon: typeof Server; children: ReactNode }) {
+  return <li><Icon aria-hidden /><span>{children}</span></li>;
+}
+
+/** The emergency numbers inside a sentence, as links that dial. */
+function Phones({ text }: { text: string }) {
+  return <>{text.split(/(108|112)/).map((s, i) => (i % 2 ? <a key={i} href={`tel:${s}`}>{s}</a> : s))}</>;
+}
+
+function TextSize() {
   const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
   return (
-    <div className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--rim)]">
-      <div>
-        <p className="mb-1.5 font-semibold">{t.textSize}</p>
-        <div className="flex flex-wrap gap-2">
-          {([["md", "A"], ["lg", "A+"], ["xl", "A++"]] as const).map(([v, l]) => (
-            <Chip key={v} selected={prefs.text === v} onClick={() => setPrefs({ text: v })}
-              className={v === "md" ? "" : v === "lg" ? "text-[1.15rem]" : "text-[1.3rem]"}>{l}</Chip>
-          ))}
-        </div>
-      </div>
+    <div role="group" aria-label={t.textSize} className="ob-size">
+      {(["md", "lg", "xl"] as const).map((v, i) => (
+        <button key={v} type="button" aria-pressed={prefs.text === v} aria-label={`${t.textSize} ${i + 1}`} onClick={() => setPrefs({ text: v })}>A</button>
+      ))}
     </div>
   );
 }

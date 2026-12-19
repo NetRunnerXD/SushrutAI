@@ -5,7 +5,7 @@ import { useState } from "react";
 import { LANGS, useI18n, type Lang } from "@/lib/i18n";
 import { Sheet } from "./ui/Sheet";
 
-export function LanguageGrid({ onPick, leading, limit }: { onPick?: (l: Lang) => void; leading?: boolean; limit?: number }) {
+export function LanguageGrid({ onPick, leading, limit, className = "" }: { onPick?: (l: Lang) => void; leading?: boolean; limit?: number; className?: string }) {
   const { lang, setLang } = useI18n();
   const sorted = leading
     ? [...LANGS].sort((a, b) => (["en", "bn"].indexOf(a.code) + 1 || 99) - (["en", "bn"].indexOf(b.code) + 1 || 99))
@@ -13,7 +13,7 @@ export function LanguageGrid({ onPick, leading, limit }: { onPick?: (l: Lang) =>
   // limit: the chosen language first, then the first few others (Settings shows the rest behind a button)
   const list = limit ? [...sorted.filter((l) => l.code === lang), ...sorted.filter((l) => l.code !== lang)].slice(0, limit) : sorted;
   return (
-    <ul className="grid grid-cols-2 gap-2">
+    <ul className={`grid grid-cols-2 gap-2 ${className}`}>
       {list.map((l) => {
         const active = l.code === lang;
         return (
