@@ -50,6 +50,8 @@ function Inner({ children }: { children: ReactNode }) {
   // /landing is the public marketing page: no app shell, tab bar, splash or backend loader, and no onboarding redirect
   const isLanding = path === "/landing" || path.startsWith("/landing/");
   const isAsk = path === "/ask" || path.startsWith("/ask/") || path === "/consult";
+  // The guided consultation is a focused, full-screen page with its own header (logo, language, SOS): no rail or tab bar
+  const isFocus = path === "/consultation";
   // Health is a records workspace (section nav + library + preview): it gets the room a big screen has
   const pageMax = path === "/health" ? "max-w-[1200px] desk:max-w-[1600px]" : "max-w-[1200px]";
   const { prefs } = usePrefs();
@@ -163,6 +165,16 @@ function Inner({ children }: { children: ReactNode }) {
   );
   if (mode === null) return <div className="min-h-dvh bg-bg" aria-busy="true" />;
   if (framed) return <MobileFrame />;
+
+  if (isFocus) return (
+    <div className="min-h-dvh w-full bg-bg text-text">
+      {content}
+      <LogoSplash />
+      <BackendGate />
+      <AccountSheet />
+      <ServiceAlert />
+    </div>
+  );
 
   return (
     <div className="app-shell">

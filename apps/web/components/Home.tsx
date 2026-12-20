@@ -83,7 +83,7 @@ export function TodayCard() {
         </div>
         {mood === "unwell" && (
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href="/ask/check" className="btn btn-primary"><Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
+            <Link href="/consultation" className="btn btn-primary"><Stethoscope aria-hidden className="h-5 w-5" />{t.checkSymptoms}</Link>
             <Link href="/ask?live=1" className="btn btn-outline"><Mic aria-hidden className="h-5 w-5" />{t.tellAssistant}</Link>
           </div>
         )}

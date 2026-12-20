@@ -175,6 +175,8 @@ function AskInner() {
   useEffect(() => {
     const ref = params.get("ref");
     if (ref) setAbout({ ref, label: params.get("about") ?? ref });
+    const q = params.get("q");   // a follow-up question carried from another page (e.g. the consultation summary)
+    if (q) setText(q);
   }, [params]);
   const [busy, setBusy] = useState(false);
   const [thinkIdx, setThinkIdx] = useState(0);

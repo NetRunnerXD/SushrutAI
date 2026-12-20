@@ -1,7 +1,7 @@
 """'Ask about this': turn references to the person's own records into short context for the assistant.
 
 A reference is "<type>:<id>" — lab, med (my medication), product (catalogue medicine), rx (prescription),
-vital (a vital type, e.g. vital:bp_sys) or triage (a symptom check). Every lookup is scoped to the active profile
+vital (a vital type, e.g. vital:bp_sys), triage (a symptom check) or guided (a guided consultation). Every lookup is scoped to the active profile
 (and decrypted with its key), so a reference can never pull in another person's data.
 """
 from __future__ import annotations
@@ -11,14 +11,14 @@ import json
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Medication, Prescription, Product, TriageSession, Vital
+from app.models import GuidedConsultation, Medication, Prescription, Product, TriageSession, Vital
 from app.security.auth import CurrentUser
 from app.triage import engine
 from app.triage.store import load_state
 
 # the kind of question an attached record implies, used when the message itself is vague ("explain this")
 HINT = {"lab": "report_question", "doc": "report_question", "vital": "report_question", "med": "medicine", "product": "medicine",
-        "rx": "medicine", "triage": "symptoms"}
+        "rx": "medicine", "triage": "symptoms", "guided": "symptoms"}
 _VITAL_LABEL = {"bp_sys": "BP systolic", "bp_dia": "BP diastolic", "glucose_f": "fasting sugar",
                 "glucose_pp": "after-meal sugar", "glucose_r": "random sugar", "hr": "pulse", "spo2": "SpO2",
                 "temp": "temperature", "weight": "weight", "rr": "breathing rate", "waist": "waist"}
@@ -87,6 +87,16 @@ async def _one(db: AsyncSession, cu: CurrentUser, kind: str, rid: str) -> str | 
         return (f"My symptom check on {_d(ts.created_at)}: complaint '{st.get('complaint', '')}'"
                 + (f"; I answered yes to: {'; '.join(yes)}" if yes else "")
                 + (f"; possible causes it listed: {', '.join(r['name'] for r in ranked)}" if ranked else ""))
+    if kind == "guided":
+        row = await db.get(GuidedConsultation, rid)
+        if not row or row.user_id != cu.id:
+            return None
+        st = json.loads(c.dec(row.state_enc))
+        if st.get("emergency"):
+            return (f"My consultation on {_d(row.created_at)} about '{st.get('text', '')}' stopped at a danger sign: "
+                    + "; ".join(st["emergency"].get("messages") or []))
+        from app.clinical.guided import share_text
+        return share_text(st, st["summary"]) if st.get("summary") else f"My consultation so far: '{st.get('text', '')}'"
     return None
 
 

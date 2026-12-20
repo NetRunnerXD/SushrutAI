@@ -60,7 +60,7 @@ current_account_id: ContextVar[str | None] = ContextVar("current_account_id", de
 # per-transaction setting app.user_id. Auth/lookup tables (users, otp_challenges) and public reference data
 # (drug_*, kb_chunks) are not row-scoped.
 RLS_TABLES = ["patient_profiles", "allergies", "conditions", "medications", "vitals", "documents", "jobs",
-              "prescriptions", "chat_sessions", "triage_sessions", "lab_results", "user_settings", "consents", "dose_logs",
+              "prescriptions", "chat_sessions", "triage_sessions", "guided_consultations", "lab_results", "user_settings", "consents", "dose_logs",
               "household_members", "checkins", "care_records", "pregnancies", "visit_questions", "follow_ups",
               "calendar_events", "health_facts", "episodes",
               "encounters", "conversation_turns", "symptoms", "symptom_observations", "clinical_events",
