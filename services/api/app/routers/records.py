@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import local_today
+from app.medicine.schedule import dose_time
 from app.db import get_db
 from app.models import (
     Allergy, Condition, DoseLog, LabResult, Medication, PatientProfile, Prescription, Vital,
@@ -99,7 +100,7 @@ def build_ics(meds: list[dict], times: dict[str, str], today: date) -> str:
     for m in meds:
         start = m.get("start_date") or today
         for slot in reminder_slots(m.get("frequency")):
-            hh, mm = times.get(slot, "08:00").split(":")
+            hh, mm = (dose_time(slot, m.get("timing"), times) or times.get(slot, "08:00")).split(":")
             dt = datetime(start.year, start.month, start.day, int(hh), int(mm))
             rrule = "RRULE:FREQ=DAILY"
             if m.get("end_date"):
@@ -116,14 +117,15 @@ def build_ics(meds: list[dict], times: dict[str, str], today: date) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
-async def _active_meds(db: AsyncSession, cu: CurrentUser) -> list[dict]:
-    today = local_today()
+async def _active_meds(db: AsyncSession, cu: CurrentUser, on: date | None = None) -> list[dict]:
+    today = on or local_today()
     out = []
     for m in await db.scalars(select(Medication).where(Medication.user_id == cu.id, Medication.status == "active")):
         if m.end_date and m.end_date < today:
             continue
         out.append({"id": m.id, "name": cu.cipher.dec(m.name_enc), "frequency": m.frequency, "timing": m.timing,
-                    "start_date": m.start_date, "end_date": m.end_date})
+                    "start_date": m.start_date, "end_date": m.end_date, "product_id": m.product_id,
+                    "rx_item": m.prescription_item_id})
     return out
 
 
@@ -136,7 +138,7 @@ async def reminders(cu: CurrentUser = Depends(current_user), db: AsyncSession = 
     for m in await _active_meds(db, cu):
         for slot in reminder_slots(m["frequency"]):
             sched.append({"medication_id": m["id"], "name": m["name"], "slot": slot,
-                          "time": s.reminder_times.get(slot), "timing": m["timing"]})
+                          "time": dose_time(slot, m["timing"], s.reminder_times), "timing": m["timing"]})
         if not reminder_slots(m["frequency"]):
             sched.append({"medication_id": m["id"], "name": m["name"], "slot": "as_needed", "time": None,
                           "timing": m["timing"]})
@@ -167,31 +169,79 @@ class DoseIn(BaseModel):
 
 @router.get("/doses")
 async def doses(day: date | None = None, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """The day's scheduled doses with taken/skipped status, plus adherence for the last 7 days."""
+    """The day's scheduled doses with taken/skipped status, plus adherence for the last 7 days.
+
+    Each dose has its own clock time (before and after food follow the meal, app/medicine/schedule.py), a short
+    note ("1 tablet · 30 min before breakfast"), the part of the day it is listed under, and when it was marked."""
+    from app.medicine.schedule import dose_note
+
     d = day or local_today()
     s = await get_settings_row(db, cu.account_id)
     await db.commit()
-    logs = {(l.medication_id, l.slot): l.status for l in await db.scalars(
+    rows = {(l.medication_id, l.slot): l for l in await db.scalars(
         select(DoseLog).where(DoseLog.user_id == cu.id, DoseLog.day == d))}
+    meds = await _active_meds(db, cu, on=d)
+    forms = await _forms(db, cu, meds)
     items = []
-    for m in await _active_meds(db, cu):
+    for m in meds:
         if m["start_date"] and m["start_date"] > d:
             continue
         slots = reminder_slots(m["frequency"]) or ["as_needed"]
         for slot in slots:
             days_left = (m["end_date"] - d).days if m["end_date"] else None
-            items.append({"medication_id": m["id"], "name": m["name"], "slot": slot, "time": s.reminder_times.get(slot),
-                          "timing": m["timing"], "frequency": m["frequency"], "status": logs.get((m["id"], slot)),
-                          "days_left": days_left})
+            log = rows.get((m["id"], slot))
+            n = (m["frequency"] or {}).get(slot) or 1 if isinstance(m["frequency"], dict) else 1
+            items.append({"medication_id": m["id"], "name": m["name"], "slot": slot,
+                          "section": "bedtime" if slot == "night" and m["timing"] == "bedtime" else slot,
+                          "time": dose_time(slot, m["timing"], s.reminder_times) if slot != "as_needed" else None,
+                          "timing": m["timing"], "frequency": m["frequency"], "status": log.status if log else None,
+                          "marked_at": _local_hm(log.at) if log else None,
+                          "note": dose_note(slot, m["timing"], forms.get(m["id"]), n),
+                          "product_id": m["product_id"], "days_left": days_left})
     items.sort(key=lambda x: x["time"] or "99")
     week_start = d - timedelta(days=6)
     week = list(await db.scalars(select(DoseLog).where(DoseLog.user_id == cu.id, DoseLog.day >= week_start,
                                                         DoseLog.day <= d)))
     taken = sum(1 for l in week if l.status == "taken")
     scheduled = [i for i in items if i["slot"] != "as_needed"]
-    return {"day": d, "items": items,
+    return {"day": d, "today": local_today(), "items": items,
             "progress": {"done": sum(1 for i in scheduled if i["status"] == "taken"), "total": len(scheduled)},
             "week": {"taken": taken, "logged": len(week)}}
+
+
+def _local_hm(at: datetime | None) -> str | None:
+    """A stored UTC time as the person's clock time ("08:04")."""
+    if at is None:
+        return None
+    from datetime import timezone
+
+    from app.clock import TZ
+    return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(TZ).strftime("%H:%M")
+
+
+async def _forms(db: AsyncSession, cu: CurrentUser, meds: list[dict]) -> dict[str, str | None]:
+    """Each medicine's form (TAB, CAP, ...): its catalogue product's, else the one read off its prescription line."""
+    from app.models import Product
+    ids = [m["product_id"] for m in meds if m.get("product_id")]
+    prods = {p.id: p.form for p in await db.scalars(select(Product).where(Product.id.in_(ids)))} if ids else {}
+    out: dict[str, str | None] = {}
+    rxs: dict[str, list] = {}
+    for m in meds:
+        out[m["id"]] = prods.get(m.get("product_id") or "")
+        item = m.get("rx_item") or ""
+        if out[m["id"]] or ":" not in item:
+            continue
+        rid, _, i = item.rpartition(":")
+        if rid not in rxs:
+            rx = await db.get(Prescription, rid)
+            try:
+                rxs[rid] = json.loads(cu.cipher.dec(rx.parsed_enc)).get("medications") or [] if rx and rx.user_id == cu.id else []
+            except Exception:  # noqa: BLE001 — a prescription that will not read gives no form
+                rxs[rid] = []
+        lines = rxs[rid]
+        if i.isdigit() and int(i) < len(lines) and isinstance(lines[int(i)], dict):
+            out[m["id"]] = lines[int(i)].get("form") or None
+    return out
 
 
 @router.post("/doses")

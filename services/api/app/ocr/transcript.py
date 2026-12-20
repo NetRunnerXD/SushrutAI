@@ -38,9 +38,12 @@ For each one, copy as written:
 - legibility: clear, partly (some letters guessed) or unclear (the name itself is uncertain)
 - other_readings: when legibility is partly or unclear, up to 2 other ways the name could be read, most likely
   first, spelled as letters you see (do not invent a medicine to fit); [] when the name is clear
+- box_2d: where this medicine's lines are on the page, as [ymin, xmin, ymax, xmax] scaled 0-1000, covering the
+  whole order (name, dose and schedule lines)
 tests: tests or investigations advised. diagnosis: the diagnosis or complaint if written.
 advice: non-medicine instructions. follow_up: when to come back, as written.
-doctor_name, clinic, date: as printed or written ("" if absent).
+doctor_name, clinic, date: as printed or written ("" if absent). doctor_box_2d: where the doctor's name and clinic are,
+as [ymin, xmin, ymax, xmax] scaled 0-1000 ([] if absent).
 is_prescription: false if this page is not a prescription at all."""
 _STR = {"type": "STRING"}
 RX_SCHEMA = {
@@ -50,18 +53,34 @@ RX_SCHEMA = {
         "medicines": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "as_written": _STR, "name": _STR, "form": _STR, "strength": _STR, "frequency": _STR, "timing": _STR,
             "duration": _STR, "legibility": {"type": "STRING", "enum": ["clear", "partly", "unclear"]},
-            "other_readings": {"type": "ARRAY", "items": _STR}},
+            "other_readings": {"type": "ARRAY", "items": _STR},
+            "box_2d": {"type": "ARRAY", "items": {"type": "INTEGER"}}},
             "required": ["as_written", "name", "legibility"],
             "propertyOrdering": ["as_written", "name", "form", "strength", "frequency", "timing", "duration", "legibility",
-                                 "other_readings"]}},
+                                 "other_readings", "box_2d"]}},
         "tests": {"type": "ARRAY", "items": _STR}, "diagnosis": {"type": "ARRAY", "items": _STR},
         "advice": {"type": "ARRAY", "items": _STR}, "follow_up": _STR,
         "doctor_name": _STR, "clinic": _STR, "date": _STR,
+        "doctor_box_2d": {"type": "ARRAY", "items": {"type": "INTEGER"}},
     },
     "required": ["is_prescription", "medicines"],
-    "propertyOrdering": ["is_prescription", "doctor_name", "clinic", "date", "diagnosis", "medicines", "tests",
+    "propertyOrdering": ["is_prescription", "doctor_name", "clinic", "date", "doctor_box_2d", "diagnosis", "medicines", "tests",
                          "advice", "follow_up"],
 }
+
+
+def page_box(v: object) -> list[float] | None:
+    """A model's [ymin, xmin, ymax, xmax] on a 0-1000 scale -> [x, y, w, h] as shares of the page (0..1), for the
+    screen to outline the line on the photo. None when it is missing or not a box."""
+    if not isinstance(v, (list, tuple)) or len(v) != 4:
+        return None
+    try:
+        y0, x0, y1, x1 = (min(1000.0, max(0.0, float(a))) for a in v)
+    except (TypeError, ValueError):
+        return None
+    if y1 - y0 < 5 or x1 - x0 < 5:
+        return None
+    return [round(x0 / 1000, 4), round(y0 / 1000, 4), round((x1 - x0) / 1000, 4), round((y1 - y0) / 1000, 4)]
 
 
 def from_structured(raw: dict) -> dict:
@@ -86,13 +105,15 @@ def from_structured(raw: dict) -> dict:
                      "form": str(m.get("form") or ""), "strength": str(m.get("strength") or "").strip(),
                      "legibility": m.get("legibility") or "clear",
                      "other_readings": [re.sub(r"\s+", " ", str(x)).strip(" .,:;-") for x in (m.get("other_readings") or [])
-                                        if str(x).strip()][:2]})
+                                        if str(x).strip()][:2],
+                     "box": page_box(m.get("box_2d"))})
     clean = lambda xs: [str(x).strip() for x in (xs or []) if str(x).strip() and str(x).strip().lower() not in ("none", "nil", "-")]  # noqa: E731
     return {"medicines": meds[:20], "tests": clean(raw.get("tests"))[:12], "diagnosis": clean(raw.get("diagnosis"))[:6],
             "advice": clean(raw.get("advice"))[:10], "follow_up": str(raw.get("follow_up") or "").strip(),
             "doctor": {"name": str(raw.get("doctor_name") or "").strip(), "qualification": "",
                        "clinic": str(raw.get("clinic") or "").strip()},
-            "date": str(raw.get("date") or "").strip(), "is_prescription": raw.get("is_prescription", True)}
+            "date": str(raw.get("date") or "").strip(), "is_prescription": raw.get("is_prescription", True),
+            "doctor_box": page_box(raw.get("doctor_box_2d"))}
 
 
 # Longest alternatives first so "Syrup" is not cut to "up" by "Syr".

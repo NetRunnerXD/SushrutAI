@@ -173,3 +173,51 @@ async def confirm_rx(rx_id: str, cu: CurrentUser = Depends(current_user), db: As
     start_trajectory(db, cu, [it.get("name") or "" for it in parsed.get("medications", [])])  # day 1 / 2 check-ins
     await db.commit()
     return _rx_out(rx, cu)
+
+
+UNDO_WINDOW_MIN = 15
+
+
+@router.post("/prescriptions/{rx_id}/undo")
+async def undo_confirm(rx_id: str, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Undo a save made a moment ago (the Medicine tab's "Undo" after "Reminders set"): the medicines it added, their
+    dose marks and the check-ins it queued go, and the prescription is a draft again. Only within
+    UNDO_WINDOW_MIN minutes of saving; after that the medicines are stopped one by one instead."""
+    from datetime import timedelta
+
+    from sqlalchemy import delete
+
+    from app.memory.trajectory import CHECK_DAYS
+    from app.models import DoseLog, FollowUp
+
+    rx = await db.get(Prescription, rx_id)
+    if rx is None or rx.user_id != cu.id:
+        raise HTTPException(404, "Not found")
+    if rx.status != "confirmed":
+        return _rx_out(rx, cu)
+    at = rx.confirmed_at
+    if at is None or (utcnow() - (at if at.tzinfo is None else at.replace(tzinfo=None))) > timedelta(minutes=UNDO_WINDOW_MIN):
+        raise HTTPException(409, "This was saved too long ago to undo. Stop each medicine on its page instead.")
+    meds = list(await db.scalars(select(Medication).where(Medication.user_id == cu.id,
+                                                          Medication.prescription_item_id.like(f"{rx.id}:%"))))
+    ids = [m.id for m in meds]
+    if ids:
+        await db.execute(delete(DoseLog).where(DoseLog.user_id == cu.id, DoseLog.medication_id.in_(ids)))
+    for m in meds:
+        await db.delete(m)
+    parsed = json.loads(cu.cipher.dec(rx.parsed_enc))
+    names = [n for n in dict.fromkeys((it.get("name") or "").strip() for it in parsed.get("medications", [])) if n][:4]
+    if names:
+        what = ", ".join(names)
+        texts = {f"Since starting {what}: is it better, the same or worse?"} | {
+            f"Day {d} of {what}: how are you feeling now — better, the same or worse?" for d in CHECK_DAYS}
+        days = {local_today() + timedelta(days=d) for d in CHECK_DAYS}
+        for f in await db.scalars(select(FollowUp).where(FollowUp.user_id == cu.id, FollowUp.due_day.in_(days))):
+            try:
+                if cu.cipher.dec(f.text_enc) in texts:
+                    await db.delete(f)
+            except Exception:  # noqa: BLE001 — a row that will not decrypt is not one of these
+                continue
+    rx.status, rx.confirmed_at = "draft", None
+    await db.commit()
+    return _rx_out(rx, cu)

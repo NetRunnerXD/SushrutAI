@@ -1,80 +1,73 @@
 "use client";
 
-import { Storylines } from "@/components/answer/Storylines";
-import { BadgeIndianRupee, CalendarClock, CalendarDays, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardList, Eye, EyeOff, FlaskConical, ImageUp, Loader2, Minus, Pencil, Plus } from "lucide-react";
-import Link from "next/link";
+import "../medicines.css";
+import { AlarmClock, ArrowLeft, Camera, Check, CheckCircle2, Circle, ImageUp, Pencil, Tag, UtensilsCrossed } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Card, PageTitle } from "@/components/ui/Card";
-import { DosePictogram, Steps } from "@/components/ui/Medical";
-import { Banner, DisclaimerChip } from "@/components/ui/Trust";
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Banner } from "@/components/ui/Trust";
 import { API, api, authFetch } from "@/lib/api";
-import { tx, useI18n } from "@/lib/i18n";
-import { AskAbout } from "@/components/AskAbout";
-import { Together } from "@/components/medicine/Together";
-import { PriceView, rupees, unitWord } from "@/components/PriceView";
-import { AskRecord } from "@/components/records/AskRecord";
-import type { Messages } from "@/lib/i18n";
+import { fill, useI18n } from "@/lib/i18n";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
+import { PillAvatar, SLOT_ICON } from "@/components/medtab/Parts";
+import { SmallOrb } from "@/components/medtab/SmallOrb";
+import { inr, takeHandOver, type Slot } from "@/lib/medtab";
 
-const STAGE: Record<string, string> = { queued: "…", loading: "Opening photo…", ocr: "Reading text…", reading: "Reading medicines…",
-  normalising: "Matching medicines…", checking: "Checking safety…" };
-
+/**
+ * Reading a prescription, as the medicine concept video: the photo on one side with each line it read outlined,
+ * and on the other side a card per medicine with its salt, the four parts of the day, food, and its price against
+ * the same salt at Jan Aushadhi; then the course total and "Add N medicines and set reminders". Lines the reader is
+ * unsure of carry a note, an edit and a "Checked" tick, and saving waits until each is ticked.
+ */
 function RxInner() {
   const { t } = useI18n();
   const params = useSearchParams();
-  const startedDoc = useRef<string | null>(null);
   const router = useRouter();
+  const startedDoc = useRef<string | null>(null);
   const [rx, setRx] = useState<any>(null);
   const [img, setImg] = useState<string | null>(null);
+  const [pdf, setPdf] = useState(false);
   const [stage, setStage] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [check, setCheck] = useState<{ u: UploadResult; issue: ImageIssue } | null>(null);  // blurry / not health: ask first
-  const [wrong, setWrong] = useState<{ u: UploadResult; found: "lab_report" | "scan" | "prescription" } | null>(null);  // a lab report or X-ray here
+  const [check, setCheck] = useState<{ u: UploadResult; issue: ImageIssue } | null>(null);
+  const [wrong, setWrong] = useState<{ u: UploadResult; found: "lab_report" | "scan" | "prescription" } | null>(null);
   const [ticks, setTicks] = useState<Record<number, boolean>>({});
-  const [showImg, setShowImg] = useState(false);
-  const [zoom, setZoom] = useState(1);
   const [saving, setSaving] = useState(false);
-  const [together, setTogether] = useState<any>(null);  // each line's salts, and what the labels say about them together
+  const [together, setTogether] = useState<any>(null);
+  const [readout, setReadout] = useState<any>(null);
+
   const lines = (rx?.medications ?? []).slice(0, 12).map((m: any) => ({
-    name: [m.name, m.strength].filter(Boolean).join(" "), product_id: m.product_id || null, printed: printedSalt(m) }));
+    name: [m.name, m.strength].filter(Boolean).join(" "), product_id: m.product_id || null }));
   const linesKey = JSON.stringify(lines);
   useEffect(() => {
     if (!lines.length) { setTogether(null); return; }
-    const timer = setTimeout(() => {   // waits for a name being typed in
-      api<any>("/medicines/check-together", { method: "POST", body: JSON.stringify({ medicines: lines }) })
-        .then(setTogether).catch(() => setTogether(null));
+    const timer = setTimeout(() => {
+      api<any>("/medicines/check-together", { method: "POST", body: JSON.stringify({ medicines: lines }) }).then(setTogether).catch(() => setTogether(null));
     }, 600);
     return () => clearTimeout(timer);
-  }, [linesKey]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const [readout, setReadout] = useState<any>(null);   // prices, course cost and questions (GET /me/readout)
-
+  }, [linesKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setReadout(null);
     if (!rx?.id) return;
     api<any>(`/me/readout?ref=${encodeURIComponent(`rx:${rx.id}`)}`, {}, true, true).then(setReadout).catch(() => setReadout(null));
   }, [rx?.id, rx?.status]);
 
-  /** The MRP printed on the person's own strip, for one medicine (null clears it). */
-  async function savePrice(index: number, mrp: number | null, pack: number | null) {
-    setReadout(await api<any>(`/me/readout/rx/${rx.id}/price`, { method: "PUT", body: JSON.stringify({ index, mrp_inr: mrp, pack_size: pack }) }));
-  }
-
   async function open(r: any) {
+    setStage(null);
     setRx(r);
     setTicks({});
     if (r.document_id) {
       const res = await authFetch(`${API}/documents/${r.document_id}/content`);
-      if (res.ok) setImg(URL.createObjectURL(await res.blob()));
+      if (res.ok) { const b = await res.blob(); setPdf(b.type === "application/pdf"); setImg(URL.createObjectURL(b)); }
     }
   }
 
   useEffect(() => {
     const id = params.get("id");
-    if (id) api(`/prescriptions/${id}`).then(open).catch((e) => setErr(e.message));
-    const doc = params.get("doc"); // a photo already uploaded elsewhere (e.g. attached in chat)
-    if (doc && !id && startedDoc.current !== doc) { startedDoc.current = doc; parseDoc(doc); }
+    if (id) { api(`/prescriptions/${id}`).then(open).catch((e) => setErr(e.message)); return; }
+    const doc = params.get("doc");
+    if (doc && startedDoc.current !== doc) { startedDoc.current = doc; parseDoc(doc); return; }
+    const f = takeHandOver();
+    if (f) pick(f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
@@ -90,23 +83,21 @@ function RxInner() {
         if (j.status === "done") { router.replace(`/medicines/rx?id=${j.result_id}`); break; }
         if (j.status === "error") throw new Error(j.error);
       }
-    } catch (e: any) { setErr(e.message); } finally { setStage(null); }
+    } catch (e: any) { setErr(e.message); setStage(null); }
   }
 
   async function pick(f: File) {
-    setErr(null);
-    setCheck(null);
-    setWrong(null);
+    setErr(null); setCheck(null); setWrong(null); setRx(null);
+    setPdf(f.type === "application/pdf");
+    setImg(URL.createObjectURL(f));
     setStage("queued");
     try {
-      // the server checks the photo first (blur, darkness, size, health-related?) before the big model reads it
       const doc = await uploadDoc(f, "prescription");
       if (doc.issue) { setCheck({ u: doc, issue: doc.issue }); setStage(null); return; }
       await proceed(doc);
     } catch (e: any) { setErr(e.message); setStage(null); }
   }
 
-  /** A lab report or an X-ray uploaded here: offer its own reader instead of reading it as a prescription. */
   async function proceed(u: UploadResult) {
     const found = mismatch("prescription", u);
     if (found) { setWrong({ u, found }); setStage(null); return; }
@@ -116,444 +107,227 @@ function RxInner() {
   function edit(i: number, k: string, v: string) {
     setRx((r: any) => ({ ...r, medications: r.medications.map((m: any, j: number) => (j === i ? { ...m, [k]: v } : m)) }));
   }
-
-  /** The person picked which catalogue medicine a line is (or none of the offered ones). The written name stays. */
   function pickMatch(i: number, c: any | null) {
     setRx((r: any) => ({ ...r, medications: r.medications.map((m: any, j: number) => (j !== i ? m
-      : c ? { ...m, product_id: c.id, composition: c.composition, match_band: "picked" }
-        : { ...m, product_id: null, match_band: "declined" })) }));
+      : c ? { ...m, product_id: c.id, composition: c.composition, match_band: "picked" } : { ...m, product_id: null, match_band: "declined" })) }));
   }
 
-  const needs = (rx?.medications ?? []).map((m: any, i: number) => (m.needs_review ? i : -1)).filter((i: number) => i >= 0);
-  const allTicked = needs.every((i: number) => ticks[i]);
+  const meds: any[] = rx?.medications ?? [];
+  const needs = meds.map((m, i) => (m.needs_review ? i : -1)).filter((i) => i >= 0);
+  const allTicked = needs.every((i) => ticks[i]);
+  const confirmed = rx?.status === "confirmed";
 
   async function confirm() {
     setSaving(true);
     try {
-      const meds = rx.medications.map((m: any, i: number) => (ticks[i] ? { ...m, needs_review: false, user_corrected: true } : m));
-      await api(`/prescriptions/${rx.id}`, { method: "PATCH", body: JSON.stringify({ medications: meds }) });
-      setRx(await api(`/prescriptions/${rx.id}/confirm`, { method: "POST" }));
-    } catch (e: any) { setErr(e.message); } finally { setSaving(false); }
+      const fixed = meds.map((m, i) => (ticks[i] ? { ...m, needs_review: false, user_corrected: true } : m));
+      await api(`/prescriptions/${rx.id}`, { method: "PATCH", body: JSON.stringify({ medications: fixed }) });
+      await api(`/prescriptions/${rx.id}/confirm`, { method: "POST" });
+      window.dispatchEvent(new Event("sushrut:data-changed"));
+      router.push(`/medicines?saved=${rx.id}`);
+    } catch (e: any) { setErr(e.message); setSaving(false); }
   }
 
-  const stepIdx = rx?.status === "confirmed" ? 3 : rx ? 2 : stage ? 1 : 0;
+  const reading = !!stage;
+  const status = reading ? t.mtab.reading : confirmed ? t.mtab.saved
+    : rx ? (meds.length === 1 ? t.mtab.foundOne : fill(t.mtab.found, { n: meds.length })) : null;
+  const cost = readout?.cost;
   return (
-    <div className="stage-page mx-auto max-w-5xl space-y-4 pb-24 desk:max-w-[1400px]">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <PageTitle>{t.rxTitle}</PageTitle>
-        {rx?.id && <AskAbout refId={`rx:${rx.id}`} label={`${t.rxTitle} ${new Date(rx.created_at ?? Date.now()).toLocaleDateString()}`} />}
+    <div className="mt-root mt-read">
+      <h1 className="sr-only">{t.rxTitle}</h1>
+      <div className="mt-read-top">
+        <button type="button" className="mt-back" onClick={() => router.push("/medicines")} aria-label={t.mtab.back}><ArrowLeft aria-hidden /></button>
+        {(reading || rx) && <SmallOrb state={reading ? "thinking" : "idle"} className="mt-read-orb" />}
+        {status && <p className="mt-read-status" role="status">{status}{rx && !reading && <CheckCircle2 aria-hidden className="mt-ok-ico" />}</p>}
       </div>
-      <Steps steps={[t.rxStepPhoto, t.rxStepReading, t.rxStepReview, t.rxStepDone]} current={stepIdx} />
 
-      {!rx && !stage && (
-        <Card className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] bg-brand p-5 text-center text-brand-ink shadow-[inset_0_1px_0_rgb(255_255_255/18%),var(--e2)] hover:bg-brand-strong">
-              <Camera aria-hidden className="h-10 w-10" /><span className="text-[1.125rem] font-semibold">{t.rxUpload}</span>
-              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
-            </label>
-            <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-border-input bg-surface p-5 text-center shadow-[var(--rim)] hover:bg-surface-2">
-              <ImageUp aria-hidden className="h-10 w-10 text-muted" /><span className="text-[1.125rem] font-semibold">{t.rxGallery}</span>
-              <span className="text-[0.875rem] text-muted">JPG · PNG · PDF</span>
-              <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
-            </label>
-          </div>
-          <p className="text-muted">{t.rxTips}</p>
-        </Card>
+      {!rx && !reading && !img && (
+        <section className="mt-card mt-empty mt-pickcard">
+          <p className="mt-empty-p">{t.rxTips}</p>
+          <label className="mt-btn mt-btn-fill mt-btn-big"><Camera aria-hidden />{t.mtab.takePhoto}
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} /></label>
+          <label className="mt-btn mt-btn-out mt-btn-big2"><ImageUp aria-hidden />{t.mtab.choosePhoto}
+            <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} /></label>
+        </section>
       )}
 
-      {check && !stage && (
-        <ImageCheckBanner issue={check.issue}
-          onSend={() => { const u = check.u; setCheck(null); proceed(u); }}
-          onRetake={(f) => { discardDoc(check.u.id); pick(f); }} />
-      )}
-      {wrong && !stage && (
-        <KindMismatchBanner found={wrong.found}
-          onSwitch={() => router.push(READER_HREF[wrong.found](wrong.u.id))}
-          onKeep={() => { const id = wrong.u.id; setWrong(null); parseDoc(id); }} />
-      )}
+      {(img || rx) && (
+        <div className="mt-read-grid">
+          <figure className="mt-photo">
+            {img && !pdf ? (
+              <span className="mt-photo-in">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img} alt={t.mtab.photo} />
+                {rx?.doctor_box && <i className="mt-ocr" style={boxStyle(rx.doctor_box, 0)} />}
+                {meds.map((m, i) => m.box ? <i key={i} className="mt-ocr" style={boxStyle(m.box, i + 1)} /> : null)}
+              </span>
+            ) : img && pdf ? <object data={img} type="application/pdf" className="mt-photo-pdf" aria-label={t.mtab.photo} /> : null}
+            <figcaption className="sr-only">{t.mtab.photo}</figcaption>
+          </figure>
 
-      {stage && (
-        <Card className="flex items-center gap-3" role="status">
-          <Loader2 aria-hidden className="h-6 w-6 animate-spin text-muted" />
-          <div><p className="font-semibold">{t.rxReading}</p><p className="text-muted">{tx(t, STAGE[stage] ?? stage)}</p></div>
-        </Card>
-      )}
-      {err && <Banner tone="danger">{err}</Banner>}
-
-      {rx && (
-        <>
-          {rx.alerts?.map((a: any, i: number) => <Banner key={i} tone={a.level === "high" ? "danger" : "warning"}>{a.text}</Banner>)}
-
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-            {img && (
-              <div className="lg:sticky lg:top-20">
-                <button onClick={() => setShowImg((s) => !s)} aria-expanded={showImg}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-[12px] bg-surface-2 px-4 font-semibold lg:hidden">
-                  {showImg ? <EyeOff aria-hidden className="h-5 w-5" /> : <Eye aria-hidden className="h-5 w-5" />}{showImg ? t.hidePrescription : t.showPrescription}
-                </button>
-                <figure className={`${showImg ? "block" : "hidden"} mt-2 overflow-hidden rounded-[16px] border-[1.5px] border-border bg-surface shadow-[var(--rim)] lg:mt-0 lg:block`}>
-                  <figcaption className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-                    <span className="font-semibold">{t.rxOriginal}</span>
-                    <span className="flex gap-1">
-                      <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} aria-label={t.zoomOut} disabled={zoom <= 1}
-                        className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40"><Minus aria-hidden className="h-5 w-5" /></button>
-                      <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} aria-label={t.zoomIn} disabled={zoom >= 3}
-                        className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40"><Plus aria-hidden className="h-5 w-5" /></button>
-                    </span>
-                  </figcaption>
-                  <div className="max-h-[70dvh] overflow-auto bg-surface-2 lg:max-h-[calc(100dvh-13rem)]">
-                    <img src={img} alt={t.rxOriginal} style={{ width: `${zoom * 100}%` }} className="max-w-none" />
-                  </div>
-                </figure>
-              </div>
+          <div className="mt-read-side">
+            {check && !reading && (
+              <ImageCheckBanner issue={check.issue} onSend={() => { const u = check.u; setCheck(null); setStage("queued"); proceed(u); }}
+                onRetake={(f) => { discardDoc(check.u.id); pick(f); }} />
             )}
-
-            <div className="min-w-0 space-y-3">
-              <RxSummary rx={rx} checked={needs.filter((i: number) => ticks[i]).length} toCheck={rx.status === "confirmed" ? 0 : needs.length} />
-              <ol className="space-y-2.5">
-                {rx.medications.map((m: any, i: number) => (
-                  <MedicineCard key={i} m={m} n={i + 1} locked={rx.status === "confirmed"} salt={together?.medicines?.[i]}
-                    review={m.needs_review && rx.status !== "confirmed"} ticked={!!ticks[i]}
-                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)}
-                    onPick={(c) => pickMatch(i, c)}
-                    price={readout?.medicines?.[i]?.price} onPrice={rx.status === "confirmed" ? (mrp, pack) => savePrice(i, mrp, pack) : undefined} />
+            {wrong && !reading && (
+              <KindMismatchBanner found={wrong.found} onSwitch={() => router.push(READER_HREF[wrong.found](wrong.u.id))}
+                onKeep={() => { const id = wrong.u.id; setWrong(null); parseDoc(id); }} />
+            )}
+            {err && <Banner tone="danger">{err}</Banner>}
+            {rx?.alerts?.map((a: any, i: number) => <Banner key={i} tone={a.level === "high" ? "danger" : "warning"}>{a.text}</Banner>)}
+            {reading && <div className="mt-read-wait" aria-hidden><span className="skeleton" /><span className="skeleton" /></div>}
+            {rx && (
+              <ol className="mt-readcards">
+                {meds.map((m, i) => (
+                  <ReadCard key={i} m={m} i={i} salt={together?.medicines?.[i]} price={readout?.medicines?.[i]?.price}
+                    review={!!m.needs_review && !confirmed} ticked={!!ticks[i]} locked={confirmed}
+                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)} onPick={(c) => pickMatch(i, c)}
+                    onPrice={async (mrp, pack) => setReadout(await api<any>(`/me/readout/rx/${rx.id}/price`, { method: "PUT", body: JSON.stringify({ index: i, mrp_inr: mrp, pack_size: pack }) }))} />
                 ))}
               </ol>
-              <RxNotes rx={rx} />
-              {together && together.medicines?.some((x: any) => x.composition?.length) && <Together r={together} />}
-              {readout && <RxCost cost={readout.cost} />}
-            </div>
+            )}
+            {rx && cost?.course_total_inr != null && (
+              <section className="mt-card mt-total">
+                <p className="mt-total-h">{fill(t.mtab.course, { p: inr(cost.course_total_inr, true) })}</p>
+                {cost.generic_total_inr != null && cost.generic_total_inr < cost.course_total_inr &&
+                  <p className="mt-total-ja">{fill(t.mtab.courseJa, { p: inr(cost.generic_total_inr, true) })}</p>}
+              </section>
+            )}
+            {rx && !confirmed && meds.length > 0 && (
+              <div className="mt-addbar">
+                <button type="button" className="mt-btn mt-btn-fill mt-add" onClick={confirm} disabled={!allTicked || saving}>
+                  <AlarmClock aria-hidden />{meds.length === 1 ? t.mtab.addOne : fill(t.mtab.addN, { n: meds.length })}
+                </button>
+              </div>
+            )}
           </div>
-          {rx.status === "confirmed" && readout && (
-            <AskRecord refId={`rx:${rx.id}`} label={t.rxTitle} title={t.roAskRx} questions={rxQuestions(readout, t)} />
-          )}
-          {rx.status === "confirmed" && <RxStories names={rx.medications.map((m: any) => [m.name, m.strength].filter(Boolean).join(" "))}
-            printed={rx.medications.map(printedSalt)} />}
-          <DisclaimerChip />
-
-          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-surface p-3 shadow-[var(--e2)] md:bottom-0 md:start-[var(--sbw)]">
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
-              {rx.status === "confirmed" ? (
-                <>
-                  <p className="flex flex-1 items-center gap-2 font-semibold text-ok"><CheckCircle2 aria-hidden className="h-6 w-6" />{t.rxConfirmed}</p>
-                  <Link href="/me/settings?s=reminders" className="btn btn-outline">{t.remindersCalendar}</Link>
-                </>
-              ) : (
-                <>
-                  {!allTicked && <p className="flex-1 text-[0.9375rem] text-warn">{t.rxNeedsTicks}</p>}
-                  <Button size="lg" className="ms-auto" loading={saving} disabled={!allTicked} onClick={confirm}>{t.rxConfirm}</Button>
-                </>
-              )}
-            </div>
-          </div>
-        </>
+        </div>
       )}
     </div>
   );
 }
 
-export default function Rx() {
-  return <Suspense><RxInner /></Suspense>;
+/** Where a line sits on the photo ([x, y, w, h] shares of the page), with a little room around it. */
+function boxStyle(b: number[], n: number): CSSProperties {
+  const [x, y, w, h] = b;
+  return { left: `${Math.max(0, x - 0.012) * 100}%`, top: `${Math.max(0, y - 0.008) * 100}%`,
+    width: `${Math.min(1, w + 0.024) * 100}%`, height: `${(h + 0.016) * 100}%`, animationDelay: `${n * 0.45}s` };
 }
 
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+const FOOD: Record<string, "beforeFood" | "afterFood" | "emptyStomach" | "atBedtime"> = {
+  before_food: "beforeFood", after_food: "afterFood", empty_stomach: "emptyStomach", bedtime: "atBedtime" };
+const SLOTS: Slot[] = ["morning", "afternoon", "night", "bedtime"];
 
-/** How much per dose, from the prescription line: "5 ml", "1 sachet", "2 tablets". Not a stored field. */
-function doseAmount(raw?: string): string | null {
-  const m = raw?.match(/(?<![(\d.])(\d+(?:\.\d+)?|½|1\/2)\s*(ml|sachets?|tabs?|tablets?|caps?|capsules?|drops?|puffs?|tsp|spoons?)\b(?!\s*\))/i);
-  return m ? `${m[1]} ${m[2].toLowerCase()}` : null;
+function counts(freq: any, timing: string | null): Record<Slot, number> {
+  const o: Record<Slot, number> = { morning: 0, afternoon: 0, night: 0, bedtime: 0 };
+  if (!freq || typeof freq !== "object") return o;
+  for (const s of ["morning", "afternoon", "night"] as const) o[s] = Number(freq[s] || 0);
+  if (!o.morning && !o.afternoon && !o.night && freq.per_day) o.morning = 1;
+  if (timing === "bedtime" && o.night) { o.bedtime = o.night; o.night = 0; }
+  return o;
 }
 
-/** The salt as text for /medicines/storyline (`printed: list[str]`). `composition` is a list of {generic, strength,
- *  unit} and, for a medicine not found in the database, only the brand guessed as a salt ("tab allegra"), so the
- *  salt written on the prescription line ("Allegra: Fexofenadine(30 MG) 5 ml - …") comes first. */
-function printedSalt(m: any): string {
-  const line = typeof m.raw === "string" && m.raw.includes(":") ? m.raw.slice(m.raw.indexOf(":") + 1) : "";
-  const salt = line.split(/\s+-\s+|\s\d+(?:\.\d+)?\s*(?:ml|sachets?|tabs?|tablets?|caps?|capsules?|drops?|puffs?)\b/i)[0]?.trim();
-  if (salt && /[a-z]{4}/i.test(salt)) return salt;
-  if (typeof m.composition === "string") return m.composition;
-  if (m.product_id && Array.isArray(m.composition))
-    return m.composition.map((c: any) => [c.generic, c.strength != null ? `${c.strength} ${c.unit ?? ""}`.trim() : ""].filter(Boolean).join(" ")).join(" + ");
-  return "";
+function saltText(m: any, salt: any): string | null {
+  if (salt?.salts) return salt.salts;
+  const c = Array.isArray(m.composition) ? m.composition : [];
+  const s = c.filter((x: any) => x?.generic).map((x: any) =>
+    `${String(x.generic).replace(/^./, (ch: string) => ch.toUpperCase())}${x.strength != null ? ` ${x.strength} ${x.unit ?? ""}`.trimEnd() : ""}`).join(" + ");
+  return s || null;
 }
 
-const same = (a?: string | null, b?: string | null) => !!a && !!b && a.replace(/\s/g, "").toLowerCase() === b.replace(/\s/g, "").toLowerCase();
-
-/** The header of the review: how many medicines, what for, who wrote it, and how many are checked. */
-function RxSummary({ rx, checked, toCheck }: { rx: any; checked: number; toCheck: number }) {
-  const { t } = useI18n();
-  const n = rx.medications.length;
-  const doc = [rx.doctor?.name, rx.doctor?.qualification, rx.doctor?.clinic].filter(Boolean).join(", ");
-  return (
-    <section className="rounded-[16px] border-[1.5px] border-border bg-surface p-3 shadow-[var(--rim)] sm:p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="display text-[1.3125rem] font-bold">{n === 1 ? t.rxMedCountOne : fill(t.rxMedCount, { n })}</h2>
-        {(doc || rx.date) && <p className="text-[0.875rem] text-muted">{[doc, rx.date].filter(Boolean).join(" · ")}</p>}
-      </div>
-      {rx.diagnosis?.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[0.875rem] text-muted">{t.rxFor}</span>
-          {rx.diagnosis.map((d: string) => <span key={d} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.875rem] font-semibold">{d}</span>)}
-        </div>
-      )}
-      {toCheck > 0 && (
-        <div className="mt-3">
-          <div className="flex items-center justify-between gap-2 text-[0.875rem]">
-            <span className="text-muted">{t.rxCompare}</span>
-            <span className={`shrink-0 font-semibold tabular-nums ${checked === toCheck ? "text-ok" : "text-warn"}`}>{fill(t.rxCheckedOf, { n: checked, m: toCheck })}</span>
-          </div>
-          <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2">
-            <div className={`h-full rounded-full transition-[width] duration-300 ${checked === toCheck ? "bg-ok" : "bg-warn"}`}
-                 style={{ width: `${(100 * checked) / toCheck}%` }} />
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-/** One medicine as it reads: form, name and strength, how much and when, for how long. Editing is opt-in; one
- *  the reader is unsure of carries a margin rule until the person ticks it against the photo. */
-function MedicineCard({ m, n, review, ticked, locked, onTick, onEdit, onPick, salt, price, onPrice }: {
-  m: any; n: number; review: boolean; ticked: boolean; locked: boolean; salt?: any;
+function ReadCard({ m, i, salt, price, review, ticked, locked, onTick, onEdit, onPick, onPrice }: {
+  m: any; i: number; salt?: any; price?: any; review: boolean; ticked: boolean; locked: boolean;
   onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void; onPick: (c: any | null) => void;
-  price?: any; onPrice?: (mrp: number | null, pack: number | null) => Promise<void>;
+  onPrice: (mrp: number, pack: number) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
-  const amount = doseAmount(m.raw);
-  const form = m.form ? t.rxForm[m.form] ?? m.form : null;
-  const match = m.product_id ? (m.candidates?.find((c: any) => c.id === m.product_id) ?? m.candidates?.[0]) : null;
+  const c = counts(m.frequency, m.timing);
+  const f = m.frequency && typeof m.frequency === "object" && m.frequency.per_day != null
+    ? ["morning", "afternoon", "night"].map((s) => `${Number(m.frequency[s] || 0)}`).join("-") : (m.frequency_raw && m.frequency?.raw) || null;
+  const code = [f, m.duration_days ? fill(t.mtab.days, { n: m.duration_days }) : null].filter(Boolean).join("  ·  ");
+  const st = saltText(m, salt);
+  const food = FOOD[m.timing as string];
   const choices: any[] = !locked && !m.product_id && m.match_band === "confirm" ? (m.candidates ?? []) : [];
-  const days = m.duration_days ? (m.duration_days === 1 ? t.rxOneDay : fill(t.rxDays, { n: m.duration_days })) : null;
-  const pending = review && !ticked;
+  const unit = price?.unit_price_inr, ja = price?.cheaper_generic?.per_unit_inr;
   return (
-    <li className={`relative overflow-hidden rounded-[16px] border-[1.5px] bg-surface p-3 shadow-[var(--rim)] sm:p-4
-      ${pending ? "border-warn/60" : ticked && review ? "border-ok/60" : "border-border"}`}>
-      {review && <span aria-hidden className={`absolute inset-y-0 start-0 w-1.5 ${ticked ? "bg-ok" : "bg-warn"}`} />}
-      <div className="flex items-start gap-3">
-        <span aria-hidden className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-[0.8125rem] font-bold tabular-nums">{n}</span>
+    <li className={`mt-card mt-readcard ${review ? (ticked ? "is-ticked" : "is-unsure") : ""}`} style={{ animationDelay: `${0.15 + i * 0.25}s` }}>
+      <div className="mt-readcard-head">
+        <PillAvatar i={i} size="lg" />
         <div className="min-w-0 flex-1">
-          {form && <p className="text-[0.8125rem] font-semibold text-muted">{form}</p>}
           {editing ? (
-            <div className="mt-1 grid gap-2 sm:grid-cols-[2fr_1fr]">
-              <label className="text-[0.875rem] text-muted">{t.rxName}
-                <input autoFocus className="input mt-1 font-semibold text-text" value={m.name} onChange={(e) => onEdit("name", e.target.value)} /></label>
-              <label className="text-[0.875rem] text-muted">{t.rxStrength}
-                <input className="input mt-1 text-text" value={m.strength ?? ""} onChange={(e) => onEdit("strength", e.target.value)} /></label>
+            <div className="mt-edit">
+              <label>{t.mtab.name}<input className="input" autoFocus value={m.name} onChange={(e) => onEdit("name", e.target.value)} /></label>
+              <label>{t.mtab.strength}<input className="input" value={m.strength ?? ""} onChange={(e) => onEdit("strength", e.target.value)} /></label>
             </div>
           ) : (
-            <h3 className="text-[1.125rem] font-bold leading-snug">
-              {m.name}{m.strength && !same(m.strength, amount) && <span className="ms-2 font-mono text-[0.9375rem] font-semibold text-muted">{m.strength}</span>}
-            </h3>
+            <h2 className="mt-readcard-name">{[m.name, m.strength].filter(Boolean).join(" ")}</h2>
           )}
-          {match && (
-            <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxMatched} <span className="font-semibold text-text">{match.name}</span>
-              {match.is_janaushadhi && <span className="ms-1.5 rounded bg-accent px-1.5 text-[0.8125rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
-              {match.salts && <span className="block text-text">{match.salts}</span>}</p>
-          )}
-          {!match && salt?.salts && (
-            <p className="mt-0.5 text-[0.875rem] text-muted">{t.medsContains} <span className="font-semibold text-text">{salt.salts}</span>
-              {!salt.verified && <span className="ms-1.5 rounded bg-warn-soft px-1.5 text-[0.8125rem] font-semibold text-warn">{t.medsUnverified}</span>}</p>
-          )}
-          {!match && !salt?.salts && m.match_band === "unknown" && !locked && <p className="mt-0.5 text-[0.875rem] text-muted">{t.rxNotInList}</p>}
-          {(m.product_id || salt?.product_id) && (
-            <Link href={`/medicines/${m.product_id || salt.product_id}`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold text-info underline">
-              {t.medsDetails}</Link>
-          )}
+          {st && <p className="mt-muted">{fill(t.mtab.contains, { salt: st })}</p>}
         </div>
-        {!locked && (
-          <button onClick={() => setEditing((e) => !e)} aria-pressed={editing}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[12px] px-3 text-[0.9375rem] font-semibold text-muted hover:bg-surface-2 hover:text-text">
-            {editing ? <Check aria-hidden className="h-4 w-4" /> : <Pencil aria-hidden className="h-4 w-4" />}{editing ? t.rxEditDone : t.rxEdit}
-          </button>
-        )}
+        {code && <span className="mt-code">{code}</span>}
       </div>
-
+      <ul className="mt-tiles">
+        {SLOTS.map((s, k) => {
+          const n = c[s];
+          const Icon = SLOT_ICON[s];
+          return (
+            <li key={s} className={`mt-tile ${n ? "is-on" : ""}`} style={{ animationDelay: `${0.5 + i * 0.25 + k * 0.18}s` }}>
+              <span className="mt-tile-h"><Icon aria-hidden />{t.mtab[s]}</span>
+              <span className="mt-tile-n">{n ? n : "–"}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {(food || unit != null) && (
+        <p className="mt-readcard-foot">
+          {food && <span className="mt-food"><UtensilsCrossed aria-hidden />{t.mtab[food]}</span>}
+          {unit != null && <span className="mt-priceline"><Tag aria-hidden /><b>{fill(t.mtab.each, { p: inr(unit) })}</b>
+            {ja != null && ja < unit && <span className="mt-ja">{fill(t.mtab.jaEach, { p: inr(ja) })}</span>}</span>}
+        </p>
+      )}
+      {price && unit == null && <TypePrice onPrice={onPrice} />}
       {choices.length > 0 && (
-        <fieldset className="mt-3 rounded-[12px] border border-warn/40 bg-surface-2 p-3 sm:ms-10">
-          <legend className="px-1 font-semibold">{t.rxWhich}</legend>
-          <p className="text-[0.875rem] text-muted">{t.rxWhichHelp}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {choices.map((c: any) => (
-              <button key={c.id} onClick={() => onPick(c)}
-                className="inline-flex min-h-11 flex-wrap items-center gap-1.5 rounded-full border-[1.5px] border-border-input bg-surface px-3.5 text-start font-semibold hover:bg-surface-2">
-                {c.name}
-                {c.salts && <span className="text-[0.8125rem] font-normal text-muted">{c.salts}</span>}
-                {c.is_janaushadhi && <span className="rounded bg-accent px-1.5 text-[0.75rem] font-semibold text-accent-ink">{t.janAushadhi}</span>}
-              </button>
-            ))}
-            <button onClick={() => onPick(null)}
-              className="inline-flex min-h-11 items-center rounded-full px-3.5 font-semibold text-muted hover:bg-surface hover:text-text">{t.rxNoneOfThese}</button>
+        <fieldset className="mt-which">
+          <legend>{t.mtab.which}</legend>
+          <div>
+            {choices.map((ch: any) => <button type="button" key={ch.id} className="mt-btn mt-btn-out mt-btn-sm" onClick={() => onPick(ch)}>{ch.name}</button>)}
+            <button type="button" className="mt-btn mt-btn-ghost mt-btn-sm" onClick={() => onPick(null)}>{t.mtab.noneOfThese}</button>
           </div>
         </fieldset>
       )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:ps-10">
-        <DosePictogram frequency={m.frequency} timing={m.timing} compact />
-        {(amount || days) && (
-          <div className="flex flex-wrap gap-1.5">
-            {amount && <span className="rounded-full border border-border px-3 py-1 font-mono text-[0.9375rem] font-semibold">{amount}</span>}
-            {days && <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[0.9375rem] font-semibold">
-              <CalendarDays aria-hidden className="h-4 w-4 text-muted" />{days}</span>}
-          </div>
-        )}
-      </div>
-
-      {price && <MedPrice p={price} onPrice={onPrice} />}
-
       {review && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 sm:ms-10">
-          {!ticked && <p className="text-[0.875rem] font-semibold text-warn">{t.rxReview}</p>}
-          <button onClick={() => onTick(!ticked)} aria-pressed={ticked}
-            className={`ms-auto inline-flex min-h-11 items-center gap-2 rounded-[12px] border-[1.5px] px-4 font-semibold transition-colors
-              ${ticked ? "border-ok bg-ok-soft text-ok" : "border-border-input bg-surface hover:bg-surface-2"}`}>
-            {ticked ? <CheckCircle2 aria-hidden className="h-5 w-5" /> : <Circle aria-hidden className="h-5 w-5 text-muted" />}{t.rxChecked}
-          </button>
+        <div className="mt-unsure">
+          {!ticked && <p>{t.mtab.checkLine}</p>}
+          <button type="button" className="mt-btn mt-btn-ghost mt-btn-sm" onClick={() => setEditing((e) => !e)} aria-pressed={editing}>
+            {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}{editing ? t.mtab.done : t.mtab.edit}</button>
+          <button type="button" className={`mt-btn mt-btn-sm ${ticked ? "mt-btn-ok" : "mt-btn-out"}`} onClick={() => onTick(!ticked)} aria-pressed={ticked}>
+            {ticked ? <CheckCircle2 aria-hidden /> : <Circle aria-hidden />}{t.mtab.checked}</button>
         </div>
       )}
     </li>
   );
 }
 
-/** What else the doctor wrote: advice, tests to get done, the next visit. */
-function RxNotes({ rx }: { rx: any }) {
+/** For a medicine no official list prices: the MRP printed on the person's own strip, and how many it holds. */
+function TypePrice({ onPrice }: { onPrice: (mrp: number, pack: number) => Promise<void> }) {
   const { t } = useI18n();
-  const advice: string[] = rx.advice ?? [], tests: string[] = rx.tests ?? [];
-  if (!advice.length && !tests.length && !rx.follow_up) return null;
-  return (
-    <section className="space-y-3 rounded-[16px] border-[1.5px] border-border bg-surface p-3 shadow-[var(--rim)] sm:p-4">
-      {advice.length > 0 && (
-        <div>
-          <h2 className="flex items-center gap-2 font-bold"><ClipboardList aria-hidden className="h-5 w-5 text-muted" />{t.rxAdvice}</h2>
-          <ul className="mt-1.5 list-disc space-y-1 ps-9 marker:text-muted">{advice.map((a) => <li key={a}>{a}</li>)}</ul>
-        </div>
-      )}
-      {tests.length > 0 && (
-        <div>
-          <h2 className="flex items-center gap-2 font-bold"><FlaskConical aria-hidden className="h-5 w-5 text-muted" />{t.rxTests}</h2>
-          <div className="mt-1.5 flex flex-wrap gap-1.5 ps-7">{tests.map((x) => <span key={x} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.9375rem]">{x}</span>)}</div>
-        </div>
-      )}
-      {rx.follow_up && (
-        <p className="flex items-center gap-2"><CalendarClock aria-hidden className="h-5 w-5 text-muted" /><b>{t.rxFollowUp}:</b> {rx.follow_up}</p>
-      )}
-    </section>
-  );
-}
-
-/** After saving: each medicine's salt, a cheaper same-salt option and how it went before, as short stories. */
-function RxStories({ names, printed }: { names: string[]; printed: string[] }) {
-  const { lang } = useI18n();
-  const [items, setItems] = useState<any[] | null>(null);
-  const key = names.join("|");
-  useEffect(() => {
-    if (!names.length) return;
-    api<any[]>("/medicines/storyline", { method: "POST", body: JSON.stringify({ names: names.slice(0, 8), printed, lang }) })
-      .then(setItems).catch(() => setItems([]));
-  }, [key, lang]);  // eslint-disable-line react-hooks/exhaustive-deps
-  if (items === null) return <div className="skeleton h-24" />;
-  return <Storylines items={items} />;
-}
-
-/** Questions to tap about this prescription, in the person's language (the server's list is English). */
-function rxQuestions(r: any, t: Messages): string[] {
-  const meds: any[] = r.medicines ?? [];
-  const out = meds.slice(0, 2).map((m) => fill(t.qFor, { name: m.name }));
-  if (meds.length) out.push(t.qTogether, t.qMissed);
-  if (meds.some((m) => m.price?.cheaper_generic)) out.push(t.qGenericSame);
-  if (meds.some((m) => m.price?.course_inr != null)) out.push(t.qCost);
-  return [...new Set(out)].slice(0, 6);
-}
-
-/** One prescribed medicine's price: what is known, where it comes from, what this course costs, a cheaper Jan
- *  Aushadhi option, and, when no official list covers it, a place to type the MRP printed on the strip. */
-function MedPrice({ p, onPrice }: { p: any; onPrice?: (mrp: number | null, pack: number | null) => Promise<void> }) {
-  const { t } = useI18n();
-  const [details, setDetails] = useState(false);
-  const [typing, setTyping] = useState(false);
-  const [mrp, setMrp] = useState(p.typed?.mrp_inr ? String(p.typed.mrp_inr) : "");
-  const [pack, setPack] = useState(p.typed?.pack_size ? String(p.typed.pack_size) : "");
+  const [open, setOpen] = useState(false);
+  const [mrp, setMrp] = useState("");
+  const [pack, setPack] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const u = unitWord(t, p.unit_word ?? p.view?.unit_word);
-  const label = { typed: t.priceTyped, own: t.priceOwn, cap: t.priceCap, generic: t.priceGeneric }[p.basis as string] ?? null;
-  const g = p.cheaper_generic;
-  async function save(clear = false) {
-    if (!onPrice) return;
-    const a = parseFloat(mrp.replace(",", ".")), b = parseFloat(pack.replace(",", "."));
-    if (!clear && !(a > 0 && b > 0)) return;
-    setBusy(true); setNote(null);
-    try { await onPrice(clear ? null : a, clear ? null : b); setTyping(false); setNote(clear ? null : t.priceTypedSaved); if (clear) { setMrp(""); setPack(""); } }
-    catch (e: any) { setNote(e.message); } finally { setBusy(false); }
-  }
+  const a = parseFloat(mrp.replace(",", ".")), b = parseFloat(pack.replace(",", "."));
+  if (!open) return <button type="button" className="mt-btn mt-btn-ghost mt-btn-sm mt-typeprice" onClick={() => setOpen(true)}><Tag aria-hidden />{t.mtab.addPrice}</button>;
   return (
-    <div className="mt-3 space-y-1.5 border-t border-border pt-3 sm:ms-10">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-muted"><BadgeIndianRupee aria-hidden className="h-4 w-4" />{label ?? t.priceTitle}</p>
-        {p.unit_price_inr != null
-          ? <p className="font-mono text-[1.0625rem] font-bold">{fill(t.pricePer, { p: rupees(p.unit_price_inr), u })}</p>
-          : <p className="font-semibold text-warn">{t.priceNone}</p>}
-      </div>
-      {p.basis === "cap" && p.view?.cap && <p className="text-[0.8125rem] text-muted">{t.priceCapNote.replace("{so}", p.view.cap.so_number).replace("{d}", p.view.cap.effective_from)}</p>}
-      {p.course_inr != null && (
-        <p className="text-[0.9375rem]"><b>{fill(t.priceCourse, { c: rupees(p.course_inr) })}</b>
-          <span className="text-muted"> · {fill(t.priceCourseHow, { n: p.per_day, d: p.days })}</span></p>
-      )}
-      {g && (
-        <p className="rounded-[12px] bg-ok-soft px-3 py-2 text-[0.9375rem]">
-          {fill(t.priceCheaper, { name: g.name, p: rupees(g.per_unit_inr), u })}{g.course_inr != null ? ` · ${fill(t.priceCheaperCourse, { c: rupees(g.course_inr) })}` : ""}
-          <span className="block text-[0.8125rem] text-muted">{g.same_release ? "" : `${t.priceGenericOther}. `}{t.priceAskSwitch}</span></p>
-      )}
-      {p.unit_price_inr == null && <p className="text-[0.875rem] text-muted">{t.priceNoneHelp}</p>}
-      <div className="flex flex-wrap gap-1.5">
-        {p.view && (p.view.own || p.view.cap || p.view.generic) && (
-          <button type="button" aria-expanded={details} onClick={() => setDetails((d) => !d)}
-            className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-[0.875rem] font-semibold text-info">
-            <ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${details ? "rotate-180" : ""}`} />{t.priceSourceLink}</button>
-        )}
-        {onPrice && !typing && (
-          <button type="button" onClick={() => setTyping(true)} className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-[0.875rem] font-semibold text-info">
-            <Pencil aria-hidden className="h-4 w-4" />{t.priceType}</button>
-        )}
-        {onPrice && p.typed && !typing && (
-          <button type="button" disabled={busy} onClick={() => save(true)} className="inline-flex min-h-10 items-center rounded-full px-2 text-[0.875rem] font-semibold text-muted">{t.priceClear}</button>
-        )}
-      </div>
-      {details && p.view && <div className="rounded-[12px] bg-surface-2 p-3"><PriceView view={p.view} bare /></div>}
-      {typing && onPrice && (
-        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-wrap items-end gap-2 rounded-[12px] bg-surface-2 p-3">
-          <label className="text-[0.875rem] text-muted">{t.priceMrp}
-            <input inputMode="decimal" className="input mt-1 w-28 text-text" value={mrp} onChange={(e) => setMrp(e.target.value)} /></label>
-          <label className="text-[0.875rem] text-muted">{t.pricePack}
-            <input inputMode="decimal" className="input mt-1 w-28 text-text" value={pack} onChange={(e) => setPack(e.target.value)} /></label>
-          <Button size="md" loading={busy}>{t.priceSave}</Button>
-          <button type="button" onClick={() => setTyping(false)} className="inline-flex min-h-11 items-center px-2 font-semibold text-muted">{t.cancel}</button>
-        </form>
-      )}
-      {note && <p role="status" className="text-[0.875rem] text-ok">{note}</p>}
-    </div>
+    <form className="mt-typeprice-form" onSubmit={async (e) => { e.preventDefault(); if (!(a > 0 && b > 0)) return; setBusy(true); try { await onPrice(a, b); } finally { setBusy(false); } }}>
+      <label>{t.mtab.mrp}<input className="input" inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} /></label>
+      <label>{t.mtab.pack}<input className="input" inputMode="numeric" value={pack} onChange={(e) => setPack(e.target.value)} /></label>
+      <button className="mt-btn mt-btn-out mt-btn-sm" disabled={busy || !(a > 0 && b > 0)}>{t.mtab.savePrice}</button>
+    </form>
   );
 }
 
-/** What the whole course costs, from the prices shown on each medicine, and with Jan Aushadhi generics. */
-function RxCost({ cost }: { cost: any }) {
-  const { t } = useI18n();
-  if (!cost || !cost.medicines) return null;
-  return (
-    <section className="space-y-1.5 rounded-[16px] border-[1.5px] border-border bg-surface p-3 shadow-[var(--rim)] sm:p-4">
-      <h2 className="flex items-center gap-2 font-bold"><BadgeIndianRupee aria-hidden className="h-5 w-5 text-muted" />{t.costTitle}</h2>
-      {cost.course_total_inr != null ? (
-        <>
-          <p><span className="font-mono text-[1.5rem] font-bold">{fill(t.costTotal, { c: rupees(cost.course_total_inr) })}</span>
-            <span className="ms-2 text-muted">{fill(t.costCounted, { n: cost.medicines_counted, m: cost.medicines })}</span></p>
-          {cost.generic_total_inr != null && cost.generic_total_inr < cost.course_total_inr && (
-            <p className="font-semibold text-ok">{fill(t.costGeneric, { c: rupees(cost.generic_total_inr) })}</p>)}
-          <p className="text-[0.8125rem] text-muted">{t.costNote}</p>
-        </>
-      ) : <p className="text-muted">{t.costNone}</p>}
-      <p className="text-[0.8125rem]"><Link href="/medicines/prices" className="font-semibold text-info underline">{t.plOpenList}</Link></p>
-    </section>
-  );
+export default function Rx() {
+  return <Suspense><RxInner /></Suspense>;
 }
