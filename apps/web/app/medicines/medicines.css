@@ -116,6 +116,15 @@ button.mt-card:active { transform: scale(.985); }
   background: var(--ok-soft); color: var(--ok); font-weight: 700; font-size: max(calc(18 * var(--u)), 0.9375rem);
   animation: mt-pop .35s cubic-bezier(.2,.7,.2,1) both; }
 .mt-taken svg { width: max(calc(26 * var(--u)), 20px); height: max(calc(26 * var(--u)), 20px); }
+.mt-dose-acts { flex: none; display: inline-flex; align-items: center; gap: calc(6 * var(--u)); }
+.mt-skip { min-height: 44px; padding: 0 calc(12 * var(--u)); border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--muted); font-weight: 600; font-size: max(calc(17 * var(--u)), 0.875rem); }
+.mt-skip:hover { background: var(--surface-2); color: var(--text); }
+.mt-skip:focus-visible, .mt-skipped:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mt-skipped { flex: none; min-width: max(calc(150 * var(--u)), 96px); min-height: max(calc(50 * var(--u)), 44px); border: 0; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: max(calc(18 * var(--u)), 0.9375rem); cursor: pointer; }
+.mt-dose.is-skipped { background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
+.mt-dose.is-skipped .mt-dose-name { opacity: .6; }
 .mt-nodoses { margin-top: calc(40 * var(--u)); }
 
 /* ---------------------------------------------------------------- my medicines */
@@ -147,6 +156,25 @@ button.mt-card:active { transform: scale(.985); }
 .mt-save-sub { color: var(--ok); font-size: max(calc(18 * var(--u)), 0.875rem); }
 .mt-save .mt-chev { color: var(--ok); margin: 0; }
 .mt-another { width: 100%; margin-top: calc(24 * var(--u)); min-height: max(calc(66 * var(--u)), 48px); }
+
+/* ---------------------------------------------------------------- beyond the video: refills, add by hand, prescriptions */
+.mt-refills:empty, .mt-refills:has(> :empty:only-child) { display: none; }
+.mt-refills { margin-top: calc(12 * var(--u)); }
+.mt-extras { display: grid; gap: calc(24 * var(--u)); margin-top: calc(24 * var(--u)); }
+.mt-extras > .space-y-3 > .btn { width: 100%; }
+.mt-rx-h { margin: calc(12 * var(--u)) 0 calc(14 * var(--u)); }
+.mt-rxlist { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(12 * var(--u)); }
+.mt-rxrow { display: flex; align-items: center; gap: calc(18 * var(--u)); padding: calc(18 * var(--u)) calc(22 * var(--u)); text-decoration: none; }
+.mt-rxrow:hover { border-color: color-mix(in srgb, var(--brand) 30%, var(--border)); }
+.mt-rxrow > svg { flex: none; width: max(calc(28 * var(--u)), 20px); height: max(calc(28 * var(--u)), 20px); color: var(--muted); }
+.mt-rxrow-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mt-rxrow-names { font-weight: 700; font-size: max(calc(19 * var(--u)), 0.9375rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-rxrow .mt-muted { font-size: max(calc(16 * var(--u)), 0.8125rem); }
+.mt-empty-extras { max-width: max(calc(760 * var(--u)), 0px); margin: calc(30 * var(--u)) auto 0; }
+.mt-notes { padding: calc(24 * var(--u)) calc(28 * var(--u)); animation: mt-rise .5s .5s cubic-bezier(.2,.7,.2,1) both; }
+.mt-notes h2 { font-family: inherit; letter-spacing: 0; font-size: max(calc(19 * var(--u)), 1rem); margin: 0; }
+.mt-askrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-sheet-ask { display: flex; justify-content: flex-end; margin-top: calc(24 * var(--u)); }
 
 /* ---------------------------------------------------------------- snackbar */
 .mt-snack { position: fixed; z-index: 40; left: 16px; right: 16px;

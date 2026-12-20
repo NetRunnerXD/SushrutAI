@@ -130,7 +130,7 @@ def supply(*, per_day_n: float | None, start: date | None, end: date | None, tak
         return Supply(None, None, None, None, None)
     total = per_day_n * ((end - start).days)
     left = max(0.0, total - taken)
-    days = int(math.floor(left / per_day_n + 1e-9))
+    days = min(int(math.floor(left / per_day_n + 1e-9)), max(0, (end - today).days))  # the course still ends on its end date
     return Supply(total, left, days, today + timedelta(days=days), (left / total) if total else None)
 
 

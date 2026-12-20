@@ -66,29 +66,36 @@ export function Ring({ done, total }: { done: number; total: number }) {
 }
 
 /** One dose: time, medicine, note, and Taken (which turns into the time it was marked). */
-export function DoseCard({ d, idx, onTake, canMark, pressing }: {
-  d: Dose; idx: number; onTake: () => void; canMark: boolean; pressing?: boolean;
+export function DoseCard({ d, idx, onTake, onSkip, canMark, pressing }: {
+  d: Dose; idx: number; onTake: () => void; onSkip: () => void; canMark: boolean; pressing?: boolean;
 }) {
   const { t } = useI18n();
   const taken = d.status === "taken";
+  const skipped = d.status === "skipped";
   return (
-    <li className={`mt-dose ${taken ? "is-taken" : ""}`}>
+    <li className={`mt-dose ${taken ? "is-taken" : ""} ${skipped ? "is-skipped" : ""}`}>
       <PillAvatar i={idx} size="lg" />
       <div className="mt-dose-text">
         <p className="mt-dose-top">{d.time && <span className="mt-dose-time">{clock12(d.time)}</span>}
           <span className="mt-dose-name">{d.name}</span></p>
         <p className="mt-dose-note">{d.note}</p>
       </div>
-      {taken ? (
+      {skipped ? (
+        <button type="button" className="mt-skipped" onClick={onSkip} disabled={!canMark}
+          aria-label={`${d.name}: ${t.skipped}. ${t.mtab.undo}`}>{t.skipped}</button>
+      ) : taken ? (
         <button type="button" className="mt-taken" onClick={onTake} disabled={!canMark}
           aria-label={`${d.name}: ${t.mtab.taken} ${clock12(d.marked_at)}. ${t.mtab.undo}`}>
           <CheckCircle2 aria-hidden /><span>{clock12(d.marked_at)}</span>
         </button>
       ) : (
-        <button type="button" className={`mt-btn mt-btn-out mt-take ${pressing ? "is-press" : ""}`} onClick={onTake} disabled={!canMark}
-          aria-label={`${t.mtab.taken}: ${d.name}`}>
-          <Check aria-hidden /><span>{canMark ? t.mtab.taken : t.mtab.notYet}</span>
-        </button>
+        <span className="mt-dose-acts">
+          {canMark && <button type="button" className="mt-skip" onClick={onSkip} aria-label={`${t.skip}: ${d.name}`}>{t.skip}</button>}
+          <button type="button" className={`mt-btn mt-btn-out mt-take ${pressing ? "is-press" : ""}`} onClick={onTake} disabled={!canMark}
+            aria-label={`${t.mtab.taken}: ${d.name}`}>
+            <Check aria-hidden /><span>{canMark ? t.mtab.taken : t.mtab.notYet}</span>
+          </button>
+        </span>
       )}
     </li>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import "./medicines.css";
-import { AlarmClock, Camera, ChevronRight, Pill, ScanText, Search } from "lucide-react";
+import { AlarmClock, Camera, ChevronRight, FileText, Pill, ScanText, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -10,6 +10,9 @@ import { api } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
 import { DoseCard, MyMedCard, Ring, SavingsCard, SLOT_ICON, WeekStrip } from "@/components/medtab/Parts";
 import { MedDetail } from "@/components/medtab/Detail";
+import { AddMedicine } from "@/components/AddMedicine";
+import { Refills } from "@/components/Refills";
+import { Together } from "@/components/medicine/Together";
 import { handOver, inr, joinTimes, loadDoses, loadOverview, markDose, type DayDoses, type Dose, type Slot, type TabMed, type TabOverview } from "@/lib/medtab";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
@@ -30,6 +33,8 @@ function MedicineTab() {
   const [open, setOpen] = useState<{ med: TabMed; el: HTMLElement } | null>(null);
   const [snack, setSnack] = useState<{ text: string; rx: string } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [rx, setRx] = useState<any[]>([]);           // the person's prescriptions, newest first
+  const [together, setTogether] = useState<any>(null); // their medicines checked together
   const savedRx = useRef<string | null>(params.get("saved"));
   const dayRef = useRef<string | null>(null);
   dayRef.current = day;
@@ -38,6 +43,8 @@ function MedicineTab() {
     try {
       const [o, ds] = await Promise.all([loadOverview(), loadDoses(d ?? undefined)]);
       setOv(o); setDoses(ds); setFailed(false);
+      api<any[]>("/prescriptions").then(setRx).catch(() => {});
+      api<any>("/medicines/mine/check").then(setTogether).catch(() => setTogether(null));
       if (!d) setDay(ds.today);
       return { o, ds };
     } catch { setFailed(true); return null; }
@@ -69,12 +76,13 @@ function MedicineTab() {
 
   const pickDay = (iso: string) => { setDay(iso); loadDoses(iso).then(setDoses).catch(() => {}); };
 
-  async function take(d: Dose) {
+  async function take(d: Dose, as: "taken" | "skipped" = "taken") {
     if (!doses || !day) return;
-    const next = d.status === "taken" ? "clear" : "taken";
+    const next = d.status === as ? "clear" : as;
     const hm = new Date().toTimeString().slice(0, 5);
-    setDoses({ ...doses, items: doses.items.map((i) => i === d ? { ...i, status: next === "clear" ? null : "taken", marked_at: hm } : i),
-      progress: { ...doses.progress, done: doses.progress.done + (next === "taken" ? 1 : -1) } });
+    const was = d.status === "taken" ? 1 : 0, now = next === "taken" ? 1 : 0;
+    setDoses({ ...doses, items: doses.items.map((i) => i === d ? { ...i, status: next === "clear" ? null : next, marked_at: hm } : i),
+      progress: { ...doses.progress, done: doses.progress.done - was + now } });
     try {
       await markDose(d, next, day);
       window.dispatchEvent(new Event("sushrut:data-changed"));
@@ -108,6 +116,7 @@ function MedicineTab() {
           <PickRx className="mt-btn mt-btn-fill mt-btn-big"><Camera aria-hidden />{t.mtab.readRx}</PickRx>
           <Link href="/medicines?view=catalogue" className="mt-btn mt-btn-out mt-btn-big2">{t.mtab.searchMed}</Link>
         </section>
+        <div className="mt-empty-extras"><Extras together={null} rx={rx} onAdded={() => reload(dayRef.current)} /></div>
         {snack && <Snack text={snack.text} />}
       </div>
     );
@@ -129,7 +138,7 @@ function MedicineTab() {
             <section key={s} className="mt-sec" aria-labelledby={`mt-sec-${s}`}>
               <h2 id={`mt-sec-${s}`} className="mt-sec-h"><Icon aria-hidden />{s === "as_needed" ? t.mtab.asNeeded : t.mtab[s]}</h2>
               <ol className="mt-doses">
-                {list.map((d) => <DoseCard key={d.medication_id + d.slot} d={d} idx={order[d.medication_id] ?? 0} canMark={canMark} onTake={() => take(d)} />)}
+                {list.map((d) => <DoseCard key={d.medication_id + d.slot} d={d} idx={order[d.medication_id] ?? 0} canMark={canMark} onTake={() => take(d)} onSkip={() => take(d, "skipped")} />)}
               </ol>
             </section>
           );
@@ -137,6 +146,7 @@ function MedicineTab() {
         {snack && <Snack text={snack.text} onUndo={snack.rx ? undo : undefined} />}
       </div>
       <aside className="mt-right" aria-labelledby="mt-mine-h">
+        <div className="mt-refills"><Refills /></div>
         <h2 id="mt-mine-h" className="mt-kicker mt-mine-h">{t.mtab.myMeds}</h2>
         <ul className="mt-mymeds">
           {meds.map((m, i) => <MyMedCard key={m.id} m={m} idx={i} onOpen={(el) => setOpen({ med: m, el })} hidden={open?.med.id === m.id} />)}
@@ -149,6 +159,7 @@ function MedicineTab() {
           }} />
         )}
         <PickRx className="mt-btn mt-btn-out mt-another"><ScanText aria-hidden />{t.mtab.readAnother}</PickRx>
+        <Extras together={together} rx={rx} onAdded={() => reload(dayRef.current)} />
       </aside>
       {open && <MedDetail med={open.med} idx={order[open.med.id] ?? 0} order={order} from={open.el}
         onClose={() => setOpen(null)} />}
@@ -166,6 +177,37 @@ function PickRx({ className, children }: { className: string; children: ReactNod
       <input ref={input} type="file" accept="image/*,application/pdf" className="sr-only" tabIndex={-1} aria-hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) { handOver(f); router.push("/medicines/rx?new=1"); } e.target.value = ""; }} />
     </>
+  );
+}
+
+/** What the earlier Medicine page had beyond the concept video, kept under "My medicines": adding a medicine by
+ *  hand, what the person's medicines say about each other, and their prescriptions (saved and still to check). */
+function Extras({ together, rx, onAdded }: { together: any; rx: any[]; onAdded: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-extras">
+      <AddMedicine onAdded={onAdded} />
+      {together?.medicines?.length > 1 && (together.findings?.length > 0 || together.avoid?.length > 0) && <Together r={together} title={t.medsWithMine} />}
+      {rx.length > 0 && (
+        <section aria-labelledby="mt-rx-h">
+          <h2 id="mt-rx-h" className="mt-kicker mt-rx-h">{t.rxTitle}</h2>
+          <ul className="mt-rxlist">
+            {rx.map((r) => (
+              <li key={r.id}>
+                <Link href={`/medicines/rx?id=${r.id}`} className="mt-card mt-rxrow">
+                  <FileText aria-hidden />
+                  <span className="mt-rxrow-text">
+                    <span className="mt-rxrow-names">{r.medications?.map((m: any) => [m.name, m.strength].filter(Boolean).join(" ")).join(", ") || t.rxTitle}</span>
+                    <span className="mt-muted">{[r.doctor?.name, r.date || (r.created_at ? new Date(r.created_at).toLocaleDateString() : null)].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className={`mt-chip ${r.status === "confirmed" ? "is-ok" : "is-warn"}`}>{r.status === "confirmed" ? t.mtab.savedShort : t.rxReview}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
 
