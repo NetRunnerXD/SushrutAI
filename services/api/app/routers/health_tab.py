@@ -92,7 +92,27 @@ async def daily(cu: CurrentUser = Depends(current_user), db: AsyncSession = Depe
     flags.sort(key=lambda f: f["points"][-1]["at"], reverse=True)
     return {"today": today.isoformat(),
             "checkin": {"mood": t.mood if t else None, "at": _clock(t.at) if t and t.at else None, "week": week},
-            "flags": flags, "tiles": tiles}
+            "flags": flags, "tiles": tiles, "alerts": await _alerts(db, cu)}
+
+
+ALERT_HOURS = 24
+
+
+async def _alerts(db: AsyncSession, cu: CurrentUser) -> list[dict]:
+    """Dangerous readings from the last day that no newer reading has replaced (app/safety/vital_alerts.py)."""
+    from app.models import Vital
+    from app.safety.vital_alerts import RULES, assess
+
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=ALERT_HOURS)
+    newest: dict[str, Vital] = {}
+    for v in await db.scalars(select(Vital).where(Vital.user_id == cu.id, Vital.measured_at >= since,
+                                                  Vital.type.in_({t for r in RULES for t in r.types})).order_by(Vital.measured_at)):
+        if not getattr(v, "is_estimate", False):
+            newest[v.type] = v
+    vals = {t: round((v.value - 32) * 5 / 9, 1) if t == "temp" and v.value > 45 else v.value for t, v in newest.items()}
+    return [{**a, "at": newest[a["type"]].measured_at.replace(tzinfo=timezone.utc).isoformat(),
+             **({"value2": vals.get("bp_dia")} if a["code"] == "bp_very_high" and "bp_sys" in vals else {}),
+             **({"value": vals["bp_sys"]} if a["code"] == "bp_very_high" and "bp_sys" in vals else {})} for a in assess(vals)]
 
 
 @router.get("/numbers/{key}")
@@ -112,17 +132,23 @@ async def number(key: str, cu: CurrentUser = Depends(current_user), db: AsyncSes
     chg = H.change_since(shown[0].value, shown[-1].value) if len(shown) > 1 else None
     if chg:
         chg["since"] = H.month_word(shown[0].at, today=today)
+        chg["since_at"] = shown[0].at.date().isoformat()
+    from app.models import Medication
+    meds = (await db.scalars(select(Medication.id).where(Medication.user_id == cu.id, Medication.status == "active").limit(1))).first()
+    both = [p.value for p in shown] + [p.value2 for p in shown if p.value2 is not None]
     q = (await db.scalars(select(VisitQuestion).where(VisitQuestion.user_id == cu.id, VisitQuestion.source == f"n:{key}"))).first()
     return {
         "key": key, "label": m["label"], "unit": tile.get("unit", m["unit"]), "has": bool(pts),
         "value": tile.get("value"), "status": tile.get("status"), "change": chg,
         "range": {"lo": lo, "hi": hi, "text": (f"Normal {lo:g} to {hi:g}" if lo is not None and hi is not None else
                                                 f"Normal under {hi:g}" if hi is not None else f"Normal over {lo:g}" if lo is not None else None)},
-        "scale": H.chart_scale([p.value for p in shown], lo, hi),
+        "range2": {"lo": rng2[0], "hi": rng2[1]} if rng2 and any(p.value2 is not None for p in shown) else None,
+        "scale": H.chart_scale(both, min(x for x in (lo, rng2[0]) if x is not None) if rng2 and len(both) > len(shown) else lo, hi),
         "points": [{"at": p.at.date().isoformat(), "value": p.value, "value2": p.value2,
                     "report": p.source in trends.REPORT_SOURCES, "source": p.source, "title": p.title,
+                    "ids": list(p.ids) if p.source == "home" else [], "time": p.at.replace(tzinfo=timezone.utc).isoformat(),
                     "label": H.point_label(p.at, today=today, last=i == len(shown) - 1)} for i, p in enumerate(shown)],
-        "ask": H.ask_questions(key, m["label"], tile.get("status") or ""),
+        "ask": H.ask_questions(key, m["label"], tile.get("status") or "", has_medicines=meds is not None),
         "in_visit": q is not None,
     }
 
@@ -214,11 +240,14 @@ async def papers(cu: CurrentUser = Depends(current_user), db: AsyncSession = Dep
                 day = H.printed_date(ds, today=today) or day
             row = H.paper_row(kind=kind, doc_title=d.title, day=day, today=today,
                               medicines=len(items) if rx else None, doctor=(doc or {}).get("name") or None)
+            row["n"] = len(items) if rx else None
             row["href"] = f"/medicines/rx?id={rx.id}" if rx else f"/medicines/rx?doc={d.id}"
             row["rx_id"] = rx.id if rx else None
         elif kind == "scan":
             ex = d.extracted[0] if d.extracted and isinstance(d.extracted[0], dict) and d.extracted[0].get("scan") else None
             row = H.paper_row(kind=kind, doc_title=d.title, day=day, today=today, scan=ex)
+            row |= {"modality": (ex or {}).get("modality"), "scanned": ex is not None,
+                    "n": 0 if ex and ex.get("none_found") else (ex or {}).get("findings") or (1 if ex else None)}
             row["href"] = f"/health?tab=images&doc={d.id}"
         else:
             saved = by_doc.get(d.id, [])
@@ -228,6 +257,7 @@ async def papers(cu: CurrentUser = Depends(current_user), db: AsyncSession = Dep
                   else sum(1 for p in pending if H.readout_row(p)["out"]))
             row = H.paper_row(kind=kind, doc_title=d.title, day=day, today=today, values=vals, abnormal=ab,
                               reviewed=d.reviewed_at is not None or bool(saved))
+            row |= {"n": vals, "abnormal": ab}
             row["href"] = None
             row["reviewed"] = d.reviewed_at is not None or bool(saved)
         out.append({"id": d.id, "day": day.isoformat(), "at": d.uploaded_at.isoformat(), "mime": d.mime, **row})
@@ -242,7 +272,7 @@ async def papers(cu: CurrentUser = Depends(current_user), db: AsyncSession = Dep
         row = H.paper_row(kind="prescription", doc_title=None, day=day, today=today, medicines=len(items),
                           doctor=(doc or {}).get("name") or None)
         out.append({"id": f"rx-{p.id}", "day": day.isoformat(), "at": p.created_at.isoformat(), "mime": None,
-                    "href": f"/medicines/rx?id={p.id}", "rx_id": p.id, **row})
+                    "href": f"/medicines/rx?id={p.id}", "rx_id": p.id, "n": len(items), **row})
     out.sort(key=lambda r: (r["day"], r["at"]), reverse=True)
     return out
 

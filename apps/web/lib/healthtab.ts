@@ -8,17 +8,23 @@ export type Flag = { measure: string; direction: "up" | "down"; outside_range: b
 export type TileStatus = "normal" | "high" | "low" | "steady" | "up" | "down";
 export type Tile = { key: string; label: string; unit: string; has: boolean; value?: string; at?: string; source?: string;
   status?: TileStatus; series?: number[] };
-export type Daily = { today: string; checkin: { mood: Mood | null; at: string | null; week: WeekDay[] }; flags: Flag[]; tiles: Tile[] };
+export type VitalType = "bp_sys" | "bp_dia" | "hr" | "spo2" | "temp" | "glucose_f" | "glucose_pp" | "glucose_r" | "weight";
+/** A reading that must not wait (services/api/app/safety/vital_alerts.py). */
+export type VitalAlert = { code: string; level: "emergency" | "urgent"; type: VitalType; value: number; value2?: number | null; numbers: string[]; at?: string };
+export type Daily = { alerts?: VitalAlert[]; today: string; checkin: { mood: Mood | null; at: string | null; week: WeekDay[] }; flags: Flag[]; tiles: Tile[] };
 
-export type NumPoint = { at: string; value: number; value2: number | null; report: boolean; source: string; title: string | null; label: string };
+export type NumPoint = { at: string; value: number; value2: number | null; report: boolean; source: string; title: string | null; label: string;
+  ids: string[]; time: string };
 export type NumberPage = { key: string; label: string; unit: string; has: boolean; value?: string; status?: TileStatus;
-  change: { direction: "up" | "down" | "same"; pct: number; since: string } | null;
+  change: { direction: "up" | "down" | "same"; pct: number; since: string; since_at: string } | null;
+  range2: { lo: number; hi: number } | null;
   range: { lo: number | null; hi: number | null; text: string | null }; scale: { min: number; max: number; step: number };
   points: NumPoint[]; ask: string[]; in_visit: boolean };
 
 export type Tone = "neutral" | "warn" | "ok" | "accent";
 export type Paper = { id: string; kind: "lab" | "prescription" | "scan"; title: string; place: string | null; sub: string;
-  status: { text: string; tone: Tone } | null; href: string | null; reviewed?: boolean; day: string; mime: string | null; rx_id?: string };
+  status: { text: string; tone: Tone } | null; href: string | null; reviewed?: boolean; day: string; mime: string | null; rx_id?: string;
+  n?: number | null; abnormal?: number; modality?: string | null; scanned?: boolean };
 
 export type ReadRow = { name: string; value: number | null; value_text: string | null; unit: string | null; range: string | null;
   out: "H" | "L" | null; tag: string | null; pct: number | null; bar: { lo: number; hi: number; value: number } | null };
@@ -33,8 +39,24 @@ export const loadPapers = () => api<Paper[]>("/me/health/papers");
 export const loadReadout = (id: string) => api<Readout>(`/me/health/readout/${id}`);
 export const loadVisit = () => api<any>("/me/visit-summary");
 
+// ---- readings typed in at home. Errors are shown beside the form, so no pop-up as well (silent).
+export const MEASURE_TYPES: Record<string, VitalType[]> = { bp: ["bp_sys", "bp_dia"], glucose_f: ["glucose_f"], glucose_pp: ["glucose_pp"],
+  glucose_r: ["glucose_r"], weight: ["weight"], hr: ["hr"], spo2: ["spo2"], temp: ["temp"] };
+export const ALERT_MEASURE: Record<string, string> = Object.fromEntries(Object.entries(MEASURE_TYPES).flatMap(([m, ts]) => ts.map((x) => [x, m])));
+/** What the server accepts (VITAL_RANGES in app/routers/profile.py), checked here first so the answer is instant. */
+export const LIMITS: Record<VitalType, [number, number]> = { bp_sys: [50, 260], bp_dia: [30, 160], hr: [25, 250], spo2: [50, 100], temp: [30, 44],
+  glucose_f: [20, 700], glucose_pp: [20, 900], glucose_r: [20, 900], weight: [0.5, 350] };
+const changed = () => window.dispatchEvent(new Event("sushrut:data-changed"));
+export async function saveReadings(rows: { type: VitalType; value: number; measured_at?: string }[]) {
+  const r = await api<{ ids: string[]; alerts: VitalAlert[] }>("/me/vitals", { method: "POST", body: JSON.stringify(rows) }, true, true);
+  changed();
+  return r;
+}
+export async function editReading(id: string, value: number) { await api(`/me/vitals/${id}`, { method: "PATCH", body: JSON.stringify({ value }) }, true, true); changed(); }
+export async function deleteReadings(ids: string[]) { for (const id of ids) await api(`/me/vitals/${id}`, { method: "DELETE" }, true, true); changed(); }
+
 export async function checkIn(mood: Mood) {
-  await api("/me/checkins", { method: "POST", body: JSON.stringify({ mood }) });
+  await api("/me/checkins", { method: "POST", body: JSON.stringify({ mood }) }, true, true);
   window.dispatchEvent(new Event("sushrut:data-changed"));
 }
 

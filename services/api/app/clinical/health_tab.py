@@ -157,10 +157,11 @@ ASK = {
 }
 
 
-def ask_questions(key: str, label: str, status: str) -> list[str]:
-    """Three short questions to ask about a number (they open the chat with the question)."""
+def ask_questions(key: str, label: str, status: str, *, has_medicines: bool = True) -> list[str]:
+    """Three short questions to ask about a number (they open the chat with the question). "Is my medicine working?"
+    is only for someone who has a medicine saved."""
     if key in ASK:
-        q = list(ASK[key])
+        q = [x if has_medicines or x != "Is my medicine working?" else "When should I see a doctor?" for x in ASK[key]]
         if status not in ("high", "up") and q[0].startswith("Why is it going up"):
             q[0] = f"Is my {label.lower()} okay?"
         return q
@@ -302,8 +303,9 @@ def paper_row(*, kind: str, doc_title: str | None, day: date, today: date, value
         word = MODALITY_WORD.get((scan or {}).get("modality") or "", "X-ray or scan")
         st = None
         if scan:
-            st = ({"text": "No problems seen", "tone": "ok"} if scan.get("none_found")
-                  else {"text": f"{scan.get('findings') or 1} thing{'' if (scan.get('findings') or 1) == 1 else 's'} to look at", "tone": "warn"})
+            # never "No problems seen" in green: the reader misses fractures, so a clear read is not an all-clear
+            st = ({"text": "Read by AI. Show a doctor", "tone": "neutral"} if scan.get("none_found")
+                  else {"text": f"{scan.get('findings') or 1} thing{'' if (scan.get('findings') or 1) == 1 else 's'} to show a doctor", "tone": "warn"})
         return {"kind": kind, "title": word, "place": doc_title, "sub": when, "status": st}
     sub = " · ".join(x for x in (when, f"{values} result{'' if values == 1 else 's'}" if values else None) if x)
     if values and not reviewed:

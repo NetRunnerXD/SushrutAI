@@ -96,7 +96,7 @@ def test_paper_rows_say_one_thing_each():
     assert (rx["place"], rx["sub"], rx["status"]["text"]) == ("Dr. A. Rao", "2 Dec 2026 · 3 medicines", "3 medicines")
     scan = H.paper_row(kind="scan", doc_title="Sunrise Clinic", day=date(2026, 7, 3), today=TODAY,
                        scan={"modality": "chest_xray", "none_found": True, "findings": 0})
-    assert (scan["title"], scan["status"]["text"]) == ("Chest X-ray", "No problems seen")
+    assert (scan["title"], scan["status"]["text"]) == ("Chest X-ray", "Read by AI. Show a doctor")
     assert H.paper_kind("lab_report", True) == "prescription" and H.paper_kind("xray", False) == "scan"
 
 

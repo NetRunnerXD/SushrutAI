@@ -92,6 +92,7 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
   const [imgRes, setImgRes] = useState<any>(null);
   const [imgDoc, setImgDoc] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [more, setMore] = useState(false);   // the Health tab shows five sections first
 
   const load = () => {
     api<any[]>("/me/timeline").then(setTimeline).catch(() => setTimeline([]));
@@ -167,8 +168,8 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
   async function saveVitals(e: React.FormEvent) {
     e.preventDefault();
     const body = Object.entries(vin).filter(([, v]) => v).map(([type, value]) => ({ type, value: Number(value) }));
-    if (!body.length) return;
-    try { await api("/me/vitals", { method: "POST", body: JSON.stringify(body) }); setVin({}); setAddOpen(false); setMsg(t.saved); load(); }
+    if (!body.length) { setMsg(t.htab.needNumber); return; }
+    try { await api("/me/vitals", { method: "POST", body: JSON.stringify(body) }, true, true); setVin({}); setAddOpen(false); setMsg(t.saved); load(); }
     catch (e: any) { setMsg(e.message); }
   }
 
@@ -277,10 +278,10 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
           to (overview). A side column from 1024px, one scrolling row on smaller screens. */}
       {!only && <nav className="rw-nav" aria-label={t.recordsTitle}>
         <div role="tablist" aria-orientation="vertical" className="rw-tabs">
-          {GROUPS.map((g) => (
+          {GROUPS.filter((g) => !embedded || g.key !== "over" || more || g.tabs.includes(tab)).map((g) => (
             <div key={g.key} role="presentation" className="rw-group">
               <p className="rw-group-h" role="presentation">{g.label}</p>
-              {g.tabs.map((k) => tabs.find(([x]) => x === k)).filter((x): x is (typeof tabs)[number] => !!x && !(embedded && x[0] === "family")).map(([k, label, Icon, count]) => (
+              {g.tabs.map((k) => tabs.find(([x]) => x === k)).filter((x): x is (typeof tabs)[number] => !!x && !(embedded && x[0] === "family") && !(embedded && x[0] === "encounters" && !more && tab !== "encounters")).map(([k, label, Icon, count]) => (
                 <button key={k} role="tab" aria-selected={tab === k} id={`rt-${k}`} aria-controls={`rp-${k}`} onClick={() => setTab(k)}
                   className={`rw-tab ${tab === k ? "is-on" : ""}`}>
                   <Icon aria-hidden className="rw-tab-ico" /><span className="rw-tab-label">{label}</span>
@@ -289,6 +290,7 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
               ))}
             </div>
           ))}
+          {embedded && !more && <button type="button" className="rw-tab" aria-expanded={false} onClick={() => setMore(true)}><span className="rw-tab-label">{t.tabsMore}</span></button>}
         </div>
       </nav>}
       <div className="rw-panel">
@@ -477,7 +479,8 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
         {tab === "vitals" && (
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0 space-y-4 lg:order-1">
-              <div className="lg:hidden">
+              {embedded && <Link href="/health?tab=vitals&add=1" className="btn btn-primary w-full"><Plus aria-hidden className="h-5 w-5" />{t.addReading}</Link>}
+              <div className={embedded ? "hidden" : "lg:hidden"}>
                 <Button variant={addOpen ? "secondary" : "primary"} icon={addOpen ? ChevronDown : Plus} className="w-full"
                   aria-expanded={addOpen} onClick={() => setAddOpen((o) => !o)}>{t.addReading}</Button>
                 {addOpen && <Card className="mt-3">{vitalsForm}</Card>}
@@ -516,7 +519,7 @@ function RecordsInner({ embedded = false, only }: { embedded?: boolean; only?: T
                 </>
               )}
             </div>
-            <Card className="hidden lg:sticky lg:top-24 lg:order-2 lg:block">
+            <Card className={embedded ? "hidden" : "hidden lg:sticky lg:top-24 lg:order-2 lg:block"}>
               <CardHeader icon={HeartPulse} title={t.addReading} level={2} />
               {vitalsForm}
             </Card>

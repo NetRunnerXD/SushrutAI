@@ -91,7 +91,7 @@ def from_structured(raw: dict) -> dict:
         line = fix_shorthand(re.sub(r"\s+", " ", str(m.get("as_written") or "")).strip())
         name = re.sub(r"\s+", " ", str(m.get("name") or "")).strip(" .,:;-")
         name = _FORM_PREFIX.sub("", name, count=1).strip() or name
-        if not name or len(re.sub(r"[^A-Za-z]", "", name)) < 2 or _ADVICE.match(name) or _ADVICE.match(line):
+        if not name or len(re.sub(r"[^A-Za-z]", "", name)) < 2 or _NO_MED.match(name) or _ADVICE.match(name) or _ADVICE.match(line):
             continue
         k = re.sub(r"\W", "", name.lower())
         if k in seen:
@@ -124,6 +124,9 @@ _FORM_PREFIX = re.compile(rf"(?i)^\s*{_NUMBERING}(?:(?:{_FORMS_ALT})\b\.?\s*)?")
 _MED_START = re.compile(rf"(?i)^\s*{_NUMBERING}(?:{_FORMS_ALT})\b")
 _ADVICE = re.compile(rf"(?i)^\s*{_NUMBERING}(adv|advice|rest|diet|review|follow|plenty|avoid|admit|"
                      r"nebuli[sz]e|ice|warm|cbc|tests?|investigations?|diagnosis|dx|c/o|o/e|bp|pulse)\b")
+
+# What a model writes in the medicines list when the page has none (a page of tests only): never a medicine
+_NO_MED = re.compile(r"(?i)^(none|nil|null|n/?a|not (?:written|mentioned|specified|applicable|available)|no (?:medicines?|medications?).*)$")
 
 _STOP_WORD = re.compile(r"(?i)^(one|two|three|half|once|twice|thrice|daily|at|before|after|with|for|every|"
                         r"tabs?|caps?|ml|od|bd|tds|qid|hs|sos|stat|x|iv|im|sc|po|if|in|each|per|then|morning|night|"
@@ -205,7 +208,7 @@ def parse_transcript(text: str) -> dict:
             continue
         line = fix_shorthand(line)
         name = medicine_name(line)
-        if not name or len(re.sub(r"[^A-Za-z]", "", name)) < 2:
+        if not name or len(re.sub(r"[^A-Za-z]", "", name)) < 2 or _NO_MED.match(name):
             continue
         k = _key(line)
         if k in seen:  # models sometimes repeat a line verbatim

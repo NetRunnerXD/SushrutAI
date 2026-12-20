@@ -10,13 +10,16 @@ import { api, downloadFile } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
 import { qrMatrix } from "@/lib/patientCard";
 import {
-  addToVisit, fmt, loadNumber, loadReadout, loadVisit, remindToCheck, removeFromVisit, saveReport, sheetNumbers, visitPdf, visitText,
+  addToVisit, fmt, loadNumber, MEASURE_TYPES, loadReadout, loadVisit, remindToCheck, removeFromVisit, saveReport, sheetNumbers, visitPdf, visitText,
   type NumberPage, type Readout,
 } from "@/lib/healthtab";
 
+import { ReadingList } from "./Readings";
+import { useWords } from "./words";
+
 const EASE = "cubic-bezier(.2,0,0,1)";
-export type PanelReq = { kind: "trend"; key: string } | { kind: "readout"; id: string } | { kind: "visit" };
-export const reqKey = (r: PanelReq) => (r.kind === "trend" ? `t-${r.key}` : r.kind === "readout" ? `r-${r.id}` : "visit");
+export type PanelReq = { kind: "trend"; key: string } | { kind: "readout"; id: string } | { kind: "visit" } | { kind: "add"; measure: string | null } | { kind: "knows" };
+export const reqKey = (r: PanelReq) => (r.kind === "trend" ? `t-${r.key}` : r.kind === "readout" ? `r-${r.id}` : r.kind === "add" ? `a-${r.measure ?? ""}` : r.kind);
 
 /** Desktop and landscape tablets show the panel beside the column (as the landscape video); phones and upright
  *  tablets show it as a sheet from the bottom over the tab (as the vertical video). */
@@ -46,6 +49,8 @@ export function Panel({ req, from, wide, onClose, children, label }: {
   const first = useRef(true);
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const key = reqKey(req);
+  const shown = useRef(key);
+  shown.current = key;
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -76,15 +81,22 @@ export function Panel({ req, from, wide, onClose, children, label }: {
     scrim.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" });
     el.animate(wide ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(60px)" }]
       : [{ transform: "none" }, { transform: "translateY(100%)" }], { duration: 300, easing: EASE, fill: "forwards" }).finished
-      .then(() => { onClose(); from?.focus?.(); });
-  }, [wide, onClose, from, reduce]);
+      .then(() => { if (shown.current === key) { onClose(); from?.focus?.(); } });   // not when another page opened meanwhile
+  }, [wide, onClose, from, reduce, key]);
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { close(); return; }
+      if (e.key !== "Tab" || wide || !box.current) return;   // a sheet covers the page, so Tab stays inside it
+      const f = [...box.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select,summary')].filter((x) => x.offsetParent);
+      const first = f[0], last = f[f.length - 1], at = document.activeElement;
+      if (!first) return;
+      if (e.shiftKey ? at === first || !box.current.contains(at) : at === last || !box.current.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [close]);
-  useEffect(() => { box.current?.querySelector<HTMLElement>(".ht-close")?.focus({ preventScroll: true }); }, [key]);
+  }, [close, wide]);
+  useEffect(() => { if (!box.current?.querySelector(".ht-pin input")) box.current?.querySelector<HTMLElement>(".ht-close")?.focus({ preventScroll: true }); }, [key]);
 
   const body = (
     <div className={`ht-layer ${wide ? "is-wide" : "is-sheet"}`}>
@@ -100,17 +112,14 @@ export function Panel({ req, from, wide, onClose, children, label }: {
 }
 
 // ---------------------------------------------------------------- a number's page
-export function TrendPanel({ numKey, onAdded }: { numKey: string; onAdded?: () => void }) {
-  const { t } = useI18n();
-  const h = t.htab;
+export function TrendPanel({ numKey, onAdded, onAddReading }: { numKey: string; onAdded?: () => void; onAddReading?: (measure: string) => void }) {
+  const { h, name, day, month, ask } = useWords();
   const [p, setP] = useState<NumberPage | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [visit, setVisit] = useState<"idle" | "busy" | "done">("idle");
   const [remind, setRemind] = useState<string | null>(null);
-  useEffect(() => {
-    setP(null); setErr(null);
-    loadNumber(numKey).then((x) => { setP(x); setVisit(x.in_visit ? "done" : "idle"); }).catch((e) => setErr(e.message));
-  }, [numKey]);
+  const load = useCallback(() => loadNumber(numKey).then((x) => { setP(x); setVisit(x.in_visit ? "done" : "idle"); }).catch((e) => setErr(e.message)), [numKey]);
+  useEffect(() => { setP(null); setErr(null); void load(); }, [load]);
   if (err) return <p className="ht-muted">{err}</p>;
   if (!p) return <div aria-busy="true" className="ht-pskel"><div className="skeleton h-10 w-1/2" /><div className="skeleton mt-6 h-64" /></div>;
   const tone = p.status === "high" || p.status === "low" ? "warn" : p.status === "up" || p.status === "down" ? "info" : "ok";
@@ -125,7 +134,8 @@ export function TrendPanel({ numKey, onAdded }: { numKey: string; onAdded?: () =
   return (
     <div className="ht-trend">
       <p className="ht-kicker">{h.myNumbers}</p>
-      <h2 className="ht-ptitle">{p.label}</h2>
+      <h2 className="ht-ptitle">{name(p.key, p.label)}</h2>
+      {onAddReading && MEASURE_TYPES[p.key] && <button type="button" className="ht-link" onClick={() => onAddReading(p.key)}><Plus aria-hidden />{h.addReading}</button>}
       {p.has ? (
         <>
           <div className="ht-bignum">
@@ -134,29 +144,35 @@ export function TrendPanel({ numKey, onAdded }: { numKey: string; onAdded?: () =
             {chg && (
               <span className="ht-change" data-tone={chg.direction === "same" ? "muted" : tone === "ok" ? "muted" : "warn"}>
                 {chg.direction === "down" ? <TrendingDown aria-hidden /> : <TrendingUp aria-hidden />}
-                {fill(chg.direction === "up" ? h.upSince : chg.direction === "down" ? h.downSince : h.sameSince, { pct: chg.pct, since: chg.since })}
+                {fill(chg.direction === "up" ? h.upSince : chg.direction === "down" ? h.downSince : h.sameSince, { pct: chg.pct, since: month(chg.since_at) })}
               </span>
             )}
           </div>
           <Chart p={p} />
           <p className="ht-legend">
-            <span><span className="ht-lg is-fill" aria-hidden />{h.labReport}</span>
-            <span><span className="ht-lg" aria-hidden />{h.homeCheck}</span>
+            {p.range2 ? <>
+              <span><span className="ht-lg" aria-hidden />{h.bpUpper}</span>
+              <span><span className="ht-lg is-two" aria-hidden />{h.bpLower}</span>
+            </> : <>
+              <span><span className="ht-lg is-fill" aria-hidden />{h.labReport}</span>
+              <span><span className="ht-lg" aria-hidden />{h.homeCheck}</span>
+            </>}
           </p>
           <hr className="ht-hr" />
           <p className="ht-kicker">{h.askSushrut}</p>
           <div className="ht-chips">
-            {p.ask.map((q) => <Link key={q} className="ht-qchip" href={`/ask?q=${encodeURIComponent(`${q} (${p.label}: ${p.points.map((x) => fmt(x)).join(" → ")} ${p.unit})`)}`}>{q}</Link>)}
+            {p.ask.map((q) => <Link key={q} className="ht-qchip" href={`/ask?q=${encodeURIComponent(`${ask(q, p)} (${name(p.key, p.label)}: ${p.points.map((x) => fmt(x)).join(" → ")} ${p.unit})`)}`}>{ask(q, p)}</Link>)}
           </div>
           <div className="ht-actions">
             <button type="button" className={`ht-btn ${visit === "done" ? "ht-btn-ok" : "ht-btn-fill"}`} onClick={toggleVisit} disabled={visit === "busy"} aria-pressed={visit === "done"}>
               {visit === "done" ? <Check aria-hidden /> : <Plus aria-hidden />}{visit === "done" ? h.addedVisit : h.addVisit}
             </button>
             <button type="button" className="ht-btn ht-btn-out" disabled={!!remind}
-              onClick={() => remindToCheck(p.key).then((r) => setRemind(r.label)).catch((e) => setErr(e.message))}>
+              onClick={() => remindToCheck(p.key).then((r) => setRemind(day(r.due_day))).catch((e) => setErr(e.message))}>
               {remind ? <><Check aria-hidden />{fill(h.reminded, { d: remind })}</> : h.remind}
             </button>
           </div>
+          <ReadingList p={p} onChanged={() => { setErr(null); void load(); }} />
         </>
       ) : <p className="ht-muted">{h.noReadings}</p>}
     </div>
@@ -164,6 +180,7 @@ export function TrendPanel({ numKey, onAdded }: { numKey: string; onAdded?: () =
 }
 
 function Chart({ p }: { p: NumberPage }) {
+  const { h, name, day, month, range } = useWords();
   const { min, max, step } = p.scale;
   const pts = p.points;
   const t0 = +new Date(pts[0].at), t1 = +new Date(pts[pts.length - 1].at);
@@ -182,6 +199,8 @@ function Chart({ p }: { p: NumberPage }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const two = pts.filter((q) => q.value2 != null);
+  const path2 = two.map((q, i) => `${i ? "L" : "M"}${(X(q.at) * size.w) / 100},${(Y(q.value2!) * size.h) / 100}`).join(" ");
   const path = pts.map((q, i) => `${i ? "L" : "M"}${(X(q.at) * size.w) / 100},${(Y(q.value) * size.h) / 100}`).join(" ");
   // a label under every reading, unless it would run into the one before
   let lastX = -100;
@@ -198,8 +217,11 @@ function Chart({ p }: { p: NumberPage }) {
       <div className="ht-plot" ref={plot}>
         {hi != null && (
           <div className="ht-band" style={{ top: `${Y(Math.min(hi, max))}%`, height: `${Y(Math.max(lo, min)) - Y(Math.min(hi, max))}%` }}>
-            {p.range.text && <span>{p.range.text}</span>}
+            {p.range.text && <span>{range(p.range)}</span>}
           </div>
+        )}
+        {p.range2 && (
+          <div className="ht-band is-two" style={{ top: `${Y(p.range2.hi)}%`, height: `${Y(p.range2.lo) - Y(p.range2.hi)}%` }}><span>{range(p.range2)}</span></div>
         )}
         {grid.map((g) => <span key={g} className="ht-gl" style={{ top: `${Y(g)}%` }} aria-hidden />)}
         {size.w > 0 && (
@@ -209,21 +231,23 @@ function Chart({ p }: { p: NumberPage }) {
                 <stop offset="0" stopColor="var(--brand)" /><stop offset="1" stopColor={hiOut(pts[pts.length - 1].value) ? "var(--warn)" : "var(--brand)"} />
               </linearGradient>
             </defs>
+            {two.length > 1 && <path d={path2} pathLength={1} stroke="var(--accent)" fill="none" />}
             <path d={path} pathLength={1} stroke={`url(#${gid})`} fill="none" />
           </svg>
         )}
-        <ol className="ht-pts" aria-label={`${p.label}, ${pts.length}`}>
+        <div className="ht-pts" aria-hidden>{two.map((q, i) => <span key={q.time + i} className={`ht-pt is-two ${p.range2 && (q.value2! > p.range2.hi || q.value2! < p.range2.lo) && q === pts[pts.length - 1] ? "is-out" : ""}`} style={{ left: `${X(q.at)}%`, top: `${Y(q.value2!)}%` }} />)}</div>
+        <ol className="ht-pts" aria-label={`${name(p.key, p.label)}, ${pts.length}`}>
           {pts.map((q, i) => (
             <li key={q.at + i} className={`ht-pt ${q.report ? "is-report" : ""} ${hiOut(q.value) && i === pts.length - 1 ? "is-out" : ""}`}
               style={{ left: `${X(q.at)}%`, top: `${Y(q.value)}%`, animationDelay: `${0.3 + 1.2 * (pts.length > 1 ? i / (pts.length - 1) : 1)}s` }}>
               {q.report && <span className="ht-bub">{fmt(q)}</span>}
-              <span className="sr-only">{q.label}: {fmt(q)} {p.unit}, {q.report ? (q.title ?? "lab") : "home"}</span>
+              <span className="sr-only">{day(q.at)}: {fmt(q)} {p.unit}, {q.report ? (q.title ?? h.labReport) : h.homeCheck}</span>
             </li>
           ))}
         </ol>
       </div>
       <div className="ht-chart-x" aria-hidden>
-        {pts.map((q, i) => xl[i] && <span key={q.at + i} className={i === pts.length - 1 ? "is-last" : ""} style={{ left: `${X(q.at)}%` }}>{q.label}</span>)}
+        {pts.map((q, i) => xl[i] && <span key={q.at + i} className={i === pts.length - 1 ? "is-last" : ""} style={{ left: `${X(q.at)}%` }}>{i === pts.length - 1 ? day(q.at) : month(q.at).slice(0, 3)}</span>)}
       </div>
     </div>
   );
@@ -231,6 +255,7 @@ function Chart({ p }: { p: NumberPage }) {
 
 // ---------------------------------------------------------------- a lab report's readout
 export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void }) {
+  const w = useWords();
   const { t } = useI18n();
   const h = t.htab;
   const [r, setR] = useState<Readout | null>(null);
@@ -250,7 +275,7 @@ export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void 
       <div className="ht-readout">
         <p className="ht-kicker">{h.labKicker}</p>
         <h2 className="ht-ptitle">{r.place ?? h.labReport}</h2>
-        <p className="ht-psub">{r.date}</p>
+        <p className="ht-psub">{w.day(r.day, true)}</p>
         <p className="ht-muted">{h.notRead}</p>
         <div className="ht-actions"><button type="button" className="ht-btn ht-btn-fill" disabled={busy} onClick={again}>{busy ? h.reading : h.readAgain}</button></div>
       </div>
@@ -264,20 +289,20 @@ export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void 
     <div className="ht-readout">
       <p className="ht-kicker">{h.labKicker}</p>
       <h2 className="ht-ptitle">{r.place ?? h.labReport}</h2>
-      <p className="ht-psub">{r.date}  ·  {fill(h.results, { n: r.count })}, {r.from_photo ? h.readFromPhoto : h.readFromFile}</p>
+      <p className="ht-psub">{w.day(r.day, true)}  ·  {fill(h.results, { n: r.count })}, {r.from_photo ? h.readFromPhoto : h.readFromFile}</p>
       <div className="ht-chips">
         {r.outside > 0 && <span className="ht-chip" data-tone="warn">{fill(h.outsideN, { n: r.outside })}</span>}
         {r.in_range > 0 && <span className="ht-chip" data-tone="ok"><Check aria-hidden />{fill(h.inRangeN, { n: r.in_range })}</span>}
       </div>
       {r.groups.map((g) => (
-        <section key={g.key} className="ht-group" aria-label={g.name}>
-          <p className="ht-grouphead"><span className="ht-kicker">{g.name}</span><span>{fill(h.groupOutside, { a: g.outside, b: g.count })}</span></p>
+        <section key={g.key} className="ht-group" aria-label={w.group(g.key, g.name)}>
+          <p className="ht-grouphead"><span className="ht-kicker">{w.group(g.key, g.name)}</span><span>{fill(h.groupOutside, { a: g.outside, b: g.count })}</span></p>
           <ul>
             {g.rows.map((x) => {
               const i = n++;
               return (
                 <li key={x.name + i} className={`ht-res ${x.out ? "is-out" : ""}`} style={{ animationDelay: `${0.06 * i}s` }}>
-                  <span className="ht-res-name">{x.name}{x.range && <span className="ht-res-range">{x.range}</span>}</span>
+                  <span className="ht-res-name">{x.name}{x.range && <span className="ht-res-range">{w.rowRange(x)}</span>}</span>
                   <span className="ht-res-val">{x.value_text}<span className="ht-res-unit">{x.unit}</span></span>
                   {x.bar ? (
                     <span className="ht-res-bar" aria-hidden>
@@ -285,7 +310,7 @@ export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void 
                       <span className="ht-res-dot" style={{ ["--from" as any]: `${((x.bar.lo + x.bar.hi) / 2) * 100}%`, left: `${x.bar.value * 100}%`, animationDelay: `${0.15 + 0.06 * i}s` }} />
                     </span>
                   ) : <span />}
-                  <span className="ht-res-tag">{x.tag === "In range" ? h.inRange : x.tag}</span>
+                  <span className="ht-res-tag">{w.rowTag(x)}</span>
                 </li>
               );
             })}
@@ -295,7 +320,7 @@ export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void 
       {r.all_in_range.length > 0 && (
         <section className="ht-group" aria-label={h.allInRange}>
           <p className="ht-grouphead"><span className="ht-kicker">{h.allInRange}</span></p>
-          <div className="ht-chips">{r.all_in_range.map((g) => <span key={g.key} className="ht-qchip is-static"><Check aria-hidden />{g.name}  ·  {g.count}</span>)}</div>
+          <div className="ht-chips">{r.all_in_range.map((g) => <span key={g.key} className="ht-qchip is-static"><Check aria-hidden />{w.group(g.key, g.name)}  ·  {g.count}</span>)}</div>
         </section>
       )}
       <div className="ht-actions">
@@ -311,6 +336,7 @@ export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void 
 
 // ---------------------------------------------------------------- the doctor visit sheet
 export function VisitPanel() {
+  const names = useWords();
   const { t, lang } = useI18n();
   const h = t.htab;
   const [s, setS] = useState<any>(null);
@@ -355,7 +381,7 @@ export function VisitPanel() {
               <ul className="ht-vnums">
                 {nums.map((r: any) => (
                   <li key={r.measure} data-tone={r.latest.status === "H" || r.latest.status === "L" ? "warn" : undefined}>
-                    <span>{r.label}</span><b>{fmt(r.latest)}<small>{r.unit}</small></b>
+                    <span>{names.name(r.measure, r.label)}</span><b>{fmt(r.latest)}<small>{r.unit}</small></b>
                   </li>
                 ))}
               </ul>
@@ -368,7 +394,7 @@ export function VisitPanel() {
               <p className="ht-kicker is-warn"><TrendingUp aria-hidden />{h.gettingWorse}</p>
               {s.worsening.map((w: any, i: number) => (
                 <div key={w.measure}>
-                  <b>{w.label}</b>
+                  <b>{names.name(w.measure, w.label)}</b>
                   <span className="ht-wchain">{w.points.map((x: any) => fmt(x)).join("  →  ")} {w.unit}</span>
                   {i === 0 && <small>{h.overLast3}</small>}
                 </div>

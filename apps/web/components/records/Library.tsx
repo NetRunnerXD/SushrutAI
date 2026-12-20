@@ -123,8 +123,9 @@ export function Library({ onReview, onOpen, refreshKey }: { onReview: (id: strin
                       className="inline-flex min-h-12 items-center gap-1 rounded-full bg-surface-2 px-3 text-[0.875rem] font-semibold">
                       <MessageCircle aria-hidden className="h-4 w-4" />{t.explainThis}</Link>)}
                   {((d.kind === "lab_report" && d.reviewed && d.values > 0) || d.in_prescriptions) && <ListenExplain refId={`doc:${d.id}`} compact />}
-                  {!d.in_prescriptions && (confirm === d.id ? (
-                    <span className="inline-flex items-center gap-1">
+                  {(confirm === d.id ? (
+                    <span className="inline-flex flex-wrap items-center gap-1">
+                      {d.in_prescriptions && <span className="basis-full text-[0.875rem] text-muted">{t.htab.delRx}</span>}
                       <button type="button" onClick={() => remove(d.id)} className="btn-danger inline-flex min-h-12 items-center rounded-full border-[1.5px] border-danger px-3 text-[0.875rem] font-semibold">{t.delete}</button>
                       <button type="button" onClick={() => setConfirm(null)} className="inline-flex min-h-12 items-center rounded-full px-2 text-[0.875rem] font-semibold">{t.cancel}</button>
                     </span>

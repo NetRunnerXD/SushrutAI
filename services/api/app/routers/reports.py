@@ -311,7 +311,8 @@ async def _gemini_image(cu: CurrentUser, db: AsyncSession, body: ImageIn) -> dic
     doc = await _own_doc(db, cu, body.document_id)
     img = await asyncio.to_thread(load_image, read_document(cu, doc), doc.mime)
     try:
-        raw, model, ms = await gx.read(img, LANG_NAMES.get(body.lang, "English"), body.question)
+        raw, model, ms = await gx.read(img, LANG_NAMES.get(body.lang, "English"), body.question,
+                                        told_scan=doc.kind in ("xray", "ct", "mri", "skin"))
     except ProviderUnavailable as e:
         log.warning("Gemini image read failed (%s); using the local reader", e)
         return None
@@ -458,14 +459,25 @@ async def confirm_report(doc_id: str, body: ConfirmIn, cu: CurrentUser = Depends
 
 @router.delete("/reports/{doc_id}", status_code=204)
 async def delete_report(doc_id: str, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Delete a report or scan: the file and every value read from it. Prescriptions are deleted from Medicines,
-    where their medicines and reminders are handled."""
-    from sqlalchemy import delete
+    """Delete a paper: the file and what was read from it (a lab report's values, a prescription's reading). Medicines
+    saved from a prescription stay, with their reminders: deleting a photo must never stop someone's medicines.
+    They are stopped one by one on their own pages."""
+    from sqlalchemy import delete, update
 
-    doc = await _own_doc(db, cu, doc_id)
-    if (await db.scalars(select(Prescription.id).where(Prescription.user_id == cu.id, Prescription.document_id == doc_id))).first():
-        raise HTTPException(409, "This is a prescription: delete it from Medicines")
-    await db.execute(delete(LabResult).where(LabResult.user_id == cu.id, LabResult.document_id == doc_id))
-    (get_settings().storage_dir / doc.object_key).unlink(missing_ok=True)
-    await db.delete(doc)
+    from app.models import Medication
+
+    # "rx-<id>" is how the Health tab lists a prescription with no stored photo
+    doc = None if doc_id.startswith("rx-") else await _own_doc(db, cu, doc_id)
+    which = Prescription.document_id == doc_id if doc else Prescription.id == doc_id.removeprefix("rx-")
+    rxs = list(await db.scalars(select(Prescription).where(Prescription.user_id == cu.id, which)))
+    if doc is None and not rxs:
+        raise HTTPException(404, "Not found")
+    for rx in rxs:
+        await db.execute(update(Medication).where(Medication.user_id == cu.id, Medication.prescription_item_id.like(f"{rx.id}:%"))
+                         .values(prescription_item_id=None))
+        await db.delete(rx)
+    if doc is not None:
+        await db.execute(delete(LabResult).where(LabResult.user_id == cu.id, LabResult.document_id == doc_id))
+        (get_settings().storage_dir / doc.object_key).unlink(missing_ok=True)
+        await db.delete(doc)
     await db.commit()

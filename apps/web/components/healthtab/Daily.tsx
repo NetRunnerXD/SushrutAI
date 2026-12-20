@@ -1,13 +1,13 @@
 "use client";
 
-import { Activity, ArrowRight, CalendarCheck, ChevronDown, ChevronRight, FlaskConical, HeartPulse, Plus, Syringe, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, CalendarCheck, ChevronDown, ChevronRight, FlaskConical, HeartPulse, Plus, Syringe, TrendingDown, TrendingUp, type LucideIcon, MessageCircle, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SmallOrb } from "@/components/medtab/SmallOrb";
 import { api } from "@/lib/api";
 import { isSpeaking, readPage, stopSpeaking } from "@/lib/voice";
 import { fill, useI18n } from "@/lib/i18n";
-import { checkIn, fmt, type Daily, type Flag, type Mood, type Tile } from "@/lib/healthtab";
+import { type VitalAlert, ALERT_MEASURE, checkIn, fmt, type Daily, type Flag, type Mood, type Tile } from "@/lib/healthtab";
+import { useWords } from "./words";
 
 /* Daily, as the Health concept video: how you feel today (three faces; once answered, the day's mood and this week's
    dots), what needs a look (a number that got worse in each of the last three reports, then the other things that
@@ -27,6 +27,7 @@ export function Face({ kind, size = 36 }: { kind: Mood; size?: number }) {
 
 export function CheckInCard({ d, onDone }: { d: Daily; onDone: () => void }) {
   const { t } = useI18n();
+  const [failed, setFailed] = useState<string | null>(null);
   const h = t.htab;
   const [mood, setMood] = useState<Mood | null>(d.checkin.mood);
   const [at, setAt] = useState<string | null>(d.checkin.at);
@@ -34,13 +35,13 @@ export function CheckInCard({ d, onDone }: { d: Daily; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { setMood(d.checkin.mood); setAt(d.checkin.at); setAsking(!d.checkin.mood); }, [d.checkin.mood, d.checkin.at]);
   const pick = async (m: Mood) => {
-    setBusy(true); setMood(m);
+    setBusy(true); setMood(m); setFailed(null);
     try {
       await checkIn(m);
       setAt(new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
       setTimeout(() => setAsking(false), 380);
       onDone();
-    } catch { setMood(d.checkin.mood); } finally { setBusy(false); }
+    } catch (e: any) { setMood(d.checkin.mood); setFailed(e.message); } finally { setBusy(false); }
   };
   const days = h.weekDays.split(",");
   const week = d.checkin.week.map((w) => (w.today ? { ...w, mood } : w));
@@ -55,6 +56,7 @@ export function CheckInCard({ d, onDone }: { d: Daily; onDone: () => void }) {
             </button>
           ))}
         </div>
+        {failed && <p role="alert" className="ht-field-err">{failed}</p>}
       </section>
     );
   }
@@ -67,12 +69,16 @@ export function CheckInCard({ d, onDone }: { d: Daily; onDone: () => void }) {
           <span className="ht-check-sub">{at ? fill(h.loggedAt, { t: at }) + "  ·  " : ""}{h.tapToChange}</span>
         </span>
       </button>
-      <div className="ht-week" aria-label={h.thisWeek}>
+      {mood === "unwell" && (
+        <Link href={`/ask?q=${encodeURIComponent(h.unwellAsk)}`} className="ht-btn ht-btn-fill ht-tell"><MessageCircle aria-hidden />{h.tellMe}</Link>
+      )}
+      <div className="ht-week" role="group" aria-label={h.thisWeek}>
         <p className="ht-kicker is-muted">{h.thisWeek}</p>
         <ol>
           {week.map((w, i) => (
             <li key={w.day} className={w.today ? "is-today" : ""}>
-              <span className="ht-dot" data-mood={w.mood ?? undefined} aria-label={w.mood ? `${days[i]}: ${h[w.mood]}` : undefined} />
+              <span className="ht-dot" data-mood={w.mood ?? undefined} aria-hidden />
+              {w.mood && <span className="sr-only">{`${days[i]}: ${h[w.mood]}`}</span>}
               <span aria-hidden>{days[i]}</span>
             </li>
           ))}
@@ -87,8 +93,9 @@ type Look = { key: string; href: string; icon: LucideIcon; title: string; sub?: 
 
 /** Other things that need a look (from the earlier Health tab): days in a row unwell, a home reading out of range,
  *  lab results outside the range, and vaccines or check-ups that are due. */
-function useOtherLooks(d: Daily): Look[] | null {
+function useOtherLooks(d: Daily, open: VitalAlert[]): Look[] | null {
   const { t: tt, lang } = useI18n();
+  const { name, day: short } = useWords();
   const t = tt as any;
   const [labs, setLabs] = useState<any[] | null>(null);
   const [care, setCare] = useState<any[] | null>(null);
@@ -109,16 +116,17 @@ function useOtherLooks(d: Daily): Look[] | null {
     }).catch(() => {});
   }, [d]);
   if (labs === null || care === null) return null;
-  const short = (x: string) => new Date(x).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" });
   const flagged = new Set(d.flags.map((f) => f.label.toLowerCase()));
+  const warned = new Set(open.map((a) => ALERT_MEASURE[a.type]));   // already in the red card above
   const out: Look[] = [];
   if (unwell >= 2) out.push({ key: "unwell", href: "/ask", icon: Activity, tone: "danger", title: fill(t.lookUnwell, { n: unwell }), sub: t.lookUnwellSub });
   for (const tile of d.tiles) {
-    if (!tile.has || (tile.status !== "high" && tile.status !== "low") || flagged.has(tile.label.toLowerCase())) continue;
+    if (!tile.has || (tile.status !== "high" && tile.status !== "low") || flagged.has(tile.label.toLowerCase()) || warned.has(tile.key)) continue;
     if (tile.source === "lab") continue;   // lab results are counted below
-    out.push({ key: `v-${tile.key}`, href: "/health?tab=vitals", icon: HeartPulse, tone: "warn",
-      title: fill(tile.status === "high" ? t.lookHigh : t.lookLow, { name: tile.label, date: short(tile.at!) }),
-      sub: `${tile.value} ${tile.unit}. ${t.lookCheckAgain}` });
+    const danger = (d.alerts ?? []).find((a) => ALERT_MEASURE[a.type] === tile.key);   // its red card was closed
+    out.push({ key: `v-${tile.key}`, href: "/health?tab=vitals", icon: HeartPulse, tone: danger ? "danger" : "warn",
+      title: fill(tile.status === "high" ? t.lookHigh : t.lookLow, { name: name(tile.key, tile.label), date: short(tile.at!) }),
+      sub: danger ? (t.htab.danger as Record<string, string>)[`${danger.code}_do`] : `${tile.value} ${tile.unit}. ${t.lookCheckAgain}` });
   }
   const latest = new Map<string, any>();
   for (const l of labs) {
@@ -130,7 +138,7 @@ function useOtherLooks(d: Daily): Look[] | null {
   if (abn.length) out.push({ key: "labs", href: "/health?tab=labs", icon: FlaskConical, tone: "warn",
     title: fill(t.lookLabs, { n: abn.length }), sub: abn.slice(0, 3).map((l) => l.test_name).join(", ") });
   for (const c of care.filter((c) => c.status === "due" || c.status === "overdue").slice(0, 3)) {
-    out.push({ key: `c-${c.code}`, href: "/me/care", icon: CalendarCheck, tone: c.status === "overdue" ? "danger" : "info",
+    out.push({ key: `c-${c.code}`, href: "/me/care", icon: CalendarCheck, tone: "info",
       title: lang === "hi" && c.title_hi ? c.title_hi : c.title,
       sub: fill(c.status === "overdue" ? t.lookOverdue : t.lookDueBy, { date: short(c.due_by) }) });
   }
@@ -138,13 +146,14 @@ function useOtherLooks(d: Daily): Look[] | null {
 }
 
 function Chain({ f }: { f: Flag }) {
+  const { day, month } = useWords();
   return (
     <div className="ht-chain">
       {f.points.map((p, i) => (
         <span key={p.at} className="ht-chain-step">
           <span className={`ht-chain-item ${i === f.points.length - 1 ? "is-last" : ""}`}>
             <span className="ht-chain-v">{fmt(p)}</span>
-            <span className="ht-chain-d">{p.label}</span>
+            <span className="ht-chain-d">{i === f.points.length - 1 ? day(p.at) : month(p.at)}</span>
           </span>
           {i < f.points.length - 1 && <ArrowRight aria-hidden className="ht-chain-arrow" />}
         </span>
@@ -154,14 +163,13 @@ function Chain({ f }: { f: Flag }) {
   );
 }
 
-export function NeedsALook({ d }: { d: Daily }) {
-  const { t, lang } = useI18n();
-  const h = t.htab;
-  const others = useOtherLooks(d);
+export function NeedsALook({ d, warned }: { d: Daily; warned: VitalAlert[] }) {
+  const { h, name: word } = useWords();
+  const others = useOtherLooks(d, warned);
   const [more_open, setMoreOpen] = useState(false);
   const [f, ...more] = d.flags;
-  const name = (x: Flag) => (lang === "en" ? x.label : x.label);
-  const talk = (x: Flag) => `/ask?q=${encodeURIComponent(fill(h.talkAbout, { name: x.label.toLowerCase(), path: x.points.map(fmt).join(" → "), unit: x.unit }))}`;
+  const name = (x: Flag) => word(x.measure, x.label);
+  const talk = (x: Flag) => `/ask?q=${encodeURIComponent(fill(h.talkAbout, { name: name(x).toLowerCase(), path: x.points.map(fmt).join(" → "), unit: x.unit }))}`;
   const rows: Look[] = [
     ...more.map((x) => ({ key: `f-${x.measure}`, href: talk(x), icon: x.direction === "up" ? TrendingUp : TrendingDown, tone: "warn" as const,
       title: fill(x.direction === "up" ? h.wentUp : h.wentDown, { name: name(x) }), sub: `${x.points.map(fmt).join(" → ")} ${x.unit}` })),
@@ -221,15 +229,16 @@ export function Spark({ values, tone }: { values: number[]; tone: string }) {
 
 export const toneOf = (s?: string) => (s === "high" || s === "low" ? "warn" : s === "up" || s === "down" ? "info" : "ok");
 
-export function NumberTiles({ d, open, onOpen }: { d: Daily; open: string | null; onOpen: (key: string, el: HTMLElement) => void }) {
-  const { t } = useI18n();
-  const h = t.htab;
+export function NumberTiles({ d, open, onOpen, onAdd }: {
+  d: Daily; open: string | null; onOpen: (key: string, el: HTMLElement) => void; onAdd: (key: string | null, el: HTMLElement) => void;
+}) {
+  const { h, name } = useWords();
   return (
     <section aria-labelledby="ht-num-h" className="ht-numbers">
       <div className="ht-numhead">
         <h2 id="ht-num-h" className="ht-kicker">{h.myNumbers}</h2>
-        <p className="ht-numhint">{h.tapNumber}<span aria-hidden> · </span>
-          <Link href="/health?tab=vitals&add=1" className="ht-link"><Plus aria-hidden />{h.addReading}</Link></p>
+        <button type="button" className="ht-link" onClick={(e) => onAdd(null, e.currentTarget)}><Plus aria-hidden />{h.addReading}</button>
+        {d.tiles.some((x) => x.has) && <p className="ht-numhint">{h.tapNumber}</p>}
       </div>
       <ul className="ht-tiles">
         {d.tiles.map((x: Tile) => {
@@ -239,16 +248,16 @@ export function NumberTiles({ d, open, onOpen }: { d: Daily; open: string | null
               {x.has ? (
                 <button type="button" className={`ht-card ht-tile ${open === x.key ? "is-open" : ""}`} data-tone={tone} data-num={x.key}
                   aria-haspopup="dialog" aria-expanded={open === x.key} onClick={(e) => onOpen(x.key, e.currentTarget)}>
-                  <span className="ht-tile-label">{x.label}</span>
+                  <span className="ht-tile-label">{name(x.key, x.label)}</span>
                   <span className="ht-tile-value">{x.value}<span className="ht-tile-unit">{x.unit}</span></span>
                   <span className="ht-tile-st"><span className="ht-st-dot" aria-hidden />{(h as any)[`st_${x.status}`]}</span>
                   <Spark values={x.series ?? []} tone={tone} />
                 </button>
               ) : (
-                <Link href="/health?tab=vitals&add=1" className="ht-card ht-tile is-empty" aria-label={`${h.addReading}: ${x.label}`}>
-                  <span className="ht-tile-label">{x.label}</span>
+                <button type="button" className="ht-card ht-tile is-empty" aria-label={`${h.addReading}: ${name(x.key, x.label)}`} onClick={(e) => onAdd(x.key, e.currentTarget)}>
+                  <span className="ht-tile-label">{name(x.key, x.label)}</span>
                   <span className="ht-tile-add"><Plus aria-hidden />{h.addShort}</span>
-                </Link>
+                </button>
               )}
             </li>
           );
@@ -297,7 +306,7 @@ export function ListenPill() {
   return (
     <button type="button" className="ht-listenbtn" aria-pressed={on} title={on ? t.stop : t.readPage}
       onClick={() => { if (on) { stopSpeaking(); setOn(false); } else { readPage(lang); setOn(true); } }}>
-      <SmallOrb state={on ? "speaking" : "idle"} className="ht-listen-orb" />
+      <Volume2 aria-hidden className="ht-listen-ico" />
       <span>{on ? t.stop : t.htab.listen}</span>
     </button>
   );

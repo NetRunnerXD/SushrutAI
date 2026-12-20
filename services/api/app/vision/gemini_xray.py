@@ -121,9 +121,13 @@ def screen_agrees(f: dict, flags: set[str]) -> bool:
 
 
 async def read(img: Image.Image, lang: str = "English", question: str = "",
-               version: str | None = None) -> tuple[dict, str, int]:
+               version: str | None = None, *, told_scan: bool = False) -> tuple[dict, str, int]:
+    """`told_scan`: the person said this is an X-ray or scan, so a film with writing on it is not taken for a paper."""
     system, prompt, schema, side = VERSIONS[version or VERSION]
     q = f"The patient asks: {question.strip()} — answer it in the summary if the image allows." if question.strip() else ""
+    if told_scan:
+        q = ("The person uploaded this as an X-ray, scan or medical photo. Choose lab_report, prescription or document only "
+             "when it is plainly a page of text with no medical image on it. " + q).strip()
     raw, model, ms = await gv.read_json(prompt.format(lang=lang, question=q), gv.image_b64(img, max_side=side), schema,
                                         system=system, max_tokens=3072)
     return (raw if isinstance(raw, dict) else {}), model, ms

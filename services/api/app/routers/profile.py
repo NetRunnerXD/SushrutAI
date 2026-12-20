@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import json
 import shutil
-from datetime import date, datetime
-from typing import Literal
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,10 +32,44 @@ VITAL_RANGES = {"bp_sys": (50, 260), "bp_dia": (30, 160), "hr": (25, 250), "spo2
                 "rr": (4, 70), "glucose_f": (20, 700), "glucose_pp": (20, 900), "glucose_r": (20, 900),
                 "weight": (0.5, 350), "waist": (20, 250)}
 
+VITAL_NAMES = {"bp_sys": "Upper blood pressure", "bp_dia": "Lower blood pressure", "hr": "Pulse", "spo2": "Oxygen level",
+               "temp": "Temperature", "rr": "Breathing rate", "glucose_f": "Fasting sugar", "glucose_pp": "Sugar after a meal",
+               "glucose_r": "Blood sugar", "weight": "Weight", "waist": "Waist"}
+
+
+def check_vital(kind: str, value: float) -> None:
+    """A typing mistake (1200 for 120) is refused in words a person can act on."""
+    lo, hi = VITAL_RANGES.get(kind, (float("-inf"), float("inf")))
+    if not lo <= value <= hi:
+        raise HTTPException(422, f"{VITAL_NAMES.get(kind, 'This reading')} of {value:g} looks too {'high' if value > hi else 'low'}. "
+                                 f"It should be between {lo:g} and {hi:g}. Please check the number.")
+
+
+def to_utc(at: datetime | None) -> datetime:
+    """The time a reading was taken as naive UTC, the way rows are stored; never in the future."""
+    from datetime import timezone
+
+    if at is None:
+        return utcnow()
+    at = at.astimezone(timezone.utc).replace(tzinfo=None) if at.tzinfo else at
+    return min(at, utcnow().replace(tzinfo=None))
+
+
+def _plausible_birth(d: date) -> date:
+    # one day of slack: a baby born today in India can be "tomorrow" on a UTC server
+    if d > date.today() + timedelta(days=1):
+        raise ValueError("The birth date is in the future")
+    if d.year < date.today().year - 125:
+        raise ValueError("Please check the birth year")
+    return d
+
+
+BirthDate = Annotated[date, AfterValidator(_plausible_birth)]   # age drives doses, vaccines and warnings
+
 
 class ProfileIn(BaseModel):
     name: str | None = Field(None, max_length=120)
-    dob: date | None = None
+    dob: BirthDate | None = None
     age: int | None = Field(None, ge=0, le=125)
     sex: Literal["male", "female", "intersex"] | None = None
     gender: str | None = Field(None, max_length=40)
@@ -182,6 +216,12 @@ class MedicationIn(BaseModel):
     end_date: date | None = None
     status: Literal["active", "stopped", "completed"] = "active"
 
+    @model_validator(mode="after")
+    def _ends_after_it_starts(self):
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("The last day is before the first day")
+        return self
+
 
 @router.get("/allergies")
 async def list_allergies(cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
@@ -246,9 +286,11 @@ async def add_med(body: MedicationIn, cu: CurrentUser = Depends(current_user), d
     from app.memory.trajectory import start_trajectory
     start_trajectory(db, cu, [body.name])  # "is it better since starting …?" on day 1 and 2
     await db.commit()
-    from app.medicine.checks import check_new_medicine
-    # allergy and interaction warnings for the medicine just added (shown at once; nothing is blocked)
-    return {**_med_out(m, cu), "warnings": await check_new_medicine(db, cu, body.name, body.product_id, exclude_id=m.id)}
+    from app.medicine.checks import check_medicine
+    # allergy, duplicate and interaction warnings for the medicine just added (shown at once; nothing is blocked).
+    # check_complete False: some medicine could not be recognised or is not in the data, so "no warning" is not "safe".
+    warnings, complete = await check_medicine(db, cu, body.name, body.product_id, exclude_id=m.id)
+    return {**_med_out(m, cu), "warnings": warnings, "check_complete": complete}
 
 
 @router.patch("/medications/{mid}")
@@ -292,15 +334,48 @@ async def list_vitals(type: str | None = None, cu: CurrentUser = Depends(current
 
 @router.post("/vitals", status_code=201)
 async def add_vitals(body: list[VitalIn], cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Save readings. `alerts` says when one of them must not wait (app/safety/vital_alerts.py)."""
+    from app.safety.vital_alerts import assess
+
     for v in body:
-        lo, hi = VITAL_RANGES[v.type]
-        if not lo <= v.value <= hi:
-            raise HTTPException(422, f"{v.type}={v.value} is outside the plausible range {lo}–{hi} {VITAL_UNITS[v.type]}")
-    for v in body:
-        db.add(Vital(user_id=cu.id, type=v.type, value=v.value, unit=VITAL_UNITS[v.type],
-                     measured_at=(v.measured_at.replace(tzinfo=None) if v.measured_at else utcnow())))
+        check_vital(v.type, v.value)
+        if v.measured_at and (utcnow().replace(tzinfo=None) - to_utc(v.measured_at)).days > 125 * 366:
+            raise HTTPException(422, "Please check the date of this reading.")
+    bp = {v.type: v.value for v in body}
+    if "bp_sys" in bp and "bp_dia" in bp and bp["bp_sys"] <= bp["bp_dia"]:
+        raise HTTPException(422, "The upper blood pressure number should be higher than the lower one. Please check them.")
+    rows = [Vital(user_id=cu.id, type=v.type, value=v.value, unit=VITAL_UNITS[v.type], measured_at=to_utc(v.measured_at)) for v in body]
+    db.add_all(rows)
     await db.commit()
-    return {"added": len(body)}
+    return {"added": len(body), "ids": [r.id for r in rows], "alerts": assess({v.type: v.value for v in body})}
+
+
+@router.delete("/vitals/{vid}", status_code=204)
+async def del_vital(vid: str, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Remove a reading that was typed wrong (or undo one just saved)."""
+    row = await db.get(Vital, vid)
+    if row is None or row.user_id != cu.id:
+        raise HTTPException(404, "Not found")
+    await db.delete(row)
+    await db.commit()
+
+
+class VitalPatch(BaseModel):
+    value: float
+
+
+@router.patch("/vitals/{vid}")
+async def edit_vital(vid: str, body: VitalPatch, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Correct a reading; when it was measured stays as it was."""
+    from app.safety.vital_alerts import assess
+
+    row = await db.get(Vital, vid)
+    if row is None or row.user_id != cu.id:
+        raise HTTPException(404, "Not found")
+    check_vital(row.type, body.value)
+    row.value, row.unit = body.value, VITAL_UNITS.get(row.type, row.unit)
+    await db.commit()
+    return {"id": row.id, "type": row.type, "value": row.value, "alerts": assess({row.type: row.value})}
 
 
 # ---------------------------------------------------------------- DPDP rights: export & erasure

@@ -24,6 +24,7 @@ import { inr, takeHandOver, type Slot } from "@/lib/medtab";
 function RxInner() {
   const { t } = useI18n();
   const params = useSearchParams();
+  const fromHealth = params.get("from") === "health";
   const router = useRouter();
   const startedDoc = useRef<string | null>(null);
   const [rx, setRx] = useState<any>(null);
@@ -83,7 +84,7 @@ function RxInner() {
         await new Promise((r) => setTimeout(r, 1500));
         const j = await api<any>(`/jobs/${job_id}`);
         setStage(j.progress.at(-1));
-        if (j.status === "done") { router.replace(`/medicines/rx?id=${j.result_id}`); break; }
+        if (j.status === "done") { router.replace(`/medicines/rx?id=${j.result_id}${fromHealth ? "&from=health" : ""}`); break; }
         if (j.status === "error") throw new Error(j.error);
       }
     } catch (e: any) { setErr(e.message); setStage(null); }
@@ -139,7 +140,7 @@ function RxInner() {
     <div className="mt-root mt-read">
       <h1 className="sr-only">{t.rxTitle}</h1>
       <div className="mt-read-top">
-        <button type="button" className="mt-back" onClick={() => router.push("/medicines")} aria-label={t.mtab.back}><ArrowLeft aria-hidden /></button>
+        <button type="button" className="mt-back" onClick={() => router.push(fromHealth ? "/health?view=records" : "/medicines")} aria-label={fromHealth ? (t as any).backToRecords : t.mtab.back}><ArrowLeft aria-hidden /></button>
         {(reading || rx) && <SmallOrb state={reading ? "thinking" : "idle"} className="mt-read-orb" />}
         {status && <p className="mt-read-status" role="status">{status}{rx && !reading && <CheckCircle2 aria-hidden className="mt-ok-ico" />}</p>}
       </div>
