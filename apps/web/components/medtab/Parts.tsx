@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, CheckCircle2, ChevronRight, Moon, PiggyBank, Sun, Sunrise, Sunset, type LucideIcon } from "lucide-react";
+import { BedDouble, Check, CheckCircle2, ChevronRight, Moon, PiggyBank, Sun, Sunrise, type LucideIcon } from "lucide-react";
 import { useI18n, fill } from "@/lib/i18n";
 import { clock12, pillColours, shortDate, weekAround, type Dose, type Slot, type TabMed } from "@/lib/medtab";
 
 export const SLOT_ICON: Record<Slot | "as_needed", LucideIcon> = {
-  morning: Sunrise, afternoon: Sun, night: Sunset, bedtime: Moon, as_needed: Sun,
+  morning: Sunrise, afternoon: Sun, night: Moon, bedtime: BedDouble, as_needed: Sun,
 };
 
 /** The two-tone capsule on a soft disc that stands for one medicine. */
@@ -57,7 +57,7 @@ export function Ring({ done, total }: { done: number; total: number }) {
     <div className="mt-ring" role="img" aria-label={`${done}/${total} ${t.mtab.takenToday}`}>
       <svg viewBox="-50 -50 100 100" aria-hidden>
         <circle r={r} className="mt-ring-track" />
-        <circle r={r} className="mt-ring-fill" strokeDasharray={`${c * frac} ${c}`} transform="rotate(-90)" />
+        {frac > 0 && <circle r={r} className="mt-ring-fill" strokeDasharray={`${c * frac} ${c}`} transform="rotate(-90)" />}
         <text y="9" textAnchor="middle">{done}/{total}</text>
       </svg>
       <span>{t.mtab.takenToday}</span>

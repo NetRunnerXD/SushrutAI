@@ -124,7 +124,8 @@ async def _active_meds(db: AsyncSession, cu: CurrentUser, on: date | None = None
         if m.end_date and m.end_date < today:
             continue
         out.append({"id": m.id, "name": cu.cipher.dec(m.name_enc), "frequency": m.frequency, "timing": m.timing,
-                    "start_date": m.start_date, "end_date": m.end_date, "product_id": m.product_id})
+                    "start_date": m.start_date, "end_date": m.end_date, "product_id": m.product_id,
+                    "rx_item": m.prescription_item_id})
     return out
 
 
@@ -180,7 +181,7 @@ async def doses(day: date | None = None, cu: CurrentUser = Depends(current_user)
     rows = {(l.medication_id, l.slot): l for l in await db.scalars(
         select(DoseLog).where(DoseLog.user_id == cu.id, DoseLog.day == d))}
     meds = await _active_meds(db, cu, on=d)
-    forms = await _forms(db, [m["product_id"] for m in meds])
+    forms = await _forms(db, cu, meds)
     items = []
     for m in meds:
         if m["start_date"] and m["start_date"] > d:
@@ -195,7 +196,7 @@ async def doses(day: date | None = None, cu: CurrentUser = Depends(current_user)
                           "time": dose_time(slot, m["timing"], s.reminder_times) if slot != "as_needed" else None,
                           "timing": m["timing"], "frequency": m["frequency"], "status": log.status if log else None,
                           "marked_at": _local_hm(log.at) if log else None,
-                          "note": dose_note(slot, m["timing"], forms.get(m["product_id"] or ""), n),
+                          "note": dose_note(slot, m["timing"], forms.get(m["id"]), n),
                           "product_id": m["product_id"], "days_left": days_left})
     items.sort(key=lambda x: x["time"] or "99")
     week_start = d - timedelta(days=6)
@@ -218,12 +219,29 @@ def _local_hm(at: datetime | None) -> str | None:
     return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(TZ).strftime("%H:%M")
 
 
-async def _forms(db: AsyncSession, product_ids: list[str | None]) -> dict[str, str]:
+async def _forms(db: AsyncSession, cu: CurrentUser, meds: list[dict]) -> dict[str, str | None]:
+    """Each medicine's form (TAB, CAP, ...): its catalogue product's, else the one read off its prescription line."""
     from app.models import Product
-    ids = [p for p in product_ids if p]
-    if not ids:
-        return {}
-    return {p.id: p.form for p in await db.scalars(select(Product).where(Product.id.in_(ids)))}
+    ids = [m["product_id"] for m in meds if m.get("product_id")]
+    prods = {p.id: p.form for p in await db.scalars(select(Product).where(Product.id.in_(ids)))} if ids else {}
+    out: dict[str, str | None] = {}
+    rxs: dict[str, list] = {}
+    for m in meds:
+        out[m["id"]] = prods.get(m.get("product_id") or "")
+        item = m.get("rx_item") or ""
+        if out[m["id"]] or ":" not in item:
+            continue
+        rid, _, i = item.rpartition(":")
+        if rid not in rxs:
+            rx = await db.get(Prescription, rid)
+            try:
+                rxs[rid] = json.loads(cu.cipher.dec(rx.parsed_enc)).get("medications") or [] if rx and rx.user_id == cu.id else []
+            except Exception:  # noqa: BLE001 — a prescription that will not read gives no form
+                rxs[rid] = []
+        lines = rxs[rid]
+        if i.isdigit() and int(i) < len(lines) and isinstance(lines[int(i)], dict):
+            out[m["id"]] = lines[int(i)].get("form") or None
+    return out
 
 
 @router.post("/doses")

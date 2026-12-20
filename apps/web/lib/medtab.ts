@@ -45,9 +45,12 @@ export function clock12(hhmm: string | null | undefined): string {
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/** "8:00 AM, 9:00 AM and 9:00 PM". */
-export function joinTimes(times: string[], and: string): string {
-  const t = times.map(clock12);
+/** "8 AM" where the minutes are 00 (the short form a phone's snackbar has room for). */
+export const clockShort = (hhmm: string) => clock12(hhmm).replace(":00 ", " ");
+
+/** "8:00 AM, 9:00 AM and 9:00 PM" (short: "8 AM, 9 AM and 9 PM"). */
+export function joinTimes(times: string[], and: string, short = false): string {
+  const t = times.map(short ? clockShort : clock12);
   return t.length <= 1 ? (t[0] ?? "") : `${t.slice(0, -1).join(", ")} ${and} ${t.at(-1)}`;
 }
 

@@ -13,7 +13,7 @@ export const TABS: { id: TabId; href: string; key: "navToday" | "navHealth" | "n
 export function tabIdOf(path: string, search = ""): TabId | null {
   if (path === "/") return "today";
   if (path === "/health" || path.startsWith("/health/")) return "health";
-  if (path === "/medicines") return "meds";
+  if (path === "/medicines" || path === "/medicines/rx") return "meds";  // reading a prescription stays in the tab
   if (path === "/me" && !/(^|&|\?)panel=settings(&|$)/.test(search)) return "me";
   return null;
 }

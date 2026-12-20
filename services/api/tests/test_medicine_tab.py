@@ -122,3 +122,87 @@ def test_open_status_simple_forms():
     assert kendras.open_status("24/7", 2, "03:00")["open"] is True
     assert kendras.open_status("sunrise-sunset", 2, "12:00") is None   # not guessed
     assert kendras.open_status(None, 2, "12:00") is None
+
+
+# ---------------------------------------------------------------- the tab end to end (API)
+async def _saved_rx(guest):
+    import json
+
+    from app.db import SessionLocal
+    from app.models import Prescription
+    from tests.conftest import current_user_for
+
+    cu = await current_user_for(guest)
+    parsed = {"doctor": {"name": "Dr. A. Sharma", "qualification": "MD", "clinic": "City Care Clinic"}, "date": "12 Dec 2026",
+              "medications": [
+                  {"name": "Glycomet", "strength": "500", "form": "TAB", "frequency": {"morning": 1, "afternoon": 0, "night": 1, "per_day": 2},
+                   "timing": "after_food", "duration_days": 30, "composition": [{"generic": "metformin", "strength": 500, "unit": "mg"}],
+                   "box": [0.05, 0.3, 0.9, 0.1]},
+                  {"name": "Pan", "strength": "40", "form": "TAB", "frequency": {"morning": 1, "afternoon": 0, "night": 0, "per_day": 1},
+                   "timing": "before_food", "duration_days": 30, "composition": [{"generic": "pantoprazole", "strength": 40, "unit": "mg"}]}],
+              "alerts": []}
+    async with SessionLocal() as db:
+        rx = Prescription(user_id=cu.id, parsed_enc=cu.cipher.enc(json.dumps(parsed)), pipeline_version="test")
+        db.add(rx)
+        await db.commit()
+        return rx.id
+
+
+async def test_medicine_tab_doses_supply_and_undo(client, guest):
+    rx = await _saved_rx(guest)
+    assert (await client.get("/me/medicine-tab", headers=guest)).json()["medicines"] == []
+    r = await client.post(f"/prescriptions/{rx}/confirm", headers=guest)
+    assert r.status_code == 200 and r.json()["status"] == "confirmed"
+    assert r.json()["medications"][0]["box"] == [0.05, 0.3, 0.9, 0.1]
+
+    d = (await client.get("/me/doses", headers=guest)).json()
+    got = [(i["time"], i["name"], i["section"], i["note"]) for i in d["items"]]
+    assert got == [("08:00", "Pan 40", "morning", "1 tablet · 30 min before breakfast"),
+                   ("09:00", "Glycomet 500", "morning", "1 tablet · after breakfast"),
+                   ("21:00", "Glycomet 500", "night", "1 tablet · after dinner")]
+    assert d["progress"] == {"done": 0, "total": 3} and d["today"] == d["day"]
+
+    pan = d["items"][0]
+    r = await client.post("/me/doses", json={"medication_id": pan["medication_id"], "slot": "morning", "status": "taken"}, headers=guest)
+    assert r.status_code == 200
+    d = (await client.get("/me/doses", headers=guest)).json()
+    assert d["items"][0]["status"] == "taken" and len(d["items"][0]["marked_at"]) == 5 and d["progress"]["done"] == 1
+
+    ov = (await client.get("/me/medicine-tab", headers=guest)).json()
+    by = {m["name"]: m for m in ov["medicines"]}
+    assert by["Pan 40"]["supply"]["days_left"] == 29 and by["Glycomet 500"]["supply"]["days_left"] == 30
+    assert by["Pan 40"]["salt"] == "Pantoprazole 40 mg" and by["Pan 40"]["code"] == "1-0-0"
+    assert by["Pan 40"]["doctor"] == "Dr. A. Sharma" and by["Pan 40"]["rx_id"] == rx
+    assert by["Glycomet 500"]["slots"] == {"morning": 1, "afternoon": 0, "night": 1, "bedtime": 0}
+    assert [h["note"] for h in by["Pan 40"]["how_to_take"]] == ["1 tablet · 30 min before breakfast"]
+
+    det = (await client.get(f"/me/medicine-tab/{by['Pan 40']['id']}", headers=guest)).json()
+    assert [o["name"] for o in det["with_others"]] == ["Glycomet 500"]
+    assert (await client.get("/me/medicine-tab/nope", headers=guest)).status_code == 404
+
+    ics = (await client.get("/me/reminders.ics", headers=guest)).text
+    assert "T080000" in ics and "T090000" in ics and "T210000" in ics
+
+    r = await client.post(f"/prescriptions/{rx}/undo", headers=guest)
+    assert r.status_code == 200 and r.json()["status"] == "draft"
+    assert (await client.get("/me/medicine-tab", headers=guest)).json()["medicines"] == []
+    assert (await client.get("/me/doses", headers=guest)).json()["items"] == []
+    fu = (await client.get("/me/follow-ups", headers=guest)).json()
+    assert not any("Glycomet" in str(f) for f in fu)
+
+
+async def test_undo_only_soon_after_saving(client, guest):
+    from datetime import timedelta
+
+    from app.db import SessionLocal
+    from app.models import Prescription
+    from app.models import _now as utcnow
+
+    rx = await _saved_rx(guest)
+    await client.post(f"/prescriptions/{rx}/confirm", headers=guest)
+    async with SessionLocal() as db:
+        row = await db.get(Prescription, rx)
+        row.confirmed_at = utcnow() - timedelta(hours=2)
+        await db.commit()
+    assert (await client.post(f"/prescriptions/{rx}/undo", headers=guest)).status_code == 409
+    assert len((await client.get("/me/medicine-tab", headers=guest)).json()["medicines"]) == 2

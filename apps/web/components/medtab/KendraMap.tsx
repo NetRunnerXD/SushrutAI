@@ -55,6 +55,7 @@ export function KendraMap({ you, to }: { you: { lat: number; lon: number }; to: 
       {tiles.map((tl) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={tl.key} src={tl.src} alt="" width={TILE} height={TILE} draggable={false} className="mt-map-tile"
+          onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
           style={{ transform: `translate(${tl.x}px, ${tl.y}px)` }} />
       ))}
       {view && (

@@ -3,7 +3,7 @@
 import "../medicines.css";
 import { AlarmClock, ArrowLeft, Camera, Check, CheckCircle2, Circle, ImageUp, Pencil, Tag, UtensilsCrossed } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/ui/Trust";
 import { API, api, authFetch } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
@@ -52,6 +52,7 @@ function RxInner() {
   }, [rx?.id, rx?.status]);
 
   async function open(r: any) {
+    setStage(null);
     setRx(r);
     setTicks({});
     if (r.document_id) {
@@ -181,7 +182,8 @@ function RxInner() {
                 {meds.map((m, i) => (
                   <ReadCard key={i} m={m} i={i} salt={together?.medicines?.[i]} price={readout?.medicines?.[i]?.price}
                     review={!!m.needs_review && !confirmed} ticked={!!ticks[i]} locked={confirmed}
-                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)} onPick={(c) => pickMatch(i, c)} />
+                    onTick={(v) => setTicks((x) => ({ ...x, [i]: v }))} onEdit={(k, v) => edit(i, k, v)} onPick={(c) => pickMatch(i, c)}
+                    onPrice={async (mrp, pack) => setReadout(await api<any>(`/me/readout/rx/${rx.id}/price`, { method: "PUT", body: JSON.stringify({ index: i, mrp_inr: mrp, pack_size: pack }) }))} />
                 ))}
               </ol>
             )}
@@ -207,7 +209,7 @@ function RxInner() {
 }
 
 /** Where a line sits on the photo ([x, y, w, h] shares of the page), with a little room around it. */
-function boxStyle(b: number[], n: number): React.CSSProperties {
+function boxStyle(b: number[], n: number): CSSProperties {
   const [x, y, w, h] = b;
   return { left: `${Math.max(0, x - 0.012) * 100}%`, top: `${Math.max(0, y - 0.008) * 100}%`,
     width: `${Math.min(1, w + 0.024) * 100}%`, height: `${(h + 0.016) * 100}%`, animationDelay: `${n * 0.45}s` };
@@ -234,9 +236,10 @@ function saltText(m: any, salt: any): string | null {
   return s || null;
 }
 
-function ReadCard({ m, i, salt, price, review, ticked, locked, onTick, onEdit, onPick }: {
+function ReadCard({ m, i, salt, price, review, ticked, locked, onTick, onEdit, onPick, onPrice }: {
   m: any; i: number; salt?: any; price?: any; review: boolean; ticked: boolean; locked: boolean;
   onTick: (v: boolean) => void; onEdit: (k: string, v: string) => void; onPick: (c: any | null) => void;
+  onPrice: (mrp: number, pack: number) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
@@ -284,6 +287,7 @@ function ReadCard({ m, i, salt, price, review, ticked, locked, onTick, onEdit, o
             {ja != null && ja < unit && <span className="mt-ja">{fill(t.mtab.jaEach, { p: inr(ja) })}</span>}</span>}
         </p>
       )}
+      {price && unit == null && <TypePrice onPrice={onPrice} />}
       {choices.length > 0 && (
         <fieldset className="mt-which">
           <legend>{t.mtab.which}</legend>
@@ -303,6 +307,24 @@ function ReadCard({ m, i, salt, price, review, ticked, locked, onTick, onEdit, o
         </div>
       )}
     </li>
+  );
+}
+
+/** For a medicine no official list prices: the MRP printed on the person's own strip, and how many it holds. */
+function TypePrice({ onPrice }: { onPrice: (mrp: number, pack: number) => Promise<void> }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [mrp, setMrp] = useState("");
+  const [pack, setPack] = useState("");
+  const [busy, setBusy] = useState(false);
+  const a = parseFloat(mrp.replace(",", ".")), b = parseFloat(pack.replace(",", "."));
+  if (!open) return <button type="button" className="mt-btn mt-btn-ghost mt-btn-sm mt-typeprice" onClick={() => setOpen(true)}><Tag aria-hidden />{t.mtab.addPrice}</button>;
+  return (
+    <form className="mt-typeprice-form" onSubmit={async (e) => { e.preventDefault(); if (!(a > 0 && b > 0)) return; setBusy(true); try { await onPrice(a, b); } finally { setBusy(false); } }}>
+      <label>{t.mtab.mrp}<input className="input" inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} /></label>
+      <label>{t.mtab.pack}<input className="input" inputMode="numeric" value={pack} onChange={(e) => setPack(e.target.value)} /></label>
+      <button className="mt-btn mt-btn-out mt-btn-sm" disabled={busy || !(a > 0 && b > 0)}>{t.mtab.savePrice}</button>
+    </form>
   );
 }
 

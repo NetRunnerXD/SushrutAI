@@ -1164,6 +1164,7 @@ const en = {
     noWarnings: "No warnings found", checkFirst: "Check with your pharmacist", avoid: "Don't take together",
     notChecked: "Could not check", onlyOne: "This is your only medicine right now.", close: "Close", tablet: "tablet",
     tablets: "tablets", dose: "dose", doses: "doses", by: "Dr. {name}",
+    addPrice: "Add the price on the strip", mrp: "MRP (₹)", pack: "How many in the pack", savePrice: "Save",
   },
 };
 
@@ -1194,6 +1195,7 @@ const hi: Partial<typeof en> = {
     noWarnings: "कोई चेतावनी नहीं", checkFirst: "फ़ार्मासिस्ट से पूछें", avoid: "साथ में न लें",
     notChecked: "जाँच नहीं हो पाई", onlyOne: "अभी आपकी बस यही एक दवा है।", close: "बंद करें", tablet: "गोली",
     tablets: "गोलियाँ", dose: "खुराक", doses: "खुराक", by: "डॉ. {name}",
+    addPrice: "पत्ते पर छपा दाम जोड़ें", mrp: "MRP (₹)", pack: "पैक में कितनी", savePrice: "सेव करें",
   },
   appTagline: "आपकी भाषा में स्वास्थ्य सहायता", navHome: "आज", navToday: "आज", navAsk: "पूछें", navMedicines: "दवाइयाँ", navMeds: "दवा", navHealth: "स्वास्थ्य", navRecords: "स्वास्थ्य",
   navMe: "मैं", skipToContent: "मुख्य सामग्री पर जाएँ", language: "भाषा",

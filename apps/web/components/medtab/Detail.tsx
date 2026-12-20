@@ -61,7 +61,7 @@ export function MedDetail({ med, idx, order, from, onClose }: {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); close(); }
       if (e.key === "Tab" && el) {
-        const f = Array.from(el.querySelectorAll<HTMLElement>('a[href],button:not([disabled])'));
+        const f: HTMLElement[] = Array.from(el.querySelectorAll<HTMLElement>('a[href],button:not([disabled])'));
         if (!f.length) return;
         if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1)!.focus(); }
         else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }

@@ -234,6 +234,9 @@ button.mt-card:active { transform: scale(.985); }
 .mt-unsure p { flex: 1 1 14em; margin: 0; color: var(--warn); font-weight: 600; font-size: max(calc(17 * var(--u)), 0.875rem); }
 .mt-edit { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
 .mt-edit label { display: grid; gap: 4px; color: var(--muted); font-size: 0.8125rem; }
+.mt-typeprice { margin-top: calc(14 * var(--u)); padding-inline-start: 0; }
+.mt-typeprice-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 8px; margin-top: calc(16 * var(--u)); }
+.mt-typeprice-form label { display: grid; gap: 4px; color: var(--muted); font-size: 0.8125rem; }
 .mt-which { margin: calc(18 * var(--u)) 0 0; padding: 12px; border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); border-radius: 12px; }
 .mt-which legend { padding: 0 4px; font-weight: 700; }
 .mt-which > div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -316,6 +319,15 @@ button.mt-card:active { transform: scale(.985); }
 .mt-chip.is-danger { background: var(--danger-soft); color: var(--danger); }
 .mt-chip.is-muted { background: var(--surface-2); color: var(--muted); }
 
+/* ================================================================ phones: room for the four parts of the day */
+@media (max-width: 599px) {
+  .mt-tile { padding: 8px 8px 10px; gap: 4px; }
+  .mt-tile-h { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 0.6875rem; }
+  .mt-readcard-name { font-size: 1.125rem; }
+  .mt-code { font-size: 0.75rem; padding: 4px 10px; }
+  .mt-readcard-foot { column-gap: 16px; }
+}
+
 /* ================================================================ upright tablets: the vertical cut */
 @media (min-width: 600px) and (orientation: portrait) {
   .mt-root { padding: calc(18 * var(--u)) calc(12 * var(--u)) 0; }
@@ -338,7 +350,8 @@ button.mt-card:active { transform: scale(.985); }
   .mt-mymed { min-height: calc(156 * var(--u)); }
   .mt-refill { display: inline; }
   .mt-supply { margin-top: calc(28 * var(--u)); }
-  .mt-snack { position: sticky; left: auto; right: auto; bottom: calc(36 * var(--u)); margin-top: calc(40 * var(--u)); }
+  .mt-snack { left: calc(var(--rail-w) + (100vw - var(--rail-w) - 1660 * var(--u)) / 2); right: auto; width: calc(900 * var(--u));
+    bottom: calc(36 * var(--u)); }
   .mt-empty-screen .mt-week { width: calc(900 * var(--u)); grid-template-columns: repeat(7, calc(88 * var(--u))); gap: calc(12 * var(--u)); }
   .mt-empty { width: calc(760 * var(--u)); margin: calc(160 * var(--u)) auto 0; padding: calc(50 * var(--u)) calc(40 * var(--u)) calc(24 * var(--u)); }
 

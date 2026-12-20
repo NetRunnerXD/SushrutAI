@@ -4,7 +4,7 @@ import "./medicines.css";
 import { AlarmClock, Camera, ChevronRight, Pill, ScanText, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PageTitle } from "@/components/ui/Card";
 import { api } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
@@ -50,10 +50,10 @@ function MedicineTab() {
       savedRx.current = null;
       router.replace("/medicines", { scroll: false });
       const ids = new Set(r.o.medicines.filter((m) => m.rx_id === rx).map((m) => m.id));
-      const times = [...new Set(r.ds.items.filter((i) => ids.has(i.medication_id) && i.time).map((i) => i.time as string))].sort();
+      const times = [...new Set<string>(r.ds.items.filter((i) => ids.has(i.medication_id) && i.time).map((i) => i.time as string))].sort();
       if (times.length) {
         const wide = window.matchMedia("(min-width: 1024px)").matches;
-        setSnack({ rx, text: fill(wide ? t.mtab.remindersSet : t.mtab.remindersSetShort, { times: joinTimes(times, t.mtab.and) }) });
+        setSnack({ rx, text: fill(wide ? t.mtab.remindersSet : t.mtab.remindersSetShort, { times: joinTimes(times, t.mtab.and, !wide) }) });
       }
     });
     const on = () => reload(dayRef.current);
@@ -157,7 +157,7 @@ function MedicineTab() {
 }
 
 /** A button that opens the photo picker (camera or gallery on a phone) and takes the photo to the reading screen. */
-function PickRx({ className, children }: { className: string; children: React.ReactNode }) {
+function PickRx({ className, children }: { className: string; children: ReactNode }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -187,7 +187,7 @@ function Catalogue() {
   const [q, setQ] = useState(params.get("q") || "");
   const [results, setResults] = useState<any[] | null>(null);
   const [searching, setSearching] = useState(false);
-  async function search(e?: React.FormEvent, qq = q) {
+  async function search(e?: FormEvent, qq = q) {
     e?.preventDefault();
     if (qq.trim().length < 2) return;
     setSearching(true);
