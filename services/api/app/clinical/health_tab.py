@@ -313,7 +313,7 @@ def paper_row(*, kind: str, doc_title: str | None, day: date, today: date, value
     elif values:
         st = {"text": "All in range", "tone": "ok"}
     else:
-        st = None
+        st = {"text": "Not read yet", "tone": "neutral"}
     return {"kind": kind, "title": "Lab report", "place": doc_title, "sub": sub, "status": st}
 
 

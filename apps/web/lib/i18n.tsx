@@ -1167,6 +1167,7 @@ const en = {
     showQr: "Show QR code", print: "Print", qrHelp: "The doctor can scan this to read the sheet as text.", fullReport: "Full medical report (PDF)",
     fhir: "Health record file (FHIR)", openSheet: "Open the full sheet", nothingYet: "Nothing on record yet.", myStory: "My health story",
     moreLooks: "{n} more things need a look", oneMoreLook: "1 more thing needs a look",
+    notRead: "Nothing has been read from this paper yet.", readAgain: "Read it now",
   },
   // Medicine tab (the medicine concept video)
   mtab: {
@@ -1229,6 +1230,7 @@ const hi: Partial<typeof en> = {
     showQr: "QR कोड दिखाएँ", print: "प्रिंट करें", qrHelp: "डॉक्टर इसे स्कैन करके शीट पढ़ सकते हैं।", fullReport: "पूरी मेडिकल रिपोर्ट (PDF)",
     fhir: "हेल्थ रिकॉर्ड फ़ाइल (FHIR)", openSheet: "पूरी शीट खोलें", nothingYet: "अभी कुछ दर्ज नहीं।", myStory: "मेरी स्वास्थ्य कहानी",
     moreLooks: "{n} और बातों पर ध्यान दें", oneMoreLook: "1 और बात पर ध्यान दें",
+    notRead: "इस काग़ज़ से अभी कुछ पढ़ा नहीं गया।", readAgain: "अभी पढ़ें",
   },
   mtab: {
     addTitle: "अपनी दवाइयाँ जोड़ें", addBody: "पर्चे की फ़ोटो लें। मैं उसे पढ़कर आपके रिमाइंडर लगा दूँगा।",

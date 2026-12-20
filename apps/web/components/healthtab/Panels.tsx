@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { askHref } from "@/components/AskAbout";
 import { previewPdf } from "@/components/PdfPreview";
-import { downloadFile } from "@/lib/api";
+import { api, downloadFile } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
 import { qrMatrix } from "@/lib/patientCard";
 import {
@@ -240,6 +240,22 @@ export function ReadoutPanel({ id, onSaved }: { id: string; onSaved: () => void 
   if (err) return <p className="ht-muted">{err}</p>;
   if (!r) return <div aria-busy="true" className="ht-pskel"><div className="skeleton h-10 w-1/2" /><div className="skeleton mt-6 h-64" /></div>;
   let n = 0;
+  if (!r.count) {
+    const again = async () => {
+      setBusy(true); setErr(null);
+      try { await api("/reports/parse", { method: "POST", body: JSON.stringify({ document_id: r.id }) }); setR(await loadReadout(r.id)); onSaved(); }
+      catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    };
+    return (
+      <div className="ht-readout">
+        <p className="ht-kicker">{h.labKicker}</p>
+        <h2 className="ht-ptitle">{r.place ?? h.labReport}</h2>
+        <p className="ht-psub">{r.date}</p>
+        <p className="ht-muted">{h.notRead}</p>
+        <div className="ht-actions"><button type="button" className="ht-btn ht-btn-fill" disabled={busy} onClick={again}>{busy ? h.reading : h.readAgain}</button></div>
+      </div>
+    );
+  }
   const save = async () => {
     setBusy(true);
     try { await saveReport(r); setR({ ...r, saved: true }); onSaved(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }

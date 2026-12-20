@@ -17,7 +17,7 @@ import { loadPapers, type Paper } from "@/lib/healthtab";
    had before. */
 
 type Filter = "all" | "prescription" | "lab" | "scan";
-type Pending = { name: string; state: "reading" | "failed"; msg?: string; file?: File; started: number };
+type Pending = { name: string; state: "reading" | "failed"; msg?: string; file?: File; started: number; id?: string };
 const KIND_ICON: Record<Paper["kind"], LucideIcon> = { lab: FlaskConical, prescription: FileText, scan: ScanLine };
 
 export function AddCard({ onFile }: { onFile: (f: File) => void }) {
@@ -95,7 +95,7 @@ export function Papers({ refresh, openId, onOpen, onRead }: {
   const read = async (u: UploadResult, f: File) => {
     if (u.kind === "prescription") { router.push(READER_HREF.prescription(u.id)); return; }
     if (u.kind === "scan" && u.scanType !== "ecg") { router.push(`/health?tab=images&doc=${u.id}`); return; }
-    setPending({ name: f.name, state: "reading", file: f, started: Date.now() }); setPct(0);
+    setPending({ name: f.name, state: "reading", file: f, started: Date.now(), id: u.id }); setPct(0);
     try {
       await api("/reports/parse", { method: "POST", body: JSON.stringify({ document_id: u.id }) });
       setPct(1);
@@ -104,7 +104,7 @@ export function Papers({ refresh, openId, onOpen, onRead }: {
       setPapers(list); setPending(null);
       onRead(u.id);
     } catch (e: any) {
-      setPending({ name: f.name, state: "failed", msg: e.message, file: f, started: Date.now() });
+      setPending({ name: f.name, state: "failed", msg: e.message, file: f, started: Date.now(), id: u.id });
       reload();
     }
   };
@@ -117,7 +117,7 @@ export function Papers({ refresh, openId, onOpen, onRead }: {
     } catch (e: any) { setPending({ name: f.name, state: "failed", msg: e.message, file: f, started: Date.now() }); }
   };
 
-  const shown = (papers ?? []).filter((p) => filter === "all" || p.kind === filter);
+  const shown = (papers ?? []).filter((p) => (filter === "all" || p.kind === filter) && p.id !== pending?.id);
   const chips: [Filter, string][] = [["all", h.all], ["prescription", h.prescriptions], ["lab", h.labReports], ["scan", h.scans]];
   return (
     <>
@@ -149,8 +149,9 @@ export function Papers({ refresh, openId, onOpen, onRead }: {
                 </span>
                 {pending.state === "failed" && (
                   <span className="ht-newacts">
-                    {pending.file && <button type="button" className="ht-link" onClick={() => onFile(pending.file!)}>{h.tryAgain}</button>}
-                    <button type="button" className="ht-link" onClick={() => setPending(null)}>{h.remove}</button>
+                    {pending.file && <button type="button" className="ht-link"
+                      onClick={() => (pending.id ? read({ id: pending.id, issue: null, kind: "lab_report", scanType: null }, pending.file!) : onFile(pending.file!))}>{h.tryAgain}</button>}
+                    <button type="button" className="ht-link" onClick={() => { if (pending.id) discardDoc(pending.id); setPending(null); setTimeout(reload, 400); }}>{h.remove}</button>
                   </span>
                 )}
               </div>
