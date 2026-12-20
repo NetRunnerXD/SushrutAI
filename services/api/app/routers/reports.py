@@ -65,6 +65,7 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
 
     transcript = [""]
     is_report = True
+    header: dict = {}
     local_b64: list[str] = []
 
     async def read(m: str):
@@ -77,7 +78,7 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
     try:
         try:
             results = []
-            g = await gemini_lab_read(cu, doc)
+            g = await gemini_lab_read(cu, doc, header)
             if g is not None:
                 results, g_model, transcript[0], is_report = g
                 if results or not is_report:
@@ -94,6 +95,11 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
     except ProviderUnavailable as e:
         raise HTTPException(503, e.hint) from e
     doc.extracted = [r.as_dict() for r in results]
+    from app.clinical.health_tab import clean_lab_name, printed_date
+    if not doc.title and (name := clean_lab_name(header.get("lab_name"))):
+        doc.title = name
+    if not doc.report_date and (day := printed_date(header.get("report_date"), today=_now().date())):
+        doc.report_date = day
     if body.save and "history_storage" in purposes:
         doc.reviewed_at = _now()
         for r in results:
@@ -119,11 +125,11 @@ def merge_lab_pages(raws: list[dict]) -> dict:
     (a repeated summary table, a header carried over) kept once, the patient's age and sex from the first page
     that shows them, and a lab report if any page is one."""
     tests, seen = [], set()
-    out: dict = {"is_lab_report": False, "patient_age_years": None, "patient_sex": None}
+    out: dict = {"is_lab_report": False, "patient_age_years": None, "patient_sex": None, "lab_name": None, "report_date": None}
     for page, raw in enumerate(raws, 1):
         raw = raw if isinstance(raw, dict) else {}
         out["is_lab_report"] = out["is_lab_report"] or bool(raw.get("is_lab_report", True))
-        for k in ("patient_age_years", "patient_sex"):
+        for k in ("patient_age_years", "patient_sex", "lab_name", "report_date"):
             out[k] = out[k] or raw.get(k) or None
         for r in raw.get("tests") or []:
             if not isinstance(r, dict):
@@ -137,9 +143,10 @@ def merge_lab_pages(raws: list[dict]) -> dict:
     return out
 
 
-async def gemini_lab_read(cu: CurrentUser, doc: Document) -> tuple[list, str, str, bool] | None:
+async def gemini_lab_read(cu: CurrentUser, doc: Document, header: dict | None = None) -> tuple[list, str, str, bool] | None:
     """(results, model, transcript, is_lab_report) from structured reads of every page of the original (up to
-    MAX_PDF_PAGES) by the Gemini vision model, or None when it is unavailable."""
+    MAX_PDF_PAGES) by the Gemini vision model, or None when it is unavailable. `header`, when given, gets the lab's
+    name and the date printed on the report."""
     from app.clinical.labs import LAB_PROMPT_STRUCTURED, LAB_SCHEMA, LAB_SYSTEM, parse_lab_rows
     from app.llm import gemini_vision as gv
 
@@ -160,6 +167,8 @@ async def gemini_lab_read(cu: CurrentUser, doc: Document) -> tuple[list, str, st
     model = reads[0][1]
     raw = merge_lab_pages([r[0] for r in reads])
     rows = raw["tests"]
+    if header is not None:
+        header.update(lab_name=raw.get("lab_name"), report_date=raw.get("report_date"))
     age = raw.get("patient_age_years") or None
     results = parse_lab_rows(rows, sex=raw.get("patient_sex") or None, age_years=float(age) if age else None)
     transcript = "\n".join(f"TEST: {r.get('name', '')} {r.get('result', '')} {r.get('unit', '')} {r.get('reference_range', '')}".rstrip()
@@ -188,6 +197,8 @@ async def analyze_image(body: ImageIn, cu: CurrentUser = Depends(current_user), 
     if "core_service" not in await active_purposes(db, cu.account_id):
         raise HTTPException(403, "Please accept the privacy notice first")
     if (g := await _gemini_image(cu, db, body)) is not None:
+        if g.get("supported"):
+            await _remember_scan(db, cu, body.document_id, g)
         return g
     b64, doc = await _doc_image_b64(cu, db, body.document_id, max_side=896)
     s = get_settings()
@@ -301,6 +312,15 @@ async def _gemini_image(cu: CurrentUser, db: AsyncSession, body: ImageIn) -> dic
         "model": model, "ms": ms, "advice": "Please get this image reviewed by a radiologist or specialist.",
         "disclaimer": disclaimer(body.lang),
     }
+
+
+async def _remember_scan(db: AsyncSession, cu: CurrentUser, doc_id: str, g: dict) -> None:
+    """Keep what kind of image this was and whether anything was found, so the Health tab's paper list can say
+    "Chest X-ray" and "No problems seen" without reading the image again. Nothing else from the read is kept."""
+    doc = await _own_doc(db, cu, doc_id)
+    doc.extracted = [{"scan": True, "modality": g.get("modality"), "body_part": g.get("body_part") or None,
+                      "none_found": bool(g.get("none_found")), "findings": len(g.get("findings") or [])}]
+    await db.commit()
 
 
 # ---------------------------------------------------------------- report library, review, delete
