@@ -582,12 +582,13 @@ function ConsultationInner() {
 
         {view && (
           <>
-            {!showSummary && <div className="gc-phone-notes"><NotesStrip view={view} fresh={fresh} /></div>}
             <section className="gc-center">
               {showSummary ? null : (
                 <div className="gc-thread" ref={thread} onScroll={(e) => {
                   const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
                 }}>
+                  {/* phones and upright tablets: the notes scroll with the conversation (not pinned) */}
+                  <div className="gc-phone-notes"><NotesStrip view={view} fresh={fresh} /></div>
                   <Thread view={view} seenAt={newFrom} busy={busy} optimistic={optimistic} onAnswer={answer} />
                   {view.status === "emergency" && view.emergency && <EmergencyCard view={view} />}
                 </div>
