@@ -38,6 +38,8 @@ export function MedDetail({ med, idx, order, from, onClose }: {
     if (!start || reduce) {
       return el.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: reduce ? 1 : 200, fill: "forwards" }).finished;
     }
+    const g = el.querySelector<HTMLElement>(".mt-ghost-row");
+    if (g) { g.style.left = `${start.left - end.left}px`; g.style.top = `${start.top - end.top}px`; g.style.width = `${start.width}px`; }
     const clip = (r: DOMRect) => `inset(${r.top - end.top}px ${end.right - r.right}px ${end.bottom - r.bottom}px ${r.left - end.left}px round 24px)`;
     const frames = [{ clipPath: clip(start) }, { clipPath: `inset(0px 0px 0px 0px round 32px)` }];
     const a = el.animate(open ? frames : [...frames].reverse(), { duration: open ? 560 : 480, easing: EASE, fill: "forwards" });
@@ -81,7 +83,12 @@ export function MedDetail({ med, idx, order, from, onClose }: {
     <div className="mt-layer" role="presentation">
       <div ref={scrim} className="mt-scrim" onClick={close} />
       <div ref={box} className="mt-sheet" role="dialog" aria-modal="true" aria-labelledby="mt-sheet-title">
-        <div className="mt-sheet-ghost" aria-hidden />
+        <div className="mt-sheet-ghost" aria-hidden>
+          <div className="mt-ghost-row">
+            <PillAvatar i={idx} />
+            <span><b>{med.name}</b>{med.salt && <span>{med.salt}</span>}</span>
+          </div>
+        </div>
         <div className="mt-sheet-in">
           <header className="mt-sheet-head">
             <PillAvatar i={idx} size="lg" />

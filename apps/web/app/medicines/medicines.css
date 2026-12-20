@@ -249,6 +249,10 @@ button.mt-card:active { transform: scale(.985); }
   border-radius: max(calc(32 * var(--u)), 20px) max(calc(32 * var(--u)), 20px) 0 0;
   box-shadow: 0 30px 70px -20px rgb(10 25 40 / 38%); overflow: hidden; }
 .mt-sheet-ghost { position: absolute; inset: 0; background: var(--surface); pointer-events: none; }
+.mt-ghost-row { position: absolute; display: flex; gap: calc(20 * var(--u)); padding: calc(24 * var(--u)) calc(26 * var(--u)) 0 calc(22 * var(--u)); }
+.mt-ghost-row > span { display: grid; gap: calc(6 * var(--u)); }
+.mt-ghost-row b { font-size: max(calc(23 * var(--u)), 1.0625rem); }
+.mt-ghost-row > span > span { color: var(--muted); font-size: max(calc(18 * var(--u)), 0.875rem); }
 .mt-sheet-in { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain;
   padding: calc(36 * var(--u)) calc(36 * var(--u)) calc(40 * var(--u) + env(safe-area-inset-bottom, 0px)); }
 .mt-sheet-head { display: flex; align-items: center; gap: calc(22 * var(--u)); }
