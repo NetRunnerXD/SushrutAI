@@ -223,7 +223,8 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
             # anything the catalogue could not link with confidence goes to the person to check
             "confidence": conf, "needs_review": conf < LOW_CONFIDENCE or resolved["match_band"] != "accept"
             or m.get("legibility") in ("partly", "unclear"),
-            "legibility": m.get("legibility"), "other_readings": m.get("other_readings") or [], **resolved,
+            "legibility": m.get("legibility"), "other_readings": m.get("other_readings") or [],
+            "box": m.get("box"), **resolved,
         })
 
     await progress("checking")
@@ -254,6 +255,7 @@ async def parse_prescription(db: AsyncSession, data: bytes, mime: str, *,
     return {
         "pipeline_version": PIPELINE_VERSION, "vlm_model": model, "ocr_engine": "surya" if ocr else None,
         "doctor": raw.get("doctor") or {"name": "", "qualification": "", "clinic": ""}, "date": raw.get("date", ""),
+        "doctor_box": raw.get("doctor_box"),
         "diagnosis": raw.get("diagnosis", []), "complaints": [], "vitals": {}, "medications": items,
         "tests": raw.get("tests", []), "advice": raw.get("advice", []), "follow_up": raw.get("follow_up", ""),
         "alerts": alerts, "is_prescription": raw.get("is_prescription", True),

@@ -1,65 +1,203 @@
 "use client";
 
-import { Camera, ChevronRight, FileText, Pill, Search } from "lucide-react";
+import "./medicines.css";
+import { AlarmClock, Camera, ChevronRight, Pill, ScanText, Search } from "lucide-react";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { DoseTimeline } from "@/components/Doses";
-import { Card, CardHeader, EmptyState, PageTitle, Skeleton } from "@/components/ui/Card";
-import { DosePictogram } from "@/components/ui/Medical";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageTitle } from "@/components/ui/Card";
 import { api } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
-import { AskAbout } from "@/components/AskAbout";
-import { AddMedicine } from "@/components/AddMedicine";
-import { Refills } from "@/components/Refills";
-import { Together } from "@/components/medicine/Together";
+import { DoseCard, MyMedCard, Ring, SavingsCard, SLOT_ICON, WeekStrip } from "@/components/medtab/Parts";
+import { MedDetail } from "@/components/medtab/Detail";
+import { handOver, inr, joinTimes, loadDoses, loadOverview, markDose, type DayDoses, type Dose, type Slot, type TabMed, type TabOverview } from "@/lib/medtab";
 
 const rs = (n?: number | null) => (n == null ? "—" : `₹${n.toFixed(2)}`);
+const SECTIONS: (Slot | "as_needed")[] = ["morning", "afternoon", "night", "bedtime", "as_needed"];
 
-function MedicinesInner() {
+/**
+ * The Medicine tab, as the medicine concept video: an empty tab that offers to read a prescription; once medicines
+ * are saved, the day's doses by part of the day with a ring of what is taken, and "My medicines" with how long each
+ * course lasts and what the same salts cost at Jan Aushadhi. A medicine opens into its own page (MedDetail).
+ */
+function MedicineTab() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const params = useSearchParams();
+  const [ov, setOv] = useState<TabOverview | null>(null);
+  const [doses, setDoses] = useState<DayDoses | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ med: TabMed; el: HTMLElement } | null>(null);
+  const [snack, setSnack] = useState<{ text: string; rx: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const savedRx = useRef<string | null>(params.get("saved"));
+  const dayRef = useRef<string | null>(null);
+  dayRef.current = day;
+
+  const reload = useCallback(async (d?: string | null) => {
+    try {
+      const [o, ds] = await Promise.all([loadOverview(), loadDoses(d ?? undefined)]);
+      setOv(o); setDoses(ds); setFailed(false);
+      if (!d) setDay(ds.today);
+      return { o, ds };
+    } catch { setFailed(true); return null; }
+  }, []);
+
+  useEffect(() => {
+    reload(null).then((r) => {
+      const rx = savedRx.current;
+      if (!r || !rx) return;
+      savedRx.current = null;
+      router.replace("/medicines", { scroll: false });
+      const ids = new Set(r.o.medicines.filter((m) => m.rx_id === rx).map((m) => m.id));
+      const times = [...new Set(r.ds.items.filter((i) => ids.has(i.medication_id) && i.time).map((i) => i.time as string))].sort();
+      if (times.length) {
+        const wide = window.matchMedia("(min-width: 1024px)").matches;
+        setSnack({ rx, text: fill(wide ? t.mtab.remindersSet : t.mtab.remindersSetShort, { times: joinTimes(times, t.mtab.and) }) });
+      }
+    });
+    const on = () => reload(dayRef.current);
+    window.addEventListener("sushrut:data-changed", on);
+    return () => window.removeEventListener("sushrut:data-changed", on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!snack) return;
+    const id = setTimeout(() => setSnack(null), 7000);
+    return () => clearTimeout(id);
+  }, [snack]);
+
+  const pickDay = (iso: string) => { setDay(iso); loadDoses(iso).then(setDoses).catch(() => {}); };
+
+  async function take(d: Dose) {
+    if (!doses || !day) return;
+    const next = d.status === "taken" ? "clear" : "taken";
+    const hm = new Date().toTimeString().slice(0, 5);
+    setDoses({ ...doses, items: doses.items.map((i) => i === d ? { ...i, status: next === "clear" ? null : "taken", marked_at: hm } : i),
+      progress: { ...doses.progress, done: doses.progress.done + (next === "taken" ? 1 : -1) } });
+    try {
+      await markDose(d, next, day);
+      window.dispatchEvent(new Event("sushrut:data-changed"));
+    } catch { reload(day); }
+  }
+
+  async function undo() {
+    if (!snack) return;
+    const rx = snack.rx;
+    setSnack(null);
+    try {
+      await api(`/prescriptions/${rx}/undo`, { method: "POST" });
+      window.dispatchEvent(new Event("sushrut:data-changed"));
+      router.push(`/medicines/rx?id=${rx}`);
+    } catch (e: any) { setSnack({ rx: "", text: e.message }); }
+  }
+
+  const order = useMemo(() => Object.fromEntries((ov?.medicines ?? []).map((m, i) => [m.id, i])), [ov]);
+  if (failed && !ov) return <div className="mt-root"><p className="mt-muted">Could not load your medicines. Check the connection and try again.</p></div>;
+  if (!ov || !doses || !day) return <div className="mt-root" aria-busy="true"><div className="skeleton h-24" /><div className="skeleton mt-4 h-64" /></div>;
+
+  const meds = ov.medicines;
+  if (!meds.length) {
+    return (
+      <div className="mt-root mt-empty-screen">
+        <div className="mt-weekrow"><WeekStrip today={doses.today} day={day} onPick={pickDay} /></div>
+        <section className="mt-card mt-empty" aria-labelledby="mt-empty-h">
+          <span className="mt-empty-ico" aria-hidden><ScanText /></span>
+          <h1 id="mt-empty-h" className="mt-empty-h">{t.mtab.addTitle}</h1>
+          <p className="mt-empty-p">{t.mtab.addBody}</p>
+          <PickRx className="mt-btn mt-btn-fill mt-btn-big"><Camera aria-hidden />{t.mtab.readRx}</PickRx>
+          <Link href="/medicines?view=catalogue" className="mt-btn mt-btn-out mt-btn-big2">{t.mtab.searchMed}</Link>
+        </section>
+        {snack && <Snack text={snack.text} />}
+      </div>
+    );
+  }
+
+  const canMark = day <= doses.today;
+  const bySection = SECTIONS.map((s) => [s, doses.items.filter((i) => i.section === s)] as const).filter(([, l]) => l.length);
+  return (
+    <div className="mt-root mt-today">
+      <h1 className="sr-only">{t.medsTitle}</h1>
+      <div className="mt-left">
+        <div className="mt-weekrow">
+          <WeekStrip today={doses.today} day={day} onPick={pickDay} />
+          <Ring done={doses.progress.done} total={doses.progress.total} />
+        </div>
+        {bySection.length === 0 ? <p className="mt-muted mt-nodoses">{t.mtab.noDoses}</p> : bySection.map(([s, list]) => {
+          const Icon = SLOT_ICON[s];
+          return (
+            <section key={s} className="mt-sec" aria-labelledby={`mt-sec-${s}`}>
+              <h2 id={`mt-sec-${s}`} className="mt-sec-h"><Icon aria-hidden />{s === "as_needed" ? t.mtab.asNeeded : t.mtab[s]}</h2>
+              <ol className="mt-doses">
+                {list.map((d) => <DoseCard key={d.medication_id + d.slot} d={d} idx={order[d.medication_id] ?? 0} canMark={canMark} onTake={() => take(d)} />)}
+              </ol>
+            </section>
+          );
+        })}
+        {snack && <Snack text={snack.text} onUndo={snack.rx ? undo : undefined} />}
+      </div>
+      <aside className="mt-right" aria-labelledby="mt-mine-h">
+        <h2 id="mt-mine-h" className="mt-kicker mt-mine-h">{t.mtab.myMeds}</h2>
+        <ul className="mt-mymeds">
+          {meds.map((m, i) => <MyMedCard key={m.id} m={m} idx={i} onOpen={(el) => setOpen({ med: m, el })} hidden={open?.med.id === m.id} />)}
+        </ul>
+        {ov.savings.inr != null && ov.savings.inr > 0 && (
+          <SavingsCard inr={inr(ov.savings.inr, true)} onOpen={() => {
+            const best = [...meds].sort((a, b) => (b.price.save_inr ?? 0) - (a.price.save_inr ?? 0))[0];
+            const el = document.querySelector<HTMLElement>(`[data-med="${best.id}"]`);
+            if (el) setOpen({ med: best, el });
+          }} />
+        )}
+        <PickRx className="mt-btn mt-btn-out mt-another"><ScanText aria-hidden />{t.mtab.readAnother}</PickRx>
+      </aside>
+      {open && <MedDetail med={open.med} idx={order[open.med.id] ?? 0} order={order} from={open.el}
+        onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+/** A button that opens the photo picker (camera or gallery on a phone) and takes the photo to the reading screen. */
+function PickRx({ className, children }: { className: string; children: React.ReactNode }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => input.current?.click()}>{children}</button>
+      <input ref={input} type="file" accept="image/*,application/pdf" className="sr-only" tabIndex={-1} aria-hidden
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) { handOver(f); router.push("/medicines/rx?new=1"); } e.target.value = ""; }} />
+    </>
+  );
+}
+
+function Snack({ text, onUndo }: { text: string; onUndo?: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-snack" role="status">
+      <AlarmClock aria-hidden />
+      <span>{text}</span>
+      {onUndo && <button type="button" onClick={onUndo}>{t.mtab.undo}</button>}
+    </div>
+  );
+}
+
+/** Search the medicine list (the Medicine tab's "Search a medicine"), as before. */
+function Catalogue() {
   const { t } = useI18n();
   const params = useSearchParams();
-  const catalogue = params.get("view") === "catalogue" || params.get("view") === "prices";
   const [q, setQ] = useState(params.get("q") || "");
   const [results, setResults] = useState<any[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [mine, setMine] = useState<any[] | null>(null);
-  const [rx, setRx] = useState<any[]>([]);
-
-  const [together, setTogether] = useState<any>(null);   // the medicines the person takes, checked together
-  const loadMine = () => {
-    api<any[]>("/me/medications").then(setMine).catch(() => setMine([]));
-    api<any>("/medicines/mine/check").then(setTogether).catch(() => setTogether(null));
-  };
-  useEffect(() => {
-    loadMine();
-    api<any[]>("/prescriptions").then(setRx).catch(() => {});
-    if ((params.get("view") === "catalogue" || params.get("view") === "prices") && (params.get("q") || "").trim().length >= 2) {
-      const qq = params.get("q")!;
-      setSearching(true);
-      api<any>(`/medicines/search?q=${encodeURIComponent(qq)}`).then((r) => setResults(r.results)).finally(() => setSearching(false));
-    }
-  }, []);
-
-  async function search(e?: React.FormEvent) {
+  async function search(e?: React.FormEvent, qq = q) {
     e?.preventDefault();
-    if (q.trim().length < 2) return;
+    if (qq.trim().length < 2) return;
     setSearching(true);
-    try { setResults((await api<any>(`/medicines/search?q=${encodeURIComponent(q)}`)).results); } finally { setSearching(false); }
+    try { setResults((await api<any>(`/medicines/search?q=${encodeURIComponent(qq)}`)).results); } finally { setSearching(false); }
   }
-
-  const active = (mine ?? []).filter((m) => !m.status || String(m.status).toLowerCase() === "active");
+  useEffect(() => { const qq = params.get("q"); if (qq && qq.trim().length >= 2) search(undefined, qq); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="stage-page space-y-5">
-      <PageTitle>{catalogue ? ((t as any).catTitle || t.medsTitle) : t.medsTitle}</PageTitle>
-      {catalogue && <p className="text-muted">{(t as any).catBody} <Link href="/medicines/prices" className="font-semibold text-info underline">{t.plOpenList}</Link></p>}
-      {!catalogue && (
-        <p className="flex flex-wrap gap-2">
-          <Link href="/medicines?view=catalogue" className="btn btn-outline">{t.catTitle}</Link>
-          <Link href="/medicines/prices" className="btn btn-outline">{t.plOpenList}</Link>
-        </p>
-      )}
-
+      <PageTitle>{(t as any).catTitle || t.medsTitle}</PageTitle>
+      <p className="text-muted">{(t as any).catBody} <Link href="/medicines/prices" className="font-semibold text-info underline">{t.plOpenList}</Link></p>
       <form onSubmit={search} role="search" className="stage-search flex gap-2">
         <label htmlFor="msearch" className="sr-only">{t.medsSearch}</label>
         <div className="relative flex-1">
@@ -68,101 +206,47 @@ function MedicinesInner() {
         </div>
         <button className="btn btn-primary" disabled={searching || q.trim().length < 2}><Search aria-hidden className="h-5 w-5" /><span className="sr-only sm:not-sr-only">{t.searchLabel}</span></button>
       </form>
-
       {results && (
         <section aria-live="polite" aria-label={t.medsSearchResults}>
           {results.length === 0 ? <p className="rounded-[12px] bg-surface-2 p-3 text-muted">{t.medsNoMatchTryThe}</p> : (
             <>
-            <p className="mb-2 text-[0.875rem] text-muted">{fill(t.medsResultsCount, { n: results.length })}</p>
-            <ul className="space-y-2">
-              {results.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/medicines/${p.id}`} className="flex min-h-16 items-center gap-3 rounded-[16px] border border-border bg-surface p-3 hover:border-border-input">
-                    <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full well text-text"><Pill className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{p.name}</span>
-                      {p.salts && <span className="block text-[0.9375rem] font-medium text-text">{p.salts}</span>}
-                      <span className="flex flex-wrap gap-1.5 text-[0.8125rem]">
-                        {p.is_janaushadhi && <span className="rounded bg-accent px-1.5 font-semibold text-accent-ink">{t.janAushadhi}</span>}
-                        {p.matched_on === "salt" && <span className="rounded bg-surface-2 px-1.5">{t.medsMatchedBySalt}</span>}
-                        <span className="text-muted">{p.dose_form || `${p.form ?? ""} ${p.release_type !== "IR" ? `· ${p.release_type}` : ""}`}{p.manufacturer ? ` · ${p.manufacturer}` : ""}</span>
+              <p className="mb-2 text-[0.875rem] text-muted">{fill(t.medsResultsCount, { n: results.length })}</p>
+              <ul className="space-y-2">
+                {results.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/medicines/${p.id}`} className="flex min-h-16 items-center gap-3 rounded-[16px] border border-border bg-surface p-3 hover:border-border-input">
+                      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full well text-text"><Pill className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{p.name}</span>
+                        {p.salts && <span className="block text-[0.9375rem] font-medium text-text">{p.salts}</span>}
+                        <span className="flex flex-wrap gap-1.5 text-[0.8125rem]">
+                          {p.is_janaushadhi && <span className="rounded bg-accent px-1.5 font-semibold text-accent-ink">{t.janAushadhi}</span>}
+                          {p.matched_on === "salt" && <span className="rounded bg-surface-2 px-1.5">{t.medsMatchedBySalt}</span>}
+                          <span className="text-muted">{p.dose_form || `${p.form ?? ""} ${p.release_type !== "IR" ? `· ${p.release_type}` : ""}`}{p.manufacturer ? ` · ${p.manufacturer}` : ""}</span>
+                        </span>
                       </span>
-                    </span>
-                    {p.price?.per_unit_inr != null && (
-                      <span className="shrink-0 text-end"><span className="block font-mono font-semibold">{rs(p.price.per_unit_inr)}</span>
-                        <span className="text-[0.75rem] text-muted">{t.perUnit}</span></span>
-                    )}
-                    <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            </>
-          )}
-        </section>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-5">
-          <Link href="/medicines/rx" className="flex min-h-20 items-center gap-4 rounded-[20px] bg-brand p-4 text-brand-ink shadow-[inset_0_1px_0_rgb(255_255_255/18%),var(--e2)] hover:bg-brand-strong">
-            <Camera aria-hidden className="h-8 w-8 shrink-0" />
-            <span><span className="block text-[1.125rem] font-semibold">{t.addPrescription}</span>
-              <span className="text-[0.9375rem] opacity-90">{t.rxUpload}</span></span>
-          </Link>
-          <Refills />
-          <AddMedicine onAdded={loadMine} />
-          <Card>
-            <CardHeader title={t.myMedicines} />
-            {mine === null ? <Skeleton className="h-16" /> : active.length === 0 ? (
-              <EmptyState icon={Pill} art="meds" text={t.noMedsToday} />
-            ) : (
-              <ul className="divide-y divide-border">
-                {active.map((m) => (
-                  <li key={m.id} className="py-3 first:pt-0 last:pb-0">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{m.name}</p>
-                      <AskAbout compact refId={`med:${m.id}`} label={m.name} /></div>
-                    {(() => {
-                      const x = together?.medicines?.find((y: any) => y.name === m.name);
-                      if (!x?.salts) return null;
-                      const pid = m.product_id || x.product_id;
-                      return (
-                        <p className="mb-2 text-[0.9375rem] text-muted">{t.medsContains} <span className="font-semibold text-text">{x.salts}</span>
-                          {pid && <Link href={`/medicines/${pid}`} className="ms-2 font-semibold text-info underline">{t.medsDetails}</Link>}</p>
-                      );
-                    })()}
-                    <DosePictogram frequency={m.frequency} timing={m.timing} />
-                    {m.end_date && <p className="mt-1.5 text-[0.875rem] text-muted">{t.medsUntil} {new Date(m.end_date).toLocaleDateString()}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
-        <div className="space-y-5">
-          {together?.medicines?.length > 1 && <Together r={together} title={t.medsWithMine} />}
-          <DoseTimeline />
-          {rx.length > 0 && (
-            <Card>
-              <CardHeader title={t.rxTitle} />
-              <ul className="space-y-1">
-                {rx.map((r) => (
-                  <li key={r.id}>
-                    <Link href={`/medicines/rx?id=${r.id}`} className="flex min-h-12 items-center justify-between gap-2 rounded-[12px] px-2 hover:bg-surface-2">
-                      <span className="min-w-0 truncate">{r.medications?.map((m: any) => m.name).join(", ") || t.rxTitle}</span>
-                      <span className={`shrink-0 rounded-full px-2 text-[0.8125rem] font-semibold ${r.status === "confirmed" ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}>
-                        {r.status === "confirmed" ? "✓" : t.rxReview}</span>
+                      {p.price?.per_unit_inr != null && (
+                        <span className="shrink-0 text-end"><span className="block font-mono font-semibold">{rs(p.price.per_unit_inr)}</span>
+                          <span className="text-[0.75rem] text-muted">{t.perUnit}</span></span>
+                      )}
+                      <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted" />
                     </Link>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </>
           )}
-        </div>
-      </div>
+        </section>
+      )}
     </div>
   );
 }
 
+function MedicinesInner() {
+  const params = useSearchParams();
+  const v = params.get("view");
+  return v === "catalogue" || v === "prices" ? <Catalogue /> : <MedicineTab />;
+}
 
 export default function Medicines() {
   return <Suspense fallback={<div className="skeleton h-40" aria-busy="true" />}><MedicinesInner /></Suspense>;

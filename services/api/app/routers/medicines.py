@@ -1,5 +1,6 @@
 from __future__ import annotations
 import asyncio
+import logging
 
 from datetime import date
 
@@ -12,14 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.llm.orchestrator import LANG_NAMES
 from app.llm.providers import ProviderUnavailable, clinical_chat
-from app.medicine import ddinter, monograph, openfda, service
+from app.medicine import ddinter, kendras, monograph, openfda, service
 from app.medicine.inn import is_nti
 from app.medicine.parse import parse_composition
 from app.models import Allergy, Medication, PatientProfile, Product
 from app.safety.disclaimer import disclaimer
 from app.security.auth import CurrentUser, current_user
+from app.security.settings import get_settings_row, server_offline
 
 router = APIRouter(prefix="/medicines", tags=["medicines"])
+log = logging.getLogger(__name__)
 
 # AGS Beers Criteria® (2023) — a few high-signal examples relevant to Indian OTC/Rx use. Not exhaustive.
 BEERS_65 = {
@@ -205,6 +208,76 @@ async def price_list(q: str = Query(default="", max_length=120), group: str = Qu
 def pm_credit() -> str:
     from app.medicine import nppa
     return nppa.CREDIT
+
+
+_KENDRAS: dict = {}
+
+
+def _kendra_list() -> kendras.KendraList | None:
+    """The saved official list, read once (it changes only when the file is refreshed and the server restarts)."""
+    if "list" not in _KENDRAS:
+        try:
+            _KENDRAS["list"] = kendras.load(service.CATALOGUE_DIR / "janaushadhi" / "kendras.json")
+        except (OSError, ValueError, TypeError) as e:
+            log.warning("kendra list unreadable: %s", e)
+            _KENDRAS["list"] = None
+    return _KENDRAS["list"]
+
+
+def _with_hours(rows: list[dict]) -> list[dict]:
+    from app.clock import local_now
+    now = local_now()
+    return [{**k, "open_status": kendras.open_status(k.get("opening_hours"), now.weekday(), now.strftime("%H:%M"))}
+            for k in rows]
+
+
+@router.get("/kendras/nearby")
+async def kendras_nearby(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                         n: int = Query(3, ge=1, le=10),
+                         cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """The nearest Jan Aushadhi Kendras, with distance and, where the map lists them, opening hours. The official
+    PMBI list when it is saved on the server (the distance is worked out here, so the location goes nowhere else);
+    otherwise OpenStreetMap, with the location rounded to about 100 m first. Every answer says which source it came
+    from and how current it is, and gives back the rounded location the distances were measured from."""
+    lat, lon = round(lat, 3), round(lon, 3)
+    here = {"lat": lat, "lon": lon}
+    lst = _kendra_list()
+    if lst:
+        rows = kendras.nearest(lst.rows, lat, lon, n=n)
+        return {"kendras": _with_hours(rows), "source": lst.source, "source_url": lst.source_url, "as_of": lst.fetched_at,
+                "official": True, "unavailable": False, "max_km": kendras.MAX_KM, "from": here,
+                "note": "From the government's Kendra list. Opening hours are not listed: call before you go."}
+    s = await get_settings_row(db, cu.account_id)
+    await db.commit()
+    if server_offline() or s.offline_mode:
+        return {"kendras": [], "unavailable": True, "official": False, "source": None, "as_of": None, "from": here,
+                "note": "Offline mode is on, so Kendras near you cannot be looked up."}
+    import httpx
+
+    from app.routers.emergency import OVERPASS_MIRRORS
+    found: list[dict] = []
+    reached = False
+    async with httpx.AsyncClient(timeout=10, headers={"User-Agent": "SushrutAI/1.0 (health app)"}) as c:
+        for radius in (5000, 15000, 40000):
+            data = None
+            for url in OVERPASS_MIRRORS:
+                try:
+                    r = await c.post(url, data={"data": kendras.osm_query(lat, lon, radius)})
+                    r.raise_for_status()
+                    data = r.json()
+                    break
+                except (httpx.HTTPError, ValueError) as e:
+                    log.info("overpass %s failed: %s", url.split("/")[2], type(e).__name__)
+            if data is None:
+                break
+            reached = True
+            found = kendras.from_osm(data, lat, lon, n=n)
+            if found:
+                break
+    return {"kendras": _with_hours(found), "source": kendras.SOURCE_OSM, "source_url": kendras.SOURCE_OSM_URL,
+            "as_of": "live", "official": False, "unavailable": not reached, "from": here,
+            "note": "From OpenStreetMap, which shows only Kendras someone has mapped, so a nearer one may be "
+                    "missing. The official list is at janaushadhi.gov.in/locate-kendra."}
 
 
 @router.get("/{pid}")
