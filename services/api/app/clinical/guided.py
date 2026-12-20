@@ -71,12 +71,12 @@ def _temp_band(v: float) -> tuple[str, str]:
 
 
 TEMP_SCALE = {
-    "min": 97.0, "max": 105.0, "step": 0.1, "unit": "°F", "start": 98.6, "ticks": [97, 98, 99, 100, 101, 102, 103, 104, 105],
+    "min": 97.0, "max": 104.0, "step": 0.1, "unit": "°F", "start": 98.6, "ticks": [97, 98, 99, 100, 101, 102, 103, 104],
     "bands": [{"from": 97.0, "to": 99.0, "label": "No fever", "tone": "ok"},
               {"from": 99.0, "to": 100.4, "label": "Slight temperature", "tone": "ok"},
               {"from": 100.4, "to": 102.2, "label": "Moderate fever", "tone": "warn"},
               {"from": 102.2, "to": 104.0, "label": "High fever", "tone": "danger"},
-              {"from": 104.0, "to": 105.0, "label": "Very high fever", "tone": "danger"}],
+              {"from": 104.0, "to": 104.1, "label": "Very high fever", "tone": "danger"}],
     "skip": {"value": "not_measured", "label": "I didn't measure it"},
 }
 

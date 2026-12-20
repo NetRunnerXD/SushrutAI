@@ -10,7 +10,7 @@
 import "./consultation.css";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Heart, History, Mic, Phone, Send, Square, Thermometer, User } from "lucide-react";
 import { useI18n, LANGS } from "@/lib/i18n";
 import { useSOS } from "@/components/Emergency";
@@ -93,8 +93,9 @@ function QuestionCard({ q, answered, busy, onAnswer, delay }: {
   const [val, setVal] = useState<number>(scale?.start ?? 0);
   const [moved, setMoved] = useState(false);
   const noneAnswer = done && q.key === "safety" && chosen.has("none");
-  const shown = done ? Number(answered?.number ?? val) : val;
+  const shown = done && answered?.number != null ? Number(answered.number) : val;
   const band = scale ? bandOf(scale, shown) : null;
+  const skipped = done && !!scale && chosen.has(scale.skip.value);
 
   const send = (values: string[]) => {
     const label = values.map((v) => q.options.find((o) => o.value === v)?.label ?? v).join(", ");
@@ -107,51 +108,52 @@ function QuestionCard({ q, answered, busy, onAnswer, delay }: {
   };
 
   return (
-    <div className={`gc-card gc-q gc-rise ${done ? "is-done" : ""}`} style={{ animationDelay: `${delay}ms` }}>
-      <div className="gc-q-cap">
-        <Icon aria-hidden className="gc-q-icon" />
-        <span>{q.caption}</span>
-        {noneAnswer ? <span className="gc-badge"><Check aria-hidden />No danger signs</span>
-          : done ? <span className="gc-answered">Answered</span> : null}
-      </div>
-      {q.card_title && <p className="gc-q-title">{q.text}</p>}
-
-      {scale ? (
-        <div className="gc-scale">
-          <div className="gc-scale-read">
-            <span className="gc-scale-val">{fmtReading(shown, scale.unit)}</span>
-            {band && (moved || done) && <span className={`gc-scale-band tone-${band.tone ?? "ok"}`}>{band.label}</span>}
-          </div>
-          <input type="range" min={scale.min} max={scale.max} step={scale.step} value={shown} disabled={done || busy}
-            aria-label={q.text} aria-valuetext={`${fmtReading(shown, scale.unit)}${band ? `, ${band.label}` : ""}`}
-            onChange={(e) => { setVal(Number(e.target.value)); setMoved(true); }}
-            style={{ "--pct": `${((shown - scale.min) / (scale.max - scale.min)) * 100}%` } as CSSProperties} />
-          <div className="gc-ticks" aria-hidden>{scale.ticks.map((t) => <span key={t}>{t}</span>)}</div>
-          <div className="gc-chips">
-            {!done || answered?.number != null ? (
-              <Chip selected={done} className={done ? "" : "is-cta"} disabled={busy || (done && answered?.number == null)} faded={done && answered?.number == null}
-                onClick={() => !done && onAnswer({ key: q.key, number: Math.round(val * 10) / 10 }, fmtReading(val, scale.unit))}>
-                {done ? `Send ${fmtReading(shown, scale.unit)}` : <>Send {fmtReading(val, scale.unit)}</>}
-              </Chip>
-            ) : null}
-            <Chip selected={done && chosen.has(scale.skip.value)} faded={done && !chosen.has(scale.skip.value)} disabled={busy || done}
-              onClick={() => onAnswer({ key: q.key, values: [scale.skip.value] }, scale.skip.label)}>{scale.skip.label}</Chip>
-          </div>
+    <div className="gc-qwrap gc-rise" style={{ animationDelay: `${delay}ms` }}>
+      <div className={`gc-card gc-q ${done ? "is-done" : ""}`}>
+        <div className="gc-q-cap">
+          <Icon aria-hidden className="gc-q-icon" />
+          <span>{q.caption}</span>
+          {noneAnswer ? <span className="gc-badge"><Check aria-hidden />No danger signs</span>
+            : done ? <span className="gc-answered">Answered</span> : null}
         </div>
-      ) : (
+        {q.card_title && <p className="gc-q-title">{q.text}</p>}
+        {scale ? (
+          <div className="gc-scale">
+            <div className="gc-scale-read">
+              <span className="gc-scale-val">{skipped ? "—" : fmtReading(shown, scale.unit)}</span>
+              {band && !skipped && (moved || done) && <span className={`gc-scale-band tone-${band.tone ?? "ok"}`}>{band.label}</span>}
+            </div>
+            <input type="range" min={scale.min} max={scale.max} step={scale.step} value={shown} disabled={done || busy}
+              aria-label={q.text} aria-valuetext={`${fmtReading(shown, scale.unit)}${band ? `, ${band.label}` : ""}`}
+              onChange={(e) => { setVal(Number(e.target.value)); setMoved(true); }} />
+            <div className="gc-ticks" aria-hidden>{scale.ticks.map((t) => <span key={t}>{t}</span>)}</div>
+          </div>
+        ) : (
+          <div className="gc-chips">
+            {q.options.map((o) => {
+              const on = done ? chosen.has(o.value) : picked.includes(o.value);
+              return (
+                <Chip key={o.value} selected={on} faded={done && !on} disabled={busy || done}
+                  onClick={() => tap(o.value, o.exclusive)}>{o.label}</Chip>
+              );
+            })}
+            {!done && q.kind === "multi" && picked.length > 0 && (
+              <button type="button" className="gc-send-chip" disabled={busy} onClick={() => send(picked)}>
+                <Send aria-hidden />Send
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {scale && (
+        // as in the video, the reading's two answers sit under its card
         <div className="gc-chips">
-          {q.options.map((o) => {
-            const on = done ? chosen.has(o.value) : picked.includes(o.value);
-            return (
-              <Chip key={o.value} selected={on} faded={done && !on} disabled={busy || done}
-                onClick={() => tap(o.value, o.exclusive)}>{o.label}</Chip>
-            );
-          })}
-          {!done && q.kind === "multi" && picked.length > 0 && (
-            <button type="button" className="gc-send-chip" disabled={busy} onClick={() => send(picked)}>
-              <Send aria-hidden />Send
-            </button>
-          )}
+          <Chip selected={done && !skipped} faded={skipped} className={done ? "" : "is-cta"} disabled={busy || done}
+            onClick={() => onAnswer({ key: q.key, number: Math.round(val * 10) / 10 }, fmtReading(val, scale.unit))}>
+            Send {fmtReading(shown, scale.unit)}
+          </Chip>
+          <Chip selected={skipped} faded={done && !skipped} disabled={busy || done}
+            onClick={() => onAnswer({ key: q.key, values: [scale.skip.value] }, scale.skip.label)}>{scale.skip.label}</Chip>
         </div>
       )}
     </div>
