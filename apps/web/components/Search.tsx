@@ -16,7 +16,7 @@ function pages(t: any): (Row & { words: string })[] {
   return [
     P("/", t.navHome, FileText, "home dashboard today"),
     P("/ask?live=1", t.navAsk, MessageCircle, "ask chat assistant question"),
-    P("/ask/check", t.checkSymptoms, Stethoscope, "symptom check triage"),
+    P("/consultation", t.checkSymptoms, Stethoscope, "symptom check triage health consultation doctor"),
     P("/medicines", t.navMedicines, Pill, "medicines dose reminders cheaper generic"),
     P("/medicines/rx", t.rxTitle, FileText, "prescription upload read"),
     P("/records?tab=labs", t.labResults, FlaskConical, "lab report blood test"),

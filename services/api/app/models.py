@@ -490,6 +490,19 @@ class TriageSession(Base):
     chat_session_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)  # asked inside a chat
 
 
+class GuidedConsultation(Base):
+    """A guided consultation (one question at a time, then a summary). The whole state is health data, so it is
+    stored as one blob encrypted with the user's own key (a blob column, so a guest merge re-keys it)."""
+    __tablename__ = "guided_consultations"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    state_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    status: Mapped[str] = mapped_column(String(12), default="asking")  # asking | done | emergency
+    encounter_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # set once saved to the records
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
 # ---------------------------------------------------------------- drug master (public data, not PHI)
 class Generic(Base):
     __tablename__ = "drug_generics"
