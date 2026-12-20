@@ -284,7 +284,7 @@ LAB_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "is_lab_report": {"type": "BOOLEAN"},
-        "report_date": {"type": "STRING"}, "patient_sex": {"type": "STRING", "enum": ["M", "F", "unknown"]},
+        "report_date": {"type": "STRING"}, "lab_name": {"type": "STRING"}, "patient_sex": {"type": "STRING", "enum": ["M", "F", "unknown"]},
         "patient_age_years": {"type": "NUMBER"},
         "tests": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "name": {"type": "STRING"}, "result": {"type": "STRING"}, "unit": {"type": "STRING"},
@@ -293,7 +293,7 @@ LAB_SCHEMA = {
             "propertyOrdering": ["name", "result", "unit", "reference_range", "flag"]}},
     },
     "required": ["is_lab_report", "tests"],
-    "propertyOrdering": ["is_lab_report", "report_date", "patient_sex", "patient_age_years", "tests"],
+    "propertyOrdering": ["is_lab_report", "report_date", "lab_name", "patient_sex", "patient_age_years", "tests"],
 }
 _RANGE = re.compile(rf"({_NUM})\s*(?:-|–|—|to)\s*({_NUM})", re.I)
 

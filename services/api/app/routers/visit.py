@@ -17,7 +17,7 @@ from app.clinical.bmi import bmi, bmi_category
 from app.clock import local_today
 from app.db import get_db
 from app.models import (
-    Allergy, ChatSession, CheckIn, Condition, HouseholdMember, LabResult, Medication, Message, PatientProfile, TriageSession,
+    Allergy, ChatSession, CheckIn, Condition, HouseholdMember, LabResult, Medication, Prescription, Message, PatientProfile, TriageSession,
     Vital, VisitQuestion,
 )
 from app.models import _now as utcnow
@@ -40,10 +40,42 @@ def _age(dob: str | None) -> int | None:
         return None
 
 
+SHEET_MEASURES = ("bp", "glucose_f", "glucose_pp", "hba1c", "weight", "hr", "spo2", "chol", "ldl", "hdl", "tg",
+                  "creat", "hb", "tsh")
+
+
+async def recent_readings(db: AsyncSession, cu: CurrentUser) -> list[dict]:
+    """The newest reading of each measure on record, the one before it, and a flag when it got worse in each of the
+    last three reports. Numbers come from the record only."""
+    from app.clinical import trends
+    from app.llm import record_lookup as rl
+
+    out = []
+    for key in SHEET_MEASURES:
+        m = rl.MEASURES[key]
+        pts = await rl.load_points(db, cu, key)
+        if not pts:
+            continue
+        rng, rng2 = rl.measure_range(key), m.get("range2")
+        def one(p) -> dict:
+            return {"value": p.value, **({"value2": p.value2} if p.value2 is not None else {}),
+                    "at": p.at.date().isoformat(), "source": p.source, "status": rl._status(p, rng, rng2)}
+        flag = trends.worsening(key, pts, rng, rng2)
+        unit = pts[0].unit or m["unit"]
+        out.append({"measure": key, "label": m["label"], "unit": unit, "latest": one(pts[0]),
+                    "previous": one(pts[1]) if len(pts) > 1 else None, "count": len(pts),
+                    "range": rl._range_txt(rng, rng2) or None,
+                    "worsening": {**flag, "text": trends.sentence(flag, m["label"], unit)} if flag else None})
+    return out
+
+
 def questions_to_ask(*, abnormal: list[dict], meds: list[dict], checks: list[dict], allergies: list[str],
-                     pregnancy: str | None) -> list[str]:
+                     pregnancy: str | None, worsening: list[dict] | None = None) -> list[str]:
     """Plain, patient-voiced questions chosen by simple rules from the record."""
     q: list[str] = []
+    for w in (worsening or [])[:2]:
+        word = "gone up" if w["direction"] == "up" else "gone down"
+        q.append(f"My {w['label']} has {word} in my last 3 reports. Why might that be, and what should I change?")
     for lab in abnormal[:3]:
         word = "high" if lab["flag"] == "H" else "low"
         q.append(f"My {lab['test']} is {word} ({lab['value']} {lab['unit'] or ''}). What does this mean and what should I do?".replace(" )", ")"))
@@ -59,6 +91,30 @@ def questions_to_ask(*, abnormal: list[dict], meds: list[dict], checks: list[dic
         q.append("Are my medicines safe in pregnancy?")
     q.append("When should I come for a follow-up visit?")
     return q[:6]
+
+
+@router.get("/visit-sheet/export")
+async def visit_sheet_pdf(cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """The doctor visit sheet as a one-page PDF ("Share as PDF" on the Health tab). The address has no ".pdf" in it:
+    privacy blockers drop requests to paths like ".../sheet.pdf"."""
+    import asyncio
+
+    import pymupdf
+    from fastapi.responses import Response
+
+    from app.clinical.health_tab import VISIT_CSS, visit_sheet_html
+
+    s = await visit_summary(90, cu, db)
+    body = visit_sheet_html(s, today=local_today())
+
+    def render() -> bytes:
+        doc = pymupdf.open()
+        page = doc.new_page(width=595, height=842)
+        page.insert_htmlbox(pymupdf.Rect(44, 44, 551, 798), body, css=VISIT_CSS, scale_low=0.5)
+        return doc.tobytes()
+    pdf = await asyncio.to_thread(render)
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="doctor-visit-sheet.pdf"'})
 
 
 @router.get("/visit-summary")
@@ -85,8 +141,29 @@ async def visit_summary(days: int = 90, cu: CurrentUser = Depends(current_user),
           for d in vitals if d.type == "bp_dia" and abs((d.measured_at - s.measured_at).total_seconds()) < 120][:6]
 
     today = local_today()
+    from app.clinical.health_tab import when_words
+    rx_from: dict[str, dict] = {}
+
+    async def _from(m: Medication) -> dict | None:
+        """The prescription a medicine was read from: the doctor's name and the prescription's date."""
+        if not (m.prescription_item_id and ":" in m.prescription_item_id):
+            return None
+        rid = m.prescription_item_id.rpartition(":")[0]
+        if rid not in rx_from:
+            rx = await db.get(Prescription, rid)
+            info: dict = {}
+            if rx is not None and rx.user_id == cu.id:
+                try:
+                    parsed = json.loads(c.dec(rx.parsed_enc))
+                except Exception:  # noqa: BLE001
+                    parsed = {}
+                doc = parsed.get("doctor") if isinstance(parsed.get("doctor"), dict) else {}
+                info = {"doctor": (doc or {}).get("name") or None, "date": parsed.get("date") or rx.created_at.date().isoformat()}
+            rx_from[rid] = info
+        return rx_from[rid] or None
+
     meds = [{"name": c.dec(m.name_enc), "dose": m.dose, "frequency": m.frequency, "timing": m.timing,
-             "since": m.start_date, "until": m.end_date}
+             "since": m.start_date, "until": m.end_date, "how": when_words(m.frequency, m.timing), "from": await _from(m)}
             for m in await db.scalars(select(Medication).where(Medication.user_id == cu.id, Medication.status == "active"))
             if not (m.end_date and m.end_date < today)]
     allergies = [c.dec(a.substance_enc) for a in await db.scalars(select(Allergy).where(Allergy.user_id == cu.id))]
@@ -134,6 +211,8 @@ async def visit_summary(days: int = 90, cu: CurrentUser = Depends(current_user),
                 "unwell_days": [m.day for m in moods if m.mood == "unwell"][-10:]}
 
     story = await _health_story(db, cu, since)
+    readings = await recent_readings(db, cu)
+    worsening = [{**r["worsening"], "label": r["label"], "unit": r["unit"]} for r in readings if r["worsening"]]
     out = {
         "generated_at": utcnow(), "period_days": days, "checkins": checkins, **story,
         "patient": {"name": name, "age": _age(dob) if _age(dob) is not None else (p.age_years if p else None), "sex": p.sex if p else None,
@@ -146,6 +225,7 @@ async def visit_summary(days: int = 90, cu: CurrentUser = Depends(current_user),
                     "family_history": json.loads(c.dec(p.family_history_enc)) if p and p.family_history_enc else []},
         "allergies": allergies, "conditions": conditions, "medicines": meds,
         "abnormal_labs": abnormal,
+        "readings": readings, "worsening": worsening,
         "vitals": [{"type": k, "label": VITAL_LABEL.get(k, k), "value": v.value, "unit": v.unit, "at": v.measured_at}
                    for k, v in latest.items()],
         "bp_readings": bp,
@@ -153,7 +233,7 @@ async def visit_summary(days: int = 90, cu: CurrentUser = Depends(current_user),
         "my_questions": [c.dec(q.text_enc) for q in await db.scalars(
             select(VisitQuestion).where(VisitQuestion.user_id == cu.id).order_by(VisitQuestion.created_at))],
         "questions_to_ask": questions_to_ask(abnormal=abnormal, meds=meds, checks=checks, allergies=allergies,
-                                             pregnancy=p.pregnancy_status if p else None),
+                                             pregnancy=p.pregnancy_status if p else None, worsening=worsening),
         "note": "Prepared by the patient using SushrutAI from their own records. Not a medical document; "
                 "please verify with the patient.",
     }
@@ -200,6 +280,8 @@ def spoken_summary(s: dict) -> str:
         parts.append("Allergies: " + ", ".join(str(a) for a in s["allergies"][:5]) + ".")
     if s.get("conditions"):
         parts.append("Known conditions: " + ", ".join(str(c) for c in s["conditions"][:5]) + ".")
+    for w in (s.get("worsening") or [])[:2]:
+        parts.append(w["text"])
     ab = s.get("abnormal_labs") or []
     if ab:
         parts.append("Abnormal tests: " + "; ".join(f"{l.get('test')} {l.get('value')} {l.get('unit') or ''}".strip()
