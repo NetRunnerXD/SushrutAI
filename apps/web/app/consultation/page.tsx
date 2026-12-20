@@ -308,11 +308,12 @@ function StageBar({ view }: { view: GView | null }) {
     { key: "summary", label: "Summary", fill: 0, state: "todo" as const }];
   const cur = stages.findIndex((s) => s.state === "active");
   return (
-    <ol className="gc-stages" aria-label={`Step ${Math.max(1, cur + 1)} of ${stages.length}`}>
+    <ol className="gc-stages" aria-label={`Step ${Math.max(1, cur + 1)} of ${stages.length}: ${stages[Math.max(0, cur)].label}`}
+      title={stages[Math.max(0, cur)].label}>
       {stages.map((s) => (
         <li key={s.key} className={`is-${s.state}`} aria-current={s.state === "active" ? "step" : undefined}>
           <span className="gc-stage-bar"><span style={{ width: `${Math.round(s.fill * 100)}%` }} /></span>
-          <span className="gc-stage-label">{s.label}</span>
+          <span className="sr-only">{s.label}{s.state === "done" ? " (done)" : ""}</span>
         </li>
       ))}
     </ol>
@@ -496,8 +497,6 @@ function ConsultationInner() {
   const speaking = ttsOn || speakingUntil > Date.now();
   const status: Status = listening ? "listening" : busy || voice.state === "transcribing" ? "thinking" : speaking ? "speaking" : "ready";
   const orbState: OrbVisualState = status === "ready" ? "idle" : status;
-  const started = view ? new Date(view.started_at) : null;
-  const subtitle = view && started ? `${view.title ?? "Your symptoms"} · Started ${started.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Tell me what's bothering you";
   const done = view && view.status !== "asking";
   const showSummary = !!(view?.summary && view.status === "done" && showSum);
   const placeholder = !view ? "Tell me, or tap to speak" : done ? "Ask a follow-up question…" : "Tap an answer, or just speak…";
@@ -540,10 +539,14 @@ function ConsultationInner() {
           <img src="/brand/logo-mark.png" alt="" width={28} height={28} />
           <span>Sushrut <em>AI</em></span>
         </Link>
-        <div className="gc-titles">
-          <h1>Health consultation</h1>
-          <p>{subtitle}</p>
-        </div>
+        <h1 className="sr-only">Health consultation{view?.title ? `: ${view.title}` : ""}</h1>
+        {/* during the consultation the assistant's name and state sit at the top (on phones the orb comes up beside them) */}
+        {view && (
+          <div className="gc-headwho">
+            <OrbMark />
+            <div><strong>Sushrut AI</strong><span className={`gc-status is-${status}`} aria-live="polite"><i />{STATUS_LABEL[status]} · {langInfo.english}</span></div>
+          </div>
+        )}
         <div className="gc-head-actions">
           <button type="button" className="gc-lang" onClick={() => setLangOpen(true)} aria-label={`Language: ${langInfo.english}`}>{langInfo.label}</button>
           <button type="button" className="gc-sos" onClick={() => openSOS?.()}>SOS</button>
