@@ -10,6 +10,9 @@ import { fill, useI18n } from "@/lib/i18n";
 import { discardDoc, ImageCheckBanner, KindMismatchBanner, mismatch, READER_HREF, uploadDoc, type ImageIssue, type UploadResult } from "@/components/ImageCheck";
 import { PillAvatar, SLOT_ICON } from "@/components/medtab/Parts";
 import { SmallOrb } from "@/components/medtab/SmallOrb";
+import { RxNotes, RxStories, printedSalt, rxQuestions } from "@/components/medtab/RxExtras";
+import { AskRecord } from "@/components/records/AskRecord";
+import { AskAbout } from "@/components/AskAbout";
 import { inr, takeHandOver, type Slot } from "@/lib/medtab";
 
 /**
@@ -201,6 +204,14 @@ function RxInner() {
                 </button>
               </div>
             )}
+            {rx && <RxNotes rx={rx} />}
+            {rx && (
+              <div className="mt-askrow">
+                <AskAbout refId={`rx:${rx.id}`} label={`${t.rxTitle} ${new Date(rx.created_at ?? Date.now()).toLocaleDateString()}`} />
+              </div>
+            )}
+            {confirmed && readout && <AskRecord refId={`rx:${rx.id}`} label={t.rxTitle} title={t.roAskRx} questions={rxQuestions(readout, t)} />}
+            {confirmed && <RxStories names={meds.map((m) => [m.name, m.strength].filter(Boolean).join(" "))} printed={meds.map(printedSalt)} />}
           </div>
         </div>
       )}

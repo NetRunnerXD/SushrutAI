@@ -7,6 +7,7 @@ import { fill, useI18n } from "@/lib/i18n";
 import { directions, KENDRA_MAP, nearestKendras, type Kendra, type KendraAnswer } from "@/lib/kendras";
 import { clock12, inr, loadDetail, type TabDetail, type TabMed } from "@/lib/medtab";
 import { locationAllowed } from "@/lib/nearby";
+import { AskAbout } from "@/components/AskAbout";
 import { KendraMap } from "./KendraMap";
 import { PillAvatar, SLOT_ICON } from "./Parts";
 
@@ -108,6 +109,7 @@ export function MedDetail({ med, idx, order, from, onClose }: {
               <OthersBlock d={d} order={order} />
             </div>
           </div>
+          <div className="mt-sheet-ask"><AskAbout refId={`med:${m.id}`} label={m.name} /></div>
         </div>
       </div>
     </div>,
