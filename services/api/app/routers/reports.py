@@ -55,43 +55,17 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
     if "core_service" not in purposes:
         raise HTTPException(403, "Please accept the privacy notice first")
     doc = await _own_doc(db, cu, body.document_id)
-    s = get_settings()
-    from app.llm.providers import doc_model_for, full_cloud_allowed
+    from app.llm.providers import full_cloud_allowed
     from app.security.settings import cloud_allowed, get_settings_row
 
     pref = (await get_settings_row(db, cu.account_id)).model_pref or "balanced"
-    model = doc_model_for(pref, "lab_report")
     full_cloud_allowed.set(await cloud_allowed(db, cu.account_id, "cloud_llm_full"))
 
-    transcript = [""]
-    is_report = True
     header: dict = {}
-    local_b64: list[str] = []
-
-    async def read(m: str):
-        if not local_b64:  # the local reader's contrast-adjusted copy, made only when it is needed
-            local_b64.append((await _doc_image_b64(cu, db, body.document_id, max_side=1600))[0])
-        r = await ollama().chat(m, [{"role": "user", "content": LAB_PROMPT}], images=[local_b64[0]],
-                                temperature=0.0, num_ctx=6144, num_predict=1500)
-        transcript[0] = r.text
-        return r
     try:
-        try:
-            results = []
-            g = await gemini_lab_read(cu, doc, header)
-            if g is not None:
-                results, g_model, transcript[0], is_report = g
-                if results or not is_report:
-                    model = g_model
-            if not results and is_report:
-                results = parse_lab_report((await read(model)).text)
-        except ProviderUnavailable:
-            results = []
-            if model == s.rx_vlm_model:
-                raise
-        if not results and is_report and model != s.rx_vlm_model:  # the faster reader failed or read nothing
-            model = s.rx_vlm_model
-            results = parse_lab_report((await read(model)).text)
+        results, model, transcript, is_report = await read_report(
+            read_document(cu, doc), doc.mime, pref,
+            local_b64=lambda: _doc_image_b64(cu, db, body.document_id, max_side=1600), header=header)
     except ProviderUnavailable as e:
         raise HTTPException(503, e.hint) from e
     doc.extracted = [r.as_dict() for r in results]
@@ -116,8 +90,60 @@ async def parse_report(body: ReportIn, cu: CurrentUser = Depends(current_user), 
         "is_lab_report": is_report,
         "notice": "Values were read by a machine from your report — check them against the original. "
                   "Only a doctor can interpret what they mean for you.",
-        "transcript": transcript[0],
+        "transcript": transcript,
     }
+
+
+async def read_report(data: bytes, mime: str, model_pref: str = "balanced", *, local_b64=None,
+                      header: dict | None = None) -> tuple[list, str, str, bool]:
+    """Read a lab report from bytes in memory: (results, model, transcript, is_lab_report). Gemini reads every page
+    when it is available (the caller sets full_cloud_allowed); otherwise the local reader reads the first page.
+    `local_b64` optionally supplies the local reader's image (an awaitable factory); by default it is made from the
+    bytes. `header`, when given, gets the lab's name and the date printed on the report. Shared by the app's /reports/parse and the Telegram bot, which never stores the file."""
+    from app.llm.providers import doc_model_for
+    from app.ocr.pipeline import preprocess
+
+    s = get_settings()
+    model = doc_model_for(model_pref, "lab_report")
+    transcript = [""]
+    is_report = True
+    b64: list[str] = []
+
+    async def _image() -> str:
+        if local_b64 is not None:
+            return (await local_b64())[0]
+        import base64
+        import io
+
+        img = preprocess(await asyncio.to_thread(load_image, data, mime), max_side=1600)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=90)
+        return base64.b64encode(buf.getvalue()).decode()
+
+    async def read(m: str):
+        if not b64:  # the local reader's contrast-adjusted copy, made only when it is needed
+            b64.append(await _image())
+        r = await ollama().chat(m, [{"role": "user", "content": LAB_PROMPT}], images=[b64[0]],
+                                temperature=0.0, num_ctx=6144, num_predict=1500)
+        transcript[0] = r.text
+        return r
+    try:
+        results = []
+        g = await gemini_lab_read_bytes(data, mime, header)
+        if g is not None:
+            results, g_model, transcript[0], is_report = g
+            if results or not is_report:
+                model = g_model
+        if not results and is_report:
+            results = parse_lab_report((await read(model)).text)
+    except ProviderUnavailable:
+        results = []
+        if model == s.rx_vlm_model:
+            raise
+    if not results and is_report and model != s.rx_vlm_model:  # the faster reader failed or read nothing
+        model = s.rx_vlm_model
+        results = parse_lab_report((await read(model)).text)
+    return results, model, transcript[0], is_report
 
 
 def merge_lab_pages(raws: list[dict]) -> dict:
@@ -147,13 +173,22 @@ async def gemini_lab_read(cu: CurrentUser, doc: Document, header: dict | None = 
     """(results, model, transcript, is_lab_report) from structured reads of every page of the original (up to
     MAX_PDF_PAGES) by the Gemini vision model, or None when it is unavailable. `header`, when given, gets the lab's
     name and the date printed on the report."""
+    from app.llm import gemini_vision as gv
+
+    if not gv.available():
+        return None
+    return await gemini_lab_read_bytes(read_document(cu, doc), doc.mime, header)
+
+
+async def gemini_lab_read_bytes(data: bytes, mime: str, header: dict | None = None) -> tuple[list, str, str, bool] | None:
+    """gemini_lab_read on bytes in memory (the Telegram bot keeps no Document)."""
     from app.clinical.labs import LAB_PROMPT_STRUCTURED, LAB_SCHEMA, LAB_SYSTEM, parse_lab_rows
     from app.llm import gemini_vision as gv
 
     if not gv.available():
         return None
     try:
-        pages = await asyncio.to_thread(load_pages, read_document(cu, doc), doc.mime)
+        pages = await asyncio.to_thread(load_pages, data, mime)
         gate = asyncio.Semaphore(3)  # a few pages at a time keeps a long report inside the per-minute limit
 
         async def read_page(p):

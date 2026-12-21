@@ -47,6 +47,21 @@ services:
         sync: false
       - key: STORAGE_DIR           # uploaded photos; Render's disk is temporary (cleared on restart)
         value: /tmp/sushrut-storage
+      - key: GEMINI_RELAY_WAKE     # let the relay sleep until a Gemini call wakes it (free hours, docs/TELEGRAM_BOT.md)
+        value: on_demand
+      # Telegram bot (docs/TELEGRAM_BOT.md): with no token the bot is off
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_TICK_SECRET
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false
+      - key: TELEGRAM_PRIVACY_URL
+        sync: false
 
   # Forwards the API's Gemini calls (HTTPS and the Live WebSocket) from a region Google serves. Stores nothing.
   - type: web

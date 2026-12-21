@@ -121,6 +121,7 @@ def _add_missing_columns(sync_conn) -> None:
 
 async def init_db() -> None:
     from app import models  # noqa: F401  (register tables)
+    from app.channels import models as _channel_models  # noqa: F401
     from app.migrations import run_migrations
 
     async with engine.begin() as conn:
