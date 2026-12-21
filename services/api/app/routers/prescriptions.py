@@ -29,6 +29,27 @@ class ParseIn(BaseModel):
     document_id: str
 
 
+async def read_prescription(db: AsyncSession, cu: CurrentUser, data: bytes, mime: str, progress=None) -> dict:
+    """Read a prescription from bytes in memory (no Document needed): the parsed result, with "raw_ocr" still in it.
+    Shared by the app's parse job and the Telegram bot, which never stores the file."""
+    allergies = [cu.cipher.dec(a.substance_enc) for a in
+                 await db.scalars(select(Allergy).where(Allergy.user_id == cu.id))]
+    current = []
+    for m in await db.scalars(select(Medication).where(Medication.user_id == cu.id,
+                                                       Medication.status == "active")):
+        current += [i.generic for i in parse_composition(cu.cipher.dec(m.name_enc)).ingredients]
+    from app.llm.providers import full_cloud_allowed
+    from app.security.settings import cloud_allowed, get_settings_row
+
+    pref = (await get_settings_row(db, cu.account_id)).model_pref or "balanced"
+    full_cloud_allowed.set(await cloud_allowed(db, cu.account_id, "cloud_llm_full"))
+
+    async def _quiet(_stage: str) -> None:
+        return None
+    return await parse_prescription(db, data, mime, progress=progress or _quiet,
+                                    allergies=allergies, current_generics=current, model_pref=pref)
+
+
 async def _run_job(job_id: str, cu: CurrentUser, doc_id: str) -> None:
     async with SessionLocal() as db:
         job = await db.get(Job, job_id)
@@ -40,19 +61,7 @@ async def _run_job(job_id: str, cu: CurrentUser, doc_id: str) -> None:
             await db.commit()
 
         try:
-            allergies = [cu.cipher.dec(a.substance_enc) for a in
-                         await db.scalars(select(Allergy).where(Allergy.user_id == cu.id))]
-            current = []
-            for m in await db.scalars(select(Medication).where(Medication.user_id == cu.id,
-                                                               Medication.status == "active")):
-                current += [i.generic for i in parse_composition(cu.cipher.dec(m.name_enc)).ingredients]
-            from app.llm.providers import full_cloud_allowed
-            from app.security.settings import cloud_allowed, get_settings_row
-
-            pref = (await get_settings_row(db, cu.account_id)).model_pref or "balanced"
-            full_cloud_allowed.set(await cloud_allowed(db, cu.account_id, "cloud_llm_full"))
-            parsed = await parse_prescription(db, read_document(cu, doc), doc.mime, progress=progress,
-                                              allergies=allergies, current_generics=current, model_pref=pref)
+            parsed = await read_prescription(db, cu, read_document(cu, doc), doc.mime, progress=progress)
             raw_ocr = parsed.pop("raw_ocr", None)
             rx = Prescription(user_id=cu.id, document_id=doc.id, pipeline_version=PIPELINE_VERSION,
                               parsed_enc=cu.cipher.enc(json.dumps(parsed, ensure_ascii=False, default=str)),

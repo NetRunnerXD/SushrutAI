@@ -49,6 +49,8 @@ async def keep_relay_awake(stop: asyncio.Event, every: float = 600) -> None:
                 log.warning("Gemini via relay: HTTP %s %s", r.status_code, r.text[:200].replace(s.gemini_api_key, "***"))
         except httpx.HTTPError as e:
             log.warning("Gemini via relay: %s", type(e).__name__)
+    if s.gemini_relay_wake == "on_demand":
+        return  # woken by wake_relay() just before a Gemini call instead
     while not stop.is_set():
         try:
             async with httpx.AsyncClient(timeout=90) as c:
@@ -59,3 +61,31 @@ async def keep_relay_awake(stop: asyncio.Event, every: float = 600) -> None:
             await asyncio.wait_for(stop.wait(), timeout=every)
         except asyncio.TimeoutError:
             pass
+
+
+_last_wake = [0.0]
+
+
+async def wake_relay(min_gap_s: float = 300) -> None:
+    """Start waking the relay before a Gemini call (GEMINI_RELAY_WAKE=on_demand): one quick ping, at most every
+    `min_gap_s`, that does not wait for the answer. A sleeping relay takes about a minute; the call that follows
+    waits for it anyway, but the wake starts as early as possible."""
+    import time
+
+    if not using_relay() or time.monotonic() - _last_wake[0] < min_gap_s:
+        return
+    _last_wake[0] = time.monotonic()
+
+    async def _ping() -> None:
+        import httpx
+        try:
+            async with httpx.AsyncClient(timeout=90) as c:
+                await c.get(gemini_url("/healthz"))
+        except httpx.HTTPError as e:
+            log.warning("Gemini relay not reachable: %s", type(e).__name__)
+    t = asyncio.create_task(_ping())
+    _WAKES.add(t)
+    t.add_done_callback(_WAKES.discard)
+
+
+_WAKES: set[asyncio.Task] = set()
