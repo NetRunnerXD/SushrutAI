@@ -31,7 +31,15 @@ import ai.sushrut.designsystem.Spacing
 import ai.sushrut.designsystem.Sushrut
 import ai.sushrut.designsystem.SushrutButton
 import ai.sushrut.designsystem.SushrutCard
+import ai.sushrut.app.overlay.OverlayPermissionDialog
+import ai.sushrut.app.overlay.OverlayService
+import ai.sushrut.app.overlay.openOverlayPermissionSettings
 import android.net.Uri
+import android.provider.Settings as AndroidSettings
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -229,6 +237,57 @@ fun SettingsScreen(onBack: () -> Unit, onAllDeleted: () -> Unit, vm: SettingsVie
         Text(stringResource(R.string.settings_voice_name), style = Sushrut.type.titleMedium, color = c.text)
         ChoiceChips(listOf("Aoede", "Kore", "Puck", "Charon").map { it to it }, s.voiceName, { v -> vm.update { it.copy(voiceName = v) } })
         SpeechSpeedChoice(s.speechRate) { v -> vm.update { it.copy(speechRate = v) } }
+
+        SectionLabel(stringResource(R.string.overlay_section))
+        var showOverlayPermDialog by remember { mutableStateOf(false) }
+        var waitingForOverlayPerm by remember { mutableStateOf(false) }
+        var canDrawOverlays by remember { mutableStateOf(AndroidSettings.canDrawOverlays(ctx)) }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val obs = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    val granted = AndroidSettings.canDrawOverlays(ctx)
+                    canDrawOverlays = granted
+                    if (waitingForOverlayPerm && granted) {
+                        waitingForOverlayPerm = false
+                        vm.update { it.copy(floatingAssistant = true, floatingAssistantPromptDismissed = true) }
+                    }
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(obs)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+        }
+        val overlayBody = if (s.floatingAssistant && !canDrawOverlays) {
+            stringResource(R.string.overlay_settings_perm_needed)
+        } else {
+            stringResource(R.string.overlay_settings_body)
+        }
+        SwitchRow(
+            stringResource(R.string.overlay_title),
+            overlayBody,
+            s.floatingAssistant && canDrawOverlays,
+        ) { enabled ->
+            if (enabled) {
+                if (AndroidSettings.canDrawOverlays(ctx)) {
+                    vm.update { it.copy(floatingAssistant = true, floatingAssistantPromptDismissed = true) }
+                } else {
+                    showOverlayPermDialog = true
+                }
+            } else {
+                vm.update { it.copy(floatingAssistant = false) }
+                OverlayService.hide(ctx)
+            }
+        }
+        if (showOverlayPermDialog) {
+            OverlayPermissionDialog(
+                onOpenSettings = {
+                    showOverlayPermDialog = false
+                    waitingForOverlayPerm = true
+                    openOverlayPermissionSettings(ctx)
+                },
+                onDismiss = { showOverlayPermDialog = false },
+            )
+        }
 
         SectionLabel(stringResource(R.string.settings_accessibility))
         SwitchRow(stringResource(R.string.elderly_mode), stringResource(R.string.elderly_mode_body), s.elderlyMode) { v ->

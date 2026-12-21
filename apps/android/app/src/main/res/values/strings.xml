@@ -661,4 +661,36 @@
     <string name="account_locked">Too many wrong passwords. Wait 15 minutes, or reset your password.</string>
     <string name="account_no_email">The server can\'t send emails right now, so accounts are paused. You can keep using SushrutAI as a guest.</string>
     <string name="account_done_password">Your new password is saved and you\'re signed in. Your other devices were signed out.</string>
+
+    <!-- Floating overlay assistant -->
+    <string name="overlay_section">Floating assistant</string>
+    <string name="overlay_title">Floating assistant</string>
+    <string name="overlay_settings_body">Show an interactive Sushrut AI orb over other apps when you minimize the app.</string>
+    <string name="overlay_settings_perm_needed">Display over other apps permission is needed to show the floating orb.</string>
+    <string name="overlay_prompt_title">Keep Sushrut AI handy</string>
+    <string name="overlay_prompt_body">Show a floating orb over other apps when you minimize Sushrut AI.</string>
+    <string name="overlay_prompt_enable">Turn on</string>
+    <string name="overlay_perm_title">Allow display over other apps</string>
+    <string name="overlay_perm_body">To show the floating Sushrut AI bubble while you use other apps, allow Sushrut AI to display over other apps in Android settings. You can turn it off anytime.</string>
+    <string name="overlay_perm_action">Open permission settings</string>
+    <string name="overlay_not_now">Not now</string>
+    <string name="overlay_channel">Floating assistant</string>
+    <string name="overlay_notification_title">Sushrut AI floating assistant</string>
+    <string name="overlay_notification_body">Tap to open Sushrut AI or hide the floating bubble.</string>
+    <string name="overlay_bubble_cd">Sushrut AI floating assistant</string>
+    <string name="overlay_dismiss">Dismiss</string>
+    <string name="overlay_collapse">Collapse</string>
+    <string name="overlay_open_app">Open Sushrut AI</string>
+    <string name="overlay_voice_talk">Live talk</string>
+    <string name="overlay_voice_stop">Stop voice</string>
+    <string name="overlay_send">Send</string>
+    <string name="overlay_input_hint">Ask a quick health question…</string>
+    <string name="overlay_greeting">Ask a quick question by voice or text, or open Sushrut AI for the full consultation.</string>
+    <string name="overlay_chip_symptoms">Headache &amp; fever</string>
+    <string name="overlay_chip_medicine">Check a medicine</string>
+    <string name="overlay_state_ready">Ready to help</string>
+    <string name="overlay_state_listening">Listening…</string>
+    <string name="overlay_state_thinking">Thinking…</string>
+    <string name="overlay_state_speaking">Speaking…</string>
+    <string name="overlay_mic_needed">Allow microphone access inside Sushrut AI to talk from the floating assistant.</string>
 </resources>

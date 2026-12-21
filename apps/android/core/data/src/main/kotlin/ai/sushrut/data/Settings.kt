@@ -63,6 +63,10 @@ data class AppSettings(
     val orb: OrbChoice = OrbChoice.NEURAL,
     /** Debug builds: write every chat turn and engine state to logcat and files/debug (see DebugLog). */
     val debugLog: Boolean = false,
+    /** Show an interactive floating assistant bubble over other apps when Sushrut AI is minimized. */
+    val floatingAssistant: Boolean = false,
+    /** User dismissed the one-time in-app prompt to enable the floating assistant. */
+    val floatingAssistantPromptDismissed: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -142,6 +146,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
         val palette = stringPreferencesKey("palette")
         val orb = stringPreferencesKey("orb_style")
         val debugLog = booleanPreferencesKey("debug_log")
+        val floatingAssistant = booleanPreferencesKey("floating_assistant")
+        val floatingPromptDismissed = booleanPreferencesKey("floating_prompt_dismissed")
     }
 
     val settings: Flow<AppSettings> = ctx.store.data.map { p ->
@@ -213,6 +219,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val ctx
             p[K.transcribeModel] = AppSettings.usableTranscribeModel(n.transcribeModel)
             p[K.palette] = n.palette.name; p[K.orb] = n.orb.name
             p[K.debugLog] = n.debugLog
+            p[K.floatingAssistant] = n.floatingAssistant
+            p[K.floatingPromptDismissed] = n.floatingAssistantPromptDismissed
             if (cur.debugLog && !n.debugLog) DebugLog.clear(ctx)
         }
     }

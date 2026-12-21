@@ -80,7 +80,17 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import ai.sushrut.app.navigation.BottomBarSpace
 import ai.sushrut.app.ui.common.sharedHero
+import ai.sushrut.app.overlay.OverlayPermissionDialog
+import ai.sushrut.app.overlay.openOverlayPermissionSettings
 import ai.sushrut.app.ui.common.sharedOrb
+import android.provider.Settings as AndroidSettings
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ai.sushrut.designsystem.Haptic
 import ai.sushrut.designsystem.IconMedallion
 import ai.sushrut.designsystem.Radius
@@ -126,10 +136,10 @@ data class HomeState(val settings: AppSettings = AppSettings(), val profile: Pro
                      val checkedInToday: Boolean = true)
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(settings: SettingsRepository, private val profiles: ProfileRepository, consultations: ConsultationRepository,
+class HomeViewModel @Inject constructor(private val settingsRepo: SettingsRepository, private val profiles: ProfileRepository, consultations: ConsultationRepository,
                                         ai: AiRouter, care: CareRepository, reminders: ReminderRepository, checkins: CheckinRepository) : ViewModel() {
     private val firebaseReady = ai.firebaseConfigured()
-    private val base = combine(settings.settings, profiles.profile, consultations.all, profiles.suggestions) { s, p, all, sug ->
+    private val base = combine(settingsRepo.settings, profiles.profile, consultations.all, profiles.suggestions) { s, p, all, sug ->
         HomeState(s, p, all.firstOrNull(), sug.size, firebaseReady)
     }
     private val people = combine(profiles.members, profiles.activeMemberId) { m, id -> m to id }
@@ -143,6 +153,12 @@ class HomeViewModel @Inject constructor(settings: SettingsRepository, private va
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     fun switchTo(id: String) = viewModelScope.launch { profiles.switchTo(id) }
+    fun enableFloatingAssistant() = viewModelScope.launch {
+        settingsRepo.update { it.copy(floatingAssistant = true, floatingAssistantPromptDismissed = true) }
+    }
+    fun dismissFloatingPrompt() = viewModelScope.launch {
+        settingsRepo.update { it.copy(floatingAssistantPromptDismissed = true) }
+    }
 }
 
 @Composable
@@ -152,7 +168,40 @@ fun HomeScreen(
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val st by vm.state.collectAsStateWithLifecycle()
-    HomeContent(st, onTalk, onOpenConsultation, onHistory, onProfile, onSettings, onEmergency, onMedicines, onCare, onHealth, onScan, vm::switchTo)
+    val ctx = LocalContext.current
+    var showOverlayDialog by remember { mutableStateOf(false) }
+    var waitingForPerm by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && waitingForPerm) {
+                waitingForPerm = false
+                if (AndroidSettings.canDrawOverlays(ctx)) vm.enableFloatingAssistant()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+    HomeContent(
+        st = st, onTalk = onTalk, onOpenConsultation = onOpenConsultation, onHistory = onHistory,
+        onProfile = onProfile, onSettings = onSettings, onEmergency = onEmergency, onMedicines = onMedicines,
+        onCare = onCare, onHealth = onHealth, onScan = onScan, onSwitchMember = vm::switchTo,
+        onEnableFloating = {
+            if (AndroidSettings.canDrawOverlays(ctx)) vm.enableFloatingAssistant()
+            else showOverlayDialog = true
+        },
+        onDismissFloatingPrompt = vm::dismissFloatingPrompt,
+    )
+    if (showOverlayDialog) {
+        OverlayPermissionDialog(
+            onOpenSettings = {
+                showOverlayDialog = false
+                waitingForPerm = true
+                openOverlayPermissionSettings(ctx)
+            },
+            onDismiss = { showOverlayDialog = false },
+        )
+    }
 }
 
 /** Home for a given state (stateless: also rendered by the preview tests). */
@@ -161,6 +210,8 @@ internal fun HomeContent(
     st: HomeState, onTalk: () -> Unit, onOpenConsultation: (String) -> Unit, onHistory: () -> Unit, onProfile: () -> Unit,
     onSettings: () -> Unit, onEmergency: () -> Unit, onMedicines: () -> Unit, onCare: () -> Unit, onHealth: () -> Unit, onScan: () -> Unit,
     onSwitchMember: (String) -> Unit,
+    onEnableFloating: () -> Unit = {},
+    onDismissFloatingPrompt: () -> Unit = {},
 ) {
     val c = Sushrut.colors
     var i = 0   // stagger index for the entrance
@@ -227,6 +278,34 @@ internal fun HomeContent(
                 glance.forEachIndexed { n, card -> Box(Modifier.rise(i + n, "home-glance-$n")) { card() } }
             }
             i += glance.size
+        }
+
+        if (!st.settings.floatingAssistant && !st.settings.floatingAssistantPromptDismissed) {
+            SushrutCard(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).rise(i++, "home-overlay-prompt"), accent = c.accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        IconMedallion(Icons.Filled.AutoAwesome, c.accent)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.overlay_prompt_title), style = Sushrut.type.titleMedium, color = c.text)
+                            Text(stringResource(R.string.overlay_prompt_body), style = Sushrut.type.bodySmall, color = c.textMuted)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.fillMaxWidth()) {
+                        ai.sushrut.designsystem.SushrutButton(
+                            stringResource(R.string.overlay_prompt_enable),
+                            onEnableFloating,
+                            Modifier.weight(1f),
+                            tone = ai.sushrut.designsystem.ButtonTone.PRIMARY,
+                        )
+                        ai.sushrut.designsystem.SushrutButton(
+                            stringResource(R.string.overlay_not_now),
+                            onDismissFloatingPrompt,
+                            Modifier.weight(1f),
+                            tone = ai.sushrut.designsystem.ButtonTone.SECONDARY,
+                        )
+                    }
+                }
+            }
         }
 
         HomeSection(stringResource(R.string.home_quick), Modifier.rise(i++, "home-quick-h"))

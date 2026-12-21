@@ -69,7 +69,11 @@ import kotlinx.serialization.Serializable
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun SushrutNavHost(startOnboarding: Boolean) {
+fun SushrutNavHost(
+    startOnboarding: Boolean,
+    pendingConsultation: Pair<Long, String?>? = null,
+    onConsumedConsultation: () -> Unit = {},
+) {
     val nav = rememberNavController()
     val reduced = Sushrut.motion.reduced
     val d = if (reduced) 0 else MotionTokens.SCREEN
@@ -92,6 +96,16 @@ fun SushrutNavHost(startOnboarding: Boolean) {
     // Hide the tab bar while you scroll down to read; any scroll up (or a new tab) brings it back
     var barShown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     androidx.compose.runtime.LaunchedEffect(tab) { barShown = true }
+    androidx.compose.runtime.LaunchedEffect(pendingConsultation) {
+        val req = pendingConsultation ?: return@LaunchedEffect
+        if (!startOnboarding) {
+            nav.navigate(ConsultationRoute(req.second)) {
+                popUpTo(HomeRoute)
+                launchSingleTop = true
+            }
+        }
+        onConsumedConsultation()
+    }
     val barScroll = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
             override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset,

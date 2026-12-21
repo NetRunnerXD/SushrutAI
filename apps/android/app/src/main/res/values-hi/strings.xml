@@ -197,8 +197,10 @@
     <string name="ai_note_untrusted">फोन के इंजन ने जवाब दिया — पहले सेटिंग में सर्वर का सर्टिफिकेट कंफर्म करें।</string>
     <string name="ai_note_error">फोन के इंजन ने जवाब दिया — AI इंजन में कोई दिक्कत आ गई (%1$s)।</string>
     <string name="card_self_care">आप घर पर क्या कर सकते हैं</string>
+    <string name="card_prohibited_food">इन चीज़ों से परहेज़ करें</string>
     <string name="card_watch_for">तुरंत डॉक्टर के पास जाएं अगर</string>
     <string name="settings_gemini_model">लिखने और फोटो के लिए Gemini मॉडल</string>
+    <string name="settings_transcribe_model">बोली से लिखाई मॉडल</string>
     <string name="settings_trust_title">इस सर्वर को कंफर्म करें</string>
     <string name="settings_trust_body">आपका सर्वर अपने सर्टिफिकेट का इस्तेमाल करता है। जांच लें कि यह फिंगरप्रिंट आपके Sushrut AI लॉन्चर वाले फिंगरप्रिंट से मिलता है, फिर इसे भरोसा दें। ऐप सिर्फ इसी सर्वर से बात करेगा।</string>
     <string name="settings_trust_button">इस सर्वर पर भरोसा करें</string>
@@ -535,6 +537,7 @@
     <string name="card_steps_done">%2$d में से %1$d पूरे हुए</string>
     <string name="card_n_tests">%1$d जाँचें</string>
     <string name="card_n_steps">%1$d कदम</string>
+    <string name="card_n_foods">%1$d चीज़ें</string>
     <string name="card_n_signs">%1$d चेतावनी के संकेत</string>
     <string name="card_visit_title">%1$s के पास जाएं</string>
     <string name="card_tests_title">जाँच करवाएं: %1$s</string>
@@ -579,9 +582,6 @@
     <string name="diagnose_medium">मध्यम · 10</string>
     <string name="diagnose_long">लंबा · 15</string>
     <string name="settings_diagnose_note">नतीजा बताने से पहले मैं कितने सवाल पूछूँ। छोटा जल्दी है; लंबा ज़्यादा कारणों को परखता है। साफ़ मामले में यह थोड़ा पहले भी खत्म हो सकता है।</string>
-    <string name="card_prohibited_food">इन चीज़ों से परहेज़ करें</string>
-    <string name="settings_transcribe_model">बोली से लिखाई मॉडल</string>
-    <string name="card_n_foods">%1$d चीज़ें</string>
     <string name="settings_debug_log">डीबग लॉग</string>
     <string name="settings_debug_log_body">समस्या जाँचने के लिए हर संदेश और परामर्श की स्थिति फ़ोन लॉग में लिखता है। बंद करने पर सहेजे गए लॉग मिट जाते हैं।</string>
     <string name="scan_matched">मिलान: %1$s</string>
@@ -591,8 +591,7 @@
     <string name="scan_check_implausible">यह संख्या इस जाँच के लिए सही नहीं हो सकती, शायद गलत पढ़ी गई है। छूकर रिपोर्ट से मिलाएँ।</string>
     <string name="scan_check_unit">यह संख्या इस जाँच की किसी दूसरी इकाई में ठीक बैठती है। छूकर संख्या और इकाई जाँचें।</string>
     <string name="scan_check_indices">यहाँ हीमोग्लोबिन, PCV और लाल कोशिका के मान आपस में मेल नहीं खाते। कृपया जाँचें।</string>
-    <string name="scan_check_differential" formatted="false">श्वेत कोशिकाओं के प्रतिशत जोड़ने पर लगभग 100% नहीं आते। कृपया हर एक जाँचें।</string>
-    <!-- optional email account (Settings → Account) -->
+    <string name="scan_check_differential">श्वेत कोशिकाओं के प्रतिशत जोड़ने पर लगभग 100% नहीं आते। कृपया हर एक जाँचें।</string>
     <string name="account_section">खाता</string>
     <string name="account_title">साइन इन करें या खाता बनाएँ</string>
     <string name="account_needs_server">ईमेल से साइन इन करने के लिए, पहले नीचे AI इंजन में अपने SushrutAI सर्वर का पता डालें।</string>
@@ -636,4 +635,34 @@
     <string name="account_locked">बहुत बार गलत पासवर्ड। 15 मिनट रुकें, या पासवर्ड बदलें।</string>
     <string name="account_no_email">सर्वर अभी ईमेल नहीं भेज पा रहा है, इसलिए खाते रुके हुए हैं। आप अतिथि के रूप में SushrutAI इस्तेमाल करते रह सकते हैं।</string>
     <string name="account_done_password">आपका नया पासवर्ड सहेजा गया और आप साइन इन हैं। आपके दूसरे डिवाइस से साइन आउट हो गया।</string>
+    <string name="overlay_section">फ्लोटिंग असिस्टेंट</string>
+    <string name="overlay_title">फ्लोटिंग असिस्टेंट</string>
+    <string name="overlay_settings_body">ऐप बंद करने पर दूसरे ऐप्स के ऊपर Sushrut AI का गोला दिखाएं।</string>
+    <string name="overlay_settings_perm_needed">फ्लोटिंग गोला दिखाने के लिए दूसरे ऐप्स के ऊपर दिखाने की अनुमति चाहिए।</string>
+    <string name="overlay_prompt_title">Sushrut AI को पास रखें</string>
+    <string name="overlay_prompt_body">Sushrut AI बंद करने पर दूसरे ऐप्स के ऊपर फ्लोटिंग गोला दिखाएं।</string>
+    <string name="overlay_prompt_enable">चालू करें</string>
+    <string name="overlay_perm_title">दूसरे ऐप्स के ऊपर दिखाने की अनुमति दें</string>
+    <string name="overlay_perm_body">दूसरे ऐप्स इस्तेमाल करते समय Sushrut AI का गोला देखने के लिए, Android सेटिंग में Sushrut AI को दूसरे ऐप्स के ऊपर दिखाने की अनुमति दें। आप इसे कभी भी बंद कर सकते हैं।</string>
+    <string name="overlay_perm_action">परमिशन सेटिंग खोलें</string>
+    <string name="overlay_not_now">अभी नहीं</string>
+    <string name="overlay_channel">फ्लोटिंग असिस्टेंट</string>
+    <string name="overlay_notification_title">Sushrut AI फ्लोटिंग असिस्टेंट</string>
+    <string name="overlay_notification_body">Sushrut AI खोलने या फ्लोटिंग गोला छिपाने के लिए टैप करें।</string>
+    <string name="overlay_bubble_cd">Sushrut AI फ्लोटिंग असिस्टेंट</string>
+    <string name="overlay_dismiss">हटाएं</string>
+    <string name="overlay_collapse">छोटा करें</string>
+    <string name="overlay_open_app">Sushrut AI खोलें</string>
+    <string name="overlay_voice_talk">बातचीत करें</string>
+    <string name="overlay_voice_stop">आवाज बंद करें</string>
+    <string name="overlay_send">भेजें</string>
+    <string name="overlay_input_hint">सेहत से जुड़ा कोई सवाल पूछें…</string>
+    <string name="overlay_greeting">बोलकर या लिखकर सवाल पूछें, या पूरी सलाह के लिए Sushrut AI खोलें।</string>
+    <string name="overlay_chip_symptoms">सिरदर्द और बुखार</string>
+    <string name="overlay_chip_medicine">दवा की जाँच करें</string>
+    <string name="overlay_state_ready">मदद के लिए तैयार</string>
+    <string name="overlay_state_listening">सुन रहे हैं…</string>
+    <string name="overlay_state_thinking">सोच रहे हैं…</string>
+    <string name="overlay_state_speaking">बोल रहे हैं…</string>
+    <string name="overlay_mic_needed">फ्लोटिंग असिस्टेंट से बात करने के लिए Sushrut AI में माइक्रोफ़ोन की अनुमति दें।</string>
 </resources>

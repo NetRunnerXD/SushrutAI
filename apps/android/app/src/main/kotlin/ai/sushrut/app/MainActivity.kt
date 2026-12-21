@@ -9,6 +9,7 @@ import ai.sushrut.designsystem.SushrutTheme
 import ai.sushrut.designsystem.ThemeMode
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Bundle
@@ -30,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -49,6 +51,22 @@ class AppViewModel @Inject constructor(repo: SettingsRepository) : ViewModel() {
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+    private val pendingConsultation = MutableStateFlow<Pair<Long, String?>?>(null)
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_CONSULTATION, false) == true) {
+            val id = intent.getStringExtra(EXTRA_OPEN_CONSULTATION_ID)
+            pendingConsultation.value = System.nanoTime() to id
+            intent.removeExtra(EXTRA_OPEN_CONSULTATION)
+            intent.removeExtra(EXTRA_OPEN_CONSULTATION_ID)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The logo mark shows until settings are read (first frame is the right screen in the right theme), then it
@@ -56,6 +74,7 @@ class MainActivity : ComponentActivity() {
         // whose orb is already breathing underneath
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        handleIntent(intent)
         splash.setKeepOnScreenCondition { vm.settings.value == null }
         splash.setOnExitAnimationListener { screen ->
             val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
@@ -99,13 +118,30 @@ class MainActivity : ComponentActivity() {
                         }
                         ai.sushrut.designsystem.ThemeTransitionHost {
                             Box(Modifier.fillMaxSize().background(Sushrut.colors.background)) {
-                                SushrutNavHost(startOnboarding = !settings.onboarded)
+                                val pending by pendingConsultation.collectAsStateWithLifecycle()
+                                SushrutNavHost(
+                                    startOnboarding = !settings.onboarded,
+                                    pendingConsultation = pending,
+                                    onConsumedConsultation = { pendingConsultation.value = null },
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_CONSULTATION = "ai.sushrut.app.OPEN_CONSULTATION"
+        const val EXTRA_OPEN_CONSULTATION_ID = "ai.sushrut.app.OPEN_CONSULTATION_ID"
+
+        fun openConsultationIntent(context: Context, consultationId: String? = null): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_OPEN_CONSULTATION, true)
+                if (!consultationId.isNullOrBlank()) putExtra(EXTRA_OPEN_CONSULTATION_ID, consultationId)
+            }
     }
 }
 
