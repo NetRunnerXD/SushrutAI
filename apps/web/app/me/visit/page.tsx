@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
+import { BackLink } from "@/components/ui/BackLink";
 import { api } from "@/lib/api";
 import { bcp47, fill, useI18n } from "@/lib/i18n";
 import { isSpeaking, speak, stopSpeaking } from "@/lib/voice";
@@ -97,7 +98,7 @@ function VisitSummary() {
   return (
     <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
       <div className="space-y-3 print:hidden">
-        <h1 className="flex items-center gap-2"><Stethoscope aria-hidden className="h-7 w-7 text-muted" />{t.visitTitle}</h1>
+        <h1 className="flex items-center gap-2"><BackLink href="/me" /><Stethoscope aria-hidden className="h-7 w-7 text-muted" />{t.visitTitle}</h1>
         <p className="text-muted">{t.visitHelp}</p>
         <div role="group" aria-label={t.period} className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{t.period}:</span>

@@ -129,7 +129,7 @@ function MeProfile() {
           <Button variant="secondary" icon={Plus} onClick={() => open("allergy")}>{t.addShort}</Button>
         </div>
         {allergies.length ? <ul className="flex flex-wrap gap-2">{allergies.map((a) => removable(a.substance, async () => { await api(`/me/allergies/${a.id}`, { method: "DELETE" }); load(); }, true))}</ul>
-          : <p className="text-muted">{t.mpNoneKnown}</p>}
+          : <p className="text-muted">{t.mpNotAdded}</p>}
       </div>
       <div className="border-t border-border pt-3">
         <div className="mb-2 flex items-center justify-between gap-3">
@@ -137,11 +137,11 @@ function MeProfile() {
           <Button variant="secondary" icon={Plus} onClick={() => open("condition")}>{t.addShort}</Button>
         </div>
         {conds.length ? <ul className="flex flex-wrap gap-2">{conds.map((c) => removable(c.display, async () => { await api(`/me/conditions/${c.id}`, { method: "DELETE" }); load(); }, false))}</ul>
-          : <p className="text-muted">{t.mpNoneKnown}</p>}
+          : <p className="text-muted">{t.mpNotAdded}</p>}
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
         <div className="min-w-0"><p className="font-semibold">{t.mpCallInEmergency}</p>
-          <p className="truncate text-muted">{p.emergency_contact || t.mpNotAdded}</p></div>
+          <p className="break-words text-muted">{p.emergency_contact || t.mpNotAdded}</p></div>
         <Button variant="secondary" icon={Phone} onClick={() => open("contact")}>{t.mpChange}</Button>
       </div>
       <Link href="/me/card" className="btn btn-outline w-full"><IdCard aria-hidden className="h-5 w-5" />{t.mpShareCard}</Link>

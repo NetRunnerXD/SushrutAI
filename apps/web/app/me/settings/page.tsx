@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, Katori, PageTitle } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Medical";
 import { Banner } from "@/components/ui/Trust";
-import { api, downloadFile, setTokens } from "@/lib/api";
+import { api, downloadFile, forgetPerson, setTokens } from "@/lib/api";
 import { LANGS, fill, useI18n, tx } from "@/lib/i18n";
 import { PalettePicker } from "@/components/PalettePicker";
 import { usePrefs } from "@/lib/prefs";
@@ -160,6 +160,7 @@ function SettingsInner() {
       await api("/me", { method: "DELETE" });
       await clearOfflineData();
       setTokens(null);
+      forgetPerson();
       try { localStorage.clear(); } catch { /* ignore */ }
       location.href = "/welcome";
     },
@@ -186,7 +187,7 @@ function SettingsInner() {
           <Katori icon={r.icon} size={small ? 36 : 40} />
           <span className="min-w-0 flex-1">
             <span className={`block font-semibold ${small ? "text-[0.9375rem]" : ""}`}>{r.title}</span>
-            {r.sub && <span className={`block truncate text-muted ${small ? "text-[0.8125rem]" : "text-[0.9375rem]"}`}>{r.sub}</span>}
+            {r.sub && <span className={`block text-muted ${small ? "text-[0.8125rem]" : "text-[0.9375rem]"}`}>{r.sub}</span>}
           </span>
           <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-muted rtl:rotate-180" />
         </Link>

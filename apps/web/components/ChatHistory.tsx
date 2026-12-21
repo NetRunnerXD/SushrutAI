@@ -105,7 +105,7 @@ export function ChatHistory({ current, onNew, onPick, refreshKey = 0 }: {
                   {r.pinned ? <Pin aria-hidden className="h-4 w-4 shrink-0 text-muted" />
                     : <MessageCircle aria-hidden className="h-4 w-4 shrink-0 text-muted" />}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{r.title}</span>
+                    <span className="line-clamp-2 break-words font-semibold lg:line-clamp-1">{r.title}</span>
                     <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
                       {r.urgency && <span aria-label={t.urgency?.[r.urgency] ?? r.urgency} className={`h-2 w-2 rounded-full ${URG_DOT[r.urgency] ?? ""}`} />}
                       <span className="font-mono">{new Date(r.updated_at).toLocaleDateString(bcp47(lang), { day: "numeric", month: "short" })}</span>
@@ -113,7 +113,7 @@ export function ChatHistory({ current, onNew, onPick, refreshKey = 0 }: {
                   </span>
                 </Link>
                 {/* actions: always reachable by keyboard/touch; on wide screens they show on hover/focus */}
-                <span className="flex shrink-0 lg:hidden lg:group-focus-within:flex lg:group-hover:flex">
+                <span className="flex shrink-0 max-sm:grid max-sm:grid-cols-2 lg:hidden lg:group-focus-within:flex lg:group-hover:flex">
                   <button type="button" aria-label={`${t.renameChat}: ${r.title}`} title={t.renameChat}
                     onClick={() => { setEditing(r.id); setName(r.title); }} className={icon}><Pencil aria-hidden className="h-4 w-4" /></button>
                   <button type="button" aria-label={`${r.pinned ? t.unpinChat : t.pinChat}: ${r.title}`} title={r.pinned ? t.unpinChat : t.pinChat}

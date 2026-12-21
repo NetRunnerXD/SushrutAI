@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Illustration, type ArtName } from "./Illustrations";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { ReadPageButton } from "../ReadPage";
+import { BackLink } from "./BackLink";
 
 /** Inside a Compartments tray, cards drop their own lid and become cells divided by a rule. */
 const Bare = createContext(false);
@@ -69,10 +70,10 @@ export function Skeleton({ className = "h-5 w-full" }: { className?: string }) {
   return <div aria-hidden className={`skeleton ${className}`} />;
 }
 
-export function PageTitle({ children, sub, read = true }: { children: ReactNode; sub?: ReactNode; read?: boolean }) {
+export function PageTitle({ children, sub, read = true, back }: { children: ReactNode; sub?: ReactNode; read?: boolean; back?: string }) {
   return (
     <div className="mb-5">
-      <div className="page-title-row"><h1>{children}</h1>{read && <ReadPageButton />}</div>
+      <div className="page-title-row">{back && <BackLink href={back} />}<h1>{children}</h1>{read && <ReadPageButton />}</div>
       {sub && <p className="mt-1.5 max-w-prose text-muted">{sub}</p>}
     </div>
   );

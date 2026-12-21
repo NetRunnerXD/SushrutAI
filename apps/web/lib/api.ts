@@ -57,12 +57,23 @@ export function getProfile(): ActiveProfile | null {
   }
 }
 
+/** This device remembers the open chat and check-up so a reload keeps them. They belong to one person: without this, the
+ *  next profile (or the next person to use the phone) saw the last one's chat and could carry it on in the wrong record. */
+const PERSONAL_KEYS = ["sushrut.emergencyCard", "sushrut.guided.current", "sushrut.consult.v1", "sushrut.consult.history.v1"];
+export function forgetPerson() {
+  try {
+    PERSONAL_KEYS.forEach((k) => localStorage.removeItem(k));
+    ["sushrut.activeSessionId", "sushrut.pendingAsk"].forEach((k) => sessionStorage.removeItem(k));
+    Object.keys(sessionStorage).filter((k) => k.startsWith("sushrut.turns.")).forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* storage unavailable */ }
+}
+
 /** Switch profile and reload so every screen refetches that person's data. */
 export function switchProfile(p: ActiveProfile | null, to = "/") {
   try {
     p ? localStorage.setItem(PROFILE_KEY, JSON.stringify(p)) : localStorage.removeItem(PROFILE_KEY);
-    localStorage.removeItem("sushrut.emergencyCard");
   } catch { /* ignore */ }
+  forgetPerson();
   location.href = to;
 }
 
@@ -93,6 +104,10 @@ export class ApiError extends Error {
 export const SERVICE_ERROR_EVENT = "sushrut:service-error";
 export type ServiceErrorDetail = { service: string; reason: string; hint?: string; status?: number };
 
+/** What a person reads when a request fails, in their language (set by I18nProvider). */
+const errorText = { offline: "You are offline. Check your internet and try again.", server: "Something went wrong on our side. Please try again." };
+export function setErrorText(x: Partial<typeof errorText>) { Object.assign(errorText, x); }
+
 export function reportServiceFailure(detail: ServiceErrorDetail) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<ServiceErrorDetail>(SERVICE_ERROR_EVENT, { detail }));
@@ -108,8 +123,10 @@ function serviceLabel(path: string): string {
 
 // One refresh at a time: the refresh token rotates, so two parallel refreshes would spend it twice.
 let refreshing: Promise<boolean> | null = null;
+/** The last renewal could not be tried properly (no signal, server busy): the session may still be good. */
+let refreshUnsure = false;
 function refresh(): Promise<boolean> {
-  refreshing ??= doRefresh().catch(() => false).finally(() => { refreshing = null; });
+  refreshing ??= doRefresh().catch(() => { refreshUnsure = true; return false; }).finally(() => { refreshing = null; });
   return refreshing;
 }
 
@@ -121,6 +138,8 @@ async function doRefresh(): Promise<boolean> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refresh_token: t.refresh_token }),
   });
+  if (r.status === 429 || r.status >= 500) throw new ApiError(r.status, errorText.server);
+  refreshUnsure = false;
   if (!r.ok) return false;
   const j = await r.json();
   setTokens({ ...t, access_token: j.access_token, refresh_token: j.refresh_token });
@@ -184,13 +203,15 @@ async function apiFetch<T>(path: string, init: RequestInit, retry: boolean, sile
     if (!silent && e?.name !== "AbortError") {
       reportServiceFailure({
         service: serviceLabel(path),
-        reason: e?.message || "Network connection failed",
-        hint: "Check that the SushrutAI backend server is running.",
+        reason: errorText.offline,
       });
     }
-    throw e;
+    if (e?.name === "AbortError") throw e;
+    console.warn(`${serviceLabel(path)}: ${e?.message}`);
+    throw new ApiError(0, errorText.offline);
   }
   if (r.status === 401 && retry && (await refresh())) return apiFetch<T>(path, init, false, silent);
+  if (r.status === 401 && retry && refreshUnsure) throw new ApiError(0, errorText.server);   // not proof that the session ended
   if (r.status === 403 && retry && getProfile()) {
     // the family profile was removed (or belongs to an old guest session): fall back to the account holder
     const detail = await r.clone().json().catch(() => ({}));
@@ -203,8 +224,10 @@ async function apiFetch<T>(path: string, init: RequestInit, retry: boolean, sile
     let msg = r.statusText;
     try {
       const j = await r.json();
-      msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail);
-    } catch {}
+      // a sentence written for people is shown; a validation dump or a server error is not
+      msg = r.status < 500 && typeof j.detail === "string" ? j.detail : errorText.server;
+    } catch { msg = errorText.server; }
+    if (r.status >= 500 || msg === errorText.server) console.warn(`${serviceLabel(path)}: HTTP ${r.status}`);
     // Do not popup on 501 TTS fallback (expected when device speech synthesis handles playback)
     if (!silent && !(path.startsWith("/tts") && r.status === 501)) {
       reportServiceFailure({ service: serviceLabel(path), reason: msg || `HTTP ${r.status}`, status: r.status });
@@ -244,8 +267,12 @@ async function createOrReuseSession(): Promise<Tokens> {
     try {
       await loadBootstrap();
       return getTokens()!;
-    } catch {
+    } catch (e) {
+      // Only the server saying "this session is not valid" ends it. A lost signal, a server still waking up or a
+      // rate limit used to end it too: that signed people out, and a guest's records were lost for good.
+      if (!(e instanceof ApiError) || e.status !== 401) return t;
       setTokens(null);
+      forgetPerson();
     }
   }
   const g = await api<Tokens>("/auth/guest", { method: "POST" });
@@ -340,7 +367,8 @@ async function finishLogin(r: Response): Promise<LoginResult> {
     return { ok: false, status: r.status, message: typeof d === "string" ? d : r.statusText };
   }
   setTokens({ access_token: j.access_token, refresh_token: j.refresh_token, user_id: j.user_id, is_guest: false });
-  try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem("sushrut.emergencyCard"); } catch { /* ignore */ }
+  try { localStorage.removeItem(PROFILE_KEY); } catch { /* ignore */ }
+  forgetPerson();
   return { ok: true, account: j.account, records_moved: j.records_moved ?? 0, password_changed: !!j.password_changed, email: j.email };
 }
 
@@ -380,7 +408,8 @@ export async function verifyCode(email: string, code: string, newPassword: strin
 export async function signOut(): Promise<void> {
   await api("/auth/logout", { method: "POST" }, true, true).catch(() => {});
   setTokens(null);
-  try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem("sushrut.emergencyCard"); } catch { /* ignore */ }
+  try { localStorage.removeItem(PROFILE_KEY); } catch { /* ignore */ }
+  forgetPerson();
 }
 
 /** Sign out every other device; this one stays signed in. Returns how many were signed out. */

@@ -72,3 +72,15 @@ async def test_checkins_tip_and_erasure(client, guest):
     await client.put("/me/pregnancy", json={"lmp": (utcnow().date() - timedelta(weeks=8)).isoformat()}, headers=guest)
     await client.post("/me/care-schedule/anc1", json={}, headers=guest)
     assert (await client.delete("/me", headers=guest)).status_code == 204
+
+
+async def test_all_earlier_vaccines_can_be_marked_at_once_and_later_ones_stay(client, guest):
+    from datetime import date, timedelta
+    dob = (date.today() - timedelta(days=930)).isoformat()   # about two and a half
+    await client.put("/me/profile", json={"dob": dob}, headers=guest)
+    before = (await client.get("/me/care-schedule", headers=guest)).json()["child"]["items"]
+    late = {i["code"] for i in before if i["status"] == "overdue"}
+    assert len(late) > 15
+    after = (await client.post("/me/care-schedule", headers=guest)).json()["child"]["items"]
+    assert {i["code"] for i in after if i["status"] == "done"} == late
+    assert next(i for i in after if i["code"] == "dptb2")["status"] == "upcoming"

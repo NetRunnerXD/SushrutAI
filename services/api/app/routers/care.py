@@ -63,6 +63,17 @@ async def get_schedule(cu: CurrentUser = Depends(current_user), db: AsyncSession
     return await schedule_for(db, cu)
 
 
+@router.post("/care-schedule")
+async def mark_earlier_done(cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """The family confirms every child vaccine whose time has passed was given (a new profile starts with none marked)."""
+    child = (await schedule_for(db, cu))["child"]
+    for i in (child or {}).get("items", []):
+        if i["status"] == "overdue":
+            db.add(CareRecord(user_id=cu.id, item_code=i["code"], done_on=local_today()))
+    await db.commit()
+    return await schedule_for(db, cu)
+
+
 @router.post("/care-schedule/{code}")
 async def mark_done(code: str, body: DoneIn, cu: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
     if code not in {i.code for i in S.CHILD + S.PREGNANCY}:

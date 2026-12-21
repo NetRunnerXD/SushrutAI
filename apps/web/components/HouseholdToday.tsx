@@ -29,7 +29,6 @@ export function HouseholdToday() {
       <ul className="divide-y divide-border">
         {people.map((p) => {
           const current = p.id ? active?.id === p.id : !active;
-          const overdue = p.care_due.filter((c) => c.status === "overdue").length;
           return (
             <li key={p.id ?? "me"}>
               <button disabled={current} onClick={() => switchProfile(p.id ? { id: p.id, name: p.name!, relation: p.relation } : null)}
@@ -44,7 +43,7 @@ export function HouseholdToday() {
                     {p.doses_missed ? <span className="font-semibold text-warn"> · {fill(t.dosesMissed, { n: p.doses_missed })}</span> : null}
                   </span>
                   {p.care_due.length > 0 && (
-                    <span className={`block text-[0.875rem] font-semibold ${overdue ? "text-danger" : "text-warn"}`}>
+                    <span className={`block text-[0.875rem] font-semibold text-warn`}>
                       {p.care_due.slice(0, 2).map((c) => c.title).join(", ")}{p.care_due.length > 2 ? ` +${p.care_due.length - 2}` : ""}
                     </span>
                   )}

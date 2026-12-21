@@ -43,7 +43,7 @@ export function DesktopHome() {
     for (const l of labs.filter((x: any) => x.flag === "H" || x.flag === "L").slice(-3))
       out.push({ tone: "danger", text: `${l.test_name}: ${l.value ?? l.value_text} ${l.unit ?? ""} — ${l.flag === "H" ? t.flagHigh : t.flagLow}`, href: "/records?tab=labs" });
     for (const c of (care.items ?? []).filter((c: any) => c.status === "overdue" || c.status === "due").slice(0, 2))
-      out.push({ tone: c.status === "overdue" ? "danger" : "warning", text: fill(c.status === "overdue" ? t.careOverdue : t.careDue, { item: c.title }), href: "/me/care" });
+      out.push({ tone: "warning", text: fill(c.status === "overdue" ? t.careOverdue : t.careDue, { item: c.title }), href: "/me/care" });
     setAlerts(out.slice(0, 5));
     setToCheck(lib.filter((d: any) => d.kind === "lab_report" && !d.reviewed).length);
     setVitals(vit);

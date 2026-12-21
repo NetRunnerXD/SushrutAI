@@ -44,21 +44,22 @@ export default function FamilyPage() {
   }
   async function remove(m: Member) {
     if (!confirm(fill(t.removeConfirm, { name: m.name }))) return;
-    await api(`/family/${m.id}`, { method: "DELETE" });
+    setErr(null);
+    try { await api(`/family/${m.id}`, { method: "DELETE" }); } catch (e: any) { setErr(e.message); return; }
     if (active?.id === m.id) switchProfile(null, "/me/family");
     else { load(); window.dispatchEvent(new Event("sushrut:family-changed")); }
   }
 
   const open = adding || editing !== null;
-  const close = () => { setAdding(false); setEditing(null); setDraft(EMPTY); };
+  const close = () => { setAdding(false); setEditing(null); setDraft(EMPTY); setErr(null); };
 
   return (
     <div className="stage-page mx-auto max-w-3xl space-y-4 desk:max-w-[1100px]">
-      <PageTitle sub={t.familyHelp}>{t.family}</PageTitle>
-      {err && <Banner tone="warning">{err}</Banner>}
+      <PageTitle back="/me" sub={t.familyHelp}>{t.family}</PageTitle>
+      {err && !open && <Banner tone="warning">{err}</Banner>}
 
       <Card>
-        <CardHeader icon={Users} title={t.whoseHealth} action={<Button icon={Plus} onClick={() => setAdding(true)}>{t.addMember}</Button>} />
+        <CardHeader icon={Users} title={t.whoseHealth} action={members?.length ? <Button icon={Plus} onClick={() => setAdding(true)}>{t.addMember}</Button> : undefined} />
         <ul className="divide-y divide-border">
           <li className="flex items-center gap-3 py-3">
             <Avatar />
@@ -104,7 +105,7 @@ export default function FamilyPage() {
           {!editing && (
             <>
               <label className="block font-semibold">{t.dobLabel}
-                <input type="date" className="input mt-1" max={new Date().toISOString().slice(0, 10)} value={draft.dob}
+                <input type="date" className="input mt-1" min={`${new Date().getFullYear() - 125}-01-01`} max={new Date().toISOString().slice(0, 10)} value={draft.dob}
                        onChange={(e) => setDraft({ ...draft, dob: e.target.value })} /></label>
               <div role="group" aria-label={t.sexLabel}>
                 <p className="mb-1.5 font-semibold">{t.sexLabel}</p>
@@ -113,6 +114,7 @@ export default function FamilyPage() {
               </div>
             </>
           )}
+          {err && <Banner tone="warning">{err}</Banner>}
           <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!draft.name.trim()}>{t.save}</Button>
         </form>
       </Sheet>

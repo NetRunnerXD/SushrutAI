@@ -8,17 +8,17 @@ children). Removing a member crypto-shreds their data.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db, scope_to
 from app.models import HouseholdMember, PatientProfile, User
 from app.models import _now as utcnow
-from app.routers.profile import erase_user
+from app.routers.profile import BirthDate, erase_user
 from app.security import consent
 from app.security.auth import CurrentUser, current_user
 from app.security.crypto import Cipher, new_wrapped_dek
@@ -29,15 +29,18 @@ MAX_MEMBERS = 20
 Relation = Literal["child", "parent", "spouse", "sibling", "grandparent", "other"]
 
 
+MemberName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+
+
 class MemberIn(BaseModel):
-    name: str = Field(min_length=1, max_length=40)
+    name: MemberName
     relation: Relation
-    dob: date | None = None
+    dob: BirthDate | None = None
     sex: Literal["male", "female", "intersex"] | None = None
 
 
 class MemberPatch(BaseModel):
-    name: str | None = Field(None, min_length=1, max_length=40)
+    name: MemberName | None = None
     relation: Relation | None = None
 
 
