@@ -39,7 +39,21 @@ async def lifespan(_: FastAPI):
     relay = asyncio.create_task(keep_relay_awake(stop))  # wakes the Gemini relay with the API (when one is set)
     from app.security.accounts import prune_loop
     prune = asyncio.create_task(prune_loop(stop))  # erases long-idle guest accounts (GUEST_RETENTION_DAYS > 0)
+    tg = None
+    if s.telegram_bot_token:  # the Telegram channel: answers everything that waited while the server slept
+        from app.channels.telegram import worker as tg_worker
+        tg = tg_worker.WORKER = tg_worker.Worker()
+        tg.start()
     yield
+    if tg is not None:
+        await tg.stop()
+        try:  # count the awake minutes before the free instance goes to sleep
+            from app.channels.telegram import awake
+            from app.db import SessionLocal
+            async with SessionLocal() as db:
+                await awake.flush(db)
+        except Exception:  # noqa: BLE001
+            logging.getLogger("sushrut.telegram").exception("awake count not saved")
     stop.set()
     task.cancel()
     relay.cancel()
@@ -97,7 +111,9 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_setting
 
 
 API = "/api/v1"
-for r in (auth, consent, profile, family, records, visit, reports, documents, chat, clinical, conversation, prescriptions, medicines, triage, search,
+from app.channels.telegram import router as telegram  # noqa: E402  (answers 404 while TELEGRAM_BOT_TOKEN is unset)
+
+for r in (telegram, auth, consent, profile, family, records, visit, reports, documents, chat, clinical, conversation, prescriptions, medicines, triage, search,
           assistant, care, home, today, memory, emergency, readout,
           twin, aegi, voice, system):
     app.include_router(r.router, prefix=API)

@@ -30,7 +30,7 @@ from app.security.crypto import Cipher
 log = logging.getLogger("sushrut.accounts")
 
 # Tables with a user_id that are not part of a person's record, or are handled by hand.
-_NOT_MOVED = {"login_sessions", "otp_challenges"}
+_NOT_MOVED = {"login_sessions", "otp_challenges", "channel_identity"}  # the bot repoints its own row
 
 
 def user_tables():

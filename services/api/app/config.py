@@ -130,6 +130,23 @@ class Settings(BaseSettings):
     # removed this way. See docs/ACCOUNTS.md before turning it on.
     guest_retention_days: int = 0
 
+    # Gemini relay: "always" pings it every 10 minutes while the API is awake (as before); "on_demand" wakes it only
+    # when a Gemini call is coming, so the free plan's 750 hours a month are not spent on the relay all day.
+    gemini_relay_wake: str = "always"
+
+    # Telegram bot (app/channels/telegram). With no token the channel is off and its routes are not mounted.
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""  # without the @, e.g. SushrutAIBot: used in the app's "Connect Telegram" link
+    telegram_webhook_secret: str = ""  # Telegram sends it back in X-Telegram-Bot-Api-Secret-Token (1-256 chars A-Z a-z 0-9 _ -)
+    telegram_tick_secret: str = ""  # the free scheduler (cron-job.org) sends it in X-Tick-Secret
+    telegram_api_base: str = "https://api.telegram.org"
+    # The fixed reminder times the bot offers (local time, APP_UTC_OFFSET_MINUTES). Each one needs two scheduler
+    # calls: 3 minutes early (wakes the server) and on the minute (sends). See docs/TELEGRAM_BOT.md.
+    telegram_reminder_times: str = "07:00,08:00,09:00,13:00,14:00,20:00,21:00,22:00"
+    telegram_admin_chat_id: str = ""  # optional: a team chat that gets the free-hours warning
+    telegram_awake_warn_hours: int = 500  # warn when the server has been awake this many hours in a month
+    telegram_privacy_url: str = ""  # the full privacy notice (web page), shown in /privacy
+
     @property
     def data_dir(self) -> Path:
         return ROOT / "data"

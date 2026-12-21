@@ -395,6 +395,50 @@ function RemindersSection({ c }: { c: Ctx }) {
         {rems.length ? t.stRemListNote : t.noReminders}{" "}
         <Link href="/medicines" className="font-semibold text-info underline">{t.stOpenMeds}</Link>
       </p>
+      <TelegramSetting />
+    </div>
+  );
+}
+
+/** "Connect Telegram": a one-time link (10 minutes) that opens the bot and joins that chat to this account.
+ *  Hidden when the server has no Telegram bot (the routes answer 404). */
+function TelegramSetting() {
+  const { t } = useI18n();
+  const [st, setSt] = useState<{ available: boolean; linked: boolean } | null>(null);
+  const [opened, setOpened] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = () => api<{ available: boolean; linked: boolean }>("/channels/telegram/link", {}, true, true)
+    .then(setSt).catch(() => setSt(null));
+  useEffect(() => { load(); }, []);
+  if (!st || !st.available) return null;
+  const connect = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ url: string }>("/channels/telegram/link-token", { method: "POST" });
+      window.open(r.url, "_blank", "noopener");
+      setOpened(true);
+    } finally { setBusy(false); }
+  };
+  const disconnect = async () => {
+    setBusy(true);
+    try { await api("/channels/telegram/link", { method: "DELETE" }); setOpened(false); await load(); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div>
+      <p className="mb-1.5 font-semibold">{t.stTelegram}</p>
+      <p className="mb-2 text-[0.875rem] text-muted">{t.stTelegramHelp}</p>
+      {st.linked ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span>{t.stTelegramConnected}</span>
+          <Button variant="secondary" disabled={busy} onClick={disconnect}>{t.stTelegramDisconnect}</Button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Button variant="secondary" disabled={busy} onClick={connect}>{t.stTelegramConnect}</Button>
+          {opened && <p className="text-[0.9375rem] text-muted">{t.stTelegramOpened}</p>}
+        </div>
+      )}
     </div>
   );
 }

@@ -11,7 +11,9 @@ from app.config import get_settings
 
 _GEMINI = get_settings().llm_backend == "gemini"
 # A new version when the processing changes, so people see and accept the new wording
-NOTICE_VERSION = "2026-11-v1" + ("-gemini" if _GEMINI else "")
+# 2026-12-v2: the Gemini free-tier wording (Google may keep what is sent and people at Google may review it), also
+# used by the Telegram bot's photo question
+NOTICE_VERSION = "2026-12-v2" + ("-gemini" if _GEMINI else "")
 
 PURPOSES: dict[str, dict] = {
     "core_service": {
@@ -49,11 +51,13 @@ PURPOSES: dict[str, dict] = {
     "cloud_llm_full": {
         "required": False,
         "en": "When you choose Gemini as the answer model: send your questions, the health context needed to "
-              "answer them, and attached photos to Google's Gemini API (servers outside India). Google's free tier "
-              "may use what is sent to improve its products.",
+              "answer them, and attached photos to Google's Gemini API (servers outside India). On Google's free "
+              "tier, Google may keep what is sent, use it to improve its AI, and people at Google may look at it. "
+              "SushrutAI does not keep the photos it sends; only the details you choose to save are kept.",
         "hi": "जब आप उत्तर के लिए Gemini चुनें: आपके प्रश्न, उत्तर के लिए ज़रूरी स्वास्थ्य जानकारी और लगाई गई फ़ोटो "
-              "Google की Gemini API (भारत के बाहर सर्वर) को भेजना। Google का मुफ़्त स्तर भेजी गई जानकारी का उपयोग "
-              "अपने उत्पाद सुधारने के लिए कर सकता है।",
+              "Google की Gemini API (भारत के बाहर सर्वर) को भेजना। Google के मुफ़्त स्तर पर Google भेजी गई जानकारी रख "
+              "सकता है, अपने AI को बेहतर बनाने में इस्तेमाल कर सकता है, और Google के लोग इसे देख सकते हैं। SushrutAI "
+              "भेजी गई फ़ोटो नहीं रखता; केवल वही जानकारी रखी जाती है जो आप सहेजना चुनें।",
     },
     "cloud_llm_live": {
         "required": False,

@@ -37,6 +37,8 @@ class RateLimiter:
             return None
         if path in ("/healthz",) or method == "OPTIONS":
             return None
+        if path.startswith("/api/v1/channels/telegram/") and path.endswith(("/webhook", "/tick")):
+            return None  # every update comes from Telegram's few addresses; the bot limits each chat itself
         name, per_min = self._bucket(path, method)
         if per_min <= 0:
             return None
