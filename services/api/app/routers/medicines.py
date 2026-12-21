@@ -1,6 +1,7 @@
 from __future__ import annotations
 import asyncio
 import logging
+import re
 
 from datetime import date
 
@@ -143,8 +144,25 @@ async def external_medical_reference(q: str = "", kind: str = "all", cu: Current
     return out
 
 
-def _words(q: str) -> list[str]:
-    return [w for w in service.norm(q).split() if w]
+def _words(q: str, texts: list[str]) -> list[str] | None:
+    """The words to look for in the price list. A word that appears nowhere is read as a common brand's salts ("dolo"),
+    then as the name it sounds like ("paracitamol", "পারাসিটামল"). None: something was typed that has no letters to match."""
+    from app.medicine import translit
+    from app.medicine.checks import BRANDS
+    typed = service.norm(translit.to_latin(q)).split()
+    if q.strip() and not typed:
+        return None
+    vocab: dict[str, str] | None = None
+    out: list[str] = []
+    for w in typed:
+        if any(w in x for x in texts):
+            out.append(w)
+            continue
+        if vocab is None:
+            vocab = translit.sounds([*BRANDS, *sorted({y for x in texts for y in x.split() if len(y) > 3 and y.isalpha()})])
+        hit = translit.nearest(w, vocab) if w not in BRANDS else w
+        out += " ".join(BRANDS.get(hit, [hit])).split() if hit else [w]
+    return out
 
 
 @router.get("/prices")
@@ -157,28 +175,36 @@ async def price_list(q: str = Query(default="", max_length=120), group: str = Qu
     medicines in the catalogue get each kind of price."""
     from app.medicine import prices as pm
     idx = await service.PRICES.ensure(db)
-    words = _words(q)
+    ja = [(k, j, service.norm(f"{j.name} {j.salts}")) for k, js in idx.ja.items() for j in js]
+    caps = [(c, service.norm(f"{c.medicine} {c.dose} {' '.join(x.get('generic', '') for x in c.composition or [])}"))
+            for cs in idx.caps.values() for c in cs]
+    words = _words(q, [r[-1] for r in (ja if kind == "generics" else caps)])
+    if words is None:
+        ja, caps = [], []
     items: list[dict] = []
     groups: dict[str, int] = {}
+    spelling: dict[str, str] = {}   # the official list writes both "Anti-Fungal" and "Anti-fungal": one group
     if kind == "generics":
-        for key, j in ((k, j) for k, js in idx.ja.items() for j in js):
-            if words and not all(w in service.norm(f"{j.name} {j.salts}") for w in words):
+        for key, j, hay in ja:
+            if words and not all(w in hay for w in words):
                 continue
-            g = j.group or "Other"
+            g = " ".join((j.group or "Other").split())
+            g = spelling.setdefault(g.lower(), g)
             groups[g] = groups.get(g, 0) + 1
-            if group and g != group:
+            if group and g.lower() != group.lower():
                 continue
             cap = idx.ceiling_for(key, j.form, j.release)
             items.append({
                 "id": j.id, "name": j.name, "salts": j.salts, "group": g, "form": j.form,
-                "pack": pm._pack(j.pack_size, j.pack_unit), "mrp_inr": j.mrp, "per_unit_inr": j.per_unit,
+                "pack": pm._pack(j.pack_size, j.pack_unit, j.form), "mrp_inr": j.mrp, "per_unit_inr": j.per_unit,
                 "unit_word": pm.unit_word(j.form), "cap_per_unit_inr": cap.ceiling_inr if cap else None,
                 "cap_unit": cap.unit if cap else None, "as_of": j.as_of})
-        items.sort(key=lambda i: i["name"].lower())
+        # the medicine itself before the mixtures that contain it
+        items.sort(key=lambda i: (bool(words) and not i["name"].lower().startswith(words[0]),
+                                  bool(words) and len(re.findall(r",| and |\+", i["name"])), i["name"].lower()))
         source = {"name": pm.JA_CREDIT, "url": pm.JA_URL, "as_of": idx.ja_date}
     else:
-        for c in (c for cs in idx.caps.values() for c in cs):
-            hay = service.norm(f"{c.medicine} {c.dose} {' '.join(x.get('generic', '') for x in c.composition or [])}")
+        for c, hay in caps:
             if words and not all(w in hay for w in words):
                 continue
             g = c.list_name

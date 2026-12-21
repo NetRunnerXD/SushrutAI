@@ -9,7 +9,7 @@ import { Banner } from "@/components/ui/Trust";
 import { api } from "@/lib/api";
 import { fill, useI18n } from "@/lib/i18n";
 
-type Warning = { kind: "allergy" | "interaction"; level: "high" | "medium"; allergy?: string; with?: string; severity?: string; generics: string[] };
+type Warning = { kind: "allergy" | "interaction" | "duplicate"; level: "high" | "medium"; allergy?: string; with?: string; severity?: string; source?: string; generics: string[] };
 const SLOTS = ["morning", "afternoon", "night"] as const;
 const TIMINGS = ["before_food", "after_food", "any"] as const;
 
@@ -23,7 +23,7 @@ export function AddMedicine({ onAdded }: { onAdded: () => void }) {
   const [days, setDays] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [warnings, setWarnings] = useState<{ name: string; items: Warning[] } | null>(null);
+  const [warnings, setWarnings] = useState<{ name: string; items: Warning[]; complete: boolean } | null>(null);
 
   const toggle = (s: string) => setSlots((cur) => { const n = new Set(cur); n.has(s) ? n.delete(s) : n.add(s); return n; });
 
@@ -39,9 +39,9 @@ export function AddMedicine({ onAdded }: { onAdded: () => void }) {
       ? { morning: +slots.has("morning"), afternoon: +slots.has("afternoon"), night: +slots.has("night"), per_day: slots.size }
       : { per_day: null, label: "only when needed" };
     try {
-      const r = await api<{ warnings: Warning[] }>("/me/medications", { method: "POST", body: JSON.stringify({
+      const r = await api<{ warnings: Warning[]; check_complete?: boolean }>("/me/medications", { method: "POST", body: JSON.stringify({
         name: name.trim(), frequency, timing: timing === "any" ? null : timing, start_date: iso(today), end_date: end ? iso(end) : null }) });
-      setWarnings({ name: name.trim(), items: r.warnings ?? [] });
+      setWarnings({ name: name.trim(), items: r.warnings ?? [], complete: r.check_complete !== false });
       setName(""); setDays(""); setOpen(false);
       window.dispatchEvent(new Event("sushrut:data-changed"));
       onAdded();
@@ -52,13 +52,14 @@ export function AddMedicine({ onAdded }: { onAdded: () => void }) {
     <div className="space-y-3">
       {warnings && warnings.items.map((w, i) => (
         <Banner key={i} tone={w.level === "high" ? "danger" : "warning"}
-          title={w.kind === "allergy" ? fill(t.addMedAllergy, { name: warnings.name, allergy: w.allergy ?? "" })
+          title={w.kind === "duplicate" ? fill(t.addMedDuplicate, { name: warnings.name, other: w.with ?? "" }) : w.kind === "allergy" ? fill(t.addMedAllergy, { name: warnings.name, allergy: w.allergy ?? "" })
                                        : fill(t.addMedInteraction, { name: warnings.name, other: w.with ?? "", severity: w.severity ?? "" })}>
           <p>{t.addMedTalk}</p>
-          <p className="text-[0.875rem] text-muted">{w.generics.join(" + ")}{w.kind === "interaction" ? " · DDInter" : ""}</p>
+          <p className="text-[0.875rem] text-muted">{w.generics.join(" + ")}{w.kind === "interaction" && w.source === "ddinter" ? " · DDInter" : ""}</p>
         </Banner>
       ))}
-      {warnings && warnings.items.length === 0 && <Banner tone="success" title={fill(t.addMedOk, { name: warnings.name })} />}
+      {warnings && !warnings.complete && <Banner tone="warning" title={fill(t.addMedUnchecked, { name: warnings.name })} />}
+      {warnings && warnings.complete && warnings.items.length === 0 && <Banner tone="success" title={fill(t.addMedOk, { name: warnings.name })} />}
 
       {!open ? (
         <Button variant="secondary" icon={Plus} onClick={() => { setOpen(true); setWarnings(null); }}>{t.addMedicine}</Button>

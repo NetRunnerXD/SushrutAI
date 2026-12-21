@@ -144,7 +144,7 @@ def view(*, key: str, form: str | None, release: str | None, is_janaushadhi: boo
     if found and (product_id is None or found[0].id != product_id):
         gen, exact = found
         out["generic"] = {"id": gen.id, "name": gen.name, "mrp_inr": gen.mrp, "per_unit_inr": gen.per_unit,
-                          "pack": _pack(gen.pack_size, gen.pack_unit), "same_release": exact,
+                          "pack": _pack(gen.pack_size, gen.pack_unit, gen.form), "same_release": exact,
                           "source": JA_CREDIT, "source_url": JA_URL, "as_of": idx.ja_date}
     out["status"] = ("own" if out["own"] else "cap" if out["cap"] else "generic" if out["generic"] else "none")
     # the one number to show first, per tablet / capsule / ml where the source gives it
@@ -157,10 +157,14 @@ def view(*, key: str, form: str | None, release: str | None, is_janaushadhi: boo
     return out
 
 
-def _pack(size: float | None, unit: str | None) -> str | None:
+def _pack(size: float | None, unit: str | None, form: str | None = None) -> str | None:
     if not size:
         return None
-    return f"{size:g} {'tablets or capsules' if unit == 'units' else unit or ''}".strip()
+    if unit == "units":   # tablets, but also belts, bottles and tape: say only what the form supports
+        word = unit_word(form) if form else "piece"
+        word = word if word in ("tablet", "capsule", "suppository") else "piece"
+        unit = word if size == 1 else {"suppository": "suppositories"}.get(word, word + "s")
+    return f"{size:g} {unit or ''}".strip()
 
 
 def course_cost(per_unit: float | None, units_per_day: float | None, days: int | None) -> float | None:

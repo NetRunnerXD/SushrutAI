@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import re
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.medicine import service
+from app.medicine import core_interactions, service
 from app.medicine.parse import parse_composition
-from app.models import Allergy, Medication, Product
+from app.models import Allergy, Interaction, Medication, Product
 from app.security.auth import CurrentUser
 
 # Common Indian brands -> generic names (lower case, as in drug_generics.inn_name)
@@ -63,16 +63,42 @@ async def generics_for(db: AsyncSession, name: str, product_id: str | None = Non
     from app.llm.intent import _generic_names
     known = await _generic_names(db)
     parsed = [i.generic.lower() for i in parse_composition(name).ingredients]
-    real = [g for g in parsed if g in known or g in _ALL_CLASS_MEMBERS]
-    return real or [w for w in words if w in known or w in _ALL_CLASS_MEMBERS]
+    vocab = known | _ALL_CLASS_MEMBERS | core_interactions.COVERED
+    real = [g for g in parsed if g in vocab] or [w for w in words if w in vocab]
+    return real or await _from_catalogue(db, words)
+
+
+async def _from_catalogue(db: AsyncSession, words: list[str]) -> list[str]:
+    """A brand that is not in BRANDS: used only when every catalogue product starting with that word has the same generics."""
+    brand = next((w for w in words if len(w) >= 4), None)
+    if not brand:
+        return []
+    rows = await db.scalars(select(Product).where(or_(func.lower(Product.name) == brand, func.lower(Product.name).like(f"{brand} %"))).limit(40))
+    found = {tuple(sorted({c.get("generic", "").lower() for c in p.composition or [] if c.get("generic")})) for p in rows}
+    found.discard(())
+    return list(found.pop()) if len(found) == 1 else []
+
+
+async def _in_ddinter(db: AsyncSession, generic: str) -> bool:
+    return generic in core_interactions.COVERED or await db.scalar(
+        select(Interaction.id).where(or_(Interaction.generic_a == generic, Interaction.generic_b == generic)).limit(1)) is not None
 
 
 async def check_new_medicine(db: AsyncSession, cu: CurrentUser, name: str, product_id: str | None,
                              exclude_id: str | None = None) -> list[dict]:
-    """Warnings for adding this medicine: allergy match and interactions with the person's current medicines."""
+    """Warnings for adding this medicine: allergy match, a second medicine with the same ingredient, and interactions with
+    the person's current medicines."""
+    return (await check_medicine(db, cu, name, product_id, exclude_id))[0]
+
+
+async def check_medicine(db: AsyncSession, cu: CurrentUser, name: str, product_id: str | None,
+                         exclude_id: str | None = None) -> tuple[list[dict], bool]:
+    """(warnings, complete). `complete` is False when the name, or another current medicine, could not be recognised or is
+    not covered by the interaction data: then silence means "not checked", never "safe"."""
     new = set(await generics_for(db, name, product_id))
     if not new:
-        return []
+        return [], False
+    complete = True
     out: list[dict] = []
     for a in await db.scalars(select(Allergy).where(Allergy.user_id == cu.id)):
         sub = (cu.cipher.dec(a.substance_enc) or "").lower()
@@ -88,9 +114,15 @@ async def check_new_medicine(db: AsyncSession, cu: CurrentUser, name: str, produ
         if m.id == exclude_id:
             continue
         nm = cu.cipher.dec(m.name_enc)
-        for g in await generics_for(db, nm, m.product_id):
+        gs = await generics_for(db, nm, m.product_id)
+        complete = complete and bool(gs)
+        for g in gs:
             current.setdefault(g, nm)
+    if same := sorted(new & set(current)):
+        out.append({"kind": "duplicate", "level": "high", "with": current[same[0]], "generics": same})
     if current:
+        for g in sorted(new | set(current)):
+            complete = complete and await _in_ddinter(db, g)
         for it in await service.interactions(db, list(new | set(current))):
             a, b = it["a"], it["b"]
             if (a in new) == (b in new):  # only pairs between the new medicine and an existing one
@@ -101,7 +133,7 @@ async def check_new_medicine(db: AsyncSession, cu: CurrentUser, name: str, produ
             out.append({"kind": "interaction", "level": "high" if it["severity"] == "Major" else "medium",
                         "severity": it["severity"], "with": current.get(other, other),
                         "generics": sorted({a, b}), "source": it["source"]})
-    return out
+    return out, complete
 
 
 async def cheapest_option(db: AsyncSession, name: str, product_id: str | None) -> dict | None:

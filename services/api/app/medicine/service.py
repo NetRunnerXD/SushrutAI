@@ -55,6 +55,7 @@ class ProductIndex:
         self.entry_of: list = []
         self.row_of_entry: list[int] = []
         self._salt_tri: dict[str, list[str]] = {}    # letter trigram -> salt names, to find a misspelt salt fast
+        self._known: tuple[dict, dict] | None = None  # names by sound, built at the first search in an Indian script
         self.loaded = False
 
     async def load(self, db: AsyncSession) -> None:
@@ -90,7 +91,27 @@ class ProductIndex:
         for g in self.by_generic:
             for gram in mm._trigrams(g):
                 self._salt_tri.setdefault(gram, []).append(g)
+        self._known = None
         self.loaded = True
+
+    def in_latin(self, q: str) -> str:
+        """A name in an Indian script, as the catalogue would spell it: well-known names first, then any brand."""
+        from app.medicine import translit
+        if not translit.has_indic(q):
+            return q
+        if self._known is None:
+            from app.medicine.checks import BRANDS
+            salts = {w for g in self.by_generic for w in g.split() if w.isalpha()}
+            brands = {e.parts.core for e in self.matcher.entries if e.parts.core.isalpha()}
+            self._known = (translit.sounds([*BRANDS, *sorted(salts)]), translit.sounds(sorted(brands)))
+        common, brands = self._known
+        words = []
+        for w in translit.to_latin(q).split():
+            if not w.isalpha():
+                words.append(w)
+                continue
+            words.append(translit.nearest(w, common) or translit.nearest(w, brands, 88) or w)
+        return " ".join(words)
 
     def salts_like(self, text: str) -> list[tuple[str, float]]:
         """Salt names in the catalogue close to what was typed ("paracetmol" -> paracetamol), best first."""
@@ -301,7 +322,7 @@ PRICES = PriceBook()
 def price_view(p: Product, pr: Price | None, idx: price_mod.PriceIndex) -> dict:
     """The price block every medicine carries: its own MRP, the government cap, the same medicine at Jan Aushadhi,
     or a plain note that no official price covers it. Each figure names its source."""
-    pack = price_mod._pack(p.pack_size, p.pack_unit)
+    pack = price_mod._pack(p.pack_size, p.pack_unit, p.form)
     return price_mod.view(key=p.composition_key, form=p.form, release=p.release_type,
                           is_janaushadhi=bool(p.is_janaushadhi), own_mrp=pr.mrp_inr if pr else None,
                           own_per_unit=_unit_price(p, pr), own_pack=pack, idx=idx, product_id=p.id,
@@ -335,6 +356,7 @@ async def search(db: AsyncSession, q: str, limit: int = 10) -> list[dict]:
         async with _LOAD_LOCK:
             if not INDEX.loaded:
                 await INDEX.load(db)
+    q = await asyncio.to_thread(INDEX.in_latin, q)
     hits = await asyncio.to_thread(INDEX.search, q, limit)
     prods = {p.id: p for p in await db.scalars(select(Product).where(Product.id.in_([h[0] for h in hits])))} if hits else {}
     prices = await latest_prices(db, list(prods))
@@ -463,5 +485,10 @@ async def interactions(db: AsyncSession, generics: list[str]) -> list[dict]:
     order = {"Major": 0, "Moderate": 1, "Minor": 2, "Unknown": 3}
     out = [{"a": back[r.generic_a], "b": back[r.generic_b], "severity": r.severity, "source": r.source}
            for r in rows if r.generic_a in back and r.generic_b in back and r.generic_a != r.generic_b]
+    from app.medicine import core_interactions
     uniq = {tuple(sorted((o["a"], o["b"]))): o for o in out}
+    for o in core_interactions.pairs(gs):   # textbook dangers win over a missing or milder DDInter row
+        old = uniq.get((o["a"], o["b"]))
+        if old is None or order.get(o["severity"], 9) < order.get(old["severity"], 9):
+            uniq[(o["a"], o["b"])] = o
     return sorted(uniq.values(), key=lambda o: order.get(o["severity"], 9))

@@ -51,7 +51,7 @@ export default function PriceList() {
   const cov = data?.coverage;
   return (
     <div className="stage-page mx-auto max-w-5xl space-y-4 pb-16">
-      <PageTitle sub={t.plSub}>{t.plTitle}</PageTitle>
+      <PageTitle back="/medicines" sub={t.plSub}>{t.plTitle}</PageTitle>
 
       <div role="tablist" aria-label={t.plTitle} className="flex gap-1 border-b border-border">
         {([["generics", t.plTabGenerics], ["caps", t.plTabCaps]] as [Kind, string][]).map(([k, label]) => (
