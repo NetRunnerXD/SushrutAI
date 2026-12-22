@@ -44,7 +44,7 @@
 .gc-brand img { width: 20px; height: 20px; }
 .gc-brand em { font-style: normal; color: var(--brand); }
 .gc-head-actions { grid-area: actions; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
-.gc-lang, .gc-sos { min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+.gc-lang, .gc-sos { min-height: 44px; padding: 0 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
 .gc-lang { background: color-mix(in srgb, var(--brand) 9%, var(--surface)); color: var(--brand);
   border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--border)); }
 .gc-sos { min-width: 52px; background: var(--danger-soft); color: var(--danger); font-weight: 700; }
@@ -285,8 +285,8 @@
   .gc-brand { font-size: max(calc(30 * var(--u)), 17px); gap: calc(9 * var(--u)); min-height: 0; }
   .gc-brand img { width: max(calc(31 * var(--u)), 18px); height: max(calc(31 * var(--u)), 18px); }
   .gc-head-actions { gap: calc(40 * var(--u)); }
-  .gc-lang, .gc-sos { height: max(calc(42 * var(--u)), 28px); min-height: 0; padding: 0 calc(18 * var(--u));
-    font-size: max(calc(17 * var(--u)), 11px); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(20 40 70 / 7%); }
+  .gc-lang, .gc-sos { height: max(calc(42 * var(--u)), 44px); min-height: 0; padding: 0 max(calc(18 * var(--u)), 12px);
+    font-size: max(calc(17 * var(--u)), 13px); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(20 40 70 / 7%); }
   .gc-sos { width: max(calc(92 * var(--u)), 52px); }
 
   .gc-stages { left: 0; right: 0; margin: 0 auto; width: auto; display: flex; justify-content: center; gap: 0; }

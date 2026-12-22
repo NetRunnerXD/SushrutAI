@@ -75,15 +75,15 @@ export function ServiceAlert() {
           </span>
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="text-[0.875rem] font-bold leading-snug text-text">
-              {item.service} failed{item.status ? ` (${item.status})` : ""}
+              {t.errNotDone}
             </p>
-            <p className="text-[0.8125rem] leading-snug text-text/90 [overflow-wrap:anywhere]">{item.reason}</p>
+            <p className="text-[0.875rem] leading-snug text-text/90 [overflow-wrap:anywhere]">{item.reason}</p>
             {item.hint && (
               <p className="text-[0.75rem] leading-snug text-muted [overflow-wrap:anywhere]">{item.hint}</p>
             )}
           </div>
           <button type="button" onClick={() => dismiss(item.id)} aria-label={t.uiDismissAlert}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
+            className="grid h-11 w-11 shrink-0 -me-2 -mt-2 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
             <X aria-hidden className="h-4 w-4" />
           </button>
         </div>

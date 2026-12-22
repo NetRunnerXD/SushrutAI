@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, IndianRupee, Mic, WifiOff, type LucideIcon } from "lucide-react";
+import { FileText, IndianRupee, Mic, Phone, WifiOff, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { OrbSlot } from "@/components/orb/OrbStage";
@@ -237,6 +237,12 @@ export function BackendGate() {
             </button>
           </div>
         )}
+      </div>
+      {/* a sleeping server can take a minute to wake: this screen must never stand between a person and an ambulance */}
+      <div className="backend-gate-sos">
+        {["108", "112"].map((n) => (
+          <a key={n} href={`tel:${n}`} className="btn btn-outline"><Phone aria-hidden className="h-5 w-5" />{t.call} {n}</a>
+        ))}
       </div>
     </div>
   );

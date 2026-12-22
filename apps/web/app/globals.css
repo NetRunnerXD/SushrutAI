@@ -1729,12 +1729,35 @@ html[data-motion="reduce"] .tool-card { animation: none; }
     radial-gradient(40% 35% at 78% 80%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%);
 }
 .stage-top { position: relative; z-index: 30; }
+/* content scrolls under the top bar, and so does the orb (it covered whose record is open); in a chat the small orb sits in the bar */
+.stage-top:not(:has(.ask-orb-mini)) { z-index: 33; }
 .stage-top .sos-compact button,
 .sos-compact button {
   min-height: 2.25rem; height: 2.25rem; padding-inline: 0.65rem;
   font-size: 0.7rem; letter-spacing: 0.04em; gap: 0.25rem;
 }
 .sos-compact button svg { width: 0.9rem; height: 0.9rem; }
+/* White on the dark themes' pale --emergency was 2.3:1. Filled emergency buttons use one deep red in every theme (5.7:1);
+   the pale red stays for emergency text on dark surfaces. */
+.bg-emergency { background-color: #C5261E !important; }
+.bg-white.text-emergency { color: #B3261E; }
+/* The top row is sized in px on phones: at the largest text size its rem sizes pushed SOS off the screen. SOS never
+   shrinks or leaves; the name gives way first. */
+@media (max-width: 1023px) {
+  .stage-top-row > * { flex-shrink: 0; }
+  .stage-top-row { gap: 6px; }
+  .stage-brand { flex: 0 1 auto !important; min-width: 40px; min-height: 48px; gap: 8px; overflow: hidden; }
+  .stage-brand-mark { width: 40px; height: 40px; flex: none; }
+  .stage-brand-word { font-size: 20px; }
+  .stage-top-slot { flex-shrink: 1; }
+  .stage-lang button, .stage-account button { min-height: 48px; height: 48px; }
+  .stage-lang button, .stage-account button { max-width: 48px; width: 48px; padding: 0; justify-content: center; }
+  .stage-lang button svg, .stage-account button svg { width: 20px; height: 20px; }
+  .stage-top .sos-compact button { min-height: 44px; height: 44px; min-width: 64px; padding-inline: 12px; font-size: 13px; }
+  .stage-top .sos-compact button svg { width: 15px; height: 15px; }
+  .tab-item .tab-label { font-size: 12.5px; }
+}
+@media (max-width: 359px) { .stage-brand .stage-brand-word { display: none; } }
 
 
 /* ---------- Phase 2: Orb Stage pages, splash, view transitions, palettes ---------- */
@@ -1793,21 +1816,6 @@ html[data-motion="reduce"] .tool-card { animation: none; }
 .palette-dots i { display: block; width: 1.15rem; height: 1.15rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 18%); }
 .palette-name { font-size: 0.78rem; font-weight: 800; line-height: 1.2; }
 
-/* Welcome onboarding — same tokens as the rest of Orb Stage */
-.welcome-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
-.welcome-hero { position: relative; padding: 1.75rem 1.25rem 1.5rem; }
-.welcome-hero h1 { font-size: clamp(1.85rem, 6vw, 3.1rem); max-width: 18ch; }
-.welcome-benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 1.5rem; list-style: none; margin-inline: 0; padding: 0; }
-.welcome-benefits li {
-  display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center;
-  padding: 0.85rem 0.4rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
-  font-size: 0.8rem; font-weight: 700; line-height: 1.25;
-}
-.welcome-benefits span.ico {
-  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px;
-  background: var(--brand-soft); color: var(--brand);
-}
-
 /* Logo-to-orb splash (transform + opacity only) */
 .logo-splash {
   position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
@@ -1849,8 +1857,7 @@ html[data-motion="reduce"] .logo-splash.is-out {
 }
 .page-title-row h1 {
   min-width: 0; flex: 1 1 auto;
-  font-size: 1.35rem; line-height: 1.15;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere;
 }
 @media (min-width: 400px) { .page-title-row h1 { font-size: 1.6rem; } }
 @media (min-width: 1024px) { .page-title-row h1 { font-size: 2.25rem; white-space: normal; overflow: visible; text-overflow: unset; } }
@@ -1920,8 +1927,6 @@ html[data-motion="reduce"] .logo-splash.is-out {
 .backend-gate-ring-track { stroke: color-mix(in srgb, var(--border) 80%, transparent); }
 .backend-gate-ring-value { stroke: var(--brand); }
 .orb-slot-gate { width: 100%; height: 100%; }
-.orb-slot-welcome { width: 72px; height: 72px; flex-shrink: 0; }
-@media (min-width: 768px) { .orb-slot-welcome { width: 88px; height: 88px; } }
 
 .backend-gate-status {
   margin: 0;
@@ -2015,7 +2020,7 @@ html[data-gate] .orb-layer { z-index: 71; pointer-events: none; }
 .backend-gate-stage { position: relative; z-index: 72; }
 
 /* Keep the persistent orb out of the document VT snapshot so it can glide on its own transform. */
-.backend-gate, .orb-slot-gate, .orb-slot-welcome { view-transition-name: none; }
+.backend-gate, .orb-slot-gate { view-transition-name: none; }
 
 
 /* ================================================================ Home ("Today")
@@ -3044,3 +3049,40 @@ html[data-motion="reduce"] .hp-vital { transition: none; }
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 .ask-field { box-shadow: none; }
+
+/* Ask on phones: the chat tools need the whole bar. Sign in lives on the Me tab, and the live status is a dot;
+   before this, Sign in sat on top of "More chat tools". */
+@media (max-width: 767px) {
+  .stage-top:has(.ask-bar) .stage-account { display: none; }
+}
+/* the question box draws its own focus ring around the whole pill: no second ring inside it */
+.ask-box:focus-within .ask-prompt:focus-visible { outline: none; }
+
+/* clip, not hidden: scrollIntoView() on a new answer could still scroll a hidden box, which pushed the top bar and its
+   SOS button off the screen with no way to scroll back */
+.app-shell, .stage-main { overflow: clip; }
+
+/* largest text sizes on a phone: the round buttons stop growing, so there is still room to read what you type, and the
+   shortcuts take three to a row so their names are not cut */
+@media (max-width: 639px) {
+  :root[data-text] .ask-plus, :root[data-text] .ask-row .ask-send { width: 48px; height: 48px; }
+  :root[data-text] .ask-row { gap: 6px; padding: 6px; }
+  :root[data-text] .ask-field { padding-inline: 12px 6px; }
+  :root[data-text] .hm-shortcuts ul { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0.5rem; }
+  :root[data-text] .hm-shortcut-lab { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+}
+
+/* emergency numbers on the server-waking screen */
+.backend-gate-sos {
+  position: absolute; inset-inline: 1rem; bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem;
+}
+.backend-gate-sos .btn { min-height: 3rem; border-color: var(--danger); color: var(--danger); }
+
+/* phones, once a chat has started: the small orb shows what the assistant is doing. The words ran behind the switch;
+   they stay for screen readers. */
+@media (max-width: 639px) {
+  .ask-bar .ask-title-row:has(.ask-orb-mini) .ask-ident { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ask-bar .ask-title-row:has(.ask-orb-mini) { justify-content: space-between; }
+  .ask-bar:has(.ask-orb-mini), .ask-bar .ask-title-row { width: 100%; }
+}

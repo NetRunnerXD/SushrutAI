@@ -103,7 +103,8 @@ function Inner({ children }: { children: ReactNode }) {
     const on = () => {
       // The Ask page handles the tap itself (it toggles the voice); anywhere else, including the symptom check
       // under /ask/, the tap opens Ask in live voice. This is the only navigating handler, so taps never race.
-      if (path === "/ask") return;
+      // Before consent there is nothing to open: onboarding handles its own taps.
+      if (path === "/ask" || path.startsWith("/welcome")) return;
       router.push("/ask?live=1");
     };
     window.addEventListener("sushrut:orb-tap", on);
