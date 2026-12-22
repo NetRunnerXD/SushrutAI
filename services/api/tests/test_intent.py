@@ -99,3 +99,10 @@ async def test_attachment_only_message_is_accepted(client, guest):
     sid = (await client.post("/chat/sessions", json={"lang": "en"}, headers=guest)).json()["id"]
     r = await client.post(f"/chat/sessions/{sid}/messages", json={"text": ""}, headers=guest)
     assert r.status_code == 422  # neither text nor photo
+
+
+def test_the_intro_already_ends_with_a_question_in_every_language():
+    from app.conversation.question_loop import ends_with_question as asks
+    from app.llm.intent import FIXED
+    for lang, text in FIXED["greeting"].items():
+        assert asks(text), lang

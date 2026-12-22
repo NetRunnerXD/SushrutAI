@@ -76,40 +76,10 @@ def greeting_with_onboarding(
     missing_gender: bool = False,
     existing_name: str | None = None,
 ) -> str:
-    """Return a warm, doctor-like SushrutAI greeting that seamlessly asks for missing name, age, and gender."""
-    if missing_name or missing_age or missing_gender:
-        if lang == "bn":
-            items = [x for cond, x in ((missing_name, "নাম"), (missing_age, "বয়স"), (missing_gender, "লিঙ্গ")) if cond]
-            asked = ", ".join(items[:-1]) + (" এবং " if len(items) > 1 else "") + items[-1]
-            return (
-                f"নমস্কার, আমি SushrutAI, আপনার ব্যক্তিগত স্বাস্থ্য সহায়ক। শুরু করার আগে, আপনার {asked} একটু বলবেন? "
-                "তাহলে আপনার এবং পরিবারের সবার স্বাস্থ্যতথ্য আলাদাভাবে গুছিয়ে রাখতে পারব।"
-            )
-        if lang == "hi":
-            items = [x for cond, x in ((missing_name, "नाम"), (missing_age, "उम्र"), (missing_gender, "जेंडर")) if cond]
-            asked = ", ".join(items[:-1]) + (" और " if len(items) > 1 else "") + items[-1]
-            return (
-                f"नमस्ते, मैं SushrutAI हूँ, आपका व्यक्तिगत स्वास्थ्य साथी। शुरू करने से पहले, क्या आप अपना {asked} बता सकते हैं? "
-                "इससे मैं आपकी और आपके परिवार के सदस्यों की जानकारी अलग-अलग और सही रख पाऊँगा।"
-            )
-        items = [x for cond, x in ((missing_name, "name"), (missing_age, "age"), (missing_gender, "gender")) if cond]
-        asked = ", ".join(items[:-1]) + (", and " if len(items) > 1 else "") + items[-1]
-        return (
-            f"Hello, I'm SushrutAI, your personal health companion. Before we begin, may I know your {asked}? "
-            "That helps me personalize your care and keep your family members' health notes clearly separated."
-        )
+    """The one intro, the same whether or not the profile is filled: it never asks for name, age or gender."""
+    from app.llm.intent import fixed_reply
+    return fixed_reply("greeting", lang)
 
-    if lang == "bn":
-        return (
-            "নমস্কার! আমি Sushrut AI, আপনার ব্যক্তিগত স্বাস্থ্য সহায়ক। আমি উপসর্গ, ওষুধ এবং কখন ডাক্তারের কাছে যেতে হবে তা বুঝতে আপনাকে সাহায্য করতে পারি। আজ আপনার কী সমস্যা হচ্ছে?"
-        )
-    if lang == "hi":
-        return (
-            "नमस्ते! मैं Sushrut AI हूँ, आपका व्यक्तिगत स्वास्थ्य सहायक। मैं लक्षणों, दवाइयों और डॉक्टर के पास कब जाना है, यह समझने में आपकी मदद कर सकता हूँ। आज आपको क्या परेशानी हो रही है?"
-        )
-    return (
-        "Hello! I'm Sushrut AI, your personal health assistant. I can help you understand symptoms, medicines, and when to see a doctor. What's bothering you today?"
-    )
 
 
 def _extract_name_age_gender(text: str) -> tuple[str | None, int | None, str | None]:

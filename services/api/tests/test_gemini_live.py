@@ -475,7 +475,7 @@ async def test_live_greeting_hello_fast_path(client, guest):
         miss_n, miss_a, miss_g, ex_n = await profile_needs_onboarding(db, cu)
         assert miss_n is True and miss_a is True and miss_g is True and ex_n is None
         g1 = greeting_with_onboarding("en", missing_name=miss_n, missing_age=miss_a, missing_gender=miss_g, existing_name=ex_n)
-        assert "SushrutAI" in g1 and "name, age, and gender" in g1.lower()
+        assert "Sushrut AI" in g1 and "may i know" not in g1.lower()
 
         # Third-party family member sentence must NOT overwrite user's own profile
         cap_other = await capture_onboarding_identity(db, cu, "My mother is 65 and has fever", lang="en")
@@ -492,7 +492,7 @@ async def test_live_greeting_hello_fast_path(client, guest):
         miss_n2, miss_a2, miss_g2, ex_n2 = await profile_needs_onboarding(db, cu)
         assert miss_n2 is False and miss_a2 is False and miss_g2 is False and ex_n2 == "Ananya"
         g2 = greeting_with_onboarding("en", missing_name=miss_n2, missing_age=miss_a2, missing_gender=miss_g2, existing_name=ex_n2)
-        assert "SushrutAI" in g2 and "Ananya" not in g2 and "name, age, and gender" not in g2.lower()
+        assert g2 == g1  # the same intro with and without a profile
 
     r_del = await client.delete("/me/profile", headers=guest)
     assert r_del.status_code == 200
